@@ -148,6 +148,15 @@ function stk2HkRetMetni(r) {
     case "M2444": return `Onaylanmadı — çalışanın cari kaydı yok.\n${m}`;
     case "M2448": return `Onaylanmadı — işçilik defteri ayarı eksik ya da geçersiz (Tanımlar › Firma › İşçilik defteri: Genel / Resmi / Muhasebe seçilmeli). Hiçbir kayıt yazılmadı.\n${m}`;
     case "M2445": case "M2446": case "M2447": return `Beklenmeyen ret — ekran yolunda olmamalı; hiçbir şey yazılmadı, denetim gerekir.\n${m}`;
+    // A4-4E (düzeltme / talep; 236 §6). Bu kodlar yalnız M4-4 uçlarından gelir.
+    case "M2450": return `Kaydedilmedi — belge ya da kaynak bulunamadı, ya da artık bu durumda değil (ör. taslak değil, başka cihaz kesinleştirdi). Liste yenilendi.\n${m}`;
+    case "M2451": return `Kaydedilmedi — önizleme eskidi (belge, kalemler, tutar ya da cari bakiyesi siz bakarken değişti). Önizleme yeniden okundu; yeni önizlemeyi kontrol edip yeniden deneyin. Hiçbir şey kendiliğinden gönderilmedi. Kalemler eskidiyse taslağı iptal edip yeniden hazırlayın.\n${m}`;
+    case "M2452": return `Kaydedilmedi — kaynak sınırı: kalemin net payı aşılıyor, net payı kalmadı ya da toplam fark sıfır.\n${m}`;
+    case "M2453": return `Kaydedilmedi — tür / miktar adımı / fiyat yönü uymuyor ya da aynı satır iki kez seçildi.\n${m}`;
+    case "M2454": return `Kaydedilmedi — teslim kesin hakediş payı taşımıyor ya da zaten geri alınmış; düzeltme gerekmiyorsa olağan geri alma (Malzeme hesabı › İşlem geri al) kullanılır.\n${m}`;
+    case "M2458": return `Kaydedilmedi — talep: bu teslim için zaten açık talep var, talep gerekmiyor ya da talep açık değil. Liste yenilendi.\n${m}`;
+    case "M2459": return `Kaydedilmedi — başka çalışanın satırı (bir belge tek çalışan içindir) ya da çalışanın cari kaydı yok.\n${m}`;
+    case "M2455": case "M2456": case "M2457": return `Beklenmeyen ret — ekran yolunda olmamalı; hiçbir şey yazılmadı, denetim gerekir.\n${m}`;
     case "M2433": return `Kaydedilmedi — kayıt bulunamadı ya da bu durumda işlem yapılamaz (ör. taslak zaten gözden geçirilmiş). Liste yenilendi.\n${m}`;
     default: return `Kaydedilmedi — hiçbir değişiklik yapılmadı.\n${m}`;
   }

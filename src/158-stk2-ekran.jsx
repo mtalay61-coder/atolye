@@ -263,6 +263,8 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   const [ihtiyacOdak, setIhtiyacOdak] = useState(null);
   // "Üretime başlat" önizlemesinde doğrulama gerektiren sorun çıkınca o ürün seçili olarak Reçete doğrulama sekmesine geçilir.
   const [receteUrun, setReceteUrun] = useState("");
+  // A4-4E: A3 Teslim geri al → M2437 → "Düzeltme hazırla": düzeltme sekmesi bu teslim işlemiyle (teslim türü) açılır; kimlik bir kez tüketilir.
+  const [hkzIslem, setHkzIslem] = useState(null);
   const [durum, setDurum] = useState(null);          // { acik_donem, stok_yazma_durduruldu, durdurma_nedeni } | { kurulu: false } | { hata }
   const [depolar, setDepolar] = useState([]);
   const [birimler, setBirimler] = useState([]);
@@ -381,7 +383,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       }
       setBelirsiz(null);   // kodlu yanıt: işlem kesin geri alındı
       setIleti({ tur: "ret", metin: `Kaydedilmedi — hiçbir değişiklik yapılmadı.\n${String(e.message || e)}` });
-      return { ok: false, hata: String(e.message || e) };   // çağıran koda göre yönlendirebilir (M2113 → yolda bağı çözme, K-A3-5)
+      return { ok: false, hata: String(e.message || e), kod: e && e.kod };   // çağıran koda göre yönlendirebilir (M2113 → yolda bağı çözme, K-A3-5)
     }
   }, []);
   const yenidenGonder = async () => {
@@ -483,8 +485,11 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   }
   // E2–E4: işçilik kaydı bir üretim belgesine ve bir kişiye bağlı — sekme Üretim + Cari görüntülemesini de ister (sunucu stk2_a4_iscilik_belge).
   const iscBelge = yetki("uretim", "goruntuleme") && yetki("cari", "goruntuleme");
+  // A4-4E (236 §2): düzeltme sekmesi hakedis.duzelt YA DA hakedis.onayla + ucret.gor + belge (sunucu stk2_a4d_okur_yetki). Talep açma ayrıca
+  // A3 geri alma ekranında (stok.silme + uretim.teslim_al; tutar görmez) — bu sekmeyi gerektirmez.
+  const hkzSekme = !!(a3 && m4 && iscBelge && yetki("ucret", "gor") && (yetki("hakedis", "duzelt") || yetki("hakedis", "onayla")));
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") ? [["hhazirla", "Hakediş taslağı"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") ? [["hsinif", "Ücretlendirme sınıfları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "onayla") && yetki("ucret", "gor") ? [["honay", "Hakediş onayı"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") ? [["hhazirla", "Hakediş taslağı"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") ? [["hsinif", "Ücretlendirme sınıfları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "onayla") && yetki("ucret", "gor") ? [["honay", "Hakediş onayı"]] : []), ...(hkzSekme ? [["hduzelt", "Hakediş düzeltme"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -559,6 +564,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
           yetkiEksikle={yetki("uretim", "eksikle_kapat")} yetkiSilme={yetki("stok", "silme")} yazilabilir={fisYazilabilir}
           yetkiBaslat={yetki("uretim", "uretim_baslat")} yetkiTeslim={yetki("uretim", "teslim_al")} yetkiTelafi={yetki("uretim", "hurda_telafi")}
           ihtiyacAc={(uretimId, ihtiyacId) => { setIhtiyacOdak({ uretim_id: uretimId, ihtiyac_id: ihtiyacId }); setSekme("ihtiyac"); }}
+          hkzDuzeltmeAc={hkzSekme && yetki("hakedis", "duzelt") ? (islemId) => { setHkzIslem(islemId); setSekme("hduzelt"); } : null}
           formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {/* A3 13. tur: hurda durumları yalnız Tanımlar düzenleme yetkisiyle (stok düzenleme yetmez — sunucu da aynı). */}
@@ -593,6 +599,12 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       {/* A4-3E (159-stk2-hakedis2-onay): onay / red. hakedis.onayla + ucret.gor + belge; hiçbir modülde kaydetme gerekmez (sunucu stk2_a4o_yetki).
           Onay yetkisi taslak hazırlamayı vermez; hazırlama onayı vermez. M4-3 kurulu değilse liste "kurulu değil" yazar. */}
       {sekme === "honay" && a3 && m4 && iscBelge && yetki("hakedis", "onayla") && yetki("ucret", "gor") && <Stk2HakedisOnay hazirlaYetkili={yetki("hakedis", "hazirla")} />}
+      {/* A4-4E (159-stk2-hakedis3-duzeltme): hazırla / iptal duzelt; kesinleştir / red / talep reddi onayla; teslim türünde kesinleştirenin A3
+          geri alma yetkisi ayrıca (yalnız bilgi). Sunucu her uçta ayrıca denetler. */}
+      {sekme === "hduzelt" && hkzSekme && (
+        <Stk2HakedisDuzeltme duzeltYetkili={yetki("hakedis", "duzelt")} onayYetkili={yetki("hakedis", "onayla")}
+          a3GeriYetkili={yetki("stok", "silme") && yetki("uretim", "teslim_al")} baslangicIslem={hkzIslem} baslangicTemizle={() => setHkzIslem(null)} />
+      )}
       {sekme === "fisler" && (
         <Stk2Fisler nedenler={nedenler} a2={a2} geriYetkili={geriYetkili} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}

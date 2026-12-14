@@ -50,7 +50,7 @@ const STK2_ISLEM_TUR_AD = { baslat: "Üretime başlat", is_ver: "İşi Ver", tes
 const STK2_GERI_TUR_YETKI = { baslat: "uretim_baslat", is_ver: "malzeme_ver", teslim_al: "teslim_al", iade_al: "malzeme_ver", aktar: "malzeme_ver", kapat: "malzeme_ver",
   is_iptal: "malzeme_ver", eksikle_kapat: "eksikle_kapat", telafi: "hurda_telafi", hurda_akibet: "teslim_al" };
 
-function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyirma, yetkiEksikle, yetkiSilme, yetkiBaslat, yetkiTeslim, yetkiTelafi, ihtiyacAc,
+function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyirma, yetkiEksikle, yetkiSilme, yetkiBaslat, yetkiTeslim, yetkiTelafi, ihtiyacAc, hkzDuzeltmeAc,
   yazilabilir, formSifir, gonder, setIleti, yenile, setYenile }) {
   const [liste, setListe] = useState(null);
   const [cariAd, setCariAd] = useState({});
@@ -58,6 +58,8 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
   const [bolum, setBolum] = useState("durum");
   const [veri, setVeri] = useState(null);           // seçili üretimin okumaları
   const [calisiyor, setCalisiyor] = useState(false);
+  // A4-4E: Teslim geri alması M2437 ile reddedilen (kesin hakedişe bağlı) teslimin işlem kimliği → düzeltme / talep bağlantısı (236 §3 T1).
+  const [kesinPayli, setKesinPayli] = useState(null);
   // Formlar
   const [iadeIs, setIadeIs] = useState("");
   const [iade, setIade] = useState({});             // ihtiyac_id → {m, depo, hedef, geldi}
@@ -348,7 +350,8 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
     if (geriNeden[e.islem_id]) p.neden_id = geriNeden[e.islem_id];
     if (aciklama.trim()) p.aciklama = aciklama.trim();
     const et = `${STK2_ISLEM_TUR_AD[e.tur] || e.tur}${e.fis_no ? ` ${e.fis_no}` : ""}${e.atama_id ? ` · ${atamaEtiket(atamaBul(e.atama_id))}` : ""}`;
-    await gonderIslem("uretim_geri_al", p, `${uretimEtiket(u)} · ${et}`, `Geri alındı: ${et} (bütün bağlı fişleriyle)`);
+    const s = await gonderIslem("uretim_geri_al", p, `${uretimEtiket(u)} · ${et}`, `Geri alındı: ${et} (bütün bağlı fişleriyle)`);
+    setKesinPayli(s && !s.ok && s.kod === "M2437" && e.tur === "teslim_al" ? e.islem_id : null);
   };
 
   // ══════════ HURDA / TELAFİ (A3 15. tur) ══════════
@@ -670,6 +673,7 @@ function Stk2MalzemeHesabi({ depolar, tanimlar, nedenler, yetkiMalzeme, yetkiAyi
               })}</tbody></table>
           )}
           <div style={{ marginTop: 8 }}><label>Açıklama: <input value={aciklama} onChange={(e) => setAciklama(e.target.value)} style={{ ...stk2Girdi, width: 320 }} /></label></div>
+          {kesinPayli && <Stk2HkzGeriAlBaglanti key={kesinPayli} islemId={kesinPayli} talepYetkili={yetkiSilme && yetkiTeslim} duzeltmeAc={hkzDuzeltmeAc} />}
         </div>
       )}
     </div>

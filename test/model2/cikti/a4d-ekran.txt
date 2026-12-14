@@ -1,0 +1,97 @@
+A4-4E ekran sınaması (Hakediş düzeltme + talep) — gruplar Y,H,K,M,E,T,B,I,C,S,U; şablon den210_208
+
+── Y — sekme görünürlüğü (gösterim) + düğmeler + doğrudan çağrılar (sunucu esas)
+✓ H4E-1a yalnız düzelt (+ ücret + belge): sekme VAR, «Yeni düzeltme…» VAR; önizlemede Kesinleştir / Reddet YOK, İptal VAR; doğrudan kesinleştir / red 42501; hazırla yetkiden geçti (kaynak yok → M2450) — {"hz":"M2450","ks":"42501","rd":"42501","ls":"200"} {"k":false,"r":false,"i":true}
+✓ H4E-1e sayfa hatası yok (dz)
+✓ H4E-1b yalnız onay (+ ücret + belge): sekme VAR, «Yeni düzeltme…» YOK; önizlemede Kesinleştir + Reddet VAR, İptal YOK; doğrudan hazırla 42501; kesinleştir / red yetkiden geçti (sürüm → M2451 / M2420 ailesi, 42501 değil) — {"hz":"42501","ks":"M2451","rd":"M2451","ls":"200"} {"k":true,"r":true,"i":false}
+✓ H4E-1e sayfa hatası yok (on)
+✓ H4E-1c düzelt + onay: sekme VAR; hazırla / kesinleştir / red yetkiden geçti (hiçbiri 42501) — {"hz":"M2450","ks":"M2451","rd":"M2451","ls":"200"}
+✓ H4E-1g düzelt + onay: KENDİ hazırladığı taslağın önizlemesinde «siz hazırladınız»; Kesinleştir VAR; ekrandan kesinleşti → TEK fiş; sonuçta «Kendi hazırladığınız düzeltmeyi kesinleştirdiniz» — Düzeltme kesinleşti (Miktar eksi) (işlem kimliği hzk-mxnsnv90-c9lb).
+✓ H4E-1e sayfa hatası yok (dzon)
+✓ H4E-1d dzG (ücret görmeyen düzelt): sekme YOK; liste / hazırla / kesinleştir / red 42501 — false {"hz":"42501","ks":"42501","rd":"42501","ls":"42501"}
+✓ H4E-1e sayfa hatası yok (dzG)
+✓ H4E-1d dzB (Üretim görüntülemesi olmayan düzelt): sekme YOK; liste / hazırla / kesinleştir / red 42501 — false {"hz":"42501","ks":"42501","rd":"42501","ls":"42501"}
+✓ H4E-1e sayfa hatası yok (dzB)
+✓ H4E-1d tl (yalnız talep yetkilisi): sekme YOK; liste / hazırla / kesinleştir / red 42501 — false {"hz":"42501","ks":"42501","rd":"42501","ls":"42501"}
+✓ H4E-1e sayfa hatası yok (tl)
+✓ H4E-1d hz (hakediş hazırlayıcı): sekme YOK; liste / hazırla / kesinleştir / red 42501 — false {"hz":"42501","ks":"42501","rd":"42501","ls":"42501"}
+✓ H4E-1e sayfa hatası yok (hz)
+✓ H4E-1f doğrudan çağrıların hiçbiri düzeltme / fiş / cari / talep yazmadı (H4E-1g'nin bilinçli kesinleştirmesi öncesi ve sonrası ayrı ölçüldü) — 11/3/18/0 → 11/3/18/0
+
+── H — düzelt yetkilisi ekrandan hazırlar (m44duzelt): net 0 satır, yük, sunucu ret metni, önizleme
+✓ H4E-2a net payı önceki kesin düzeltmeyle sıfırlanan satır gri ve seçilemez («net payı kalmadı»); gerekçesizken «Taslağı kaydet» kapalı; istek gitmedi — 1 true true
+✓ H4E-2b yanlış yönlü fiyat (fiyat eksi, yeni ücret 20 > 12,5): sunucu M2453 reddi ekranda («tür / miktar adımı / fiyat yönü»); yazma yok — Kaydedilmedi — tür / miktar adımı / fiyat yönü uymuyor ya da aynı satır iki kez seçildi. Kalem hks-5bccc614be4d4140b95e5f15c8fefe45: eksi fiyat farkında yeni birim ücret (20) geçerli ücretten (12.5) düşük olmalı ve tutar azalmalı [M2453]
+✓ H4E-2c yükte TUTAR YOK: yalnız istek, tür, gerekçe, kalemler [{kaynak_satir_id, miktar}] (ağ kaydı); sunucu taslağı yazdı; ekran önizlemeye geçti — {"istek":"hzh-mxnsp678-53ki","tur":"miktar_eksi","gerekce":"bir adet fazla yazılmış","kalemler":[{"kaynak_satir_id":"hks-5bccc614be4d4140b95e5f15c8fefe45","miktar":1}]}
+✓ H4E-3a önizleme kalemleri sunucunun net / fark değerleriyle birebir (fark −12,5); «Kesin hakediş (değişmez)» kutusu; «KDV hesaplanmıyor»; ödeme / kasa seçimi yok (önizlemede seçici yok); «ödendi» / «fazla ödeme» sayfada yok — {"k":[["hks-5bccc614be4d4140b95e5f15c8fefe45","-12.5"]],"kk":"Kesin hakediş (değişmez): hkd-d0d95dc9fab04472aba88b361659b2"}
+✓ H4E-4a cari etkisi: defter Genel, yön metni «12,50 ₺ Borç yazılacak (eksi düzeltme)» bakiye satırından AYRI; bakiye metni sunucunun bakiye_metni'yle AYNI; Genel kaynakta yalnız Genel bakışı — Çalışan carisine 12,50 ₺ Borç yazılacak (eksi düzeltme) | [{"b":"Genel","d":"hesaplandi","m":"Cari bakiyeye göre çalışana borç: 287.5 TRY"}] | sunucu Cari bakiyeye göre çalışana borç: 287.5 TRY
+✓ H4E-4b yön sayısal: istemci kuralı (cariBakiyeleri) bakiyesi = sunucu «once»; eksi düzeltme Borç → bakiye 12,5 ARTAR; ekran metni bu hesaba eşit — istemci {"TRY":-300} sunucu -300 → beklenen «Cari bakiyeye göre çalışana borç: 287.5 TRY» ekran «Cari bakiyeye göre çalışana borç: 287.5 TRY»
+✓ H4E-3b sayfa hatası yok (dz)
+
+── K — onaylayıcı (m44onay) H'nin taslağını kesinleştirir; araya ödeme girer (bayat); kesin belgede kayıtlı bakiye
+✓ H4E-D4 son onay penceresi: defter Genel «Borç yazılacak», bakiye metni, «Kaynak hakediş değişmez», «KDV hesaplanmıyor», «Ödeme, kasa ya da fatura oluşturulmaz»; pencere açılınca istek gitmedi — Son onay — düzeltmeyi kesinleştir Miktar eksi · Sınama fason P · per-a3-fp · kaynak hakediş sayısı 1 Defter Genel: Çalışan carisine 12,50 ₺ Borç yazılacak (eksi düzeltme) Kesinleşince Genel bakışı: Cari bakiyeye göre çalışana borç: 287.5 TRY Kaynak hakediş değişmez. Cari tarihi bugün. KDV hesaplanmıyor. Ödeme, kasa ya da fatura oluşturulmaz. Kesinleştir Vazgeç
+✓ H4E-7a önizlemeden sonra araya ödeme girdi: Kesinleştir → M2451 («önizleme eskidi»); pencere kapandı; önizleme yeniden okundu (yeni bakiye metni); HİÇBİR ŞEY yazılmadı (düzeltme / fiş / cari / talep sayıları aynı); kendiliğinden yeniden gönderim yok — M2451 Kaydedilmedi — önizleme eskidi (belge, kalemler, tutar ya da cari bakiyesi siz bakarken değişti). Önizleme yeniden okundu; yeni önizlemeyi kontrol edip yeniden deneyin. Hiçbir şey kendiliğinden gönderilmedi. Kalemler eskidiyse taslağı iptal edip yeniden hazırlayın. Ekranın gördüğü kalemler / tutarlar / cari bakiyesi düzeltmenin güncel hâliyle aynı değil — bayat önizleme; yeniden okuyun, kayıt yapılmadı [M2451]
+✓ H4E-7b kullanıcı yeni önizlemeyi görüp yeniden onaylayınca geçti: TEK fiş, Borç 12,5, defter Genel; yük yalnız {istek, duzeltme_id, surum, gorulen}; ekranda fiş no ve «kesin» — {"mdf":[["Borç","12.50","Genel"]],"gov":["istek","duzeltme_id","surum","gorulen"]}
+✓ H4E-4c kesinleşme sonrası: istemcinin cari bakiye kuralı (cariBakiyeleri, kaynak koddan) = sunucu bakiyesi; kayıtlı bakış metni o anki bakiyeye eşit — istemci {"TRY":-282.5} sunucu -282.5 ekran [{"b":"Genel","m":"Cari bakiyeye göre çalışana borç: 282.5 TRY"}]
+✓ H4E-15 kesin belge: sonradan cari hareketi (7 TRY ödeme) girince önizleme yeniden okunsa da kayıtlı bakış metni DEĞİŞMEDİ; Kesinleştir / Reddet yok — [{"b":"Genel","m":"Cari bakiyeye göre çalışana borç: 282.5 TRY"}] → [{"b":"Genel","m":"Cari bakiyeye göre çalışana borç: 282.5 TRY"}]
+✓ H4E-K sayfa hatası yok (on)
+
+── M — Muhasebe kaynaklı düzeltmede iki bakış; Resmi kaynaklıda yalnız Resmi
+✓ H4E-5a Muhasebe kaynaklı: defter Muhasebe, iki bakış (Genel, Resmi) AYRI satır; metinler sunucuyla aynı — [["Muhasebe","Borç",[["Genel","Cari bakiyeye göre çalışana borç: 270.5 TRY"],["Resmi","Cari bakiyeye göre çalışana borç: 45 TRY"]]]]
+✓ H4E-5b Resmi kaynaklı: yalnız Resmi bakışı; metin sunucuyla aynı — [["Resmi","Borç",[["Resmi","Cari bakiyeye göre çalışana borç: 45 TRY"]]]]
+✓ H4E-5c sayfa hatası yok
+
+── E — aynı satıra iki taslak: biri kesinleşti, öteki bayat
+✓ H4E-8 öteki taslak: engelde M2451, «Kesinleştir…» düğmesi YOK (çizilmedi), «iptal edip yeniden hazırlayın» bilgisi; Reddet var — {"e":["M2451"],"k":false}
+✓ H4E-8b sayfa hatası yok
+
+── T — A3 İşlem geri al → M2437 → İptal talebi aç (m44talep); düzelt yetkilisi talepten hazırlar; A3 yetkisiz / yetkili onaylayıcı
+✓ H4E-10a A3 Teslim geri al: kesin paylı teslim sunucuda M2437 ile reddedildi; ekranda «Bu teslim kesin hakedişe bağlı — düzeltme belgesi gerekir» + «İptal talebi aç»; tutar yok; hiçbir kayıt değişmedi — Bu teslim kesin hakedişe bağlı — düzeltme belgesi gerekir Teslim olağan yolla geri alınamaz. Hakedişteki payı düzeltme belgesiyle ters yazılır; düzeltme kesinleşince teslim de geri alınır. İptal talebi hiçbir stok, üretim ya da mali kaydı değiştirmez; düzeltme kesinleşince karşılanır. İptal talebi aç · 
+✓ H4E-10b «İptal talebi aç»: tek açık talep (iki kaynak hakediş); stok / fiş / cari / üretim / düzeltme tabloları DEĞİŞMEDİ; ekranda talep kimliği — İptal talebi açıldı; hiçbir stok, üretim ya da mali kayıt değişmedi — düzeltme kesinleşince karşılanır (işlem kimliği hzt-mxnsr3wd-13ar).
+✓ H4E-10c aynı teslime ikinci talep → M2458 («zaten açık») — M2458
+✓ H4E-10d sayfa hatası yok (tl)
+✓ H4E-10e talep düzeltme listesinde: açık, iki kaynak hakediş, tutar yok, «Düzeltme hazırla…» var — uis-255b91bd9548445087d0f4d556709e0d hkd-172f145a16504608aed7ce0360884a44, hkd-3f42f4981348415b93aea1f8e69a4e12 teslim yanlış usta adına girildi Açık Düzeltme hazırla…
+✓ H4E-9a talep satırından teslim türü: yük {istek, tur, islem_id, gerekce} (satır / tutar yok); taslak iki kalem (iki kesin hakediş); önizlemede teslim notu + açık talep — {"istek":"hzh-mxnsrdyu-33ma","tur":"teslim_geri_alma","islem_id":"uis-255b91bd9548445087d0f4d556709e0d","gerekce":"teslim geri alınacak"}
+✓ H4E-9b sayfa hatası yok (dz)
+✓ H4E-9c A3 geri alma yetkisi OLMAYAN onaylayıcı: önizlemede bilgi («Stok silme + Teslim Al yetkiniz yok»); Kesinleştir → 42501; hiçbir şey yazılmadı; teslim geri alınmadı; talep açık — 42501 Kaydedilmedi — bu işlem için yetkiniz yok. Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde silme) [42501]
+✓ H4E-10f talep reddi: gerekçesizken düğme kapalı; ekrandan gerekçeyle reddedildi (durum reddedildi, gerekçe kayıtlı); teslim geri alınmadı — İptal talebi reddedildi (hdt-6cf704990e3c44d69ebb45e53c1367bd); hiçbir stok / üretim / mali kayıt değişmedi (işlem kimliği hzr-mxnsrqac-vc8y).
+✓ H4E-9d sayfa hatası yok (on)
+✓ H4E-9e A3 yetkili onaylayıcı: pencere «Teslim de geri alınacak; karşılanacak iptal talebi: 1»; kesinleşti → İKİ fiş (iki kaynak hakediş), teslim geri alındı, talep karşılandı (karşılayan bu belge) — Son onay — düzeltmeyi kesinleştir Teslim geri alma · Sınama fason P · per-a3-fp · kaynak hakediş sayısı 2 Defter Genel: Çalışan carisine 25,00 ₺ Borç yazılacak (eksi düzeltme) Kesinleşince Genel bakış · 2 · karsilandi
+✓ H4E-9f sayfa hatası yok (onT)
+
+── B — hazırla / kesinleştir / red / iptal: yanıt kaybı, ulaşmadı, yenileme, «Sonucu doğrula» (m44dzon: düzelt + onay + A3)
+✓ H4E-11a HAZIRLA yanıt kaybı: ileti «belirsiz»; istek + gövde saklı; şerit; «Yeni düzeltme…» kilitli; sunucu işledi: TEK taslak (aynı istek kimliği) — 4 Sonuç belirsiz: sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Yeniden göndermeyin — "Sonucu doğrula" aynı işlem kimliğini (hzh-mxnssc32-ughn) ve aynı içeriği kullanır.
+✓ H4E-11b yenileme: kayıt aynen, şerit görünür, kendiliğinden gönderim YOK — 4 0
+✓ H4E-11c «Sonucu doğrula»: sonuç ucu okundu (işlenmiş) → ok; yeniden gönderilmedi; TEK taslak; kayıt temizlendi — Düzeltme taslağı kaydedildi (Miktar eksi); fark ve cari etkisi önizlemede (işlem kimliği hzh-mxnssc32-ughn).
+✓ H4E-11d KESİNLEŞTİR ulaşmadı: belirsiz; kayıt saklı; sunucuda fiş YOK; istek defterinde yok — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Yeniden göndermeyin — "Sonucu doğrula" aynı işlem kimliğini (hzk-mxnsslt0-wghe) ve aynı içeriği kullanır.
+✓ H4E-11e «Sonucu doğrula»: istek defterinde yok → AYNI istek + AYNI gövde bir kez yazıldı; ok; TEK fiş; bütün gönderimler aynı gövde; kayıt temizlendi — Düzeltme kesinleşti (Miktar eksi) (işlem kimliği hzk-mxnsslt0-wghe).
+✓ H4E-11f RED yanıt kaybı: belirsiz → doğrula → ok, yeniden gönderilmedi; belge reddedildi (TEK istek kaydı); fiş yok — Düzeltme reddedildi; hiçbir mali / stok / talep kaydı değişmedi (işlem kimliği hzd-mxnssoem-fxfo).
+✓ H4E-11g İPTAL yanıt kaybı: belirsiz → doğrula → ok, yeniden gönderilmedi; belge iptal (TEK istek kaydı) — Düzeltme iptal edildi; hiçbir mali / stok / talep kaydı değişmedi (işlem kimliği hzi-mxnssr01-hlup).
+✓ H4E-11h sayfa hatası yok (dzon)
+✓ H4E-11i TALEP AÇ yanıt kaybı: belirsiz; kayıt saklı; sunucuda TEK talep — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Yeniden göndermeyin — "Sonucu doğrula" aynı işlem kimliğini (hzt-mxnst44d-qtmx) ve aynı içeriği kullanır.
+✓ H4E-11j talep «Sonucu doğrula» (talep yetkilisi sonuç ucunu çağıramaz — seçim): sonuç ucu ÇAĞRILMADI; AYNI istek + gövde yeniden gönderildi, sunucu ilk sonucu döndürdü → ok; hâlâ TEK talep; kayıt temizlendi — İptal talebi açıldı; hiçbir stok, üretim ya da mali kayıt değişmedi — düzeltme kesinleşince karşılanır (işlem kimliği hzt-mxnst44d-qtmx).
+✓ H4E-11k sayfa hatası yok (tl)
+
+── I — iki onaylayıcı (m44onay, m44onay2) aynı taslağı aynı anda kesinleştirir
+✓ H4E-12 iki cihaz aynı anda: biri ok, öteki ret (M2450 taslak değil / M2451 — sunucu kilidi); TEK fiş; ikisi de birer kez gönderdi — ok/ret 200,M2450 · A: Düzeltme kesinleşti (Miktar eksi) (işlem kimliği hzk-mxnstq8i-lfm4). · B: Kaydedilmedi — belge ya da kaynak bulunamadı, ya da artık bu durumda değil (ör. taslak değil, başka cihaz kesinleştirdi). Liste yenilendi. Düzeltme belgesi hkz-6d99908fda684daba952cc81d34867dc zaten kesinleşti: kesinleştirilemez — kayıt yapılmadı [M2450]
+✓ H4E-12b kaybeden ekran önizlemeyi yeniden okudu: «kesin», pencere kapandı, Kesinleştir yok; belirsiz kayıt yok — {"d":"kesin","p":null}
+✓ H4E-12c sayfa hatası yok
+
+── C — çevrimdışı: hiçbir yazma ve «Sonucu doğrula» gönderilmez (m44dzon, uygulama kilidi açık)
+✓ H4E-13a çevrimdışı: uygulama kilidi indi; şerit «bağlantı yok»; Kesinleştir kapalı, tetiklense de İSTEK GİTMEDİ; belirsiz kayıt yok; fiş yok — true kapali
+✓ H4E-13b belirsiz kayıt varken çevrimdışı: «Sonucu doğrula» kapalı; tetiklense de yazma ya da sonuç okuması yok; kayıt aynen — kapali
+✓ H4E-13c bağlantı dönünce «Sonucu doğrula»: aynı kimlikle bir kez yazdı → ok; TEK fiş — Düzeltme kesinleşti (Miktar eksi) (işlem kimliği hzk-mxnsu3ud-fpv6).
+✓ H4E-13d sayfa hatası yok
+
+── S — ortak cihaz: m44onay'ın belirsiz kesinleştirmesi m44onay2'ye gösterilmez / gönderilmez
+✓ H4E-14a m44onay: ulaşmayan kesinleştirme → belirsiz kayıt onun kovasında; fiş yok — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Yeniden göndermeyin — "Sonucu doğrula" aynı işlem kimliğini (hzk-mxnsuhsn-m2x6) ve aynı içeriği kullanır.
+✓ H4E-14b aynı cihazda m44onay2: öteki kullanıcının kaydı (istek kimliği) GÖSTERİLMEDİ, şerit yok, kendi kovası boş; açılışta yazma / sonuç isteği gitmedi; kendi ekranı kilitsiz (Kesinleştir açık) — form true kb null
+✓ H4E-14c m44onay'a dönüş: kayıt aynen; «Sonucu doğrula» AYNI istek + gövdeyle bir kez yazdı → ok; TEK fiş — Düzeltme kesinleşti (Miktar eksi) (işlem kimliği hzk-mxnsuhsn-m2x6).
+✓ H4E-14d sayfa hatası yok
+
+── U — TRY dışı bakiye: bakış «hesaplanamıyor», rakam yok; düzeltme yine kesinleşir
+✓ H4E-6a bakış «hesaplanamiyor»: metin «Bu kapsamda bakiye hesaplanamıyor: …», RAKAM YOK; yön satırı (Borç yazılacak) ayrı ve tutarlı; Kesinleştir düğmesi VAR — {"b":"Genel","d":"hesaplanamiyor","m":"Bu kapsamda bakiye hesaplanamıyor: Carinin bu kapsamda TRY dışı bakiyesi var (USD); kur çevrimi yapılmaz, TRY ile toplanmaz"}
+✓ H4E-6b kesinleşti: TEK fiş, Borç 12,5 TRY, defter Genel (bakiyenin hesaplanamaması fişi değiştirmedi); kayıtlı bakış da «hesaplanamıyor» — [["Borç","12.50","Genel",[{"bakis":"Genel","durum":"hesaplanamiyor","neden":"Carinin bu kapsamda TRY dışı bakiyesi var (USD); kur çevrimi yapılmaz, TRY ile toplanmaz"}]]]
+✓ H4E-6c sayfa hatası yok
+✓ H4E-SON düzeltme + mali + hakediş denetim görünümleri 0 satır; A1–A3 denetimleri temiz — [] [] [] 
+
+SONUÇ: 72 ✓ / 0 ✗ (389 sn)

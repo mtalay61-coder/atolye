@@ -922,7 +922,9 @@ async function grupE() {
   } finally { await c1.end().catch(() => {}); await c2.end().catch(() => {}); await X.c.end(); }
 }
 
-(async () => {
+// Ekran sınaması (a4d-ekran.js) fikstür yardımcılarını buradan alır; doğrudan çalıştırılınca davranış aynı.
+module.exports = { kopyaH, K, YT, ID, M42, M43, M44, kd, fn, okuFn, oturumSql };
+if (require.main === module) (async () => {
   const bas = Date.now();
   yaz(`A4 dilim 4 (hakediş düzeltme + teslim geri alma grubu + iptal talebi) sınaması — gruplar ${SECIM.join(",")} (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4; şablon ${process.env.M2_SABLON || "den210"})`);
   try {
