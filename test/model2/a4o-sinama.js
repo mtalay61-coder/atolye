@@ -901,6 +901,8 @@ async function grupD() {
     psql(A3.FIKS, ["-f", M42]);
     KC = A3.yeniDb("kc", A3.FIKS);
     psql(A3.FIKS, ["-f", M43]);
+    // A4 dilim 4 regresyonu: A4_M44=1 ile M4-4 de kurulur — dilim 3 davranışı düzeltme paketi kuruluyken aynı mı.
+    if (process.env.A4_M44) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-4-hakedis-duzeltme.sql")]);
     const G = { K: grupK, O: grupO, T: grupT, Y: grupY, B: grupB, G: grupG, R: grupR, E: grupE, D: grupD, P: grupP };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {

@@ -192,9 +192,17 @@ async function grupK() {
       "stk2_calisan_siniflari", "stk2_hakedis_adaylari", "stk2_hakedis_ayrinti", "stk2_hakedis_gozden_gecir", "stk2_hakedis_istek_sonuc", "stk2_hakedis_onizle",
       "stk2_hakedis_satir_cikar", "stk2_hakedis_satir_ekle", "stk2_hakedis_taslak_ac", "stk2_hakedis_taslak_iptal", "stk2_hakedis_taslaklari",
       "stk2_iscilik_sinif_ayrinti", "stk2_iscilik_sinif_bekleyenler", "stk2_iscilik_sinif_dogrula"];
-    ok("H-K6 Yönetici oturumu hakediş / sınıf tablolarını, denetim görünümünü, iç işlevleri doğrudan okuyamaz, yazamaz (42501); authenticated'a yalnız 19 uç işlev (10 taslak + 9 sınıf) açık, anon'a hiçbiri",
-      r.every((x) => kodu(x) === "42501") && esit(acik, UC18) && uc.every((x) => !x.n),
-      `${r.map(kodu).join(" ")} | açık: ${acik.join(",")}`);
+    // A4 dilim 4 regresyonu (A4_M44=1): M4-3 + M4-4 kuruluysa onların uçları da bu desenlere uyar — ADIYLA beklenen listeye eklenir
+    // (yalnız sayıyı artırmak yetmez). M4-4 iç işlevleri (stk2_a4d_%) authenticated'a açık olmamalı.
+    const M43K = (await deger(X.c, "select to_regprocedure('public.stk2_hakedis_onayla(jsonb)') is not null")) === true;
+    const M44K = (await deger(X.c, "select to_regclass('public.stk2_hakedis_duzeltme') is not null")) === true;
+    const UC_BEK = [...UC18, ...(M43K ? ["stk2_hakedis_onay_listesi", "stk2_hakedis_onay_onizle", "stk2_hakedis_onay_sonuc", "stk2_hakedis_onayla", "stk2_hakedis_reddet"] : []),
+      ...(M44K ? ["hazirla", "iptal", "kaynak", "kesinlestir", "listesi", "onizle", "reddet", "sonuc", "talep_ac", "talep_reddet", "talepleri"].map((a) => "stk2_hakedis_duzeltme_" + a) : [])].sort();
+    const a4dAcik = M44K ? (await X.c.query(`select p.proname from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+      where s.nspname = 'public' and p.proname like 'stk2_a4d%' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`)).rows.map((x) => x.proname) : [];
+    ok(`H-K6 Yönetici oturumu hakediş / sınıf tablolarını, denetim görünümünü, iç işlevleri doğrudan okuyamaz, yazamaz (42501); authenticated'a yalnız ${UC_BEK.length} uç işlev (10 taslak + 9 sınıf${M43K ? " + 5 M4-3" : ""}${M44K ? " + 11 M4-4; stk2_a4d iç işlevleri kapalı" : ""}) açık, anon'a hiçbiri`,
+      r.every((x) => kodu(x) === "42501") && esit(acik, UC_BEK) && uc.every((x) => !x.n) && a4dAcik.length === 0,
+      `${r.map(kodu).join(" ")} | açık: ${acik.join(",")} | a4d açık: ${a4dAcik.join(",") || "yok"}`);
     // 2. tur: teslim eki de veridir (teslimde sabitlenen sınıf / birim / adım yeniden üretilemez) → taslak yokken bile geri al durur.
     const at = await X.ver(PER.fasonP, 2);
     await X.tes(at, 1);
@@ -1042,17 +1050,26 @@ async function grupP() {
     const say1 = await deger(c, "select (select count(*) from stk2_hakedis)::text || '/' || (select count(*) from stk2_bolum_proses)::text");
     const sira = (await c.query(`select p.proname, strpos(pg_get_functiondef(p.oid), 'stk2_a4h_istek(p') i,
         greatest(strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_yetki()'), strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_sinif_yetki()'),
-          strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4o_yetki()')) y
+          strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4o_yetki()'), strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4d_yetki()'),
+          strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4d_talep_yetki()')) y
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind = 'f' and p.proname like 'stk2%' and pg_get_functiondef(p.oid) like '%stk2_a4h_istek(p%'
         and p.proname <> 'stk2_a4h_istek' order by 1`)).rows;
     // İstek defterini okuyan uçlar ADIYLA beklenen listeye eşit olmalı (9. tur: M4-3 kuruluyken onay + red de bu listededir ve yetkileri
     // stk2_a4o_yetki ile denetlenir); yalnız sayıyı artırmak yetmez.
+    const M44_KURULU = (await deger(c, "select to_regclass('public.stk2_hakedis_duzeltme') is not null")) === true;
     const M43_KURULU = (await deger(c, "select to_regprocedure('public.stk2_hakedis_onayla(jsonb)') is not null")) === true;
     const SIRA_BEK = ["stk2_bolum_proses_bagla", "stk2_bolum_proses_kaldir", "stk2_calisan_sinif_kaldir", "stk2_calisan_sinif_tanimla", "stk2_hakedis_gozden_gecir",
       "stk2_hakedis_satir_cikar", "stk2_hakedis_satir_ekle", "stk2_hakedis_taslak_ac", "stk2_hakedis_taslak_iptal", "stk2_iscilik_sinif_dogrula",
-      ...(M43_KURULU ? ["stk2_hakedis_onayla", "stk2_hakedis_reddet"] : [])].sort();
+      ...(M43_KURULU ? ["stk2_hakedis_onayla", "stk2_hakedis_reddet"] : []),
+      ...(M44_KURULU ? ["stk2_a4d_kapat", "stk2_hakedis_duzeltme_hazirla", "stk2_hakedis_duzeltme_kesinlestir", "stk2_hakedis_duzeltme_talep_ac", "stk2_hakedis_duzeltme_talep_reddet"] : [])].sort();
     const siraAd = sira.map((x) => x.proname).sort();
-    ok(`H-P16 yetki istek defterinden ÖNCE: istek defterini okuyan uçlar adıyla beklenen listeye eşit (${M43_KURULU ? "10 dilim 2 ucu + M4-3 onay + red" : "10 yazma ucu"}) ve hepsinde yetki çağrısı defter okumasından önce; başkasının istek kimliğini aynı içerikle tekrarlayan yetkisiz kullanıcı (taslakta sınıf yöneticisi / ücret görücü / ücret görmeyen hazırlayıcı; sınıfta hazırlayıcı / ücret görücü / belgesiz sınıf yöneticisi) 42501 alır, sonuç dönmez; aynı yetkili ikinci hazırlayıcı da sonucu ALAMAZ — kabul öncesi turdan beri sahiplik: M2426 (yeni kayıt yok); istek sonucu ucu sınıf işlemini hazırlayıcıya döndürmez (null), taslak işlemini döndürür`,
+    // stk2_a4d_kapat iç yardımcıdır (red / iptal ortak gövdesi): kendisi yetki çağırmaz, authenticated'a kapalıdır (H-K6); onu çağıran iki uç
+    // yetkiyi kapat çağrısından ÖNCE denetler. Bu yüzden sıra ölçütü kapat için çağıranlar üzerinden okunur.
+    const kapatCagiran = M44_KURULU ? (await c.query(`select p.proname, strpos(pg_get_functiondef(p.oid), 'stk2_a4d_kapat(p') i,
+        greatest(strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4o_yetki()'), strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4d_yetki()')) y
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('stk2_hakedis_duzeltme_reddet', 'stk2_hakedis_duzeltme_iptal')`)).rows : [];
+    for (const x of sira) if (x.proname === "stk2_a4d_kapat") x.y = (kapatCagiran.length === 2 && kapatCagiran.every((k) => k.y > 0 && k.y < k.i)) ? 1 : 0, x.i = 2;
+    ok(`H-P16 yetki istek defterinden ÖNCE: istek defterini okuyan uçlar adıyla beklenen listeye eşit (${M43_KURULU ? "10 dilim 2 ucu + M4-3 onay + red" : "10 yazma ucu"}${M44_KURULU ? " + M4-4 hazırla / kesinleştir / talep aç / talep reddet + red-iptal ortak gövdesi (yetki çağıranda)" : ""}) ve hepsinde yetki çağrısı defter okumasından önce; başkasının istek kimliğini aynı içerikle tekrarlayan yetkisiz kullanıcı (taslakta sınıf yöneticisi / ücret görücü / ücret görmeyen hazırlayıcı; sınıfta hazırlayıcı / ücret görücü / belgesiz sınıf yöneticisi) 42501 alır, sonuç dönmez; aynı yetkili ikinci hazırlayıcı da sonucu ALAMAZ — kabul öncesi turdan beri sahiplik: M2426 (yeni kayıt yok); istek sonucu ucu sınıf işlemini hazırlayıcıya döndürmez (null), taslak işlemini döndürür`,
       iT.ok && iS.ok && esit(siraAd, SIRA_BEK) && sira.every((x) => x.y > 0 && x.y < x.i) && tekrarT.every((r) => kodu(r) === "42501") && tekrarS.every((r) => kodu(r) === "42501")
       && kodu(ayniYetki) === "M2426" && say0 === say1 && sonucS.ok && sonucS.rows[0].r === null && sonucT.ok && sonucT.rows[0].r && sonucT.rows[0].r.islem === "hakedis_ac",
       `${kodu(iT)} ${kodu(iS)} | uçlar ${siraAd.length}${esit(siraAd, SIRA_BEK) ? "" : " ≠ beklenen: fazla " + siraAd.filter((a) => !SIRA_BEK.includes(a)).join(",") + " eksik " + SIRA_BEK.filter((a) => !siraAd.includes(a)).join(",")} | sırası bozuk ${JSON.stringify(sira.filter((x) => !(x.y > 0 && x.y < x.i)).map((x) => x.proname))} | ${tekrarT.map(kodu).join(" ")} | ${tekrarS.map(kodu).join(" ")} | ${say0}→${say1}`);
@@ -1101,6 +1118,8 @@ async function grupP() {
     await A3.hazirla();
     KB = A3.yeniDb("kb", A3.FIKS);
     psql(A3.FIKS, ["-f", M42]);
+    // A4 dilim 4 regresyonu: A4_M44=1 ile M4-3 + M4-4 de kurulur — dilim 2 davranışı düzeltme paketi kuruluyken aynı mı.
+    if (process.env.A4_M44) for (const f of ["M4-3-hakedis-onay.sql", "M4-4-hakedis-duzeltme.sql"]) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2", f)]);
     const G = { K: grupK, U: grupU, M: grupM, S: grupS, R: grupR, E: grupE, G: grupG, O: grupO, D: grupD, Y: grupY, P: grupP };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {

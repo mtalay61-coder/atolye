@@ -1328,7 +1328,9 @@ async function grupD() {
   try {
     await A3.hazirla();
     // A4 dilim 2 regresyonu: A4_M42=1 ile fikstüre M4-2 (hakediş taslağı) de kurulur — dilim 1 davranışı M4-2 kuruluyken aynı mı.
-    if (process.env.A4_M42) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-2-hakedis-taslak.sql")]);
+    if (process.env.A4_M42 || process.env.A4_M44) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-2-hakedis-taslak.sql")]);
+    // A4 dilim 4 regresyonu: A4_M44=1 ile M4-2 + M4-3 + M4-4 de kurulur — dilim 1 davranışı düzeltme paketi kuruluyken aynı mı.
+    if (process.env.A4_M44) for (const f of ["M4-3-hakedis-onay.sql", "M4-4-hakedis-duzeltme.sql"]) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2", f)]);
     const G = { K: grupK, G: grupG, E: grupE, B: grupB, T: grupT, A: grupA, S: grupS, R: grupR, Y: grupY, O: grupO, N: grupN, P: grupP, D: grupD };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
