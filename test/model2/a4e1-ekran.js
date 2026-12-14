@@ -14,7 +14,7 @@ const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m4e1_${process.pid}`;
 const SECIM = (process.argv[2] || "Y,G,D,B,I,P,C").split(",");
-const SURUM = "1.744.913";
+const SURUM = "1.744.914";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };
@@ -449,6 +449,16 @@ async function p() {
     p4v.a && p4v.b && esitJ(p4v.y, { gor: false, tanimla: true, tamamla: true }) && !p4.sv && /42501/.test(p4.l.govde) && /42501/.test(p4.r.govde)
     && (await tanimSay()) === t4 && p4.h.length === 0,
     `${JSON.stringify(p4v.y)} · sekme ${p4.sv} · liste ${p4.l.durum} · onay ${p4.r.durum}`);
+  // P5 (E2–E4 son tamamlama): düzenleyici, ücret kutularının Üretim + Cari görüntülemeyi SAĞLAMADIĞINI yazar; Yeniucret'te Üretim var,
+  // Cari yok → yalnız «Cari · Görüntüleme» eksik uyarısı. Yalnız bilgi; kayıt değişmez.
+  const p5 = await yon(async (s, x) => {
+    const not = kisa(await s.locator("[data-stk2-yetki-ucret-not]").first().innerText(), 600);
+    const eks = (await s.locator("[data-stk2-yetki-ucret-eksik]").count()) ? kisa(await s.locator("[data-stk2-yetki-ucret-eksik]").first().innerText(), 300) : "";
+    return { not, eks, y: await ucretYetki("u-e1-yeni"), h: x.hatalar.slice() };
+  });
+  ok("P5 düzenleyici açıklaması: ücret kutularına EK olarak Üretim · Görüntüleme ve Cari · Görüntüleme gerekir (yoksa satır / ad / tutar dönmez); Yeniucret'te (Üretim var, Cari yok) yalnız «Cari · Görüntüleme» eksik uyarısı; kayıt değişmedi",
+    /Üretim · Görüntüleme ve Cari · Görüntüleme/.test(p5.not) && /hiçbir teslim satırı, kişi adı ya da tutar/.test(p5.not) && /Cari · Görüntüleme/.test(p5.eks) && !/Üretim · Görüntüleme/.test(p5.eks)
+    && esitJ(p5.y, { gor: false, tanimla: true, tamamla: true }) && p5.h.length === 0, `${p5.eks} · ${p5.not}`);
 }
 
 // ════════ C — ÇEVRİMDIŞI: uygulama kilidi AÇIK (kilit: true). Çevrimdışıyken onay / doğrulama isteği gitmez, yeni kimlik üretilmez;

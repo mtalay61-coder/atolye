@@ -442,7 +442,9 @@ okuma yollarıyla E2–E4. 51 aday TAŞINMADI; dilim 2, canlı SQL, `main`, `sur
   dolanılabiliyordu. Artık eski tanımın türünün yetkisi de aranır (a4 Y16).
 - Adlar: `stk2_ucret_tanimlari` → `urun_ad` (stok), `proses_ad` (tanimlar; yeni `stk2_a4_proses_ad`), `cari_ad` (cari);
   `stk2_iscilik_kayitlari` → `siparis_no`, `urun_ad`, `proses_ad`, `personel_ad` (işlev belge kuralıyla korunuyor). Yetki yoksa `null`.
-- `stk2_ucret_gecmisi('tanim')`: eşit zamanlı olaylarda "geçersiz kılındı" "tanımlandı"dan önce (değiştirme aynı işlemde olur).
+- `stk2_ucret_gecmisi('tanim')`: eşit zamanlı olaylarda "geçersiz kılındı" "tanımlandı"dan önce LİSTELENİR. Bu yalnız bir GÖSTERİM
+  kuralıdır (§12'de netleştirildi): değiştirmede eski ve yeni satır aynı işlemde aynı `now()` ile yazılır, veritabanında aralarında önce /
+  sonra yoktur; kural gerçek işlem sırasını değiştirmez, hiçbir şey yazmaz.
 - Geri al: `M4-mali-geri-al.sql` iki yeni işlevi düşürür.
 
 **İstemci:** `src/159-stk2-ucret-yonetim.jsx` (E2 / E3 / E4 + geçmiş paneli + ortak belirsiz / çevrimdışı şeridi), `src/158-stk2-ekran.jsx`
@@ -452,8 +454,8 @@ okuma yollarıyla E2–E4. 51 aday TAŞINMADI; dilim 2, canlı SQL, `main`, `sur
 - `a4-sinama.js` **113 ✓ / 0 ✗** (Y13 ad süzgeci, Y14 kaldırma yetkisi k1–k5, Y14b pasifleştirme, Y15 işçilik belge matrisi, Y16 değiştirme
   açığı; S6 görücüsü belge yetkili kullanıcıya çevrildi — yeni kural yüzünden, beklenti gevşetilmedi).
 - `a4e2-ekran.js` (yeni) **36 ✓ / 0 ✗**: yetki Y1–Y6, tanım E1–E7 (geçmiş korunması E3 / E4 / E6), açık teslim T1–T6, yanıt kaybı B1–B6,
-  eşzamanlılık İ1–İ3, çevrimdışı C1–C6, SON. İlk koşu 31 / 5'ti: E5 beklentisi fikstürdeki ikinci tanımı (aynı anahtar) saymıyordu ve olay
-  sırası yanlıştı (sunucu sırası düzeltildi); B1 / B2 / B3 / B6 gönderim SAYISINI kesin bekliyordu — yazma katmanı ağ hatasında aynı gövdeyi
+  eşzamanlılık İ1–İ3, çevrimdışı C1–C6, SON. İlk koşu 31 / 5'ti: E5 beklentisi fikstürdeki ikinci tanımı (aynı anahtar) saymıyordu ve eşit
+  zamanlı iki olayın LİSTELENME sırası belirsizdi (sunucudaki gösterim sıralaması sabitlendi — yalnız gösterim, §12); B1 / B2 / B3 / B6 gönderim SAYISINI kesin bekliyordu — yazma katmanı ağ hatasında aynı gövdeyi
   yeniden dener (E1'de de ölçülmüştü); beklenti "her gönderim aynı gövde + yenilemeden sonra artmadı + doğrulamadan sonra arttı" oldu.
 - Regresyon (14 Aralık, sırayla, den210_208; çıktılar `test/model2/cikti/`): `yap.sh` rc=0 (derleme OK, 1.744.913); a4 113/0; a3e2 37/0;
   a4e1 40/0; a4e2 36/0; a3e6 28/0, a3e5 38/0, a3e4 34/0, a3-sinama 260/0/0⚠, recete 111/0, ycz 45/0, a3e3 43/0, a3e 33/0, a3r2 23/0,
@@ -463,3 +465,88 @@ okuma yollarıyla E2–E4. 51 aday TAŞINMADI; dilim 2, canlı SQL, `main`, `sur
 - sha256: `M4-mali.sql` 3575f3c72d23f2f4…, `M4-mali-geri-al.sql` 69d6edf7546a6d17…, `src/159-stk2-ucret-yonetim.jsx` e7f8ba138fec8c52…,
   `atolye-erp-v1.744.913.html` (yerel, commit'lenmedi) 54eafc1f2259b858….
 - Durum: E2–E4 yerelde uygulandı ve ölçüldü; **kabul EDİLMEDİ** (karar kullanıcıda). 51 aday taşınmadı; dilim 2, canlı SQL, main, yayın YOK.
+
+## 12. E2–E4 — YEREL KABUL KAYDI (ölçülen kapsam) + son sınırlı tamamlama (14 Aralık 2026; YEREL, istemci 1.744.914)
+
+Kullanıcı (14 Aralık): "Rapora göre E2–E4'ün temel işlevleri ve güvenlik ölçütleri yerel kabul için uygun. Ancak 230'daki eksikler kapanmış
+gösterilmemeli. E2–E4'ün ölçülen kapsamını yerelde kabul kaydına al. Son bir sınırlı tamamlama yap […] Ortak belirsiz işlem kaydı
+kullanılabilir; çözülmeden başka yazma bu kaydı ezemesin. Bunun ölçüldüğünü raporda belirt. […] Geçmişte eşit zamanlı olayların sırası da
+yalnız gösterim kuralı olarak belgelenmeli; gerçek işlem sırasını değiştirdiği izlenimi verilmemeli."
+
+### 12.1 Kabul kaydı — sınırı
+
+- **E2–E4, §11 ve bu bölümde ÖLÇÜLEN kapsamıyla yerelde KABUL EDİLDİ** (kullanıcı kararı; `claude/model2-yerel`, istemci 1.744.914 yerel).
+- Kabul yalnız ölçülen maddeleri kapsar. 230 §6b / §6c'de "kısmen" ya da "ölçülmedi" olarak kalanlar kabul edilmiş SAYILMAZ (aşağıda 12.5).
+- Kabulün DIŞINDA: 51 ücret adayının taşınması / onaylanması (yapılmadı), dilim 2 (yalnız kapsam belgesi yazıldı: 231; kod YOK), canlı SQL,
+  `main`, `surum.json`, yayın.
+
+### 12.2 Bu turda yapılan ve ölçülenler
+
+| Madde | Ne yapıldı | Ölçüm |
+|---|---|---|
+| E2 süzgeçleri | Geçerlilik (geçerli / hepsi / geçersiz), ürün, proses, kişi süzgeçleri (`data-stk2-uy-suz`); seçenekler dönen satırlardan; "genel / kişisiz" ayrı seçenek; "x / y tanım (süzgeçli)" sayacı; sonuç yoksa ayrı ileti; temizle düğmesi. Eski "geçersiz kılınmışları göster" kutusunun yerine geçerlilik süzgeci | a4e2 **S1** (her süzgeç tek tek ve birlikte, veritabanındaki satırlarla karşılaştırıldı), E5 (geçerlilik "hepsi") |
+| Çakışma paneli: teslim anı ↔ bugün | Aday tablosunda iki ayrı sütun: "Teslim anındaki değer (çözümde kullanılır)" ve "Bugünkü durum (yalnız bilgi)". Bugünkü durum sunucudan: `stk2_iscilik_kayitlari.cakisma_bugun` (yeni sütun; yalnız ücret görme + çakışmalı kayıtta dolu): `gecerli` / `degistirildi` (+ yerine geçen tanım, ücreti, geçerli mi) / `kaldirildi` (+ zaman, gerekçe) / `yok`. Çözüm hâlâ YALNIZ `cakisma_degerler`'i (teslim anı) okur | sunucu a4 **S9c** (zamlanan aday "değiştirildi → yerine 12", öteki "geçerli", `cakisma_adaylar` aynen, tamamlayıcıya `cakisma_bugun` null), **S16c** (kaldırılan aday "kaldırıldı + gerekçe", tutar 10/20 aynı); ekran a4e2 **S2** (iki sütun başlığı; cZ "sonradan kaldırıldı", cU "sonradan değiştirildi → yerine 25 — bu teslime UYGULANMAZ"), **S3** (çözüm sabit 20, 25 DEĞİL) |
+| E3 / E4 tamir ve telafi işaretleri | `Stk2UyIsaret`: `atama_tur='tamir'` → "tamir", telafi → "telafi" rozeti; E3 satırı, E4 satırı, çakışma paneli başlığı | a4e2 **S4** (E3'te kTmr / kTmr2 "tamir", normal kayıt işaretsiz; E4'te tamir ve telafi kayıtları — veritabanındaki `atama_tur` / telafi bağıyla bire bir) |
+| E4 üretim / iptal süzgeçleri | (§11'de vardı; ölçülmemişti) | a4e2 **S5** (üretim "ur-2" süzgeci yalnız o üretimin satırları; iptal süzgeci geri alınan kI teslimi — veritabanıyla karşılaştırıldı) |
+| Yetkisiz aday seçilemez (ekranda) | Radyo kapalı + "seçilemez — bu aday için … yetkisi gerekir" notu; `onChange` ayrıca yetki korumasından geçer | a4e2 **S3** (Tamgor = gor + tamamla, ücretsiz doğrulama YOK: ücretsiz aday radyosu kapalı ve notlu; zorla tıklamada seçilmedi, Kaydet kapalı kaldı, İSTEK GİTMEDİ; ücretli adayla çözüm → sabit 20) |
+| Yetki düzenleyicisi açıklaması | `ucretsiz_dogrula` / `tamamla` açıklamalarına "ayrıca Üretim ve Cari görüntüleme"; düzenleyicide not (`data-stk2-yetki-ucret-not`): işçilik ekranları ücret kutularına EK olarak Üretim · Görüntüleme ve Cari · Görüntüleme ister, biri yoksa sunucu satır / ad / tutar döndürmez; uyarı (`data-stk2-yetki-ucret-eksik`) eksik olanı adıyla sayar | a4e1 **P5** (not metni; Yeniucret'te yalnız «Cari · Görüntüleme» eksik uyarısı; kayıt değişmedi) |
+| **Ortak belirsiz kayıt ezilmez** | Bkz. 12.3 | a4e2 **S6, S6b, S6c, S6d** |
+
+### 12.3 Ortak belirsiz işlem kaydı — "çözülmeden başka yazma bu kaydı ezemesin" (ÖLÇÜLDÜ)
+
+E2 ve E3 tek ortak belirsiz kaydı kullanır (`localStorage` `stk2:ucret-yonetim-belirsiz`; kullanıcı izni). Önceki turda koruma ekranın
+React durumuna dayanıyordu: düğmeler belirsiz kayıt varken kapanıyordu, ama ekranın durumu bayatsa (kayıt başka sekmede ya da sayfa
+yüklendikten sonra yazılmışsa) yeni bir gönderim kaydın ÜSTÜNE yazabilirdi. Şimdi:
+- `stk2UcretYonBelirsizAl(kayit)`: gönderimden HEMEN önce tarayıcıdaki kaydı yeniden okur. Başka istek kimliğine ait kayıt varsa yeni gövde
+  YAZILMAZ ve GÖNDERİLMEZ; ekran açık ret iletisiyle (bekleyen işlemin türü ve işlem kimliği; "Önce «Sonucu doğrula»") durur, bekleyen kayıt
+  ekranlara yeniden duyurulur.
+- `stk2UcretYonBelirsizBirak(istek)`: kayıt yalnız AYNI istek kimliğiyle silinir; başka bir yanıt başkasının kaydını silemez.
+
+Ölçüm (a4e2 grup S, den210_208):
+- **S6**: ekran açıkken tarayıcı deposuna (ekranın haberi olmadan — bayat durum taklidi) başka bir işlemin kaydı yazıldı (`ucretsiz_dogrula`,
+  kTmr2, işlem kimliği `e2s-bekleyen-pid`); ardından kTmr için tamamlama gönderildi → **istek gitmedi**, kayıt bayt bayt AYNEN kaldı, ileti
+  bekleyen işlem kimliğini söyledi, belirsiz şeridi çıktı.
+- **S6b**: E2'de "Yeni tanım" kapalı, şerit var; "Sonucu doğrula" SAKLI gövdeyi gönderdi → kTmr2 ücretsiz, tek iz, iz saklı işlem kimliğiyle;
+  kayıt temizlendi.
+- **S6c**: ancak ondan sonra kTmr tamamlaması gönderildi → sabit 7, tek iz. **S6d**: sayfa hatası yok.
+- Sınır: bayat durum aynı sayfada depoya doğrudan yazılarak taklit edildi. Sekmeler arası durum `storage` olayı + aynı gönderim öncesi
+  yeniden okuma ile korunur; uygulamanın tek sekme kilidi (yazan tek sekme) ayrıca vardır. İki gerçek sekmeyle ayrıca SINANMADI.
+
+### 12.4 Eşit zamanlı geçmiş olayları — YALNIZ GÖSTERİM KURALI
+
+`stk2_ucret_gecmisi('tanim')` değiştirmede eski tanımın "geçersiz kılındı" olayını ve yeni tanımın "tanımlandı" olayını gösterir. İkisi AYNI
+işlemde, aynı `now()` ile yazılır; veritabanında aralarında önce / sonra YOKTUR. Liste eşit zamanda "geçersiz kılındı"yı önce gösterir (`ek`
+0 / 1). Bu yalnız okunurluk için bir sıralama kuralıdır: gerçek işlem sırasını değiştirmez, bir sıra iddiası değildir, hiçbir şey yazmaz.
+§11'deki ve SQL yorumundaki ifadeler buna göre düzeltildi; a4e2 E5 beklentisi de "listeleme sırası" olarak açıklandı.
+
+### 12.5 Kabul edilmiş SAYILMAYANLAR (açık; 230 §6c)
+
+- E3'te telafi işareti tanımsız bir TELAFİ kaydıyla ekranda ölçülmedi; telafi işareti E4'te ölçüldü (E3 aynı `Stk2UyIsaret` bileşenini kullanır
+  — bu bir çıkarım, ölçüm değil).
+- Ortak belirsiz kaydın iki GERÇEK sekmede korunması ayrıca sınanmadı (12.3 sınırı).
+- E2 süzgeçlerinden 230 §2'de adı geçen "adım türü" ve "kaynak" süzgeçleri yapılmadı (kullanıcı bu turda ürün, proses, kişi, geçerlilik
+  istedi; kapsam genişletilmedi). Proses süzgeci tür + kimlik (`tur:id`) ile çalışır.
+- Çakışma panelinin "bugünkü durum" sütunu bilgi amaçlıdır; yeni ücret gereken çakışmanın düzeltme yolu dilim 4'tür (değişmedi).
+
+### 12.6 Sınamalar (yalnız ilgili; sırayla)
+
+| Sınama | Sonuç |
+|---|---|
+| `yap.sh` (1.744.914) | rc=0, derleme OK (ilk koşu rc=1: SURUM_GECMISI kaydında `degisen` / `duzeltilen` yoktu → eklendi) |
+| `a4-sinama.js` S grubu (den210_208) | 21 ✓ / 0 ✗ (S9c, S16c yeni) |
+| `a4-sinama.js` tam (den210_208) | **115 ✓ / 0 ✗**, rc=0 → `cikti/a4-sinama.txt` |
+| `a4e2-ekran.js` tam (den210_208) | **47 ✓ / 0 ✗**, rc=0 → `cikti/a4e2-ekran.txt`. Önceki iki koşu: 11/1 (S2: başlık CSS ile büyük harf, `innerText` → `textContent`; beklenti aynı), 46/1 (T4: panel açıklaması uzadı, 400 karakterlik kesme aday değerini dışarıda bıraktı → değer `[data-stk2-uy-aday-teslim]` hücresinden okunuyor; beklenti `ücretli 10` aynı) |
+| `a4e1-ekran.js` (den210_208) | **41 ✓ / 0 ✗**, rc=0 (P5 yeni) → `cikti/a4e1-ekran.txt` |
+| `a4e1-ekran.js` (den210, A4 şablonsuz) | **41 ✓ / 0 ✗**, rc=0 → `cikti/a4e1-den210.txt` |
+
+**Tam regresyon tekrarlanmadı — gerekçe.** Değişiklikler yalnız M4'e bağlı dallarda: `159-stk2-ucret-yonetim.jsx` yalnız M4 sekmelerinde
+çizilir; yetki düzenleyicisinin notu / uyarısı yalnız `m4` doğruyken çizilir; `M4-mali.sql` değişikliği `stk2_iscilik_kayitlari`'na yeni bir
+SON sütun (yalnız okuma) ve bir yorumdur; `015-sabitler.jsx` yalnız sürüm kaydı. A1–A3 ve eski uygulama yolları bu dosyaları kullanmaz. Son
+tam regresyon §11'dekidir (1.744.913; kosu.sh rc=0, 285/285 AYNI). Bu, 1.744.914 için tam regresyonun ÖLÇÜLDÜĞÜ anlamına gelmez.
+
+sha256 (ilk 16): `M4-mali.sql` a963aca690fe419b…, `M4-mali-geri-al.sql` 69d6edf7546a6d17… (değişmedi; imza aynı),
+`src/159-stk2-ucret-yonetim.jsx` 9d952d734591617d…, `src/159-stk2-kabul.jsx` 77479e8fbd8cf937…, `atolye-erp-v1.744.914.html` (yerel,
+commit'lenmedi) 98de158761b82015….
+
+Durum: E2–E4 ölçülen kapsamıyla YEREL KABUL; 12.5'tekiler açık. 51 aday taşınmadı; dilim 2 yalnız belge (231); canlı SQL, `main`,
+`surum.json`, yayın YOK.

@@ -683,9 +683,15 @@ const STK2_URETIM_YETKI_ANAHTARLARI = [
 const STK2_UCRET_YETKI_ANAHTARLARI = [
   { key: "gor", ad: "Ücret görme", aciklama: "Ücret tanımlarını, işçilik kayıtlarındaki birim ücret ve tutarı, eski ücret önerilerini görme. Tek başına hiçbir şey yazmaz. Ücret geçmişi için ayrıca ilgili belgeyi görme yetkisi gerekir (tanım: Tanımlar; ürüne özelse Stok; kişiye özelse Cari · işçilik: Üretim ve Cari görüntüleme)." },
   { key: "tanimla", ad: "Ücret tanımlama", aciklama: "Ücretli tanım ekleme / değiştirme / kaldırma ve eski ücret önerisinin onayı. Sunucu ayrıca Ücret görme ister (görmediğini onaylayamaz / değiştiremez). «Ücretsiz» tanım için ayrıca Ücretsiz doğrulama." },
-  { key: "ucretsiz_dogrula", ad: "Ücretsiz doğrulama", aciklama: "«Bu iş ücretsiz» tanımı ve tanımsız teslimin gerekçeyle ücretsiz doğrulanması. Ücret yazmaz. Tanım yazmak ve çakışma çözmek için ayrıca Ücret görme." },
-  { key: "tamamla", ad: "Ücret tamamlama", aciklama: "Tanımsız teslime gerekçeyle ücret yazma; çakışmalı teslimde ücretli adayı seçme (çakışma çözümü ayrıca Ücret görme ister). Ücret tanımı yazmaz." },
+  { key: "ucretsiz_dogrula", ad: "Ücretsiz doğrulama", aciklama: "«Bu iş ücretsiz» tanımı ve tanımsız teslimin gerekçeyle ücretsiz doğrulanması. Ücret yazmaz. Tanım yazmak ve çakışma çözmek için ayrıca Ücret görme. Teslimi doğrulamak için ayrıca Üretim ve Cari görüntüleme." },
+  { key: "tamamla", ad: "Ücret tamamlama", aciklama: "Tanımsız teslime gerekçeyle ücret yazma; çakışmalı teslimde ücretli adayı seçme (çakışma çözümü ayrıca Ücret görme ister). Ücret tanımı yazmaz. Teslim listesini görmek ve yazmak için ayrıca Üretim ve Cari görüntüleme." },
 ];
+// Son tamamlama turu (kullanıcı: "Yetki düzenleyicisinde Üretim ve Cari görüntüleme gerekliliğini açıkla"): işçilik ekranları sunucuda
+// stk2_a4_iscilik_belge() ile Üretim + Cari görüntüleme ister (M4-mali.sql). Kutular bunu SAĞLAMAZ; bölüm başında ayrıca yazılır ve
+// kullanıcıda biri eksikse uyarı görünür (yalnız bilgi — karar sunucuda).
+const STK2_UCRET_BELGE_NOTU = "Ücretli / ücretsiz teslimlerin listesi (Ücreti açık teslimler, İşçilik kayıtları) ve oradaki her yazma (tamamlama, ücretsiz doğrulama, "
+  + "çakışma çözümü) bu kutulara EK olarak Üretim · Görüntüleme ve Cari · Görüntüleme ister. Biri yoksa sunucu hiçbir teslim satırı, kişi adı ya da tutar döndürmez; "
+  + "yalnız tutarı gizlemekle yetinilmez. Ücret tanımları listesi yalnız Ücret görme ister; adlar ilgili modülün görüntülemesiyle görünür (ürün: Stok, proses: Tanımlar, kişi: Cari).";
 let stk2M4KuruluBellek = false;   // yalnız "kurulu" sonucu saklanır (geçici hata kalıcı "yok" sayılmasın)
 let stk2A3KuruluBellek = false;
 let stk2A2KuruluBellek = false;   // yalnız "kurulu" sonucu saklanır (geçici okuma hatası kalıcı "yok" sayılmasın)
@@ -743,6 +749,13 @@ function Stk2YetkiEki({ kullanici, degistir }) {
         </div>
       ))}
       {m4 && <div data-stk2-yetki-ucret-bolum style={{ fontSize: 12, fontWeight: 700, margin: "8px 0 6px" }}>Ücret (yeni model) işlemleri</div>}
+      {m4 && <div data-stk2-yetki-ucret-not="1" style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 6 }}>{STK2_UCRET_BELGE_NOTU}</div>}
+      {m4 && Object.values(yc).some(Boolean) && !(((kullanici.yetkiler || {}).uretim || {}).goruntuleme && ((kullanici.yetkiler || {}).cari || {}).goruntuleme) && (
+        <div data-stk2-yetki-ucret-eksik="1" style={{ fontSize: 11, marginBottom: 6, padding: "4px 6px", border: "1px solid var(--erp-wait)", background: "var(--erp-wait-tint)", borderRadius: 4 }}>
+          Bu kullanıcıda ücret yetkisi var ama {[!((kullanici.yetkiler || {}).uretim || {}).goruntuleme && "Üretim · Görüntüleme", !((kullanici.yetkiler || {}).cari || {}).goruntuleme && "Cari · Görüntüleme"].filter(Boolean).join(" ve ")} yok:
+          teslim listelerini göremez ve oradaki işlemleri yapamaz (sunucu reddeder).
+        </div>
+      )}
       {m4 && STK2_UCRET_YETKI_ANAHTARLARI.map((a) => (
         <div key={a.key} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginBottom: 4 }}>
           <input type="checkbox" data-stk2-yetki={`ucret.${a.key}`} data-stk2-yetki-kullanici={kullanici.kullaniciAdi} checked={!!yc[a.key]}

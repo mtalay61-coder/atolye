@@ -881,6 +881,13 @@ async function grupS() {
     const yB = await fn(c, K4.tamg, "stk2_iscilik_cakisma_coz", C(kid1, g1.s.id, { birim_ucret: 12 }));
     ok("A4-S9b teslimden sonra aday değişti (10 → 12, eski tanım geçersiz): kayıttaki adaylar / değerler AYNI; yeni tanım aday değil (M2420); güncel ücret (12) yankısı M2422 — mevcut aday sessizce değişmez, elle ücret yolu yok",
       zam.ok && g1Gecersiz === true && esitJ(cdZam, cdBek) && kodu(yZ) === "M2420" && kodu(yB) === "M2422", `${kodu(zam)} ${kisa(zam.ileti)} geçersiz ${g1Gecersiz} ${kodu(yZ)} ${kodu(yB)}`);
+    // S9c (E2–E4 son tamamlama): adayın BUGÜNKÜ durumu ayrı alanda (cakisma_bugun), teslim anındaki değer (cakisma_adaylar) aynen.
+    const bugunOku = async (kul) => { const r = await oturumSql(c, kul, "select cakisma_adaylar, cakisma_bugun from stk2_iscilik_kayitlari() where id = $1", [kid1], { kesinlestir: false }); return r.ok ? r.rows[0] : { hata: kodu(r) }; };
+    const bg1 = await bugunOku(K4.gUc), bgT = await bugunOku(K4.tam);
+    const bgA = (bg1.cakisma_bugun || []).find((x) => x.tanim_id === g1.s.id) || {}, bgZ = (bg1.cakisma_bugun || []).find((x) => x.tanim_id === z) || {};
+    ok("A4-S9c adayın bugünkü durumu AYRI alanda: zamlanan aday 'degistirildi' (yerine yeni tanım, ücretli 12, geçerli), öteki 'gecerli'; teslim anındaki değerler (10 / ücretsiz) aynen; görme yetkisiz tamamlayıcıya alan BOŞ",
+      bgA.durum === "degistirildi" && zam.ok && bgA.yerine_id === zam.s.id && Number(bgA.yerine_birim_ucret) === 12 && bgA.yerine_gecerli === true && bgZ.durum === "gecerli"
+      && esitJ(bg1.cakisma_adaylar, cdBek) && bgT.cakisma_bugun == null && bgT.cakisma_adaylar == null, `${JSON.stringify(bg1.cakisma_bugun)} | tam ${JSON.stringify(bgT)}`);
     // Başarılı çözüm (ücretli aday, artık geçersiz; teslim anındaki ücret 10) — yanıt kaybıyla: aynı yük yeniden.
     const cy = C(kid1, g1.s.id);
     const cz = await fn(c, K4.tamg, "stk2_iscilik_cakisma_coz", cy);
@@ -933,6 +940,15 @@ async function grupS() {
     const kcSon = await kayit(c, t1.s.islem_id);
     ok("A4-S16b çözülmüş kaydın tutarı sonraki tanım değişikliklerinden etkilenmez (12'lik tanım da kaldırıldıktan sonra hâlâ 10 / 20, tanım aynı)",
       zam2.ok && kcSon.b === "10" && kcSon.t === "20" && kcSon.tanim_id === g1.s.id, `${kodu(zam2)} ${JSON.stringify(kcSon)}`);
+    // S16c: ücretsiz aday da kaldırılır → bugünkü durum 'kaldirildi'; zamlı tanım kaldırıldığı için 'degistirildi' adayın yerine geçen artık
+    // geçerli değil. Çözülmüş kaydın teslim anı değerleri ve tutarı değişmez (bugünkü durum yalnız bilgi).
+    const kz = await fn(c, KUL.yon, "stk2_ucret_tanim_kaldir", { istek: ist("kld"), tanim_id: z, gerekce: "ücretsiz aday kalktı" });
+    const bg2 = await bugunOku(K4.gUc);
+    const bA2 = (bg2.cakisma_bugun || []).find((x) => x.tanim_id === g1.s.id) || {}, bZ2 = (bg2.cakisma_bugun || []).find((x) => x.tanim_id === z) || {};
+    const kcSon2 = await kayit(c, t1.s.islem_id);
+    ok("A4-S16c bugünkü durum: ücretsiz aday 'kaldirildi' (gerekçesiyle), zamlanan aday 'degistirildi' + yerine geçen artık geçerli değil; teslim anındaki değerler ve çözülmüş tutar (10 / 20) AYNI",
+      kz.ok && bZ2.durum === "kaldirildi" && /kalktı/.test(bZ2.gecersiz_gerekce || "") && bA2.durum === "degistirildi" && bA2.yerine_gecerli === false
+      && esitJ(bg2.cakisma_adaylar, cdBek) && kcSon2.b === "10" && kcSon2.t === "20", `${kodu(kz)} ${JSON.stringify(bg2.cakisma_bugun)} ${JSON.stringify(kcSon2)}`);
     const tz = await A3.temizMi(c);
     ok("A4-S17 A1–A3 denetimleri temiz (çakışmalı teslimler, geri alma ve çözümler sonrası)", tz.temiz, tz.d);
   } finally { await c.end(); }

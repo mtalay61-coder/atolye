@@ -1162,7 +1162,7 @@ create function public.stk2_iscilik_kayitlari(p_durum text default null, p_ureti
   returns table (id text, islem_id text, uretim_id text, urun_id text, adim_id text, adim_turu text, proses_id text, atama_id text,
     atama_tur text, telafi boolean, personel_id text, usta_rol text, adet numeric, durum text, kaynak text, tanim_id text, oncelik smallint,
     birim_ucret numeric, tutar numeric, olusturma timestamptz, guncelleme timestamptz, iptal boolean, cakisma_tanimlar text[], cakisma_adaylar jsonb, hakedise_uygun boolean,
-    siparis_no text, urun_ad text, proses_ad text, personel_ad text)
+    siparis_no text, urun_ad text, proses_ad text, personel_ad text, cakisma_bugun jsonb)
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   v_gor boolean := public.stk2_a4_izin('gor');
@@ -1177,7 +1177,20 @@ begin
       case when v_gor then k.birim_ucret end, case when v_gor then k.tutar end, k.olusturma, k.guncelleme, k.iptal,
       case when v_gor then k.cakisma_tanimlar end, case when v_gor then k.cakisma_degerler end, (not k.iptal and k.durum = 'sabit'),
       (select u.siparis_no from public.uretim u where u.id = k.uretim_id), (select u.ad from public.urunler u where u.id = k.urun_id),
-      public.stk2_a4_proses_ad(k.adim_turu, k.proses_id), (select c.unvan from public.cariler c where c.id = k.personel_id)
+      public.stk2_a4_proses_ad(k.adim_turu, k.proses_id), (select c.unvan from public.cariler c where c.id = k.personel_id),
+      -- Son tamamlama turu (kullanıcı: "Çakışma panelinde teslim anındaki değer ile adayın bugünkü durumunu açıkça ayır"): her adayın
+      -- BUGÜNKÜ durumu — 'gecerli' | 'degistirildi' (yerine yazılan tanım: onceki_id bağı) | 'kaldirildi' (gerekçeli pasifleştirme, yerine yok).
+      -- YALNIZ BİLGİ: çözüm her zaman teslim anındaki değerle yapılır (stk2_iscilik_cakisma_coz cakisma_degerler'i okur, burayı okumaz).
+      -- Yerine yazılan tanımın değeri ücrete götürdüğü için yalnız ucret.gor ile (cakisma_adaylar ile aynı kural).
+      case when v_gor and k.cakisma_tanimlar is not null then (
+        select jsonb_agg(jsonb_build_object('tanim_id', a.id,
+            'durum', case when t.id is null then 'yok' when t.gecersiz_zamani is null then 'gecerli' when y.id is not null then 'degistirildi' else 'kaldirildi' end,
+            'gecersiz_zamani', t.gecersiz_zamani, 'gecersiz_gerekce', t.gecersiz_gerekce,
+            'yerine_id', y.id, 'yerine_durum', y.durum, 'yerine_birim_ucret', y.birim_ucret, 'yerine_gecerli', y.gecersiz_zamani is null and y.id is not null)
+          order by a.n)
+        from unnest(k.cakisma_tanimlar) with ordinality a(id, n)
+        left join public.stk2_ucret_tanim t on t.id = a.id
+        left join lateral (select y0.* from public.stk2_ucret_tanim y0 where y0.onceki_id = a.id order by y0.olusturma desc limit 1) y on true) end
     from public.stk2_iscilik_kayit k
     where (p_durum is null or k.durum = p_durum) and (p_uretim is null or k.uretim_id = p_uretim) and (coalesce(p_iptal, false) or not k.iptal)
     order by k.olusturma, k.id;
@@ -1228,8 +1241,10 @@ begin
           z.olusturan = auth.uid() as ben, 1 as ek
         from zincir z
         union all
-        -- E2–E4 turu: değiştirmede eskinin geçersiz kılınması ve yenisinin yazılması AYNI işlemde (aynı now()) olur; eşit zamanda
-        -- «geçersiz kılındı» önce gelir (önceki sıra yenisini eskinin geçersizliğinden önce gösteriyordu).
+        -- GÖSTERİM KURALI (E2–E4 turu; yalnız bu okumanın satır sırası): değiştirmede eskinin geçersiz kılınması ve yenisinin yazılması
+        -- AYNI veritabanı işleminde olur ve ikisi aynı zaman damgasını (now()) taşır — veritabanında aralarında bir "önce / sonra" yoktur.
+        -- Okunur olsun diye eşit zamanda «geçersiz kılındı» önce LİSTELENİR (ek = 0 / 1). Bu, işlemin gerçek sırasını DEĞİŞTİRMEZ, kayıtlara
+        -- hiçbir şey yazmaz ve bir sıra iddiası değildir; yalnız ekrandaki satır düzenidir.
         select z.gecersiz_zamani, 'gecersiz_kilindi', z.id, z.durum, z.birim_ucret, z.para_birimi, z.gecersiz_gerekce, null,
           z.gecersiz_eden = auth.uid(), 0
         from zincir z where z.gecersiz_zamani is not null)

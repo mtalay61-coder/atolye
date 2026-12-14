@@ -11,9 +11,9 @@ process.env.A3_M4 = "1";
 const path = require("path");
 const { ekranAc, yenile, O } = require("../ekran/ortak-ekran.js");
 const A3 = require("./a3-sinama");
-const { F_, BAS, VER, TES, malzemeVer, adimlar, PER, UE } = A3;
-const SECIM = (process.argv[2] || "Y,E,T,B,I,C").split(",");
-const SURUM = "1.744.913";
+const { F_, BAS, VER, TES, GERI, HURDA, TLF, malzemeVer, adimlar, PER, UE } = A3;
+const SECIM = (process.argv[2] || "Y,E,T,B,I,C,S").split(",");
+const SURUM = "1.744.914";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };
@@ -31,6 +31,7 @@ const KUL = [
   ["u-e2-tamci", "Tamci", { stok: G, uretim: G, cari: G, ucret: { tamamla: true } }],    // tamamlayıcı: tanımsız teslim; ücret görmez
   ["u-e2-ucsiz", "Ucsiz", { stok: G, uretim: G, cari: G, ucret: { ucretsiz_dogrula: true } }],
   ["u-e2-tangor", "Tangor", { stok: G, tanimlar: G, ucret: { tanimla: true, gor: true } }], // ücretli tanımlayıcı; ücretsiz tanıma dokunamaz
+  ["u-e2-tamgor", "Tamgor", { stok: G, uretim: G, cari: G, ucret: { gor: true, tamamla: true } }],   // S: ücretsiz adayı seçemez
   ["u-e2-tam1", "Tamyetki", HEPSI], ["u-e2-tam2", "Tamyetkik", HEPSI], ["u-e2-cev", "Cevrim", HEPSI],
 ];
 
@@ -236,11 +237,11 @@ async function e() {
     ok("E4 yalnız SONRAKİ teslim: değişiklikten sonraki teslim yeni ücretle (12) sabitlendi", ks.durum === "sabit" && ks.b === "12" && ks.tanim_id === F.g2, JSON.stringify(ks));
     // E5 geçmiş göster: g1 satırı yalnız geçmişle, geçersiz.
     const gizli = (await tanimSatir(s, F.g1).count()) === 0;
-    await s.locator("[data-stk2-uy-gecmis-goster]").check(); await yuklenmeBekle(s);
+    await s.locator('[data-stk2-uy-suz="gecerlilik"]').selectOption("hepsi"); await yuklenmeBekle(s);
     const gor = await tanimSatir(s, F.g1).getAttribute("data-stk2-uy-gecerli");
     await tanimSatir(s, F.g2).locator('[data-stk2="uy-tanim-gecmis"]').click(); await bekle(s, 1500);
     const olaylar = await s.locator(`[data-stk2-uy-gecmis="${F.g2}"] [data-stk2-uy-gecmis-olay]`).evaluateAll((l) => l.map((e) => `${e.getAttribute("data-stk2-uy-gecmis-olay")}:${e.children[3].innerText}`));
-    // Aynı anahtarın zinciri: g1 tanımlandı, (bozuk veri) z tanımlandı + kaldırıldı, g1 geçersiz kılındı, g2 tanımlandı — eşit zamanda geçersiz önce.
+    // Aynı anahtarın zinciri: g1 tanımlandı, (bozuk veri) z tanımlandı + kaldırıldı, g1 geçersiz kılındı, g2 tanımlandı — eşit zamanlı olaylarda «geçersiz kılındı» önce LİSTELENİR (yalnız gösterim kuralı; gerçek işlem sırası değildir, ikisi aynı işlemdedir).
     const bek = [`tanimlandi:${F.g1}`, `tanimlandi:${F.z}`, `gecersiz_kilindi:${F.z}`, `gecersiz_kilindi:${F.g1}`, `tanimlandi:${F.g2}`];
     ok("E5 geçersiz tanım varsayılan listede yok, «geçersiz kılınmışları göster» ile görünür (geçersiz); tanım geçmişi anahtarın bütün zinciri, sırayla: g1 tanımlandı → z tanımlandı / kaldırıldı → g1 geçersiz kılındı → g2 tanımlandı",
       gizli && gor === "0" && olaylar.join(",") === bek.join(","), `${gizli} ${gor} · ${olaylar.join(",")}`);
@@ -298,7 +299,8 @@ async function t() {
       await s.locator('[data-stk2-uy-bolum="cakismali"]').click(); await yuklenmeBekle(s);
       await kayitSatir(s, F.kC[1]).locator('[data-stk2="uy-coz-ac"]').click(); await bekle(s, 400);
       const adaylar = await s.locator("[data-stk2-uy-aday]").evaluateAll((l) => l.map((e) => e.getAttribute("data-stk2-uy-aday")).sort());
-      const adayMetni = kisa(await s.locator("[data-stk2-uy-adaylar]").innerText(), 400);
+      // Son tamamlama turu: adaylar tabloda; değer "teslim anındaki değer" hücresinden okunur (açıklama metni uzadı, kesmeye takılmasın).
+      const adayMetni = (await s.locator("[data-stk2-uy-aday-teslim]").evaluateAll((l) => l.map((e) => e.innerText))).join(" | ");
       const yeniUcretAlani = await s.locator("[data-stk2-uy-birim]").count();
       await s.locator(`[data-stk2-uy-aday="${F.g1}"]`).check();
       await s.locator("[data-stk2-uy-gerekce]").fill("teslim anında geçerli genel kesim ücreti");
@@ -486,6 +488,181 @@ async function cev() {
   } finally { kip = null; try { await ctx.setOffline(false); } catch (z) { /* */ } await x.tarayici.close(); await x.k.kapat(); }
 }
 
+// ════════ S — SON TAMAMLAMA: E2 süzgeçleri, adayın bugünkü durumu, tamir / telafi işareti, E4 üretim / iptal süzgeci, yetkisiz aday,
+// ortak belirsiz kaydın ezilmemesi. Ek fikstür ur-2 üzerinde (ur-1'deki önceki grupların kayıtlarına dokunmaz). ════════
+async function son() {
+  console.log("\n── S — son tamamlama (E2 süzgeç, aday bugünkü durumu, işaretler, E4 süzgeç, yetkisiz aday, belirsiz kayıt ezilmez)");
+  const b2 = await F_.bas(c, BAS("ur-2")); if (!b2.ok) throw new Error("ur-2 başlatılamadı: " + b2.ileti);
+  const [B1] = await adimlar(c, "ur-2");
+  const atOf = async (r) => { if (!r.ok) throw new Error("İşi Ver: " + r.ileti); return d1("select atama_id from stk2_uretim_islem where id = $1", [r.s.islem_id]); };
+  const tesK = async (r) => { if (!r.ok) throw new Error("Teslim: " + r.ileti); return { islem: r.s.islem_id, id: await d1("select id from stk2_iscilik_kayit where islem_id = $1", [r.s.islem_id]) }; };
+  const at2 = await atOf(await F_.ver(c, VER(B1, PER.u1, 8))); await malzemeVer(c, at2, 8);
+  const n0 = await tesK(await F_.tes(c, TES(at2, 1)));
+  const k0 = (await q("select urun_id, adim_turu, proses_id from stk2_iscilik_kayit where id = $1", [n0.id]))[0];
+  // Telafi: 1 sağlam + 1 hurda → hurdanın telafisi usta 2'ye → telafi teslimi.
+  const h = await F_.tes(c, TES(at2, 1, null, HURDA(1))); if (!h.ok) throw new Error("hurdalı teslim: " + h.ileti);
+  const tl = await A3.cagir(c, "stk2_uretim_telafi", TLF(h.s.islem_id, 1, { baslangic_adim_id: B1 })); if (!tl.ok) throw new Error("telafi: " + tl.ileti);
+  const atT = await atOf(await F_.ver(c, VER(B1, PER.u2, 1, null, { telafi_islem_id: tl.s.telafi_islem_id }))); await malzemeVer(c, atT, 1);
+  const kTlf = await tesK(await F_.tes(c, TES(atT, 1)));
+  // Çakışma (1. basamak: ürün + usta 1): ücretli 20 + bozuk veriyle ücretsiz → teslim; sonra ücretsiz kaldırılır, ücretli 25'e değiştirilir.
+  const anahtar = { kapsam: "urun", urun_id: k0.urun_id, adim_turu: k0.adim_turu, proses_id: k0.proses_id, cari_id: PER.u1 };
+  F.cU = (await yon("stk2_ucret_tanimla", { ...anahtar, durum: "ucretli", birim_ucret: 20 })).id;
+  await q("drop index stk2_ucret_tanim_tek");
+  await q("begin"); await q("select set_config('stk2.a4', '1', true)");
+  F.cZ = (await q("insert into stk2_ucret_tanim (istek, kapsam, urun_id, adim_turu, proses_id, cari_id, durum, gerekce) values ('e2s-cift', 'urun', $1, $2, $3, $4, 'ucretsiz', 'bozuk veri sınaması') returning id",
+    [k0.urun_id, k0.adim_turu, k0.proses_id, PER.u1]))[0].id;
+  await q("commit");
+  F.kC3 = (await tesK(await F_.tes(c, TES(at2, 1)))).id;
+  await yon("stk2_ucret_tanim_kaldir", { tanim_id: F.cZ, gerekce: "bozuk veri giderildi (S)" });
+  await q(`create unique index stk2_ucret_tanim_tek on public.stk2_ucret_tanim (kapsam, coalesce(urun_id, ''), adim_turu, proses_id, coalesce(cari_id, '')) where gecersiz_zamani is null`);
+  F.cU2 = (await yon("stk2_ucret_tanimla", { ...anahtar, durum: "ucretli", birim_ucret: 25, onceki_id: F.cU, gerekce: "zam (S)" })).id;
+  // İptal: teslim + geri al. Tamir: iki tanımsız tamir teslimi (biri belirsiz kayıt sınaması için).
+  const kI = await tesK(await F_.tes(c, TES(at2, 1)));
+  const g = await F_.geri(c, GERI(kI.islem)); if (!g.ok) throw new Error("geri al: " + g.ileti);
+  const tamirTes = async () => { const a = await atOf(await F_.ver(c, VER(B1, PER.u2, 1, null, { tamir_kaynak_atama_id: at2 }))); return tesK(await F_.tes(c, TES(a, 1))); };
+  const kTmr = await tamirTes(), kTmr2 = await tamirTes();
+  const dur = async (id) => (await q("select durum, iptal, atama_tur, telafi from stk2_iscilik_kayit where id = $1", [id]))[0];
+  const fx = { c3: await dur(F.kC3), tl: await dur(kTlf.id), i: await dur(kI.id), r: await dur(kTmr.id), r2: await dur(kTmr2.id) };
+  if (fx.c3.durum !== "cakismali" || !fx.tl.telafi || !fx.i.iptal || fx.r.durum !== "tanimsiz" || fx.r.atama_tur !== "tamir" || fx.r2.durum !== "tanimsiz") throw new Error("S fikstürü: " + JSON.stringify(fx));
+
+  const idler = (s, sec, att) => s.locator(sec).evaluateAll((l, a) => l.map((e) => e.getAttribute(a)).sort(), att);
+  const dbIdler = async (sql, p) => (await q(sql, p)).map((r) => r.id).sort();
+  const esitDizi = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  {
+    const x = await ac("Tamyetki"); const s = x.sayfa;
+    try {
+      await modulAc(s); await sekme(s, "utanimu");
+      const satir = () => idler(s, "[data-stk2-uy-tanim]", "data-stk2-uy-tanim");
+      const suz = async (k, v) => { await s.locator(`[data-stk2-uy-suz="${k}"]`).selectOption(v); await yuklenmeBekle(s); };
+      const gecerli0 = await satir(), dbGec = await dbIdler("select id from stk2_ucret_tanim where gecersiz_zamani is null");
+      await suz("gecerlilik", "hepsi"); const hepsi = await satir(); const dbHep = await dbIdler("select id from stk2_ucret_tanim");
+      await suz("urun", k0.urun_id); const urn = await satir(); const dbUrn = await dbIdler("select id from stk2_ucret_tanim where kapsam = 'urun' and urun_id = $1", [k0.urun_id]);
+      await suz("proses", `${k0.adim_turu}:${k0.proses_id}`); const prs = await satir();
+      const dbPrs = await dbIdler("select id from stk2_ucret_tanim where kapsam = 'urun' and urun_id = $1 and adim_turu = $2 and proses_id = $3", [k0.urun_id, k0.adim_turu, k0.proses_id]);
+      await suz("kisi", PER.u1); const kis = await satir();
+      await suz("gecerlilik", "gecersiz"); const gecersiz = await satir();
+      await suz("gecerlilik", "gecerli"); const yalnizGec = await satir();
+      const sayi = await s.locator("[data-stk2-uy-sayi]").innerText();
+      await s.locator('[data-stk2="uy-suz-temizle"]').click(); await yuklenmeBekle(s);
+      const temiz = await satir();
+      ok("S1 E2 süzgeçleri: varsayılan yalnız geçerli (= veritabanındaki geçerli tanımlar); «geçerli + geçersiz» bütün tanımlar; ürün → yalnız o ürüne özel tanımlar; + proses → o ürün + proses; + kişi → çakışma anahtarının üç tanımı; «yalnız geçersiz» → kaldırılan ücretsiz ve değiştirilen ücretli 20; «yalnız geçerli» → ücretli 25; sayaç süzgeçli; temizle → başa döner",
+        esitDizi(gecerli0, dbGec) && esitDizi(hepsi, dbHep) && esitDizi(urn, dbUrn) && urn.length < hepsi.length && esitDizi(prs, dbPrs)
+        && esitDizi(kis, [F.cU, F.cZ, F.cU2].sort()) && esitDizi(gecersiz, [F.cU, F.cZ].sort()) && esitDizi(yalnizGec, [F.cU2]) && /süzgeçli/.test(sayi) && esitDizi(temiz, dbGec),
+        `geçerli ${gecerli0.length}/${dbGec.length} hepsi ${hepsi.length}/${dbHep.length} ürün ${urn.length}/${dbUrn.length} proses ${prs.length}/${dbPrs.length} kişi ${kis.length} geçersiz ${gecersiz.length} geçerli ${yalnizGec.length} · ${sayi}`);
+      // S2 — aday paneli: teslim anı değeri (çözümde kullanılır) ile bugünkü durum (yalnız bilgi) ayrı sütunlarda.
+      await sekme(s, "uacik"); await s.locator('[data-stk2-uy-bolum="cakismali"]').click(); await yuklenmeBekle(s);
+      await kayitSatir(s, F.kC3).locator('[data-stk2="uy-coz-ac"]').click(); await bekle(s, 400);
+      const hucre = async (id, a) => { const l = s.locator(`[data-stk2-uy-aday-satir="${id}"] [${a}]`); return { v: await l.getAttribute(a), m: kisa(await l.innerText(), 300) }; };
+      const uT = await hucre(F.cU, "data-stk2-uy-aday-teslim"), uB = await hucre(F.cU, "data-stk2-uy-aday-bugun");
+      const zT = await hucre(F.cZ, "data-stk2-uy-aday-teslim"), zB = await hucre(F.cZ, "data-stk2-uy-aday-bugun");
+      const baslik = kisa(await s.locator("[data-stk2-uy-adaylar] thead").textContent(), 300);   // innerText CSS büyük harfini döndürür
+      ok("S2 çakışma paneli iki ayrı sütun: «Teslim anındaki değer (çözümde kullanılır)» ücretli 20 / ücretsiz; «Bugünkü durum (yalnız bilgi)» ücretli aday sonradan değiştirildi → yerine 25, bu teslime UYGULANMAZ; ücretsiz aday sonradan kaldırıldı (gerekçesiyle); 25 teslim sütununda YOK",
+        /Teslim anındaki değer \(çözümde kullanılır\)/.test(baslik) && /Bugünkü durum \(yalnız bilgi\)/.test(baslik) && uT.v === "20" && /20/.test(uT.m) && !/25/.test(uT.m)
+        && uB.v === "degistirildi" && /25/.test(uB.m) && /UYGULANMAZ/.test(uB.m) && zT.v === "ucretsiz" && zB.v === "kaldirildi" && /bozuk veri giderildi/.test(zB.m),
+        `${baslik} · ${JSON.stringify([uT, uB, zT, zB])}`);
+      // S4 — tamir / telafi işaretleri (E3 tanımsız bölümü + E4).
+      await s.locator('[data-stk2-uy-bolum="tanimsiz"]').click(); await yuklenmeBekle(s);
+      const e3Tamir = await idler(s, '[data-stk2-uy-kayit]:has([data-stk2-uy-isaret="tamir"])', "data-stk2-uy-kayit");
+      const dbE3Tamir = await dbIdler("select id from stk2_iscilik_kayit where durum = 'tanimsiz' and not iptal and atama_tur = 'tamir'");
+      const normId = await d1("select id from stk2_iscilik_kayit where durum = 'tanimsiz' and not iptal and atama_tur = 'normal' and not telafi order by id limit 1");
+      const e3Isaretsiz = normId && (await kayitSatir(s, normId).count()) ? await kayitSatir(s, normId).locator("[data-stk2-uy-isaret]").count() : -1;
+      await sekme(s, "iscilik");
+      const e4Tamir = await idler(s, '[data-stk2-uy-isc]:has([data-stk2-uy-isaret="tamir"])', "data-stk2-uy-isc");
+      const e4Telafi = await idler(s, '[data-stk2-uy-isc]:has([data-stk2-uy-isaret="telafi"])', "data-stk2-uy-isc");
+      const dbTamir = await dbIdler("select id from stk2_iscilik_kayit where not iptal and atama_tur = 'tamir'");
+      const dbTelafi = await dbIdler("select id from stk2_iscilik_kayit where not iptal and telafi");
+      const n0Isaret = await s.locator(`[data-stk2-uy-isc="${n0.id}"] [data-stk2-uy-isaret]`).count();
+      ok("S4 işaretler: E3 tanımsız bölümünde «tamir» yalnız tamir kayıtlarında (= veritabanı); tamir olmayan tanımsız kayıtta işaret yok; E4'te «tamir» ve «telafi» işaretli satırlar veritabanındaki tamir / telafi kayıtlarıyla aynı; normal teslimde işaret yok",
+        esitDizi(e3Tamir, dbE3Tamir) && e3Tamir.includes(kTmr.id) && e3Isaretsiz === 0 && esitDizi(e4Tamir, dbTamir) && esitDizi(e4Telafi, dbTelafi) && e4Telafi.includes(kTlf.id) && n0Isaret === 0,
+        `E3 tamir ${e3Tamir.length}/${dbE3Tamir.length} işaretsiz ${e3Isaretsiz} · E4 tamir ${e4Tamir.length}/${dbTamir.length} telafi ${e4Telafi.length}/${dbTelafi.length} · normal ${n0Isaret}`);
+      // S5 — E4 üretim / iptal süzgeçleri.
+      const isc = () => idler(s, "[data-stk2-uy-isc]", "data-stk2-uy-isc");
+      await s.locator('[data-stk2-uy-suz="uretim"]').fill("ur-2"); await s.locator('[data-stk2="uy-isc-uygula"]').click(); await yuklenmeBekle(s);
+      const u2 = await isc(); const dbU2 = await dbIdler("select id from stk2_iscilik_kayit where uretim_id = 'ur-2' and not iptal");
+      await s.locator('[data-stk2-uy-suz="iptal"]').check(); await yuklenmeBekle(s);
+      const u2i = await isc(); const dbU2i = await dbIdler("select id from stk2_iscilik_kayit where uretim_id = 'ur-2'");
+      const iSat = kisa(await s.locator(`[data-stk2-uy-isc="${kI.id}"]`).innerText(), 300);
+      await s.locator('[data-stk2-uy-suz="uretim"]').fill(""); await s.locator('[data-stk2="uy-isc-uygula"]').click(); await yuklenmeBekle(s);
+      const hepI = await isc(); const dbHepI = await dbIdler("select id from stk2_iscilik_kayit");
+      await s.locator('[data-stk2-uy-suz="iptal"]').uncheck(); await yuklenmeBekle(s);
+      const hep = await isc(); const dbHepA = await dbIdler("select id from stk2_iscilik_kayit where not iptal");
+      ok("S5 E4 süzgeçleri: üretim «ur-2» → yalnız ur-2'nin iptalsiz kayıtları (iptal kayıt yok); «iptal edilenler dahil» → ur-2'nin bütün kayıtları, iptal kayıt «(iptal)» + hakedişe uygun «hayır»; üretim boş → bütün kayıtlar (iptalli / iptalsiz) veritabanıyla aynı",
+        esitDizi(u2, dbU2) && !u2.includes(kI.id) && u2.length > 0 && esitDizi(u2i, dbU2i) && u2i.includes(kI.id) && /\(iptal\)/.test(iSat) && /hayır/.test(iSat)
+        && esitDizi(hepI, dbHepI) && esitDizi(hep, dbHepA) && hep.some((id) => F.kT.includes(id)),
+        `ur-2 ${u2.length}/${dbU2.length} iptalli ${u2i.length}/${dbU2i.length} · ${iSat} · hepsi ${hepI.length}/${dbHepI.length} iptalsiz ${hep.length}/${dbHepA.length}`);
+      ok("S6a sayfa hatası yok (Tamyetki)", x.hatalar.length === 0, x.hatalar.join(" | "));
+    } finally { await x.tarayici.close(); await x.k.kapat(); }
+  }
+  // S3 — yetkisiz aday seçilemez (Tamgor: ücret görme + tamamlama; ücretsiz doğrulama YOK).
+  {
+    const giden = [];
+    const mudahale = async (s) => { await s.route(ROTA, async (r) => { giden.push(r.request().postData()); return r.fallback(); }); };
+    const x = await ac("Tamgor", { mudahale }); const s = x.sayfa;
+    try {
+      await modulAc(s); await sekme(s, "uacik"); await s.locator('[data-stk2-uy-bolum="cakismali"]').click(); await yuklenmeBekle(s);
+      await kayitSatir(s, F.kC3).locator('[data-stk2="uy-coz-ac"]').click(); await bekle(s, 400);
+      const radyoZ = s.locator(`[data-stk2-uy-aday="${F.cZ}"]`);
+      const kapali = await radyoZ.isDisabled();
+      const not = kisa(await s.locator(`[data-stk2-uy-aday-satir="${F.cZ}"]`).innerText(), 300);
+      await s.locator("[data-stk2-uy-gerekce]").fill("yetkisiz aday denemesi");
+      try { await radyoZ.check({ force: true, timeout: 1500 }); } catch (e) { /* kapalı radyo: beklenen */ }
+      await radyoZ.evaluate((e) => e.click());   // kapalı öğeye program tıklaması da durumu değiştirmemeli
+      await bekle(s, 300);
+      const secili = await radyoZ.isChecked(), kaydetKapali = await s.locator('[data-stk2="uy-acik-kaydet"]').isDisabled();
+      const g0 = giden.length;
+      await s.locator(`[data-stk2-uy-aday="${F.cU}"]`).check();
+      await s.locator("[data-stk2-uy-gerekce]").fill("teslim anında geçerli ücretli aday (S)");
+      await tikla(s, '[data-stk2="uy-acik-kaydet"]');
+      const k = await kay(F.kC3);
+      ok("S3 yetkisiz aday seçilemez (ücretsiz doğrulama yetkisi yok): ücretsiz adayın radyosu kapalı + «seçilemez — … ücretsiz doğrulama yetkisi gerekir»; zorla tıklamada da seçilmedi, kaydet kapalı kaldı, İSTEK GİTMEDİ; yetkili (ücretli) aday seçilince teslim anındaki değerle sabit 20 (bugünkü 25 DEĞİL)",
+        kapali && /seçilemez/.test(not) && /ücretsiz doğrulama yetkisi gerekir/.test(not) && !secili && kaydetKapali && g0 === 0 && (await iletiTur(s)) === "ok"
+        && k.durum === "sabit" && k.b === "20" && k.tanim_id === F.cU && k.kaynak === "cakisma_cozum",
+        `kapalı ${kapali} seçili ${secili} kaydet ${kaydetKapali} istek ${g0} · ${not} · ${JSON.stringify(k)}`);
+      ok("S3b sayfa hatası yok (Tamgor)", x.hatalar.length === 0, x.hatalar.join(" | "));
+    } finally { await x.tarayici.close(); await x.k.kapat(); }
+  }
+  // S6 — ortak belirsiz kayıt ezilmez: ekranın durumu bayatken (kayıt bu sekmeye haber verilmeden yazıldı) başka bir yazma denenir.
+  {
+    const giden = [];
+    const mudahale = async (s) => { await s.route(ROTA, async (r) => { giden.push(r.request().postData()); return r.fallback(); }); };
+    const x = await ac("Tamyetki", { mudahale }); const s = x.sayfa;
+    try {
+      await modulAc(s); await sekme(s, "uacik");
+      const ist = `e2s-bekleyen-${process.pid}`;
+      const kayit0 = { rpc: "stk2_iscilik_ucretsiz_dogrula", istek: ist, govde: JSON.stringify({ p: { istek: ist, kayit_id: kTmr2.id, gerekce: "başka sekmede kalan işlem (S6)" } }),
+        etiket: "Ücretsiz doğrulama · S6", zaman: new Date().toISOString(), ok: "Teslim ücretsiz doğrulandı" };
+      await kayitSatir(s, kTmr.id).locator('[data-stk2="uy-tamamla-ac"]').click(); await bekle(s, 300);
+      await s.locator("[data-stk2-uy-birim]").fill("7"); await s.locator("[data-stk2-uy-gerekce]").fill("tamir ücreti (S6)");
+      // Aynı sayfada setItem olay üretmez → bileşen kaydı duymaz (bayat durum). Düğme hâlâ açık olmalı ki koruma gerçekten sınansın.
+      await s.evaluate((v) => localStorage.setItem("stk2:ucret-yonetim-belirsiz", JSON.stringify(v)), kayit0);
+      const acikti = !(await s.locator('[data-stk2="uy-acik-kaydet"]').isDisabled()) && (await s.locator("[data-stk2-uy-belirsiz]").count()) === 0;
+      await tikla(s, '[data-stk2="uy-acik-kaydet"]');
+      const m = await ileti(s), b1 = await belirsizKayit(s);
+      const serit = await s.locator(`[data-stk2-uy-belirsiz="${ist}"]`).count();
+      const kT1 = await kay(kTmr.id), iz1 = await izSay(kTmr.id);
+      ok("S6 belirsiz kayıt ezilmez: ekran kaydı duymamışken (düğme açık) yapılan tamamlama GÖNDERİLMEDİ (istek yok); saklı kayıt aynen (aynı işlem kimliği ve gövde); ileti saklı kimliği söyler; ekran kayda kilitlendi (şerit); hedef kayıt tanımsız, iz yok",
+        acikti && giden.length === 0 && b1 && b1.istek === ist && b1.govde === kayit0.govde && /Gönderilmedi/.test(m) && m.includes(ist) && serit === 1 && kT1.durum === "tanimsiz" && iz1 === 0,
+        `açıktı ${acikti} istek ${giden.length} · ${m} · şerit ${serit} · ${JSON.stringify(kT1)}`);
+      await sekme(s, "utanimu");
+      const yeniKapali = await s.locator('[data-stk2="uy-yeni"]').isDisabled(), seritE2 = await s.locator(`[data-stk2-uy-belirsiz="${ist}"]`).count();
+      await tikla(s, '[data-stk2="uy-belirsiz-coz"]');
+      const k2 = await kay(kTmr2.id), istekler = (await q("select istek from stk2_iscilik_iz where kayit_id = $1", [kTmr2.id])).map((r) => r.istek);
+      ok("S6b ortak kayıt E2'de de görünür ve yazmaları kilitler (Yeni tanım kapalı); «Sonucu doğrula» SAKLI gövdeyi gönderir → hedefi ücretsiz, tek iz saklı kimlikle; kayıt temizlendi",
+        yeniKapali && seritE2 === 1 && giden.length >= 1 && giden.every((z) => z === kayit0.govde) && k2.durum === "ucretsiz" && istekler.length === 1 && istekler[0] === ist && !(await belirsizKayit(s)),
+        `yeni kapalı ${yeniKapali} şerit ${seritE2} · istek ${giden.length} · ${JSON.stringify(k2)} · ${istekler}`);
+      await sekme(s, "uacik");
+      const g1n = giden.length;
+      await kayitSatir(s, kTmr.id).locator('[data-stk2="uy-tamamla-ac"]').click(); await bekle(s, 300);
+      await s.locator("[data-stk2-uy-birim]").fill("7"); await s.locator("[data-stk2-uy-gerekce]").fill("tamir ücreti (S6)");
+      await tikla(s, '[data-stk2="uy-acik-kaydet"]');
+      const kT2 = await kay(kTmr.id);
+      ok("S6c kayıt çözüldükten sonra aynı tamamlama gönderilir: sabit 7, tek iz; belirsiz kayıt yok",
+        giden.length > g1n && (await iletiTur(s)) === "ok" && kT2.durum === "sabit" && kT2.b === "7" && (await izSay(kTmr.id)) === 1 && !(await belirsizKayit(s)), `${await ileti(s)} · ${JSON.stringify(kT2)}`);
+      ok("S6d sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+    } finally { await x.tarayici.close(); await x.k.kapat(); }
+  }
+}
+
 (async () => {
   try {
     await kur();
@@ -495,6 +672,7 @@ async function cev() {
     if (SECIM.includes("B")) await b();
     if (SECIM.includes("I")) await i();
     if (SECIM.includes("C")) await cev();
+    if (SECIM.includes("S")) await son();
     // Kapanış: ücret işlemleri cari / eski üretim kayıtlarına yazmadı; A1–A3 denetimleri temiz.
     const den = [...(await q("select 'A1:' || kod k, sayi from stk2_denetim_v where sayi <> 0")), ...(await q("select 'A2:' || kod k, sayi from stk2_a2_denetim_v where sayi <> 0")),
       ...(await q("select 'A3:' || kod k, sayi from stk2_a3_denetim_v where sayi <> 0"))].map((r) => `${r.k}:${r.sayi}`);

@@ -35,6 +35,9 @@
 // GEÇMİŞİN KORUNMASI: tanım değiştirmek / kaldırmak yalnız SONRAKİ teslimleri etkiler. Sabitlenmiş işçilik kaydının birim ücreti, tutarı
 // ve çakışma adaylarının teslim anındaki değerleri değişmez (sunucu tetikleyicisi korur; ekran bunu metinle söyler, hesaplamaz).
 //
+// SON TAMAMLAMA TURU (kullanıcı 14 Aralık): E2 süzgeçleri (geçerlilik / ürün / proses / kişi), çakışma panelinde teslim anı değeri ile
+// adayın bugünkü durumu ayrı sütunlarda, E3 / E4 tamir ve telafi işareti, ortak belirsiz kaydın ezilmemesi (aşağıda).
+//
 // KAPSAM DIŞI (230 §8 + kullanıcı): toplu işlem, hakediş taslağı (dilim 2), canlıdaki 51 adayın taşınması, sabit kaydın ücretini düzeltme.
 
 const STK2_UCRET_YON_BELIRSIZ = "stk2:ucret-yonetim-belirsiz";
@@ -46,6 +49,24 @@ function stk2UcretYonBelirsizYaz(x) {
   try { if (x) localStorage.setItem(STK2_UCRET_YON_BELIRSIZ, JSON.stringify(x)); else localStorage.removeItem(STK2_UCRET_YON_BELIRSIZ); } catch (e) { /* bellekte kalır */ }
   try { window.dispatchEvent(new Event(STK2_UCRET_YON_OLAY)); } catch (e) { /* olay yoksa bileşenler kendi durumunu tutar */ }
 }
+// ORTAK KAYDIN KORUNMASI (son tamamlama turu; kullanıcı: "Ortak belirsiz işlem kaydı kullanılabilir; çözülmeden başka yazma bu kaydı
+// ezemesin"). Ekran durumu (React) bayat olabilir: başka sekme / bileşen kaydı yazmış ama bu bileşen henüz duymamış olabilir. Bu yüzden
+// her yazma göndermeden HEMEN ÖNCE tarayıcıdaki kaydı yeniden okur (stk2UcretYonBelirsizAl): başka bir işlemin kaydı varsa yazma
+// GÖNDERİLMEZ, kayıt olduğu gibi kalır ve ekran o kayda kilitlenir. Kayıt da yalnız kendi işlem kimliğiyle silinir
+// (stk2UcretYonBelirsizBirak): bir yanıt, sonradan yazılmış başka bir kaydı temizleyemez.
+function stk2UcretYonBelirsizAl(kayit) {
+  const v = stk2UcretYonBelirsizOku();
+  if (v && v.istek !== kayit.istek) { stk2UcretYonBelirsizYaz(v); return v; }   // yeniden yazmak yalnız bileşenleri uyandırır (içerik aynı)
+  stk2UcretYonBelirsizYaz(kayit);
+  return null;
+}
+function stk2UcretYonBelirsizBirak(istek) {
+  const v = stk2UcretYonBelirsizOku();
+  if (v && v.istek !== istek) return;
+  stk2UcretYonBelirsizYaz(null);
+}
+const stk2UcretYonEngelMetni = (v) => `Gönderilmedi — bu cihazda sonucu belirsiz başka bir ücret işlemi var (${v.etiket || v.rpc} · işlem kimliği ${v.istek}). `
+  + `Önce "Sonucu doğrula" ile onu çözün; saklı kayıt değiştirilmedi, yeni işlem kimliği üretilmedi.`;
 // E2 ile E3 aynı belirsiz kaydı paylaşır (biri belirsizken öbürü de yazmaz): tek doğru kaynak localStorage, değişiklik olayla duyurulur.
 function useStk2UcretYonBelirsiz() {
   const [b, setB] = useState(() => stk2UcretYonBelirsizOku());
@@ -68,14 +89,14 @@ function useStk2Cevrimici() {
 }
 
 // Tek yazma: kayıt ÖNCE yazılır, sonra gönderilir. Döner { durum: "ok" | "ret" | "belirsiz", sonuc?, kod?, metin? }.
-async function stk2UcretYonGonder(kayit, setBelirsiz) {
+async function stk2UcretYonGonder(kayit) {
   try {
     const r = await stk2Rpc(kayit.rpc, kayit.govde);
-    setBelirsiz(null);
+    stk2UcretYonBelirsizBirak(kayit.istek);
     return { durum: "ok", sonuc: r };
   } catch (e) {
     if (stk2SonucBelirsizMi(e)) return { durum: "belirsiz" };
-    setBelirsiz(null);   // kodlu yanıt: sunucu işlemi geri aldı ya da bu kimlikle hiç yazmadı — kesin sonuç
+    stk2UcretYonBelirsizBirak(kayit.istek);   // kodlu yanıt: sunucu işlemi geri aldı ya da bu kimlikle hiç yazmadı — kesin sonuç
     return { durum: "ret", kod: e && e.kod, metin: String((e && e.message) || e) };
   }
 }
@@ -107,6 +128,16 @@ function Stk2UcretYonSeritler({ belirsiz, cevrimici, gonderiliyor, coz }) {
   );
 }
 
+// Tamir / telafi işareti (son tamamlama turu; 230 §2 E3 "tamir / telafi işareti"). Kaynak sunucu satırı: atama_tur 'tamir' (tamir işi her
+// zaman ücreti tanımsız doğar) ve telafi (hurdanın yerine yapılan iş; normal ücret). Yalnız gösterim.
+function Stk2UyIsaret({ k }) {
+  return (
+    <>
+      {k.atama_tur === "tamir" && <span data-stk2-uy-isaret="tamir" style={{ marginLeft: 6, padding: "0 6px", borderRadius: 8, fontSize: 11, background: "var(--erp-wait-tint)", border: "1px solid var(--erp-wait)" }}>tamir</span>}
+      {k.telafi && <span data-stk2-uy-isaret="telafi" style={{ marginLeft: 6, padding: "0 6px", borderRadius: 8, fontSize: 11, background: "var(--erp-info-tint)", border: "1px solid var(--erp-info)" }}>telafi</span>}
+    </>
+  );
+}
 const stk2UyAd = (ad, id) => (id ? `${ad || "(adı gösterilmiyor)"} · ${id}` : "—");
 const stk2UyTutar = (x) => (x == null ? "—" : `${stk2Sayi(String(x))} TRY`);
 const stk2UyZaman = (z) => { try { return z ? new Date(z).toLocaleString("tr-TR") : "—"; } catch (e) { return String(z); } };
@@ -148,7 +179,10 @@ function Stk2UcretGecmis({ tur, kimlik, kapat }) {
 
 // ════════════════ E2 — Ücret tanımları ════════════════
 function Stk2UcretTanimlari({ urunler, tanimlar, tanimlaYetkili, ucretsizYetkili, cariGor }) {
-  const [gecmis, setGecmis] = useState(false);
+  // Süzgeçler (son tamamlama turu; 230 §2 E2): geçerlilik sunucu okumasını seçer (geçersiz kılınmışlar yalnız p_gecmis ile ve yalnız
+  // belge yetkisiyle döner — süzgeç bunu genişletmez); ürün / proses / kişi yalnız DÖNEN satırlar üzerinde ekranda süzer (yeni okuma yok).
+  const [suz, setSuz] = useState({ gecerlilik: "gecerli", urun: "", proses: "", kisi: "" });
+  const gecmis = suz.gecerlilik !== "gecerli";
   const [liste, setListe] = useState(null);
   const [ileti, setIleti] = useState(null);
   const [form, setForm] = useState(null);        // { mod: "yeni" | "degistir", ...alanlar, onceki }
@@ -156,7 +190,7 @@ function Stk2UcretTanimlari({ urunler, tanimlar, tanimlaYetkili, ucretsizYetkili
   const [gecmisAcik, setGecmisAcik] = useState(null);
   const [ustalar, setUstalar] = useState(null);
   const [gonderiliyor, setGonderiliyor] = useState(false);
-  const [belirsiz, setBelirsiz] = useStk2UcretYonBelirsiz();
+  const [belirsiz] = useStk2UcretYonBelirsiz();
   const [cevrimici, setCevrimici] = useStk2Cevrimici();
   const yazabilir = tanimlaYetkili || ucretsizYetkili;
   const kilitli = !!belirsiz || gonderiliyor || !cevrimici;
@@ -173,7 +207,16 @@ function Stk2UcretTanimlari({ urunler, tanimlar, tanimlaYetkili, ucretsizYetkili
     stk2Oku("stk2_usta_aday_v?select=id,unvan,rol&order=unvan").then(setUstalar).catch(() => setUstalar([]));
   }, [form, cariGor, ustalar]);
 
-  const dizi = Array.isArray(liste) ? liste : [];
+  const tum = Array.isArray(liste) ? liste : [];
+  const dizi = tum.filter((t) => (suz.gecerlilik !== "gecersiz" || !t.gecerli)
+    && (!suz.urun || (suz.urun === "-" ? t.kapsam !== "urun" : t.urun_id === suz.urun))
+    && (!suz.proses || `${t.adim_turu}:${t.proses_id}` === suz.proses)
+    && (!suz.kisi || (suz.kisi === "-" ? !t.cari_id : t.cari_id === suz.kisi)));
+  // Seçenekler dönen satırlardan (ad yetkiye göre; yoksa kimlik).
+  const secenek = (anahtar, ad) => [...new Map(tum.filter((t) => anahtar(t)).map((t) => [anahtar(t), ad(t)])).entries()].sort((a, b) => String(a[1]).localeCompare(String(b[1]), "tr"));
+  const sUrun = secenek((t) => (t.kapsam === "urun" ? t.urun_id : null), (t) => t.urun_ad || t.urun_id);
+  const sProses = secenek((t) => `${t.adim_turu}:${t.proses_id}`, (t) => `${t.adim_turu === "ara_proses" ? "Ara proses" : "Proses"}: ${t.proses_ad || t.proses_id}`);
+  const sKisi = secenek((t) => t.cari_id || null, (t) => t.cari_ad || t.cari_id);
   const prosesler = (tanimlar && tanimlar.prosesler) || [];
   const araProsesler = (tanimlar && tanimlar.araProsesler) || [];
   const urunAd = (id) => ((urunler || []).find((u) => u.id === id) || {}).ad;
@@ -187,7 +230,7 @@ function Stk2UcretTanimlari({ urunler, tanimlar, tanimlaYetkili, ucretsizYetkili
       durum: t.durum === "ucretsiz" ? (ucretsizYetkili ? "ucretsiz" : "ucretli") : (tanimlaYetkili ? "ucretli" : "ucretsiz"), birim_ucret: "", gerekce: "", onceki: t });
   };
   // Aynı anahtarın ekranın gördüğü geçerli tanımı (yeni formda da: varsa "değiştirme" olarak gider ve gerekçe ister).
-  const anahtarTanimi = (f) => dizi.find((t) => t.gecerli && t.kapsam === f.kapsam && (t.urun_id || "") === (f.kapsam === "urun" ? f.urun_id : "")
+  const anahtarTanimi = (f) => tum.find((t) => t.gecerli && t.kapsam === f.kapsam && (t.urun_id || "") === (f.kapsam === "urun" ? f.urun_id : "")
     && t.adim_turu === f.adim_turu && t.proses_id === f.proses_id && (t.cari_id || "") === (f.cari_id || "")) || null;
 
   const sonucIsle = async (r, kayit, okMetni) => {
@@ -204,16 +247,17 @@ function Stk2UcretTanimlari({ urunler, tanimlar, tanimlaYetkili, ucretsizYetkili
     if (belirsiz || gonderiliyor) return;
     if (!stk2CevrimiciMi()) { setCevrimici(false); return; }
     const kayit = { rpc, istek: p.istek, govde: JSON.stringify({ p }), etiket, zaman: new Date().toISOString(), ok: okMetni };
-    setBelirsiz(kayit);
+    const engel = stk2UcretYonBelirsizAl(kayit);
+    if (engel) { setIleti({ tur: "ret", metin: stk2UcretYonEngelMetni(engel) }); return; }
     setGonderiliyor(true);
-    try { await sonucIsle(await stk2UcretYonGonder(kayit, setBelirsiz), kayit, okMetni); } finally { setGonderiliyor(false); }
+    try { await sonucIsle(await stk2UcretYonGonder(kayit), kayit, okMetni); } finally { setGonderiliyor(false); }
   };
   const belirsizCoz = async () => {
     const k = stk2UcretYonBelirsizOku() || belirsiz;
     if (!k || gonderiliyor) return;
     if (!stk2CevrimiciMi()) { setCevrimici(false); return; }
     setGonderiliyor(true);
-    try { await sonucIsle(await stk2UcretYonGonder(k, setBelirsiz), k, k.ok || "İşlem sonucu doğrulandı"); } finally { setGonderiliyor(false); }
+    try { await sonucIsle(await stk2UcretYonGonder(k), k, k.ok || "İşlem sonucu doğrulandı"); } finally { setGonderiliyor(false); }
   };
 
   const formGonder = () => {
@@ -242,10 +286,27 @@ function Stk2UcretTanimlari({ urunler, tanimlar, tanimlaYetkili, ucretsizYetkili
       <div data-stk2-uy-ileti="1"><Stk2Ileti ileti={ileti} onKapat={() => setIleti(null)} /></div>
       <div style={{ marginBottom: 8, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
         {yazabilir && <button type="button" data-stk2="uy-yeni" disabled={kilitli} style={stk2Dugme(true, kilitli)} onClick={yeniAc}>Yeni tanım</button>}
-        <label style={{ fontSize: 13 }}><input type="checkbox" data-stk2-uy-gecmis-goster="1" checked={gecmis} onChange={(e) => setGecmis(e.target.checked)} /> Geçersiz kılınmış tanımları da göster</label>
         <button type="button" data-stk2="uy-yenile" style={stk2Dugme(false, false)} onClick={() => oku(gecmis)}>Listeyi yenile</button>
-        <span style={{ fontSize: 12, color: "var(--erp-text-2)" }} data-stk2-uy-sayi={dizi.length}>{dizi.length} tanım</span>
+        <span style={{ fontSize: 12, color: "var(--erp-text-2)" }} data-stk2-uy-sayi={dizi.length} data-stk2-uy-sayi-tum={tum.length}>{dizi.length === tum.length ? `${tum.length} tanım` : `${dizi.length} / ${tum.length} tanım (süzgeçli)`}</span>
       </div>
+      <div style={{ marginBottom: 8, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 13 }} data-stk2-uy-suzgecler="1">
+        <select data-stk2-uy-suz="gecerlilik" value={suz.gecerlilik} style={stk2Girdi} onChange={(e) => setSuz({ ...suz, gecerlilik: e.target.value })}>
+          <option value="gecerli">Yalnız geçerli</option><option value="hepsi">Geçerli + geçersiz kılınmış</option><option value="gecersiz">Yalnız geçersiz kılınmış</option>
+        </select>
+        <select data-stk2-uy-suz="urun" value={suz.urun} style={stk2Girdi} onChange={(e) => setSuz({ ...suz, urun: e.target.value })}>
+          <option value="">Bütün ürünler</option><option value="-">Genel (ürünsüz)</option>{sUrun.map(([k, a]) => <option key={k} value={k}>{a}</option>)}
+        </select>
+        <select data-stk2-uy-suz="proses" value={suz.proses} style={stk2Girdi} onChange={(e) => setSuz({ ...suz, proses: e.target.value })}>
+          <option value="">Bütün prosesler</option>{sProses.map(([k, a]) => <option key={k} value={k}>{a}</option>)}
+        </select>
+        <select data-stk2-uy-suz="kisi" value={suz.kisi} style={stk2Girdi} onChange={(e) => setSuz({ ...suz, kisi: e.target.value })}>
+          <option value="">Bütün kişiler</option><option value="-">Kişiden bağımsız</option>{sKisi.map(([k, a]) => <option key={k} value={k}>{a}</option>)}
+        </select>
+        {(suz.urun || suz.proses || suz.kisi || suz.gecerlilik !== "gecerli") && (
+          <button type="button" data-stk2="uy-suz-temizle" style={stk2Dugme(false, false)} onClick={() => setSuz({ gecerlilik: "gecerli", urun: "", proses: "", kisi: "" })}>Süzgeçleri temizle</button>
+        )}
+      </div>
+      {tum.length > 0 && dizi.length === 0 && <div style={stk2Kutu} data-stk2-uy-suz-bos="1">Süzgece uyan tanım yok.</div>}
       {form && (
         <Stk2UcretTanimFormu form={form} setForm={setForm} urunler={urunler} prosesler={prosesler} araProsesler={araProsesler} ustalar={cariGor ? ustalar : null}
           tanimlaYetkili={tanimlaYetkili} ucretsizYetkili={ucretsizYetkili} mevcut={form.mod === "degistir" ? form.onceki : anahtarTanimi(form)}
@@ -383,7 +444,7 @@ function Stk2UcretAcikTeslimler({ gorYetkili, tamamlaYetkili, ucretsizYetkili })
   const [ileti, setIleti] = useState(null);
   const [acik, setAcik] = useState(null);     // { k, islem: "tamamla" | "ucretsiz" | "coz", birim, gerekce, aday }
   const [gonderiliyor, setGonderiliyor] = useState(false);
-  const [belirsiz, setBelirsiz] = useStk2UcretYonBelirsiz();
+  const [belirsiz] = useStk2UcretYonBelirsiz();
   const [cevrimici, setCevrimici] = useStk2Cevrimici();
   const kilitli = !!belirsiz || gonderiliyor || !cevrimici;
 
@@ -408,16 +469,17 @@ function Stk2UcretAcikTeslimler({ gorYetkili, tamamlaYetkili, ucretsizYetkili })
     if (belirsiz || gonderiliyor) return;
     if (!stk2CevrimiciMi()) { setCevrimici(false); return; }
     const kayit = { rpc, istek: p.istek, govde: JSON.stringify({ p }), etiket, zaman: new Date().toISOString(), ok: okMetni };
-    setBelirsiz(kayit);
+    const engel = stk2UcretYonBelirsizAl(kayit);
+    if (engel) { setIleti({ tur: "ret", metin: stk2UcretYonEngelMetni(engel) }); return; }
     setGonderiliyor(true);
-    try { await sonucIsle(await stk2UcretYonGonder(kayit, setBelirsiz), kayit); } finally { setGonderiliyor(false); }
+    try { await sonucIsle(await stk2UcretYonGonder(kayit), kayit); } finally { setGonderiliyor(false); }
   };
   const belirsizCoz = async () => {
     const k = stk2UcretYonBelirsizOku() || belirsiz;
     if (!k || gonderiliyor) return;
     if (!stk2CevrimiciMi()) { setCevrimici(false); return; }
     setGonderiliyor(true);
-    try { await sonucIsle(await stk2UcretYonGonder(k, setBelirsiz), { ...k, ok: k.ok || "İşlem sonucu doğrulandı" }); } finally { setGonderiliyor(false); }
+    try { await sonucIsle(await stk2UcretYonGonder(k), { ...k, ok: k.ok || "İşlem sonucu doğrulandı" }); } finally { setGonderiliyor(false); }
   };
 
   const kaydet = () => {
@@ -465,7 +527,7 @@ function Stk2UcretAcikTeslimler({ gorYetkili, tamamlaYetkili, ucretsizYetkili })
               <td style={stk2Hucre}>{stk2UyZaman(k.olusturma)}</td>
               <td style={stk2Hucre}>{k.siparis_no || "—"} · {k.uretim_id}</td>
               <td style={stk2Hucre}>{stk2UyAd(k.urun_ad, k.urun_id)}</td>
-              <td style={stk2Hucre}>{k.adim_turu === "ara_proses" ? "Ara proses" : "Proses"}: {stk2UyAd(k.proses_ad, k.proses_id)}{k.telafi ? " (telafi)" : ""}</td>
+              <td style={stk2Hucre}>{k.adim_turu === "ara_proses" ? "Ara proses" : "Proses"}: {stk2UyAd(k.proses_ad, k.proses_id)}<Stk2UyIsaret k={k} /></td>
               <td style={stk2Hucre}>{stk2UyAd(k.personel_ad, k.personel_id)}{k.usta_rol ? ` (${k.usta_rol})` : ""}</td>
               <td style={stk2Hucre}>{stk2Sayi(String(k.adet))}</td>
               <td style={{ ...stk2Hucre, whiteSpace: "nowrap" }}>
@@ -487,6 +549,14 @@ function Stk2UcretAcikTeslimler({ gorYetkili, tamamlaYetkili, ucretsizYetkili })
   );
 }
 
+// Adayın bugünkü durumu (sunucu cakisma_bugun). Yerine yazılan tanımın değeri "bugünkü geçerli tanım" olarak gösterilir, çözümde KULLANILMAZ.
+const stk2UyBugun = (bg) => {
+  if (!bg) return "—";
+  if (bg.durum === "gecerli") return "hâlâ geçerli (değeri teslimdekiyle aynı tanım)";
+  if (bg.durum === "kaldirildi") return `sonradan kaldırıldı ${stk2UyZaman(bg.gecersiz_zamani)}${bg.gecersiz_gerekce ? ` — ${bg.gecersiz_gerekce}` : ""}`;
+  if (bg.durum === "degistirildi") return `sonradan değiştirildi ${stk2UyZaman(bg.gecersiz_zamani)} → yerine ${bg.yerine_id}: ${bg.yerine_durum === "ucretsiz" ? "ücretsiz" : `ücretli ${stk2UyTutar(bg.yerine_birim_ucret)}`}${bg.yerine_gecerli ? "" : " (o da artık geçerli değil)"} — bu teslime UYGULANMAZ`;
+  return "tanım bulunamadı";
+};
 function Stk2UcretAcikPanel({ acik, setAcik, kilitli, tamamlaYetkili, ucretsizYetkili, kaydet }) {
   const k = acik.k;
   const ucretGecerli = /^\d+([.,]\d{1,4})?$/.test(String(acik.birim || "").trim()) && Number(String(acik.birim).replace(",", ".")) > 0;
@@ -499,7 +569,7 @@ function Stk2UcretAcikPanel({ acik, setAcik, kilitli, tamamlaYetkili, ucretsizYe
     <div data-stk2-uy-panel={acik.islem} data-stk2-uy-panel-kayit={k.id} style={{ ...stk2Kutu, borderColor: "var(--erp-accent)", marginTop: 12 }}>
       <div style={{ fontWeight: 700, marginBottom: 6 }}>{baslik} — tek kayıt</div>
       <div style={{ fontSize: 13, marginBottom: 8 }}>
-        Kayıt {k.id} · sipariş {k.siparis_no || "—"} · {stk2UyAd(k.urun_ad, k.urun_id)} · {stk2UyAd(k.proses_ad, k.proses_id)} · usta {stk2UyAd(k.personel_ad, k.personel_id)} · {stk2Sayi(String(k.adet))} adet
+        Kayıt {k.id} · sipariş {k.siparis_no || "—"} · {stk2UyAd(k.urun_ad, k.urun_id)} · {stk2UyAd(k.proses_ad, k.proses_id)}<Stk2UyIsaret k={k} /> · usta {stk2UyAd(k.personel_ad, k.personel_id)} · {stk2Sayi(String(k.adet))} adet
       </div>
       {acik.islem === "tamamla" && (
         <div style={{ marginBottom: 8, fontSize: 13 }}>
@@ -510,14 +580,24 @@ function Stk2UcretAcikPanel({ acik, setAcik, kilitli, tamamlaYetkili, ucretsizYe
       {acik.islem === "ucretsiz" && <div style={{ fontSize: 12, marginBottom: 8 }}>Teslim «ücretsiz — kapandı» olur; hakedişe ya da sıfır tutarlı cari satırına girmez.</div>}
       {acik.islem === "coz" && (
         <div style={{ marginBottom: 8 }} data-stk2-uy-adaylar={adaylar.length}>
-          <div style={{ fontSize: 12, marginBottom: 4 }}>Teslim anındaki adaylar (değerler teslim anında sabitlendi; sonraki tanım değişiklikleri buraya yansımaz). Yeni ücret yazılamaz.</div>
-          {adaylar.map((x) => (
-            <label key={x.tanim_id} style={{ display: "flex", gap: 8, fontSize: 13, marginBottom: 4, opacity: adayYetkili(x) ? 1 : 0.5 }}>
-              <input type="radio" name={`uy-aday-${k.id}`} data-stk2-uy-aday={x.tanim_id} checked={acik.aday === x.tanim_id} disabled={kilitli || !adayYetkili(x)}
-                onChange={() => setAcik({ ...acik, aday: x.tanim_id })} />
-              <span>{x.tanim_id} — {x.durum === "ucretsiz" ? "ücretsiz" : `ücretli ${stk2UyTutar(x.birim_ucret)}`}{adayYetkili(x) ? "" : ` (bu aday için ${x.durum === "ucretsiz" ? "ücretsiz doğrulama" : "tamamlama"} yetkisi gerekir)`}</span>
-            </label>
-          ))}
+          <div style={{ fontSize: 12, marginBottom: 4 }}>Çözüm YALNIZ teslim anındaki adaylardan ve YALNIZ teslim anındaki değerle yapılır. Sağdaki "bugünkü durum" yalnız bilgidir:
+            aday sonradan değiştirilmiş ya da kaldırılmış olsa da seçilirse teslim anındaki değer yazılır; bugünkü değer bu teslime uygulanmaz. Yeni ücret yazılamaz.</div>
+          <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13 }}>
+            <thead><tr>{["", "Aday tanım", "Teslim anındaki değer (çözümde kullanılır)", "Bugünkü durum (yalnız bilgi)"].map((h, i) => <th key={i} style={stk2Hucre}>{h}</th>)}</tr></thead>
+            <tbody>{adaylar.map((x) => {
+              const bg = (k.cakisma_bugun || []).find((z) => z.tanim_id === x.tanim_id);
+              return (
+                <tr key={x.tanim_id} data-stk2-uy-aday-satir={x.tanim_id} style={{ opacity: adayYetkili(x) ? 1 : 0.5 }}>
+                  <td style={stk2Hucre}>
+                    <input type="radio" name={`uy-aday-${k.id}`} data-stk2-uy-aday={x.tanim_id} checked={acik.aday === x.tanim_id} disabled={kilitli || !adayYetkili(x)}
+                      onChange={() => { if (adayYetkili(x)) setAcik({ ...acik, aday: x.tanim_id }); }} />
+                  </td>
+                  <td style={stk2Hucre}>{x.tanim_id}{adayYetkili(x) ? "" : <div style={{ fontSize: 11 }} data-stk2-uy-aday-yetkisiz="1">seçilemez — bu aday için {x.durum === "ucretsiz" ? "ücretsiz doğrulama" : "tamamlama"} yetkisi gerekir</div>}</td>
+                  <td style={stk2Hucre} data-stk2-uy-aday-teslim={x.durum === "ucretsiz" ? "ucretsiz" : String(x.birim_ucret)}>{x.durum === "ucretsiz" ? "ücretsiz" : `ücretli ${stk2UyTutar(x.birim_ucret)}`}</td>
+                  <td style={stk2Hucre} data-stk2-uy-aday-bugun={bg ? bg.durum : ""}>{stk2UyBugun(bg)}</td>
+                </tr>);
+            })}</tbody>
+          </table>
         </div>
       )}
       <div style={{ fontSize: 12 }}>Gerekçe (zorunlu)</div>
@@ -574,7 +654,7 @@ function Stk2IscilikKayitlari({ gorYetkili }) {
               <td style={stk2Hucre}>{stk2UyZaman(k.olusturma)}{k.iptal ? " (iptal)" : ""}</td>
               <td style={stk2Hucre}>{k.siparis_no || "—"} · {k.uretim_id}</td>
               <td style={stk2Hucre}>{stk2UyAd(k.urun_ad, k.urun_id)}</td>
-              <td style={stk2Hucre}>{k.adim_turu === "ara_proses" ? "Ara proses" : "Proses"}: {stk2UyAd(k.proses_ad, k.proses_id)}{k.telafi ? " (telafi)" : ""}</td>
+              <td style={stk2Hucre}>{k.adim_turu === "ara_proses" ? "Ara proses" : "Proses"}: {stk2UyAd(k.proses_ad, k.proses_id)}<Stk2UyIsaret k={k} /></td>
               <td style={stk2Hucre}>{stk2UyAd(k.personel_ad, k.personel_id)}</td>
               <td style={stk2Hucre}>{stk2Sayi(String(k.adet))}</td>
               <td style={stk2Hucre}>{STK2_UY_DURUM[k.durum] || k.durum}</td>
