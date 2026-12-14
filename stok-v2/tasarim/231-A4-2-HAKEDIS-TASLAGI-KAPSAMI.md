@@ -408,3 +408,20 @@ dönüşmesini henüz kapsamıyor."
   değişmedi. Tam ekran 57/0.
 - **Yerel kabule SUNULDU** (karar kullanıcıda): yalnız hakediş taslağı sunucu + ekran kapsamı. Açık: sayfalama / canlı hacim, 3. dilim
   (onay → borç), ücret taşıma, gerekçeli doğrulama düzeltme yolu, diğer ekranların belirsiz kayıt deposu (A4-2-RAPOR §000.5).
+
+## 16. YEREL KABUL KAYDI (14 Aralık 2026) — yalnız hakediş taslağı + ücretlendirme sınıfları
+
+Kullanıcı (aynen): "Evet, raporlanan kapsam ve açık sınırlarla 2. dilimin yerel kabulü uygun. Bu kabul yalnız hakediş taslağı ve
+ücretlendirme sınıflarını kapsar; kesin borç, ödeme veya canlı kullanım onayı değildir." · "2. dilimi belirtilen kapsamla yerelde kabul
+edilmiş olarak kaydet." · "Sayfalama, doğrulanmış kaydı düzeltme ve diğer belirsiz işlem yolları açık listede kalabilir; bu kabul onları
+tamamlanmış saymaz."
+
+- **Kabul edilen (YALNIZ YEREL, dal `claude/model2-yerel`, istemci 1.744.916):** §11–§15'te ölçülen hakediş taslağı sunucu kapsamı (M4-2)
+  ve 232 ekran kapsamı (taslak oluştur / satır ekle-çıkar / gözden geçir / iptal; ücretlendirme sınıfı tanımla-değiştir-kaldır;
+  yanıt kaybında aynı kimlikle tek işlem; yetki / sahiplik denetimi istek defterinden önce).
+- **Kabul DEĞİLDİR:** hakedişin onaylanması, kesin borç, mali fiş, cari kayıt, ödeme (dilim 3 — kapsam belgesi **233**); canlı kullanım;
+  main / yayın; ücret taşıma (51 aday onaylanmadı).
+- **Açık liste (tamamlanmış SAYILMAZ):** aday listesinde sayfalama / canlı hacim; doğrulanmış kaydın gerekçeli düzeltme yolu (dilim 4);
+  diğer belirsiz işlem yolları (yanıt kaybı çıkar / iptal / gözden geçir / sınıf tanımla ayrıca koşulmadı); ortak cihazda kullanıcı
+  değişiminde belirsiz kayıt (A4-2-RAPOR §0000.3 — bugün ÖLÇÜLMEDİ; veri kaybı / çift kayıt için "ölçülmedi").
+- Ücret ekranlarındaki "Doğrulanamadı" yolu bu turda ekrandan ölçüldü (a4e1 Z 7/0, a4e2 Z 9/0; A4-2-RAPOR §0000.2).

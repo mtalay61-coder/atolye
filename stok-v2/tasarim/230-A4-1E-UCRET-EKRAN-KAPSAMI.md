@@ -447,3 +447,11 @@ Kabulün DIŞINDA: 51 ücret adayı (taşınmadı / onaylanmadı), dilim 2 (yaln
   gösterimi kuralı (dilim 6); eski ücret alanlarının gizlenmesi ve 485 ekranlarının ücret alanları (dilim 7a–7c); G2 açık eski üretim listesi
   ekranı.
 - Canlı kurulum, `main`, `surum.json`, yayın.
+
+## 6d. "Doğrulanamadı" yolu — ekran ölçümü (6. tur, 14 Aralık 2026)
+
+Kullanıcı: "ilk işlem yazılmışken yetki kaldırıldığında saklı kayıt korunsun, 'kaydedilmedi' denmesin ve yeni kimlikle tekrar
+oluşturulmasın." → a4e1 grup Z (ücret tanımı, 7 ✓ / 0 ✗) ve a4e2 grup Z (tanım değiştir + tamamla, 9 ✓ / 0 ✗): yanıt kaybı (sunucu yazdı)
+→ yetki kaldırılınca "Sonucu doğrula" 42501 → ileti "Doğrulanamadı … KORUNUYOR", "kaydedilmedi" YOK; saklı kayıt aynen; yenilemede
+kendiliğinden gönderim yok; yetki geri gelince aynı istekle sonuç, tek tanım / tek iz, yeni istek yok. Ayrıntı: A4-2-RAPOR §0000.2.
+Açık: ortak cihazda kullanıcı değişimi (A4-2-RAPOR §0000.3) — ölçülmedi.

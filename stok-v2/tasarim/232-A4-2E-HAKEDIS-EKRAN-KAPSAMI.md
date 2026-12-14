@@ -265,3 +265,9 @@ satır çıkar → yeniden ekle (E13–E14) · ikinci doğrulama M2439 (E5; form
 ve doğrulama (E6–E8): aynı kimlikle tek işlem; ayrıca yetkisi sonradan kaldırılan kullanıcının "Sonucu doğrula"sı kaydı silmez.
 Hâlâ ölçülmeyen: aday listesinde sayfalama / canlı hacim; yanıt kaybı çıkar / iptal / gözden geçir / sınıf tanımla için ayrıca koşulmadı
 (aynı ortak kanca; çıkarım). Açık iş listesi: A4-2-RAPOR §000.5.
+
+## 13. YEREL KABUL KAYDI (14 Aralık 2026)
+
+Bu belgenin ekran kapsamı, 231 §16'daki 2. dilim yerel kabulünün parçası olarak **yerelde kabul edildi** (kullanıcı: "Bu kabul yalnız
+hakediş taslağı ve ücretlendirme sınıflarını kapsar; kesin borç, ödeme veya canlı kullanım onayı değildir."). §12'deki "hâlâ ölçülmeyen"
+satırları ve sayfalama açık listede kalır; kabul onları tamamlanmış saymaz. Onay → mali fiş → cari ekranı: 233 (belge, kod yok).
