@@ -21,7 +21,7 @@
 // ayrıdır). Uygulamada kullanıcı tanımı olsa bile sunucu kimliği olmadan ayırt edilemez; bu durum ölçülmedi.
 const STK2_BELIRSIZ_TABANLAR = [
   "stk2:belirsiz", "stk2:tanim-belirsiz", "stk2:ucret-belirsiz", "stk2:ucret-yonetim-belirsiz",
-  "stk2:hakedis-taslak-belirsiz", "stk2:hakedis-sinif-belirsiz",
+  "stk2:hakedis-taslak-belirsiz", "stk2:hakedis-sinif-belirsiz", "stk2:hakedis-onay-belirsiz",
 ];
 // Oturumun kullanıcısı: ÖNCE erişim jetonunun `sub` alanı (Supabase Auth hesabının değişmez kimliği = sunucudaki auth.uid()). Jeton
 // imzası burada DOĞRULANMAZ (gerek yok: yalnız kendi tarayıcı kaydını hangi kovaya koyacağını seçer; sunucu her istekte jetonu kendisi

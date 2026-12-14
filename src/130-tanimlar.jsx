@@ -929,14 +929,23 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
         {/* İŞÇİLİK DEFTERİ (v1.543.0 — kullanıcı: "İşçilik genele yazılsın, tanımlarsa ayar mantıklı"). Üretim
             teslimi ve ara proses işçiliği personel carisine bu defterle yazılır; varsayılan Genel. Önceki
             kayıtlar değişmez. */}
+        {/* A4-3E (14 Aralık, 10. tur; 234 §4). Kullanıcı: "Defter seçicisine '— seçilmedi —' ekle. Kaydedilmemiş ayarı 'Genel' gösterme;
+            mevcut geçerli ayarları değiştirme." Seçici artık KAYITLI değeri gösterir: yalnız tam Genel / Resmi / Muhasebe kayıtlıysa o seçilidir;
+            ayar yoksa ya da tanınmayan bir değerse "— seçilmedi —" görünür (önceden 077 iscilikDefteri() kuralıyla "Genel" görünüyordu ama veride
+            değer yoktu; yeni modelin hakediş onayı bu durumda M2448 ile durur). "— seçilmedi —" seçmek HİÇBİR ŞEY YAZMAZ (geçerli ayar silinmez,
+            değiştirilmez); seçenek yalnız ayar geçerli değilken listede durur. Eski yollar (079 / 080 / 272 teslim işçiliği, 100 maaş) 077 kuralını
+            kullanmaya devam eder — ayar yokken Genel'e yazarlar (KD-4: genişletilmedi). */}
         {(() => {
           const fb = tanimlar.firmaBilgileri || {};
+          const ham = fb.iscilikDefteri;
+          const kayitli = ham === "Genel" || ham === "Resmi" || ham === "Muhasebe" ? ham : "";
           return (
             <div data-iscilik-defteri-ayari="1" style={{ marginTop: 14, borderTop: "1px solid var(--erp-line-soft)", paddingTop: 12, display: "grid", gap: 6 }}>
               <div style={{ fontSize: 13, fontWeight: 700 }}>İşçilik defteri</div>
               <Field label="Üretim işçiliği hangi deftere yazılsın">
-                <select value={iscilikDefteri(fb)} data-iscilik-defteri="1"
-                  onChange={(e) => firmaBilgisiGuncelle("iscilikDefteri", e.target.value)} style={{ ...inputStyle, width: 200 }}>
+                <select value={kayitli} data-iscilik-defteri="1" data-iscilik-defteri-kayitli={kayitli || "yok"}
+                  onChange={(e) => { if (e.target.value) firmaBilgisiGuncelle("iscilikDefteri", e.target.value); }} style={{ ...inputStyle, width: 200 }}>
+                  {!kayitli && <option value="">— seçilmedi —</option>}
                   <option value="Genel">Genel</option>
                   <option value="Resmi">Resmi</option>
                   <option value="Muhasebe">Muhasebe (ikisine de)</option>
@@ -945,6 +954,12 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
               <div style={{ fontSize: 11, color: "var(--erp-text-3)" }}>
                 Üretim tesliminde ve ara proseste personel carisine yazılan işçilik ücretinin defteri. Önceki kayıtlar değişmez.
               </div>
+              {!kayitli && (
+                <div data-iscilik-defteri-secilmedi="1" style={{ fontSize: 11, padding: "4px 6px", border: "1px solid var(--erp-wait)", background: "var(--erp-wait-tint)", borderRadius: 4 }}>
+                  İşçilik defteri seçilmemiş{ham != null && ham !== "" ? ` (kayıtlı değer tanınmıyor: ${String(typeof ham === "string" ? ham : JSON.stringify(ham)).slice(0, 40)})` : ""}.
+                  Yeni stok modelindeki hakediş onayı defter seçilene kadar yapılamaz. Eski teslim işçiliği bu durumda Genel deftere yazılır.
+                </div>
+              )}
             </div>
           );
         })()}

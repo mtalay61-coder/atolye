@@ -140,6 +140,15 @@ function stk2HkRetMetni(r) {
     case "M2431": return `Kaydedilmedi — kaydın sınıfı doğrulanmamış / belirsiz ya da maaşlı bölüm işi. Doğrulama sınıf yöneticisinin işidir (Ücretlendirme sınıfları sekmesi).\n${m}`;
     case "M2425": case "M2437": return `Beklenmeyen ret — ekran yolunda olmamalı; denetim gerekir. Hiçbir değişiklik yapılmadı.\n${m}`;
     case "M2439": return `Kaydedilmedi — doğrulanmış kayıt normal yolla değişmez; yanlışsa gerekçeli düzeltme yolu ileride ayrıca tanımlanacak (şu an yok).\n${m}`;
+    // A4-3E (onay / red; 234 §6). Bu kodlar dilim 2 uçlarından gelmez.
+    case "M2440": return `Onaylanmadı — hakediş zaten onaylanmış / reddedilmiş. Liste yenilendi; ikinci onay denemesi yapılmadı.\n${m}`;
+    case "M2441": return `Onaylanmadı — önizleme eskidi (taslak gözden geçirme bekliyor, defter ayarı ya da görülen satırlar değişti). Önizleme yeniden okundu; yeni önizlemeyi kontrol edip yeniden onaylayın. Hiçbir şey kendiliğinden gönderilmedi.\n${m}`;
+    case "M2442": return `Onaylanmadı — boş ya da sıfır tutarlı taslak.\n${m}`;
+    case "M2443": return `Onaylanmadı — bir işçilik kaydı artık uygun değil; hazırlayan taslağı düzeltmeli.\n${m}`;
+    case "M2444": return `Onaylanmadı — çalışanın cari kaydı yok.\n${m}`;
+    case "M2448": return `Onaylanmadı — işçilik defteri ayarı eksik ya da geçersiz (Tanımlar › Firma › İşçilik defteri: Genel / Resmi / Muhasebe seçilmeli). Hiçbir kayıt yazılmadı.\n${m}`;
+    case "M2445": case "M2446": case "M2447": return `Beklenmeyen ret — ekran yolunda olmamalı; hiçbir şey yazılmadı, denetim gerekir.\n${m}`;
+    case "M2433": return `Kaydedilmedi — kayıt bulunamadı ya da bu durumda işlem yapılamaz (ör. taslak zaten gözden geçirilmiş). Liste yenilendi.\n${m}`;
     default: return `Kaydedilmedi — hiçbir değişiklik yapılmadı.\n${m}`;
   }
 }
@@ -690,7 +699,7 @@ function Stk2HakedisTaslak() {
             <tr key={h.id} data-stk2-hk-t-taslak={h.id} data-stk2-hk-t-durum={h.durum} data-stk2-hk-t-degisti={h.degisti ? "1" : "0"} data-stk2-hk-t-toplam={String(h.toplam_tutar)}>
               <td style={stk2Hucre}>{stk2UyAd(h.personel_ad, h.personel_id)}{h.hazirlayan_ben ? " · ben hazırladım" : ""}</td>
               <td style={stk2Hucre}>{stk2HkGun(h.donem_bas)}–{stk2HkGun(h.donem_bit)}</td>
-              <td style={stk2Hucre}>{h.durum === "taslak" ? "taslak" : `iptal — ${h.iptal_gerekce || ""}`}{h.degisti && <span data-stk2-hk-t-degisti-isaret="1" style={{ marginLeft: 6, padding: "0 6px", borderRadius: 8, fontSize: 11, background: "var(--erp-wait-tint)", border: "1px solid var(--erp-wait)" }}>değişti — yeniden gözden geçirin{h.degisti_neden ? ` (${h.degisti_neden})` : ""}</span>}</td>
+              <td style={stk2Hucre}>{h.durum === "taslak" ? "taslak" : h.durum === "kesin" ? "kesin (onaylandı)" : h.durum === "reddedildi" ? "reddedildi" : `iptal — ${h.iptal_gerekce || ""}`}{h.degisti && <span data-stk2-hk-t-degisti-isaret="1" style={{ marginLeft: 6, padding: "0 6px", borderRadius: 8, fontSize: 11, background: "var(--erp-wait-tint)", border: "1px solid var(--erp-wait)" }}>değişti — yeniden gözden geçirin{h.degisti_neden ? ` (${h.degisti_neden})` : ""}</span>}</td>
               <td style={stk2Hucre}>{h.satir_sayisi}</td>
               <td style={stk2Hucre}>{stk2Sayi(String(h.toplam_miktar))}</td>
               <td style={stk2Hucre}>{stk2HkTl(h.toplam_tutar)}</td>
@@ -852,13 +861,22 @@ function Stk2HkTaslakAyrinti({ y, ay, aktif, adaylar }) {
   return (
     <div data-stk2-hk-ayrinti={b.id} data-stk2-hk-ayrinti-durum={b.durum} data-stk2-hk-ayrinti-surum={b.surum} data-stk2-hk-ayrinti-toplam={String(b.toplam_tutar)}
       style={{ ...stk2Kutu, borderColor: "var(--erp-accent)" }}>
-      <div style={{ fontWeight: 700, marginBottom: 6 }}>Taslak {b.id} — {stk2UyAd(b.personel_ad, b.personel_id)} · {stk2HkGun(b.donem_bas)}–{stk2HkGun(b.donem_bit)} · {b.durum === "taslak" ? "taslak" : "İPTAL (salt okunur)"}{b.hazirlayan_ben ? " · ben hazırladım" : ""}</div>
+      <div style={{ fontWeight: 700, marginBottom: 6 }}>Taslak {b.id} — {stk2UyAd(b.personel_ad, b.personel_id)} · {stk2HkGun(b.donem_bas)}–{stk2HkGun(b.donem_bit)} · {b.durum === "taslak" ? "taslak" : b.durum === "kesin" ? "KESİN — onaylandı (salt okunur)" : b.durum === "reddedildi" ? "REDDEDİLDİ (salt okunur)" : "İPTAL (salt okunur)"}{b.hazirlayan_ben ? " · ben hazırladım" : ""}</div>
       <div style={{ fontSize: 13, marginBottom: 6 }}>Toplam (etkin satırlar): {stk2Sayi(String(b.toplam_miktar))} miktar · <b>{stk2HkTl(b.toplam_tutar)}</b> · sürüm {b.surum}{b.iptal_gerekce ? ` · iptal gerekçesi: ${b.iptal_gerekce}` : ""}</div>
       {b.degisti && (
         <div data-stk2-hk-degisti={b.id} style={{ ...stk2Kutu, borderColor: "var(--erp-wait)", background: "var(--erp-wait-tint)" }}>
           Değişti — yeniden gözden geçirin{b.degisti_neden ? `: ${b.degisti_neden}` : ""}. Düşen satırlar aşağıda "Çıkmış satırlar" bölümünde.{" "}
           {yaz && <button type="button" data-stk2="hk-gozden" disabled={y.kilitli} style={stk2Dugme(true, y.kilitli)}
             onClick={() => y.gonder("stk2_hakedis_gozden_gecir", { istek: uid("hkg"), hakedis_id: b.id, surum: b.surum }, `Gözden geçirdim · ${b.id}`, "Taslak gözden geçirildi; değişti işareti kalktı")}>Gözden geçirdim</button>}
+        </div>
+      )}
+      {yaz && !b.degisti && (
+        // A4-3E: onay, güncel sürümün gözden geçirilmiş olmasını ister (M4-3, K3-3) — "değişti" işareti olmasa da. Ayrıntı ucu (M4-2) son gözden
+        // geçirilen sürümü döndürmez; düğme her taslakta görünür, güncel sürüm zaten gözden geçirildiyse sunucu M2433 ile reddeder (yazmaz).
+        <div data-stk2-hk-gozden-bilgi={b.id} style={{ fontSize: 13, margin: "6px 0" }}>
+          Onaya göndermeden önce taslağı gözden geçirin (taslak her değiştiğinde yeniden gerekir).{" "}
+          <button type="button" data-stk2="hk-gozden" disabled={y.kilitli} style={stk2Dugme(false, y.kilitli)}
+            onClick={() => y.gonder("stk2_hakedis_gozden_gecir", { istek: uid("hkg"), hakedis_id: b.id, surum: b.surum }, `Gözden geçirdim · ${b.id}`, "Taslak gözden geçirildi; onaylayıcı onaylayabilir")}>Gözden geçirdim</button>
         </div>
       )}
       <div style={{ fontWeight: 700, margin: "6px 0" }} data-stk2-hk-etkin-sayi={etkin.length}>Etkin satırlar ({etkin.length})</div>

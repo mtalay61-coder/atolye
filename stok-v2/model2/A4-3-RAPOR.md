@@ -175,6 +175,16 @@ değiştirmemeli."
 - (9. tur) FOR SHARE kilidinin Tanımlar'a yazan diğer yollar (ör. eşzamanlı başka Tanımlar kaydı) üzerindeki bekleme süresi gerçek yükte
   ölçülmedi; onay işlemi kısa olduğundan bekleme onay süresiyle sınırlı (yerelde iki oturumla ölçüldü).
 
+## 8a. YEREL KABUL KAYDI (10. tur, 14 Aralık 2026)
+
+Kullanıcı (aynen): "Evet, raporlanan ölçümlerle 3. dilimin sunucu kapsamının yerel kabulü uygun. Bu, hakedişin tamamının veya canlıya geçişin
+kabulü değil. M4-3 sunucu kapsamını yerelde kabul edilmiş olarak kaydet."
+
+- Kabul edilen: `M4-3-hakedis-onay.sql` md5 `674ff33c4ee4c18783432b6492c3854d` + geri al md5 `fdd9e065c6bff870a0249058dcf9d7eb`, §8'deki
+  ölçümlerle (wm2 `167bcd95`). YALNIZ YEREL.
+- Kabul EDİLMEYEN / kapsam dışı: hakedişin tamamı, ekranlar (234 — ayrı ölçülecek), fason faturası, 4. dilim, ücret taşıma, canlı kurulum,
+  main, yayın.
+
 ## 8. 3. dilim sunucu kapsamı — yerel kabul sunumu (9. tur)
 
 **Karar kullanıcıda.** Bu bölüm kabul İSTEĞİDİR; kabul kaydı değildir. "Hakediş tamamlandı" denmez: ekranlar (234), fason faturası,

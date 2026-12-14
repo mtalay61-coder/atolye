@@ -31,7 +31,7 @@
  "hatalar": [],
  "iscilikAyari": {
   "kaydedilen": "Resmi",
-  "varsayilan": "Genel"
+  "varsayilan": ""
  },
  "karZararSatisGeliri": {
   "Genel": "1.050 ₺",

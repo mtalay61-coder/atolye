@@ -694,6 +694,7 @@ const STK2_UCRET_YETKI_ANAHTARLARI = [
 // ekranı açar; asıl denetim sunucuda. Yalnız M4 kurulu veritabanında görünür (M4-2 ayrıca yoklanmaz: kurulu değilse sekme "kurulu değil" yazar).
 const STK2_HAKEDIS_YETKI_ANAHTARLARI = [
   { key: "hazirla", ad: "Hakediş taslağı hazırla", aciklama: "Hakediş adaylarını görme, taslak açma, pay ekleme / çıkarma, gözden geçirme, taslak iptali. Sunucu ayrıca Ücret görme ister (tutar gösterir); Ücret görme tek başına bunu SAĞLAMAZ. Onay, ödeme ya da cari / mali fiş YAZMAZ. Çalışan sınıfı tanımlayamaz / doğrulayamaz." },
+  { key: "onayla", ad: "Hakediş onayı", aciklama: "Hakedişi kesinleştirir; çalışanın carisine tek alacak satırı yazar (ödeme, kasa, fatura oluşturmaz) ya da gerekçeyle reddeder. Ücret görme ve Üretim + Cari görüntüleme de gerekir; hiçbir modülde kaydetme gerekmez. Taslak hazırlamayı vermez; alış faturası onayı vermez." },
   { key: "sinif_yonet", ad: "Ücretlendirme sınıfı yönetimi", aciklama: "Çalışan sınıfı (fason / parça başı / maaşlı bölüm), bölüm–proses bağları ve teslim eki belirsiz kayıtların gerekçeli doğrulaması (bağlam dışı bölüm yalnız ayrı gerekçe ve izle). Tutar görmez; hakediş hazırlamaz. Hakediş hazırlama yetkisi bunu SAĞLAMAZ." },
 ];
 const STK2_UCRET_BELGE_NOTU = "Ücretli / ücretsiz teslimlerin listesi (Ücreti açık teslimler, İşçilik kayıtları) ve oradaki her yazma (tamamlama, ücretsiz doğrulama, "
@@ -772,13 +773,13 @@ function Stk2YetkiEki({ kullanici, degistir }) {
         </div>
       ))}
       {m4 && <div data-stk2-yetki-hakedis-bolum style={{ fontSize: 12, fontWeight: 700, margin: "8px 0 6px" }}>Hakediş (yeni model) işlemleri</div>}
-      {m4 && <div data-stk2-yetki-hakedis-not="1" style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 6 }}>İki kutu birbirini vermez. Her ikisi de ayrıca Üretim · Görüntüleme ve Cari · Görüntüleme ister; taslak hazırlama ayrıca Ücret görme ister.</div>}
+      {m4 && <div data-stk2-yetki-hakedis-not="1" style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 6 }}>Kutular birbirini vermez. Hepsi ayrıca Üretim · Görüntüleme ve Cari · Görüntüleme ister; taslak hazırlama ve onay ayrıca Ücret görme ister.</div>}
       {m4 && Object.values(yh).some(Boolean) && !(((kullanici.yetkiler || {}).uretim || {}).goruntuleme && ((kullanici.yetkiler || {}).cari || {}).goruntuleme) && (
         <div data-stk2-yetki-hakedis-eksik="1" style={{ fontSize: 11, marginBottom: 6, padding: "4px 6px", border: "1px solid var(--erp-wait)", background: "var(--erp-wait-tint)", borderRadius: 4 }}>
           Bu kullanıcıda hakediş yetkisi var ama Üretim / Cari görüntüleme eksik: hakediş ekranlarını kullanamaz (sunucu reddeder).
         </div>
       )}
-      {m4 && yh.hazirla && !yc.gor && <div data-stk2-yetki-hakedis-gor-eksik="1" style={{ fontSize: 11, marginBottom: 6 }}>Taslak hazırlama için ayrıca Ücret görme gerekir (kendiliğinden verilmez).</div>}
+      {m4 && (yh.hazirla || yh.onayla) && !yc.gor && <div data-stk2-yetki-hakedis-gor-eksik="1" style={{ fontSize: 11, marginBottom: 6 }}>Taslak hazırlama ve hakediş onayı için ayrıca Ücret görme gerekir (kendiliğinden verilmez).</div>}
       {m4 && STK2_HAKEDIS_YETKI_ANAHTARLARI.map((a) => (
         <div key={a.key} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginBottom: 4 }}>
           <input type="checkbox" data-stk2-yetki={`hakedis.${a.key}`} data-stk2-yetki-kullanici={kullanici.kullaniciAdi} checked={!!yh[a.key]}
