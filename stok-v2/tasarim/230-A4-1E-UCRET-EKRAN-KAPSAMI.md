@@ -1,5 +1,9 @@
 # 230 — A4-1E: güvenli ücret önerisi doğrulama ve ücret yönetimi — ekran kapsamı ve kabul ölçütleri
 
+3. sürüm, 14 Aralık 2026 — **E1 kapanışı** (§3, §3a, §6 "E1 kapanış ölçümü", §6a kabul kaydı): ücret anahtarları yetki düzenleyicisinde;
+geçmiş okuma belge türü bazında; E1 çevrimdışı davranışı ölçüldü. Kullanıcı (14 Aralık): "Yetki düzenleyicisini ayrıca karara bırakmaya gerek
+yok; Yönetici dışındaki kullanıcıların bu izinleri yönetebilmesi kapsamın parçası."
+
 2. sürüm, 13 Aralık 2026 (1. sürüm aynı gün: yalnız belge). **2. sürümde:** Q1–Q4 kullanıcı kararları işlendi (§7); sunucu açıkları
 S-1E-1..4 YERELDE kapatıldı (§4); **yalnız E1** yerelde uygulandı ve sınandı (§2 E1 "Uygulama notu", §6). E2–E4 YAZILMADI; ücret taşıma
 yapılmadı (51 aday onaylanmadı); dilim 2'ye başlanmadı. Canlı, `main`, `surum.json`, yayın kapsam dışı.
@@ -138,6 +142,10 @@ Sunucu: `stk2_iscilik_kayitlari(p_durum, p_uretim, p_iptal)`, `stk2_iscilik_tama
   kimliği yalnız kullanıcı yeni onay başlatınca üretilir — sonuç kesinleşmeden yeniden onay çift tanım oluşturamaz.
 - M2422 / M2421: panel kapanır, ret iletisi gösterilir, liste sunucudan yeniden okunur; otomatik yeniden gönderim yok.
 - Sınama `test/model2/a4e1-ekran.js` (yerel PG + Chromium, dar yetkili gerçek oturumlar): **30 ✓ / 0 ✗** — §6'daki E1 ölçütleri.
+- **3. sürüm (istemci 1.744.912, yerel):** çevrimdışı kapısı — tarayıcı çevrimdışı derken onay ve "Sonucu doğrula" istek göndermez, yeni işlem
+  kimliği üretmez, belirsiz kaydı silmez / değiştirmez; düğmeler kapalı, şerit `data-stk2-ucret-cevrimdisi` saklı kimliği söyler. Bağlantı
+  dönünce kendiliğinden gönderim YOK. Uygulamanın çevrimdışı kilidi (v1.557) değiştirilmedi; bu kapı onun üstüne ek (kilit yoklamayla birkaç
+  saniye geç inebilir). Yetki düzenleyicisi: `src/159-stk2-kabul.jsx` `Stk2YetkiEki`, "Ücret (yeni model)" bölümü (§3).
 
 ## 3. Yetki özeti (sunucudan okundu)
 
@@ -146,7 +154,8 @@ Sunucu: `stk2_iscilik_kayitlari(p_durum, p_uretim, p_iptal)`, `stk2_iscilik_tama
 | Öneri listesi | `ucret.gor` | — |
 | Öneri onayı | `ucret.tanimla` **+ `ucret.gor`** (Q1, 2. sürümde sunucuda) | — |
 | Tanım listesi | `ucret.gor` | — |
-| Geçmiş (`stk2_ucret_gecmisi`) | belge yetkisi + `ucret.gor`: tanım → `gor`; işçilik → (`gor` / `tamamla` / `ucretsiz_dogrula`) + `gor` | — |
+| Geçmiş (`stk2_ucret_gecmisi`) | `ucret.gor` + İLGİLİ BELGEYİ görme (§3a, 3. sürüm) | — |
+| Geçmiş satırlı tanım listesi (`stk2_ucret_tanimlari(true)`) | geçersiz satırlar yalnız §3a'daki tanım kuralını geçenlere | — |
 | Ücretli tanım yaz / değiştir / kaldır | `ucret.tanimla` **+ `ucret.gor`** (Q2, sunucuda) | — |
 | Ücretsiz tanım yaz / kaldır | `ucret.ucretsiz_dogrula` **+ `ucret.gor`** (Q2, sunucuda) | — |
 | Tanımsız teslime ücret yaz | `ucret.tamamla` | — (ücreti kendisi girer) |
@@ -155,6 +164,36 @@ Sunucu: `stk2_iscilik_kayitlari(p_durum, p_uretim, p_iptal)`, `stk2_iscilik_tama
 | İşçilik kayıtları | `gor` / `tamamla` / `ucretsiz_dogrula` | ücret sütunları yalnız `gor` |
 
 Teslim alan (`uretim.teslim_al`) ve üretim yetkilisi bu ekranların hiçbirini açamaz (A4-Y5, S8).
+
+**Yetki düzenleyicisi (3. sürüm, kapsama alındı):** Tanımlar → Kullanıcılar → Yetkiler'de "Ücret (yeni model)" bölümü, dört AYRI kutu:
+`ucret.gor` (ücret görme), `ucret.tanimla` (ücret tanımlama), `ucret.ucretsiz_dogrula` (ücretsiz doğrulama), `ucret.tamamla` (ücret
+tamamlama). Kutu yalnız `tanimlar.kullanicilar[].yetkiler.ucret.<anahtar>` yazar (mevcut genel yetki yazımı); hiçbir kutu diğerini
+kendiliğinden işaretlemez. Karar sunucudadır: kutu açıklamaları yukarıdaki tabloyu söyler (ör. "tanımlama ücret görmeyi de ister").
+Bölüm yalnız M4 kurulu veritabanında görünür (stok modülündeki aynı yoklama). Sınama a4e1 P1–P4.
+
+### 3a. Geçmiş okuma — belge türü bazında (3. sürüm)
+
+Kullanıcı (14 Aralık): "Ücret görme tek başına bütün belgelerin geçmişini açmasın; ilgili belgeyi görme hakkı da aransın." Hangi modülün
+"ilgili belge" sayıldığı **BENİM SEÇİMİM** (değişebilir); sunucu `stk2_a4_tanim_belge_gor` / `stk2_a4_modul_gor` ile uygular.
+
+| Belge türü (`p_tur`) | Ücret yetkisi | İlgili belgeyi görme (hepsi `goruntuleme`) | Ret |
+|---|---|---|---|
+| Ücret tanımı, genel kapsam (`tanim`) | `ucret.gor` | `tanimlar` (proses / ara proses tanımı) | 42501, gereken yetki adıyla |
+| Ücret tanımı, ürüne özel | `ucret.gor` | `tanimlar` + `stok` (ürün kartı) | 42501 |
+| Ücret tanımı, kişiye özel (cari_id dolu) | `ucret.gor` | `tanimlar` + `cari` (+ ürüne özelse `stok`) | 42501 |
+| İşçilik kaydı (`iscilik`) | `ucret.gor` + (`gor` / `tamamla` / `ucretsiz_dogrula`) | `uretim` (üretim) + `cari` (işi yapan kişi) | 42501 |
+
+- Sıra: tür (M2420) → ücret yetkileri (42501) → varlık (M2421) → ilgili belge (42501). Ücret yetkisi olmayan kimliğin varlığını öğrenmez;
+  ilgili belge ancak kayıt bulunduktan sonra bilinebildiği için onun reddi varlıktan sonra gelir (ret iletisi tutar taşımaz).
+- Yönetici hepsini görür (`yetki_var_mi`). Belge yetkisi tek başına (ücret yetkisi olmadan) geçmişi AÇMAZ.
+- Geçmiş satırlı tanım listesi (`stk2_ucret_tanimlari(true)`) geçersiz kılınmış satırları yalnız bu tablonun tanım kuralını geçenlere verir;
+  geçerli tanımlar `ucret.gor` ile eskisi gibi listelenir (bugünkü ücret, geçmiş değil).
+- Sınama: a4 Y10 (yeni kullanıcılarla), Y11 (15 hücrelik matris: genel / ürüne özel / kişiye özel tanım ve işçilik; her hücrede eksik tek
+  modül → 42501, tamamı → okunur; yalnız belge yetkisi → 42501), Y12 (geçmiş satırlı liste süzgeci).
+- **Açık bulgu (değiştirilmedi, karar gerekir):** `stk2_iscilik_kayitlari` geçmiş değildir ama `ucret.gor` ile BÜTÜN üretimlerin birim
+  ücret / tutarını döndürür; ilgili belge (üretim / cari görüntüleme) aranmaz. E4 bu işlevi okuyacağı için E4'ten önce karar gerekir.
+- **Açık bulgu 2 (değiştirilmedi):** `stk2_ucret_tanim_kaldir` ücretsiz tanımı kaldırırken de `ucret.tanimla` ister (ayrıca
+  `ucretsiz_dogrula` + `gor`). §3 tablosu "ücretsiz tanım kaldır = `ucretsiz_dogrula` + `gor`" diyor; sunucu daha dar. E2'den önce karar gerekir.
 
 ## 4. Ekrandan ÖNCE kapanması gereken sunucu açıkları — 2. sürümde YERELDE KAPATILDI (`M4-mali.sql`, canlıya kurulmadı)
 
@@ -223,8 +262,31 @@ Teslim alan (`uretim.teslim_al`) ve üretim yetkilisi bu ekranların hiçbirini 
   `gor` olan liste görür, "Doğrula" yok, onay 42501.
 - Ölçüt 10 — SON: eski kaynak alanlar yerinde, işçilik kaydı yazılmadı.
 - Ölçüt 12 — regresyon sonucu A4-1-RAPOR §3'te. Ölçüt 7–9, 11'in E2–E4 kısmı AÇIK (ekranlar yok). Ölçüt 11 (çevrimdışı) E1 için
-  ÖLÇÜLMEDİ — açık. (Çevrimdışı kilit ve yazma katmanı değiştirilmedi; E1'in onay çağrısının bekleyen yazma defterine düşmediği ayrıca
-  sınanmalı.)
+  2. sürümde ölçülmedi — 3. sürümde ölçüldü (aşağıda).
+
+**E1 kapanış ölçümü (3. sürüm, istemci 1.744.912, yerel; `a4e1-ekran.js` 40 ✓ / 0 ✗ (den210_208) ve 40 ✓ / 0 ✗ (den210)):**
+- **Çevrimdışı (C1–C6, uygulamanın çevrimdışı kilidi AÇIK — `ekranAc(..., {kilit: true})`):** C1 belirsiz kayıt yokken çevrimdışı → kilit
+  iner, E1 şeridi görünür, onay düğmesi kapalı, düğme tetiklense de ağ isteği 0, belirsiz kayıt / yeni kimlik yok. C2 bağlantı döner, istek
+  ulaşmaz → belirsiz kayıt (istek + gövde) saklı, sunucuda kayıt yok. C3 belirsiz varken çevrimdışı → "Sonucu doğrula" ve bütün "Doğrula"
+  kapalı, istek 0, kayıt AYNI (istek + gövde). C4 bağlantı döner + sayfa yenilenir → kayıt aynen, kendiliğinden gönderim yok. C5 "Sonucu
+  doğrula" aynı istek + aynı gövde → tek tanım, istek kimliği saklı kimlik; başka kimlikle tanım / istek yok. C6 sayfa hatası yok.
+  Sınır: Playwright `setOffline` tarayıcının çevrimdışı durumunu taklit eder (gerçek cihaz ağı değil). Yazma katmanının ağ hatasında aynı
+  gövdeyi birkaç kez yeniden göndermesi (B notu) çevrimdışıyken olmaz: `supabaseIstek` `navigator.onLine === false` iken yeniden denemez.
+- **Yetki düzenleyicisi (P1–P4):** Yönetici, Yönetici olmayan kullanıcıya kutuları tek tek verir / alır; her adımda sunucu kararı ölçülür —
+  yalnız görme → liste var, onay 42501; görme + tanımlama → ekrandan onay yazar; görme alınıp tamamlama verilince → sekme yok, liste ve onay 42501.
+- **Geçmiş:** §3a (a4 Y10–Y12; a4 108 ✓ / 0 ✗).
+
+
+- **Regresyon:** a4 108/0; A3 ekranları hepsi 0 ✗ (a3e6 28, a3e5 38, a3e4 34, a3e3 43, a3e2 37, a3e 33, a3r2 23, a3r2-kutu 4, a3-kabul 13),
+  a3 260/0/0⚠, a1e 53/0, a2e 41/0 (A3 kurulu). `kosu.sh`: **çıkış kodu 0**, 285/285 AYNI, ATLANDI yok (`birim-a3r2`, `birim-recete-damga`
+  listeye alındı; denetim susturulmadı).
+
+## 6a. E1 — YEREL KABUL KAYDI (14 Aralık 2026)
+
+Kullanıcı: "Bunlar geçerse E1'i yerelde kabul kaydına al." Üç kapanış maddesi (yetki düzenleyicisi, geçmiş belge kuralı, çevrimdışı) ve koşu
+listesi geçti; tam koşu çıkış kodu 0. **E1 güvenli öneri doğrulama ekranı yerelde KABUL EDİLDİ** (istemci 1.744.912 yerel, `claude/model2-yerel`).
+Kabulün sınırı: yalnız E1 ve onun sunucu ekleri. E2–E4, ücret taşıma (51 aday onaylanmadı / taşınmadı), dilim 2, canlı kurulum, `main`,
+`surum.json`, yayın bu kabulün DIŞINDA. E2'den önce §3a'daki iki açık bulgu için karar gerekir.
 
 ## 7. Kararlar (kullanıcı, 13 Aralık 2026 — 2. sürüm; 1. sürümde soruydu)
 
@@ -238,8 +300,7 @@ Teslim alan (`uretim.teslim_al`) ve üretim yetkilisi bu ekranların hiçbirini 
 
 ## 8. Kapsam dışı
 
-- E2–E4 ekran kodu (2. sürümde yalnız E1 yazıldı); yetki düzenleyicisine `ucret` anahtarlarının eklenmesi (ayrı karar; sınamada yetkiler
-  doğrudan veriyle kuruldu); ücret taşıma / öneri onaylarının fiilen yapılması (51 aday — kullanıcı onaylayacak, ekran hazır olduktan sonra).
+- E2–E4 ekran kodu (2. sürümde yalnız E1 yazıldı; yetki düzenleyicisi 3. sürümde kapsama alındı); ücret taşıma / öneri onaylarının fiilen yapılması (51 aday — kullanıcı onaylayacak, ekran hazır olduktan sonra).
 - Hakediş, cari, mali fiş (dilim 2–3); yeni ücret gerektiren çakışmalı / sabit kaydın düzeltme yolu (dilim 4); `olusturan` / iz adlarının
   gösterimi kuralı (dilim 6); eski ücret alanlarının gizlenmesi ve 485 ekranlarının ücret alanları (dilim 7a–7c); G2 açık eski üretim listesi
   ekranı.
