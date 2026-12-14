@@ -39,6 +39,13 @@ const STK2_HK_ONAY_GRUP = {
 };
 const STK2_HK_ONAY_GRUP_SIRA = ["onay_bekleyen", "gozden_gecirme_bekliyor", "engelli", "kesin", "reddedildi"];
 const STK2_HK_DEFTERLER = new Set(["Genel", "Resmi", "Muhasebe"]);
+// MİKTAR + BİRİM (10. tur sonu; kullanıcı: "mali onayda '10 adet mi, çift mi?' belirsiz kalmamalı … Farklı birimleri tek miktar toplamında
+// birleştirme."). Birim sunucudan: işçilik kaydının TESLİMDE sabitlenen birim kimliği + o kimliğin adı. Birim yoksa "birim yok" yazılır —
+// tahmin edilmez, ürün kartındaki güncel birimden doldurulmaz.
+const stk2HkBirimAd = (b) => (b && (b.birim_ad || b.birim_kisa)) || "birim yok";
+const stk2HkMiktarBirim = (miktar, b) => `${stk2Sayi(String(miktar))} ${stk2HkBirimAd(b)}`;
+// Birim başına toplamlar (sunucunun miktar_birimleri dizisi); hiçbir zaman tek sayıda birleştirilmez.
+const stk2HkMiktarlar = (o) => (Array.isArray(o && o.miktar_birimleri) ? o.miktar_birimleri : []).map((g) => stk2HkMiktarBirim(g.miktar, g)).join(" · ") || "—";
 // Bu kodlarla gelen ret "siz bakarken değişti / önizleme eskidi" demektir: önizleme yeniden okunur, onay penceresi kapanır (yeniden gönderme yok).
 const STK2_HK_ONAY_TAZELE = new Set(["M2434", "M2441", "M2448", "M2440", "M2442", "M2443", "M2444", "M2433"]);
 
@@ -169,15 +176,18 @@ function Stk2HkOnayOnizleme({ o, y, pencere, setPencere, hazirlaYetkili, yeniden
       <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 13, margin: "8px 0" }}>
         <thead><tr>{["Proses", "Teslim", "Üretim", "Miktar", "Birim ücret", "Tutar"].map((h) => <th key={h} style={stk2Hucre}>{h}</th>)}</tr></thead>
         <tbody>{satirlar.map((s) => (
-          <tr key={s.satir_id} data-stk2-hk-o-satir-kayit={s.kayit_id} data-stk2-hk-o-miktar={String(s.miktar)} data-stk2-hk-o-tutar={String(s.tutar)}>
+          <tr key={s.satir_id} data-stk2-hk-o-satir-kayit={s.kayit_id} data-stk2-hk-o-miktar={String(s.miktar)} data-stk2-hk-o-tutar={String(s.tutar)}
+            data-stk2-hk-o-birim-id={s.birim_id || ""} data-stk2-hk-o-birim-ad={s.birim_ad || ""}>
             <td style={stk2Hucre}>{s.proses_ad || "—"}</td>
             <td style={stk2Hucre}>{stk2UyZaman(s.teslim_zamani)}</td>
             <td style={stk2Hucre}>{s.uretim_id}</td>
-            <td style={stk2Hucre}>{stk2Sayi(String(s.miktar))}</td>
-            <td style={stk2Hucre}>{stk2HkTl(s.birim_ucret)}</td>
+            <td style={stk2Hucre} data-stk2-hk-o-miktar-metin="1">{stk2HkMiktarBirim(s.miktar, s)}</td>
+            <td style={stk2Hucre}>{stk2HkTl(s.birim_ucret)} / {stk2HkBirimAd(s)}</td>
             <td style={stk2Hucre}>{stk2HkTl(s.tutar)}</td>
           </tr>))}
-          <tr><td colSpan={5} style={{ ...stk2Hucre, fontWeight: 700, textAlign: "right" }}>Toplam ({satirlar.length} satır)</td>
+          <tr><td colSpan={3} style={{ ...stk2Hucre, fontWeight: 700, textAlign: "right" }}>Toplam ({satirlar.length} satır)</td>
+            <td colSpan={2} style={{ ...stk2Hucre, fontWeight: 700 }} data-stk2-hk-o-miktar-toplam={JSON.stringify((o.miktar_birimleri || []).map((g) => [g.birim_id, String(g.miktar)]))}
+              title="Farklı birimler ayrı toplanır">{stk2HkMiktarlar(o)}</td>
             <td style={{ ...stk2Hucre, fontWeight: 700 }} data-stk2-hk-o-toplam-metin="1">{stk2HkTl(o.toplam)}</td></tr>
         </tbody>
       </table>
@@ -220,6 +230,7 @@ function Stk2HkOnayOnizleme({ o, y, pencere, setPencere, hazirlaYetkili, yeniden
         <div data-stk2-hk-o-pencere="onay" style={{ marginTop: 8, padding: 10, border: "2px solid var(--erp-accent)", borderRadius: 6, fontSize: 13 }}>
           <div style={{ fontWeight: 700, marginBottom: 4 }}>Son onay</div>
           <div>{stk2UyAd(onayP.o.personel_ad, onayP.o.personel_id)} · çalışma dönemi {stk2HkGun(onayP.o.donem_bas)}–{stk2HkGun(onayP.o.donem_bit)} · net tutar <b>{stk2HkTl(onayP.o.toplam)}</b></div>
+          <div data-stk2-hk-o-pencere-miktar="1">Miktar: <b>{stk2HkMiktarlar(onayP.o)}</b>{(onayP.o.miktar_birimleri || []).length > 1 ? " (farklı birimler ayrı toplandı)" : ""}</div>
           <div>Defter <b>{onayP.o.defter}</b> · cari tarihi {stk2HkGun(onayP.o.cari_tarih)} · KDV hesaplanmıyor</div>
           <div style={{ marginTop: 4 }}>Çalışanın carisine tek <b>alacak</b> satırı yazılır; <b>ödeme, kasa ya da fatura oluşturulmaz</b>. Bu bir işçilik tahakkukudur.
             Kesinleşince değiştirilemez; düzeltme ayrı belgeyle yapılır (sonraki dilim).</div>

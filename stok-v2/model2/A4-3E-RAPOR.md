@@ -55,7 +55,7 @@ Bu rapor **hakedişin tamamlandığını ya da canlıya hazır olduğunu söylem
 
 ## 4. Sınırlar ve seçimler
 
-- Önizleme sunucudan **birim adı** döndürmüyor; ekran miktarı birimsiz gösterir (SQL değiştirilmedi — sınır).
+- ~~Önizleme sunucudan birim adı döndürmüyor~~ → 11. turda kapandı (§6).
 - Gözden geçirme kutusundaki Tanımlar / taslak yönlendirmesi yalnız METİN, bağlantı değil (seçim).
 - Ayar düzeltilince ekran önizlemeyi kendiliğinden yeniden okumaz; kullanıcı «Önizlemeyi yenile»ye basar (seçim, 234 §10-1).
 - Bayat önizleme reddinde (M2434 / M2441 / M2448 …) ekran yeniden okur, pencereyi kapatır, hiçbir şeyi kendiliğinden göndermez (seçim, 234 §10-2).
@@ -68,3 +68,55 @@ Bu rapor **hakedişin tamamlandığını ya da canlıya hazır olduğunu söylem
 Fark tek satır: Tanımlar › Firma açılışında işçilik defteri seçicisinin değeri `"Genel"` → `""` (senaryonun verisinde ayar kayıtlı değil).
 Bu, kullanıcının istediği davranış değişikliğidir ("Kaydedilmemiş ayarı 'Genel' gösterme"); `test/altin-defter-secimi.txt` güncellendi ve senaryo tek başına
 yeniden koşuldu: **AYNI**. Tam koşu yeni altınla baştan yeniden koşulmadı (ölçülmedi).
+
+## 6. 11. tur — birimli miktar ve kalan hedefli ölçümler (istemci 1.744.920, YEREL)
+
+Kullanıcı (11. tur): "Kapatmadan önce miktarların birimsiz görünmesini düzeltelim; mali onayda '10 adet mi, çift mi?' belirsiz kalmamalı.
+Önizlemeye teslimde sabitlenen birim kimliği/adını ekle; miktarları birimleriyle göster. Farklı birimleri tek miktar toplamında birleştirme."
+
+### 6.1 Değişiklik
+
+| Dosya | Değişiklik |
+|---|---|
+| `M4-3-hakedis-onay.sql` | YALNIZ `stk2_hakedis_onay_onizle`: her satıra `birim_id`, `birim_ad`, `birim_kisa` (kaynak: `stk2_iscilik_sinif.birim_id` = teslimde sabitlenen birim, + `birim` tablosu); yeni `miktar_birimleri` dizisi (birim başına toplam miktar + satır sayısı; birimsiz satırlar kendi grubunda; birimler BİRBİRİNE TOPLANMAZ). `gorulen` (onay yükü) değişmedi — birim kayıtta sabit olduğundan onayın sözleşmesine eklenmedi (seçim). md5 **`ef53cf86f8a31dc1adc614a1ca7285aa`**; 10. turda kabul edilen `674ff33c…`'ten tek fark bu işlev. Geri al dosyası işlevi adıyla düşürür; değişmedi |
+| `src/159-stk2-hakedis2-onay.jsx` | Satır miktarı «2 Çift»; birim ücreti «… / Çift»; toplam satırında birim başına miktar («1 Koli · 2 Çift»), tek miktar toplamı YOK; son onay penceresinde «Miktar: …» (birden çok birimde «farklı birimler ayrı toplandı»); birimi kayıtlı olmayan satır «birim yok» (tahmin yok, ürün kartından doldurulmaz) |
+| `src/015-sabitler.jsx` | 1.744.920 |
+| `test/model2/a4o-ekran.js` | N grubu (H3E-14…19) + karışık birim fikstürü |
+
+**Fikstür manipülasyonu (işaretli):** karışık birimli taslak için sınama, `urun_stok_ayar` koruma tetikleyicisini geçici kapatıp ürünlerin ana
+birimini Koli yaptı, bir teslim aldı, ana birimi Çift'e geri alıp tetikleyiciyi açtı. Gerçek akışta bu yol yok; amaç teslimde sabitlenen
+birimin sonradan değişmediğini ve iki birimin tek taslakta ayrı gösterildiğini ölçmekti.
+
+### 6.2 Sınama
+
+| Koşu | Sonuç |
+|---|---|
+| `./yap.sh` (1.744.920) | ilk rc=1 (sürüm geçmişi kaydında `duzeltilen` dizisi yoktu) → eklendi → **rc=0** |
+| `a4o-sinama.js` (sunucu, yeni SQL; K grubu geri al gidiş-dönüş dahil) | **85 ✓ / 0 ✗, rc=0** |
+| `a4o-ekran.js` yalnız N | 19 ✓ / 1 ✗: H3E-19b «reddedildi grubu dolu» beklentisi, G grubu koşmadığı için boştu (ölçüt hatası) → beklenti G koştuysa koşuluna bağlandı |
+| `a4o-ekran.js` tam | **80 ✓ / 0 ✗, rc=0** (`test/model2/cikti/a4o-ekran.txt`) |
+
+| Ölçüm | Sonuç |
+|---|---|
+| H3E-14a–e birimli miktar | Satırlar «2 Çift» / «1 Koli»; birim kimliği = `stk2_iscilik_sinif` (teslimde sabit); ürün kartı Çift'e döndükten sonra Koli satırı Koli. Toplam birim başına, sunucunun `miktar_birimleri` dizisiyle aynı; tek «3» yok. Pencere «1 Koli · 2 Çift (farklı birimler ayrı toplandı)». Onay → tek İŞ fişi, tek cari satırı |
+| H3E-15a cari tarihi | `car_hareket.tarih` = `stk2_mali_fis.cari_tarih` = onay zamanının İstanbul günü = bugün; kesin önizleme ve onay penceresi aynı günü yazıyor; denetim görünümünde K3-5 satırı 0 |
+| H3E-16a–d sekme kapat / aç | Onay yanıtı kayboldu (sunucu işledi) → belirsiz. Sekme KAPATILDI, aynı tarayıcıda yeni sekme: kayıt aynen, şerit görünür, açılışta yazma / sonuç isteği yok. Doğrula → ok, yeniden gönderim yok; tek fiş, tek cari satırı, tek istek kaydı |
+| H3E-17a–d firma değişimi (bu ekranda) | Ulaşmayan onay → belirsiz. Firma değişti: istek kimliği ekranda yok, şerit yok, kova boş, yalnız sayı (başka firma 1), hiçbir istek gitmedi, önizleme kilitsiz. Sahibine dönüş: kayıt aynen, aynı istek + gövde bir kez → ok; tek fiş, tek cari |
+| H3E-18a–b çevrimdışı Reddet (belirsiz kayıt yokken) | Kilit indi; red penceresindeki ve listedeki Reddet tetiklense de yazma da sonuç okuması da gitmedi; belirsiz kayıt yazılmadı; hakediş taslak. Çevrimiçine dönüşte kendiliğinden gönderim yok |
+| H3E-19a–b liste = sunucu | Açık liste ve «kesin / reddedilenleri de göster» listesi, Odar'ın kimliğiyle çağrılan `stk2_hakedis_onay_listesi` sonucuyla satır satır aynı (kimlik, grup, durum, sürüm, sıra) |
+
+§3'teki önceki «ölçülmedi» notlarının kapanışı: H3E-2 (liste tamamı sunucuyla) → H3E-19; H3E-3 cari tarihi metni → H3E-14c / 15a; H3E-8 sekme
+kapatma → H3E-16; H3E-10 belirsiz kayıt yokken Reddet → H3E-18; H3E-12 firma değişimi bu ekranda → H3E-17. §4'teki «önizleme birim adı
+döndürmüyor» sınırı kapandı.
+
+### 6.3 Regresyon ifadesi
+
+Tam `kosu.sh` bu turda yeniden koşulmadı (yeni neden yok: değişiklik yalnız onay ekranı ve önizleme işlevi; eski senaryolar bu ekranı
+kullanmıyor). Kayıt: **284 AYNI + onaylı davranış farkı (`defter-secimi`, «Genel» → «»); güncellenen beklentiyle tekil tekrar AYNI** (10. tur,
+1.744.919). 1.744.920 için ayrıca a4o-sinama (85 / 0), a4o-ekran (80 / 0) ve a4h-ekran (**57 ✓ / 0 ✗, rc=0**, öncekiyle aynı) koşuldu. a4e1 / a4e2 bu turda yeniden koşulmadı (dokunulan dosyaları kullanmıyorlar; ölçülmedi).
+
+### 6.4 Kabul kaydı
+
+Kullanıcının koşulu ("Bunlar geçerse 3. dilimin onay/red ekranlarını yerelde kabul edilmiş kaydet") karşılandı: **A4 dilim 3 onay / red
+ekranları YEREL KABUL** (14 Aralık 2026, 1.744.920 + M4-3 `ef53cf86…`). Bu kabul hakedişin bütününün, ödemenin, canlı kullanımın ya da
+yayının kabulü DEĞİLDİR. 4. dilim (geri alma / mali düzeltme) yalnız kapsam belgesi olarak hazırlandı (wplan `235`).

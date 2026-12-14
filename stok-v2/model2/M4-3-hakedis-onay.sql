@@ -682,9 +682,20 @@ begin
     'donem_bas', h.donem_bas, 'donem_bit', h.donem_bit, 'durum', h.durum, 'surum', h.surum, 'degisti', h.degisti, 'degisti_neden', h.degisti_neden,
     'gozden_gecirildi', h.son_gozden_gecirme_surum is not distinct from h.surum and not h.degisti,
     'hazirlayan_ben', h.olusturan is not distinct from auth.uid(),
+    -- 10. tur sonu (kullanıcı: "Önizlemeye teslimde sabitlenen birim kimliği/adını ekle; miktarları birimleriyle göster. Farklı birimleri tek
+    -- miktar toplamında birleştirme."): birim kimliği işçilik kaydının TESLİMDE yazılan ekinden (stk2_iscilik_sinif.birim_id; sonradan değişmez),
+    -- ad o kimliğin birim tanımından. Ek / birim yoksa null döner — ekran "birim yok" yazar, tahmin etmez (bu durumda onay zaten M2436 ile durur).
     'satirlar', (select coalesce(jsonb_agg(jsonb_build_object('satir_id', s.satir_id, 'kayit_id', s.kayit_id, 'miktar', s.miktar, 'birim_ucret', s.birim_ucret,
-        'tutar', s.tutar, 'teslim_zamani', k.olusturma, 'uretim_id', k.uretim_id, 'proses_ad', public.stk2_a4_proses_ad(k.adim_turu, k.proses_id))
-        order by s.satir_id), '[]'::jsonb) from public.stk2_a4o_satirlar(h.id) s join public.stk2_iscilik_kayit k on k.id = s.kayit_id),
+        'tutar', s.tutar, 'teslim_zamani', k.olusturma, 'uretim_id', k.uretim_id, 'proses_ad', public.stk2_a4_proses_ad(k.adim_turu, k.proses_id),
+        'birim_id', e.birim_id, 'birim_ad', b.ad, 'birim_kisa', b.kisa)
+        order by s.satir_id), '[]'::jsonb) from public.stk2_a4o_satirlar(h.id) s join public.stk2_iscilik_kayit k on k.id = s.kayit_id
+        left join public.stk2_iscilik_sinif e on e.kayit_id = s.kayit_id left join public.birim b on b.id = e.birim_id),
+    -- Miktar toplamı YALNIZ birim başına (farklı birimler toplanmaz); birimsiz satırlar kendi grubunda (birim_id null).
+    'miktar_birimleri', (select coalesce(jsonb_agg(jsonb_build_object('birim_id', g.birim_id, 'birim_ad', g.birim_ad, 'birim_kisa', g.birim_kisa,
+        'miktar', g.miktar, 'satir_sayisi', g.n) order by g.birim_ad nulls last, g.birim_id), '[]'::jsonb)
+        from (select e.birim_id, b.ad birim_ad, b.kisa birim_kisa, sum(s.miktar) miktar, count(*)::int n
+                from public.stk2_a4o_satirlar(h.id) s left join public.stk2_iscilik_sinif e on e.kayit_id = s.kayit_id
+                left join public.birim b on b.id = e.birim_id group by e.birim_id, b.ad, b.kisa) g),
     'toplam', (select coalesce(sum(s.tutar), 0) from public.stk2_a4o_satirlar(h.id) s),
     'para_birimi', 'TRY',
     'gorulen', jsonb_build_object('satirlar', (select coalesce(jsonb_agg(jsonb_build_array(s.satir_id, s.kayit_id, s.miktar, s.tutar) order by s.satir_id), '[]'::jsonb)

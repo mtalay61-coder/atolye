@@ -4,7 +4,7 @@
 // Kullanıcı (10. tur): "Onay ve red için yanıt kaybı, yenileme, çevrimdışı durum, iki onaylayıcı ve yetki kaldırılmasını gerçek tarayıcı
 // üzerinden sına. Belirsiz sonuçta kayıt korunsun; çift fiş veya cari satırı oluşmasın." · "Dar yetkili onaylayıcıyla uçtan uca doğrula:
 // tek İŞ fişi, tek cari alacak satırı; stok, kasa ve banka değişikliği yok." Ölçütler: 234 H3E-1 … H3E-13.
-// Taban: A3 fikstürü (A3_M4=1) + M4-2 + M4-3 kurulu (M4-3 md5 674ff33c…, yerel kabul edildi). İşçilik kayıtları GERÇEK teslimden (İşi Ver +
+// Taban: A3 fikstürü (A3_M4=1) + M4-2 + M4-3 kurulu (M4-3 md5 ef53cf86… — 674ff33c… kabulünden tek fark: önizlemeye birim alanları). İşçilik kayıtları GERÇEK teslimden (İşi Ver +
 // Teslim Al); taslaklar hazırlayıcının oturumuyla uç işlevlerden. Kişi adı yok: ustalar fikstürün "Sınama …" kayıtları, kullanıcılar uydurma.
 // Gruplar: Y yetki · L liste + önizleme + dar onaylayıcı uçtan uca · D defter (eksik / tanınmayan / düzeltilen / önizlemeden sonra değişen /
 //          kesin hakedişte sabit) + Tanımlar seçicisi · G gözden geçirme + red · B belirsiz (yanıt kaybı, ulaşmadı, yenileme, çevrimdışı,
@@ -18,8 +18,8 @@ const A3 = require("./a3-sinama");
 const { F_, BAS, VER, TES, GERI, malzemeVer, adimlar, PER, KUL: AK, subOf } = A3;
 const M42 = path.join(__dirname, "../../stok-v2/model2/M4-2-hakedis-taslak.sql");
 const M43 = path.join(__dirname, "../../stok-v2/model2/M4-3-hakedis-onay.sql");
-const SECIM = (process.argv[2] || "Y,L,D,G,B,I,S").split(",");
-const SURUM = "1.744.919";
+const SECIM = (process.argv[2] || "Y,L,D,G,B,I,S,N").split(",");
+const SURUM = "1.744.920";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod.split(" ")[0]); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 600) : ""}`); };
@@ -120,6 +120,27 @@ async function kur() {
   // Hazır taslaklar (gözden geçirilmiş): her biri 2 adet × 12,5 = 25.
   for (const a of ["L", "D", "G2", "B1", "B2", "B3", "Y", "I", "SA"]) F[a] = await hazir(2);
   F.G1 = await hazir(2);
+  // 11. tur fikstürleri: sekme kapat/aç (K), firma değişimi (FD), çevrimdışı red (RC) — her biri 2 Çift.
+  for (const a of ["K", "FD", "RC"]) F[a] = await hazir(2);
+  // KARIŞIK BİRİM (FİKSTÜR MANİPÜLASYONU — gerçek akışta ürün kartının ana birimi tetikleyiciyle korunur): 2 Çift teslim edilir; sonra sınama
+  // koruma tetikleyicisini GEÇİCİ kapatıp aynı ürünlerin ana birimini Koli yapar, 1 teslim daha alır (teslim eki birimi Koli olarak SABİTLER),
+  // ana birimi Çift'e geri alır ve tetikleyiciyi açar. Böylece tek taslakta iki birim olur; geri alındıktan sonra da Koli satırının birimi
+  // değişmemeli (birim teslimde sabit).
+  { const t1 = await tes(2);
+    const cift = await d1("select birim_id from stk2_iscilik_sinif where kayit_id = $1", [t1.kayit]);
+    const koli = await d1("select id from birim where ad = 'Koli'");
+    let urunler = [];
+    await q("alter table public.urun_stok_ayar disable trigger stk2_urun_ayar_koru");
+    try {
+      urunler = (await q("update public.urun_stok_ayar set ana_birim_id = $2 where ana_birim_id = $1 returning urun_id", [cift, koli])).map((r) => r.urun_id);
+      F.BRt2 = await tes(1);
+    } finally {
+      await q("update public.urun_stok_ayar set ana_birim_id = $1 where urun_id = any($2::text[])", [cift, urunler]);
+      await q("alter table public.urun_stok_ayar enable trigger stk2_urun_ayar_koru");
+    }
+    const h = await taslakAc(); await satirEkle(h, t1.kayit, 2); await satirEkle(h, F.BRt2.kayit, 1); await gozdenGecir(h);
+    F.BR = { h, t1, cift, koli, urunler, b2: await d1("select birim_id from stk2_iscilik_sinif where kayit_id = $1", [F.BRt2.kayit]) };
+    if (F.BR.b2 !== koli || !cift || cift === koli) throw new Error("karışık birim fikstürü kurulamadı: " + JSON.stringify(F.BR)); }
   // Engelli: boş taslak (satır ekle → çıkar → gözden geçir → etkin satır yok, M2442).
   { const t = await tes(1); const h = await taslakAc(); const s = await satirEkle(h, t.kayit, 1);
     await fnU(HZ, "stk2_hakedis_satir_cikar", { istek: ist("hsc"), hakedis_id: h, surum: await surum(h), satir_id: s.satir_id, gerekce: "yanlış kayıt" });
@@ -589,6 +610,208 @@ async function sGrup() {
   } finally { await kapat(x); }
 }
 
+// ════════ N — 11. tur: birimli miktar, sekme kapat/aç, firma değişimi, çevrimdışı red, cari tarihi, liste = sunucu ════════
+async function yeniSekme(x, { mudahale = null } = {}) {   // a4h-ekran.js ikinciSekme ile aynı kurulum (kapı taklidi yok: gerçek sekme kapısı)
+  const p = await x.sayfa.context().newPage({ viewport: { width: 1400, height: 950 } });
+  await p.addInitScript(() => {
+    window.__cevrimdisiSerbest = true; window.__tanimTazelemeSerbest = true; window.__supabaseYenidenDenemeMs = [20, 20, 20]; window.__tanimBasliklariAcik = true;
+    window.__receteOnaySerbest = true; window.__eskiYolTeslimSerbest = true; window.__kurulumSihirbaziKapali = true;
+    const kutu = {}; window.__depo = kutu;
+    window.storage = { async get(a) { if (!(a in kutu)) throw new Error("bulunamadı: " + a); return { key: a, value: kutu[a], shared: true }; },
+      async set(a, d) { kutu[a] = String(d); return { key: a, value: String(d), shared: true }; }, async delete(a) { delete kutu[a]; return { key: a, deleted: true, shared: true }; },
+      async list(on = "") { return { keys: Object.keys(kutu).filter((k) => k.startsWith(on)), prefix: on, shared: true }; } };
+  });
+  await p.route("**/rest/v1/rpc/rct_surum**", (r) => r.fulfill({ status: 200, contentType: "application/json", body: "9" }));
+  await x.k.bagla(p);
+  if (mudahale) await mudahale(p, x.k);
+  await p.route("**/rest/v1/stk_ayar**", async (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([(await x.k.sorgu("select row_to_json(a) as r from public.stk_ayar a"))[0].r]) }));
+  await p.route((u) => u.href.startsWith(O.TEST_KOK + "test.html"), (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", path: process.env.TEST_HTML }));
+  p.__hatalar = []; p.on("pageerror", (e) => p.__hatalar.push(e.message.split("\n")[0]));
+  await p.goto(O.TEST_KOK + "test.html");
+  await p.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); });
+  await p.waitForTimeout(2500);
+  return p;
+}
+async function acikMi(p, enCok = 15000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < enCok) {
+    const d = await p.evaluate(() => document.querySelector("[data-sekme-kilidi]") ? "kilitli" : (document.querySelector('input[type="password"]') || document.querySelector("[data-nav]")) ? "acik" : "bos").catch(() => "kapandı");
+    if (d === "acik") return true; await p.waitForTimeout(200);
+  }
+  return false;
+}
+// Sunucu liste işlevi, ekranı açan kullanıcının kimliğiyle (aynı yetki yolu).
+async function sunucuListe(eposta, kapali) {
+  await c.query("begin");
+  try {
+    await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: eposta, sub: subOf(eposta) })]);
+    await c.query("select set_config('request.headers', $1, true)", [JSON.stringify({ "x-atolye-surum": SURUM })]);
+    await c.query("set local role authenticated");
+    return (await c.query("select id, grup, durum, surum::text from public.stk2_hakedis_onay_listesi($1::boolean)", [kapali])).rows;
+  } finally { await c.query("rollback"); }
+}
+async function sunucuOniz(eposta, id) {
+  await c.query("begin");
+  try {
+    await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ role: "authenticated", email: eposta, sub: subOf(eposta) })]);
+    await c.query("set local role authenticated");
+    return (await c.query("select public.stk2_hakedis_onay_onizle($1) r", [id])).rows[0].r;
+  } finally { await c.query("rollback"); }
+}
+const GRUP_SIRA = ["onay_bekleyen", "gozden_gecirme_bekliyor", "engelli", "kesin", "reddedildi"];
+const gunTr = (d) => String(d).slice(0, 10).split("-").reverse().join(".");
+
+async function nGrup() {
+  console.log("\n── N — birimli miktar (karışık birim), sekme kapat/aç, firma değişimi, çevrimdışı red, cari tarihi, liste = sunucu");
+  const OD = EP("Odar");
+  // N1 — birimli miktar + karışık birim (Odar).
+  {
+    const z = izci();
+    const x = await ac("Odar", { mudahale: z.mudahale }); const s = x.sayfa;
+    try {
+      await modulAc(s); await onaySekme(s); await hkAc(s, F.BR.h);
+      const so = await sunucuOniz(OD, F.BR.h);
+      const e = await s.evaluate(() => {
+        const r = document.querySelector("[data-stk2-hk-o-onizle]"); if (!r) return null;
+        return { satirlar: [...r.querySelectorAll("[data-stk2-hk-o-satir-kayit]")].map((t) => ({ kayit: t.getAttribute("data-stk2-hk-o-satir-kayit"), birim: t.getAttribute("data-stk2-hk-o-birim-id"),
+          ad: t.getAttribute("data-stk2-hk-o-birim-ad"), metin: (t.querySelector("[data-stk2-hk-o-miktar-metin]") || {}).innerText || "" })),
+          toplam: (r.querySelector("[data-stk2-hk-o-miktar-toplam]") || { getAttribute: () => null }).getAttribute("data-stk2-hk-o-miktar-toplam"),
+          toplamMetin: (r.querySelector("[data-stk2-hk-o-miktar-toplam]") || {}).innerText || "" };
+      });
+      const sinif = Object.fromEntries((await q("select kayit_id, birim_id from stk2_iscilik_sinif where kayit_id = any($1::text[])", [[F.BR.t1.kayit, F.BRt2.kayit]])).map((r) => [r.kayit_id, r.birim_id]));
+      const kartSimdi = await d1("select ana_birim_id from urun_stok_ayar where urun_id = $1", [F.BR.urunler[0]]);
+      const sunucuTop = JSON.stringify((so.miktar_birimleri || []).map((g) => [g.birim_id, String(g.miktar)]));
+      const satirC = e && e.satirlar.find((r) => r.kayit === F.BR.t1.kayit), satirK = e && e.satirlar.find((r) => r.kayit === F.BRt2.kayit);
+      ok("H3E-14a satır miktarı birimiyle: «2 Çift» ve «1 Koli»; satırın birim kimliği = teslimde sabitlenen (stk2_iscilik_sinif) birim; ürün kartının ana birimi Çift'e geri alınmış olsa da Koli satırı Koli kaldı",
+        satirC && satirK && /^2 Çift$/.test(satirC.metin.trim()) && /^1 Koli$/.test(satirK.metin.trim()) && satirC.birim === sinif[F.BR.t1.kayit] && satirK.birim === sinif[F.BRt2.kayit]
+        && satirK.birim === F.BR.koli && kartSimdi === F.BR.cift, JSON.stringify({ e: e && e.satirlar, kartSimdi }));
+      ok("H3E-14b toplam satırı birimleri BİRLEŞTİRMEDİ: birim başına ayrı (Çift 2, Koli 1); ekrandaki birim toplamları sunucunun miktar_birimleri dizisiyle aynı; tek «3» toplamı yok",
+        e && e.toplam === sunucuTop && (so.miktar_birimleri || []).length === 2 && /2 Çift/.test(e.toplamMetin) && /1 Koli/.test(e.toplamMetin) && !/(^|\D)3(\s|$)/.test(e.toplamMetin),
+        `${e && e.toplam} / ${sunucuTop} · «${e && e.toplamMetin}»`);
+      await onayPencere(s);
+      const pm = kisa(await s.locator("[data-stk2-hk-o-pencere-miktar]").innerText().catch(() => ""), 300);
+      const pt = kisa(await s.locator('[data-stk2-hk-o-pencere="onay"]').innerText().catch(() => ""), 900);
+      ok("H3E-14c son onay penceresi miktarı birim başına yazar («2 Çift · 1 Koli», «farklı birimler ayrı toplandı») ve cari tarihini onay günü (" + gunTr(F.bugun) + ") gösterir; pencere açılınca istek gitmedi",
+        /2 Çift/.test(pm) && /1 Koli/.test(pm) && /ayrı toplandı/.test(pm) && pt.includes(gunTr(F.bugun)) && z.giden.length === 0, `«${pm}»`);
+      await onayGonder(s);
+      const mh = await maliH(F.BR.h);
+      ok("H3E-14d karışık birimli taslak onaylandı: TEK İŞ fişi, TEK cari satırı; tutar satır tutarlarının toplamı (birimler toplanmadı, tutar TL)",
+        (await iletiTur(s)) === "ok" && mh.length === 1 && mh[0].car_n === 1 && (await fisSay(F.BR.h)) === 1 && (await carSay(F.BR.h)) === 1, await ileti(s));
+      // N5 — cari kayıt tarihi = onay günü (ekran + car_hareket.tarih + mali fiş cari_tarih + onay zamanının İstanbul günü).
+      await yuklenmeBekle(s); const ok2 = await oniz(s);
+      const t = (await q(`select c.tarih::text c_tarih, m.cari_tarih::text m_tarih, ((h.onay_zamani at time zone 'Europe/Istanbul')::date)::text onay_gunu
+        from stk2_hakedis h join stk2_mali_fis m on m.id = h.mali_fis_id join car_hareket c on c.id = m.car_hareket_id where h.id = $1`, [F.BR.h]))[0];
+      const k35 = await d1("select count(*)::int from stk2_mali_denetim_v where kural like 'K3-5%'").catch(async () => d1("select count(*)::int from stk2_mali_denetim_v x where x::text like '%K3-5%'"));
+      ok("H3E-15a cari kayıt tarihi ONAY GÜNÜ: car_hareket.tarih = mali fiş cari_tarih = onay zamanının İstanbul günü = bugün (" + F.bugun + "); kesin önizlemede aynı gün yazıyor; denetim görünümünde K3-5 satırı yok",
+        t && t.c_tarih === F.bugun && t.m_tarih === F.bugun && t.onay_gunu === F.bugun && ok2 && ok2.metin.includes("Cari tarihi: " + gunTr(F.bugun)) && k35 === 0, JSON.stringify({ t, k35 }));
+      ok("H3E-14e sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+    } finally { await kapat(x); }
+  }
+  // N2 — belirsiz onay → sekmeyi KAPAT → aynı tarayıcıda yeni sekme → kayıt korunur → doğrula → tek fiş.
+  {
+    const z = izci();
+    const x = await ac("Odar", { mudahale: z.mudahale }); const s = x.sayfa;
+    let B = null;
+    try {
+      await modulAc(s); await onaySekme(s); await hkAc(s, F.K.h);
+      const okm = ((await oniz(s)) || { metin: "" }).metin;
+      await onayPencere(s);
+      z.kip = "kayip"; await onayGonder(s); z.kip = null;
+      const k1 = await depoOku(s, OK_); const g1 = z.giden.length, sn1 = z.sonuc.length;
+      ok("H3E-16a tek birimli önizleme «2 Çift»; onay yanıtı kayboldu (sunucu işledi) → belirsiz, kayıt saklı; TEK fiş",
+        /2 Çift/.test(okm) && (await iletiTur(s)) === "belirsiz" && k1 && k1.istek && (await fisSay(F.K.h)) === 1, await ileti(s));
+      await s.close();
+      B = await yeniSekme(x, { mudahale: z.mudahale });
+      const acik = await acikMi(B);
+      await girisYap(B, "Odar").catch(() => false);
+      await modulAc(B); await onaySekme(B);
+      const kB = await depoOku(B, OK_);
+      const serit = await B.locator(`[data-stk2-hk-belirsiz="onay"][data-stk2-hk-belirsiz-istek="${k1.istek}"]`).count();
+      ok("H3E-16b sekme KAPATILIP yeni sekme açıldı: kayıt AYNEN (aynı istek + gövde), şerit görünür; açılışta kendiliğinden gönderim YOK (yazma ve sonuç okuması yok)",
+        acik && kB && kB.istek === k1.istek && kB.govde === k1.govde && serit === 1 && z.giden.length === g1 && z.sonuc.length === sn1, `${acik} ${serit} ${z.giden.length - g1}/${z.sonuc.length - sn1}`);
+      await tikla(B, '[data-stk2="hk-onay-coz"]');
+      ok("H3E-16c yeni sekmede «Sonucu doğrula»: istek defterinden işlenmiş okundu → ok, YENİDEN GÖNDERİLMEDİ; TEK fiş, TEK cari satırı, TEK istek kaydı; kayıt temizlendi",
+        (await iletiTur(B)) === "ok" && z.giden.length === g1 && z.sonuc.length === sn1 + 1 && (await fisSay(F.K.h)) === 1 && (await carSay(F.K.h)) === 1 && (await istekSay(k1.istek)) === 1
+        && !(await depoOku(B, OK_)), await ileti(B));
+      ok("H3E-16d sayfa hatası yok (ilk + yeni sekme)", x.hatalar.length === 0 && B.__hatalar.length === 0, [...x.hatalar, ...B.__hatalar].join(" | "));
+    } finally { z.kip = null; await kapat(x); }
+  }
+  // N3 — belirsiz (ulaşmadı) onay → bu ekranda firma değişimi → içerik yok, gönderim yok → dönüş → kayıt korunur → doğrula → tek fiş.
+  {
+    const z = izci();
+    const x = await ac("Odar", { mudahale: z.mudahale }); const s = x.sayfa;
+    const REF = "mqdgucoomgqcvhvgixbl", REF2 = "ikincifirmaxyz12";
+    const firma = (r, kod) => s.evaluate(({ r, kod }) => { const f = JSON.parse(localStorage.getItem("firma:secim")); localStorage.setItem("firma:secim", JSON.stringify({ ...f, kod, url: `https://${r}.supabase.co` })); }, { r, kod });
+    const uyari = async () => { const l = s.locator("[data-stk2-diger-belirsiz]"); if (!(await l.count())) return { var: false };
+      const al = async (n) => Number(await l.getAttribute(n)); return { var: true, baska: await al("data-stk2-diger-baska"), kul: await al("data-stk2-diger-baska-kullanici"), firma: await al("data-stk2-diger-baska-firma") }; };
+    try {
+      await modulAc(s); await onaySekme(s);
+      const f0 = await s.evaluate(() => JSON.parse(localStorage.getItem("firma:secim") || "{}").url || "");
+      await hkAc(s, F.FD.h); await onayPencere(s);
+      z.kip = "kes"; await onayGonder(s); z.kip = null;
+      const k1 = await depoOku(s, OK_); const g1 = z.giden.length, sn1 = z.sonuc.length;
+      ok("H3E-17a ulaşmayan onay → belirsiz; kayıt bu firma + kullanıcının kovasında; fiş YOK", (await iletiTur(s)) === "belirsiz" && k1 && k1.istek && (await fisSay(F.FD.h)) === 0 && f0.includes(REF), `${f0} · ${await ileti(s)}`);
+      await firma(REF2, "ikinci"); await yenile(s); await modulAc(s); await onaySekme(s);
+      const u = await uyari();
+      const govde = await s.evaluate(() => document.body.innerText);
+      await hkAc(s, F.FD.h); const o = await oniz(s);
+      ok("H3E-17b firma değişti (aynı kullanıcı, başka proje kimliği), aynı ekran: ilk firmanın kaydının içeriği (istek kimliği) GÖSTERİLMEDİ, onay şeridi yok, bu firmadaki kova boş; bildirim yalnız sayı (başka firma 1); yazma da sonuç okuması da GİTMEDİ; önizleme kilitsiz",
+        u.var && u.firma === 1 && u.kul === 0 && !govde.includes(k1.istek) && (await s.locator('[data-stk2-hk-belirsiz="onay"]').count()) === 0 && !(await depoOku(s, OK_))
+        && z.giden.length === g1 && z.sonuc.length === sn1 && o && !o.reddetKapali, JSON.stringify({ u, g: z.giden.length - g1, sn: z.sonuc.length - sn1 }));
+      await firma(REF, "nds"); await yenile(s); await modulAc(s); await onaySekme(s);
+      const k2 = await depoOku(s, OK_);
+      const serit = await s.locator(`[data-stk2-hk-belirsiz="onay"][data-stk2-hk-belirsiz-istek="${k1.istek}"]`).count();
+      await tikla(s, '[data-stk2="hk-onay-coz"]');
+      ok("H3E-17c sahibine (ilk firma) dönüş: kayıt AYNEN, şerit görünür; «Sonucu doğrula» AYNI istek + gövdeyle bir kez yazdı → ok; TEK fiş, TEK cari satırı; ikinci firmadayken bu kimlikle istek gitmedi",
+        k2 && k2.istek === k1.istek && k2.govde === k1.govde && serit === 1 && (await iletiTur(s)) === "ok" && z.giden.length === g1 + 1 && z.giden.every((r) => r.govde === k1.govde)
+        && (await fisSay(F.FD.h)) === 1 && (await carSay(F.FD.h)) === 1 && (await istekSay(k1.istek)) === 1 && !(await depoOku(s, OK_)), await ileti(s));
+      ok("H3E-17d sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+    } finally { z.kip = null; await kapat(x); }
+  }
+  // N4 — belirsiz kayıt YOKKEN çevrimdışı Reddet → istek yok (Ocevrim, gerçek çevrimdışı kilidi).
+  {
+    const z = izci();
+    const x = await ac("Ocevrim", { mudahale: z.mudahale, kilit: true }); const s = x.sayfa; const ctx = s.context();
+    const kilitBekle = async (v) => { for (let n = 0; n < 60 && ((await s.locator("[data-cevrimdisi-kilit]").count()) > 0) !== v; n++) await bekle(s, 250); return ((await s.locator("[data-cevrimdisi-kilit]").count()) > 0) === v; };
+    try {
+      await modulAc(s); await onaySekme(s); await hkAc(s, F.RC.h);
+      const bos = !(await depoOku(s, OK_));
+      await s.locator('[data-stk2="hk-o-reddet"]').click(); await s.waitForSelector('[data-stk2-hk-o-pencere="red"]', { timeout: 5000 });
+      await s.locator("[data-stk2-hk-o-red-gerekce-girdi]").fill("çevrimdışı red denemesi");
+      await ctx.setOffline(true); const k = await kilitBekle(true); await bekle(s, 500);
+      const d1_ = await icTikla(s, '[data-stk2="hk-o-red-gonder"]'); await bekle(s, 1200);
+      const d2_ = await icTikla(s, `[data-stk2-hk-o-satir="${F.RC.h}"] [data-stk2="hk-o-satir-reddet"]`); await bekle(s, 600);
+      const b = await baslik(F.RC.h);
+      ok("H3E-18a belirsiz kayıt YOKKEN çevrimdışı: kilit indi; red penceresindeki «Reddet» kapalı, tetiklense de İSTEK GİTMEDİ (yazma da sonuç okuması da); listedeki «Reddet…» tetiklense de istek yok; belirsiz kayıt yazılmadı; hakediş taslak, gerekçe yok",
+        bos && k && d1_ === "kapali" && z.giden.length === 0 && z.sonuc.length === 0 && !(await depoOku(s, OK_)) && b.durum === "taslak" && !b.red_gerekce, `${k} ${d1_} ${d2_} ${z.giden.length}/${z.sonuc.length} ${b.durum}`);
+      await ctx.setOffline(false); await kilitBekle(false); await bekle(s, 800);
+      ok("H3E-18b çevrimiçine dönüşte kendiliğinden gönderim yok; hakediş hâlâ taslak; sayfa hatası yok",
+        z.giden.length === 0 && (await baslik(F.RC.h)).durum === "taslak" && x.hatalar.length === 0, x.hatalar.join(" | "));
+    } finally { try { await ctx.setOffline(false); } catch (e) { /* */ } await kapat(x); }
+  }
+  // N6 — liste grupları = sunucu sonucu (açık ve kapalılar dahil), satır satır.
+  {
+    const x = await ac("Odar"); const s = x.sayfa;
+    try {
+      await modulAc(s); await onaySekme(s);
+      const ekr = async () => s.evaluate(() => [...document.querySelectorAll("[data-stk2-hk-o-satir]")].map((e) => ({ id: e.getAttribute("data-stk2-hk-o-satir"),
+        grup: e.getAttribute("data-stk2-hk-o-satir-grup"), durum: e.getAttribute("data-stk2-hk-o-satir-durum"), surum: e.getAttribute("data-stk2-hk-o-satir-surum") })));
+      const sirala = (r) => GRUP_SIRA.flatMap((g) => r.filter((v) => v.grup === g));   // ekran sunucu sırasını grup içinde korur
+      const e0 = await ekr(); const s0 = sirala(await sunucuListe(OD, false));
+      await s.locator("[data-stk2-hk-o-kapali]").check(); await yuklenmeBekle(s);
+      for (let i = 0; i < 40 && (await ekr()).length === e0.length; i++) await bekle(s, 250);
+      const e1 = await ekr(); const s1 = sirala(await sunucuListe(OD, true));
+      const gruplar = (r) => GRUP_SIRA.map((g) => `${g}:${r.filter((v) => v.grup === g).length}`).join(" ");
+      ok("H3E-19a açık liste (p_kapali false): ekrandaki her satır (kimlik, grup, durum, sürüm) ve sırası sunucunun stk2_hakedis_onay_listesi sonucuyla AYNI; kesin / reddedilen yok",
+        e0.length > 0 && esit(e0, s0) && !e0.some((r) => r.durum !== "taslak"), `ekran ${gruplar(e0)} · sunucu ${gruplar(s0)}`);
+      ok("H3E-19b «Kesin / reddedilenleri de göster» (p_kapali true): ekran sunucuyla satır satır AYNI; kesin grubu dolu, reddedilen grubu dolu (G grubu koştuysa: G1 ve B3 reddedildi); bu sınamada onaylananlar (BR, K, FD) «kesin»de",
+        esit(e1, s1) && e1.some((r) => r.grup === "kesin") && (SECIM.includes("G") ? e1.some((r) => r.grup === "reddedildi") : true) && [F.BR.h, F.K.h, F.FD.h].every((h) => (e1.find((r) => r.id === h) || {}).grup === "kesin"),
+        `ekran ${gruplar(e1)} · sunucu ${gruplar(s1)}`);
+      ok("H3E-19c sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+    } finally { await kapat(x); }
+  }
+}
+
 (async () => {
   try {
     await kur();
@@ -599,6 +822,7 @@ async function sGrup() {
     if (SECIM.includes("B")) await bGrup();
     if (SECIM.includes("I")) await iGrup();
     if (SECIM.includes("S")) await sGrup();
+    if (SECIM.includes("N")) await nGrup();
     const d1v = await q("select * from stk2_a4h_denetim_v"), d2v = await q("select * from stk2_mali_denetim_v");
     const tz = await A3.temizMi(c);
     const cift = await q(`select kaynak_id, count(*) n from stk2_mali_fis group by 1 having count(*) > 1`);
