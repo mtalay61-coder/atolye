@@ -32,10 +32,10 @@
 
 const STK2_UCRET_BELIRSIZ_ANAHTAR = "stk2:ucret-belirsiz";
 function stk2UcretBelirsizOku() {
-  try { const x = JSON.parse(localStorage.getItem(STK2_UCRET_BELIRSIZ_ANAHTAR) || "null"); return x && x.istek && x.govde ? x : null; } catch (e) { return null; }
+  try { const x = JSON.parse(localStorage.getItem(stk2SahipliAnahtar(STK2_UCRET_BELIRSIZ_ANAHTAR)) || "null"); return x && x.istek && x.govde ? x : null; } catch (e) { return null; }
 }
 function stk2UcretBelirsizYaz(x) {
-  try { if (x) localStorage.setItem(STK2_UCRET_BELIRSIZ_ANAHTAR, JSON.stringify(x)); else localStorage.removeItem(STK2_UCRET_BELIRSIZ_ANAHTAR); } catch (e) { /* yazılamazsa durum bellekte kalır */ }
+  try { if (x) localStorage.setItem(stk2SahipliAnahtar(STK2_UCRET_BELIRSIZ_ANAHTAR), JSON.stringify(x)); else localStorage.removeItem(stk2SahipliAnahtar(STK2_UCRET_BELIRSIZ_ANAHTAR)); } catch (e) { /* yazılamazsa durum bellekte kalır */ }
 }
 
 // Sınıf sırası ve açıklaması (230 §2 E1). Onaylanabilir gruplar önce; diğerleri gizlenmez, açılabilir.

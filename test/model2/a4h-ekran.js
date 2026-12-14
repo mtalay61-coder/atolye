@@ -21,7 +21,7 @@ const A3 = require("./a3-sinama");
 const { F_, BAS, VER, TES, GERI, malzemeVer, adimlar, PER, KUL: AK, subOf } = A3;
 const M42 = path.join(__dirname, "../../stok-v2/model2/M4-2-hakedis-taslak.sql");
 const SECIM = (process.argv[2] || "Y,S,T,C,K,E").split(",");
-const SURUM = "1.744.916";
+const SURUM = "1.744.917";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod.split(" ")[0]); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 500) : ""}`); };
@@ -149,7 +149,8 @@ async function sekme(s, k) {
 }
 const ileti = async (s, g) => { const l = s.locator(`[data-stk2-hk-ileti="${g}"] [data-stk2-ileti-metin]`); return (await l.count()) ? kisa(await l.first().innerText(), 700) : ""; };
 const iletiTur = async (s, g) => { const l = s.locator(`[data-stk2-hk-ileti="${g}"] [data-stk2-ileti]`); return (await l.count()) ? l.first().getAttribute("data-stk2-ileti") : ""; };
-const depoOku = (s, a) => s.evaluate((a) => { try { return JSON.parse(localStorage.getItem(a) || "null"); } catch (e) { return "OKUNAMADI"; } }, a);
+// 1.744.917: belirsiz kayıt firma + oturum kullanıcısının kovasında (158-stk2-sahip) — sayfanın KENDİ kovası okunur.
+const depoOku = (s, a) => s.evaluate((a) => { try { return JSON.parse(localStorage.getItem(((t) => { const o = JSON.parse(localStorage.getItem("atolye:oturum") || "{}"), f = JSON.parse(localStorage.getItem("firma:secim") || "{}"); return t + "@" + (f.demo ? "demo" : ((/^https:\/\/([a-z0-9]{8,40})\.supabase\.co$/.exec(f.url || "") || [])[1] || "varsayilan")) + "/" + (String(o.email || "").trim().toLowerCase() || "oturumsuz"); })(a)) || "null"); } catch (e) { return "OKUNAMADI"; } }, a);
 const TK = "stk2:hakedis-taslak-belirsiz", SK = "stk2:hakedis-sinif-belirsiz";
 const cagir = (s, ad, govde) => s.evaluate(async ({ ad, govde, SURUM }) => {
   const o = JSON.parse(localStorage.getItem("atolye:oturum"));

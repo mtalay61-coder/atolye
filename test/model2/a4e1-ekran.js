@@ -8,13 +8,13 @@
 // Sırayla koşar; aynı anda ikinci tarayıcı koşusu yok (İ bölümü tek koşu içinde iki sayfa açar).
 // Kullanım: cd test && node derle.js && node paket-test.js && KOPRU_PG=... node model2/a4e1-ekran.js [Y,G,D,B,I]
 const path = require("path");
-const { ekranAc, yenile, O } = require("../ekran/ortak-ekran.js");
+const { ekranAc, yenile, girisYap, O } = require("../ekran/ortak-ekran.js");
 const M = require("./ortak.js");
 const KOK = path.join(__dirname, "../..");
 const SABLON = process.env.M2_SABLON || "den210";
 const DB = `m4e1_${process.pid}`;
-const SECIM = (process.argv[2] || "Y,G,D,B,I,P,C,Z").split(",");
-const SURUM = "1.744.916";
+const SECIM = (process.argv[2] || "Y,G,D,B,I,P,C,Z,K").split(",");
+const SURUM = "1.744.917";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };
@@ -35,6 +35,8 @@ const ARA = [
   { id: "ara-e8", ad: "E1 dolgu", ucret: 10 },    // B — istek ulaşmadı, arada başkası onayladı → doğrulama M2422, çift yok
   { id: "ara-e9", ad: "E1 kesim", ucret: 11 },    // C — çevrimdışı: gönderim yok; belirsiz kayıt korunur; dönüşte aynı istek
   { id: "ara-e10", ad: "E1 yıkama", ucret: 12 },  // Z — ilk onay yazıldı, yanıt kayboldu, yetki sonradan kaldırıldı → «Doğrulanamadı», kayıt korunur
+  { id: "ara-e11", ad: "E1 katlama", ucret: 13 }, // K — Sahipa: yanıt kaybı → belirsiz kayıt; kullanıcı / firma değişimi
+  { id: "ara-e12", ad: "E1 dikiş", ucret: 14 },   // K — Sahipb: aynı cihazda kendi onayı (başkasının kaydı engel değil)
 ];
 const UE = "ekr-bot", UI = "inc-bot", PRS = "prs-e1-dikim";
 const kul = (id, ad, ucret) => ({ id, ad, kullaniciAdi: ad, rol: "Kullanıcı", eposta: `${ad.toLowerCase()}@atolye.local`,
@@ -56,6 +58,8 @@ async function kur() {
       kul("u-e1-uc2", "Ucretcik", { tanimla: true, gor: true }),
       kul("u-e1-yeni", "Yeniucret", null),   // P — ücret anahtarları yalnız yetki düzenleyicisinden verilir
       kul("u-e1-cev", "Cevrimdisi", { tanimla: true, gor: true }),   // C — çevrimdışı davranışı
+      kul("u-e1-sa", "Sahipa", { tanimla: true, gor: true }),   // K — ortak cihaz: ilk kullanıcı
+      kul("u-e1-sb", "Sahipb", { tanimla: true, gor: true }),   // K — ortak cihaz: ikinci kullanıcı
       kul("u-e1-dg", "Dogrucu", { tanimla: true, gor: true }),     // Z — yetkisi sınama içinde kaldırılıp geri verilir
     ]), JSON.stringify(ARA), JSON.stringify([{ id: PRS, ad: "E1 dikim", sira: 1 }])]);
   // Ürün kartı alanları: ekr-bot'ta ara-e2 için ürüne özel ücret (birim değişikliği bayatlığı); inc-bot'ta yalnız biçim farkıyla eşleşen proses adı (Q3).
@@ -85,7 +89,7 @@ async function ucretSekme(s) {
 }
 const ileti = async (s) => { const l = s.locator("[data-stk2-ucret-ileti] [data-stk2-ileti-metin]"); return (await l.count()) ? kisa(await l.first().innerText(), 700) : ""; };
 const iletiTur = async (s) => { const l = s.locator("[data-stk2-ucret-ileti] [data-stk2-ileti]"); return (await l.count()) ? l.first().getAttribute("data-stk2-ileti") : ""; };
-const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:ucret-belirsiz") || "null"); } catch (e) { return "OKUNAMADI"; } });
+const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem(((t) => { const o = JSON.parse(localStorage.getItem("atolye:oturum") || "{}"), f = JSON.parse(localStorage.getItem("firma:secim") || "{}"); return t + "@" + (f.demo ? "demo" : ((/^https:\/\/([a-z0-9]{8,40})\.supabase\.co$/.exec(f.url || "") || [])[1] || "varsayilan")) + "/" + (String(o.email || "").trim().toLowerCase() || "oturumsuz"); })("stk2:ucret-belirsiz")) || "null"); } catch (e) { return "OKUNAMADI"; } });
 const cagir = (s, ad, govde) => s.evaluate(async ({ ad, govde, SURUM }) => {
   const o = JSON.parse(localStorage.getItem("atolye:oturum"));
   const y = await fetch(`https://yerel.supabase.co/rest/v1/rpc/${ad}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": SURUM },
@@ -605,6 +609,122 @@ async function z() {
   } finally { kip = null; await x.tarayici.close(); await x.k.kapat(); }
 }
 
+
+// ════════ K — ORTAK CİHAZ: kullanıcı ve firma değişimi (1.744.917; 158-stk2-sahip) ════════
+// Kullanıcı: "Belirsiz kayıtları firma ve kullanıcı kimliğiyle ayır. Başkasının kaydının içeriğini gösterme veya onun oturumuyla yeniden
+// gönderme; kayıt sahibine dönüldüğünde kayıt korunmuş olsun. Eski sahipsiz kayıtlar otomatik sahiplenilmesin veya silinmesin.
+// Firma/kullanıcı değişimini hedefli ekran sınamasıyla ölç." Tek sayfa = tek cihaz: Sahipa → çıkış → Sahipb → çıkış → Sahipa; sonra firma
+// seçimi değişir (aynı köprü; başka proje kimliği) ve geri döner. Çıkış / giriş ekrandan (Çıkış yap + giriş formu), sayfa yenilenmeden.
+async function kDegisim() {
+  console.log("\n── K — ortak cihaz: kullanıcı / firma değişimi (Sahipa, Sahipb; sahipsiz eski kayıt)");
+  let kip = null; const giden = [];
+  const mudahale = async (s, k) => {
+    await s.route(/\/rest\/v1\/rpc\/stk2_ucret_oneri_onayla/, async (r) => {
+      if (kip === "kayip") { await k.__yanitla(r.request()); return r.abort("connectionreset"); }
+      return r.fallback();
+    });
+  };
+  const x = await ekranAc(DB, { kullanici: "Sahipa", mudahale, adres: O.TEST_KOK + "test.html" }); const s = x.sayfa;
+  // Bu sayfadan çıkan BÜTÜN yazma / doğrulama istekleri (kimin oturumuyla gittiği yetki başlığından).
+  // `tum`: her ücret RPC'si (okuma dahil) — başkasının / eski kaydın kimliği HİÇBİRİNDE geçmemeli. `giden`: yalnız yazma (onay / doğrulama).
+  const tum = [];
+  s.on("request", (r) => {
+    if (!/\/rpc\/stk2_ucret_/.test(r.url())) return;
+    const v = { url: r.url(), govde: r.postData() || "" };
+    tum.push(v); if (/\/rpc\/stk2_ucret_oneri_onayla/.test(r.url())) giden.push(v);
+  });
+  const istekTop = async () => Number(await d1("select count(*)::int from stk2_ucret_istek"));
+  const REF = "mqdgucoomgqcvhvgixbl", REF2 = "ikincifirmaxyz12";
+  const anahtarA = `stk2:ucret-belirsiz@${REF}/sahipa@atolye.local`;
+  const ham = (a) => s.evaluate((a) => localStorage.getItem(a), a);
+  const uyari = async () => {
+    const l = s.locator("[data-stk2-diger-belirsiz]");
+    if (!(await l.count())) return { var: false };
+    const al = async (n) => Number(await l.getAttribute(n));
+    return { var: true, baska: await al("data-stk2-diger-baska"), kul: await al("data-stk2-diger-baska-kullanici"), firma: await al("data-stk2-diger-baska-firma"),
+      sahipsiz: await al("data-stk2-diger-sahipsiz"), metin: kisa(await l.innerText(), 400) };
+  };
+  const govdeIcerir = (v) => s.evaluate((v) => document.body.innerText.includes(v), v);
+  const cikisGiris = async (ad) => {
+    await s.evaluate(() => { const b = document.querySelector('[title="Çıkış Yap"]'); if (b) b.click(); });
+    await bekle(s, 2500);
+    const formVar = (await s.locator('input[type="password"]:visible').count()) > 0;
+    await girisYap(s, ad); await bekle(s, 1500);
+    return formVar;
+  };
+  // Eski (1.744.916 ve öncesi) biçimde, kimseye bağlanmamış kayıt: çıplak anahtar. İçerik ayırt edici (ekranda görünürse yakalanır).
+  const ESKI = { istek: "stk2u-eski-sahipsiz-k0", govde: JSON.stringify({ istek: "stk2u-eski-sahipsiz-k0", oneri_anahtari: "yok", gerekce: "eski" }), etiket: "GİZLİ ESKİ KAYIT ETİKETİ", zaman: 1 };
+  try {
+    await s.evaluate((v) => localStorage.setItem("stk2:ucret-belirsiz", JSON.stringify(v)), ESKI);
+    const eskiHam = await ham("stk2:ucret-belirsiz");
+    await modulAc(s); await ucretSekme(s);
+    const u1 = await uyari();
+    const acikA = !(await s.locator('[data-stk2="ucret-oneri-ac"]').first().isDisabled());
+    ok("K1 sahipsiz ESKİ kayıt (çıplak anahtar): ekranda yalnız sayı (sahipsiz 1); içeriği (istek kimliği, etiket) GÖSTERİLMEDİ; şeridi yok; Sahipa'nın onay düğmeleri açık; kayıt yerinde",
+      u1.var && u1.sahipsiz === 1 && u1.baska === 0 && !(await govdeIcerir(ESKI.istek)) && !(await govdeIcerir(ESKI.etiket))
+      && (await s.locator("[data-stk2-ucret-belirsiz]").count()) === 0 && acikA && (await ham("stk2:ucret-belirsiz")) === eskiHam, u1.metin);
+    // K2 — Sahipa'nın onayı sunucuda yazıldı, yanıt kayboldu → KENDİ kovasında belirsiz kayıt.
+    const o = await araOneri("ara-e11");
+    await panelAc(s, o.oneri_anahtari); await doldur(s);
+    const t0 = await tanimSay(), i0 = await istekTop();
+    kip = "kayip"; await onayla(s); kip = null;
+    const kA = JSON.parse((await ham(anahtarA)) || "null");
+    const idA = kA && kA.istek ? await d1("select id from stk2_ucret_tanim where istek = $1", [kA.istek]) : null;
+    ok("K2 Sahipa: yanıt kaybı → «belirsiz»; kayıt firma + kullanıcı anahtarında (stk2:ucret-belirsiz@<firma>/sahipa@…); çıplak anahtara YAZILMADI (eski kayıt aynen); sunucuda tek tanım",
+      (await iletiTur(s)) === "belirsiz" && kA && kA.istek && !!idA && (await ham("stk2:ucret-belirsiz")) === eskiHam && (await tanimSay()) === t0 + 1 && (await istekTop()) === i0 + 1,
+      `${kA && kA.istek} · ${idA}`);
+    const hamA = await ham(anahtarA);
+    // K3 — aynı cihazda Sahipb: içerik yok, şerit yok, düğmeler açık; Sahipa'nın kaydı ve eski kayıt aynen.
+    const g3 = giden.length, t3 = tum.length;
+    const form3 = await cikisGiris("Sahipb");
+    await modulAc(s); await ucretSekme(s);
+    const u3 = await uyari();
+    ok("K3 çıkış → Sahipb aynı cihazda: Sahipa'nın kaydının içeriği (istek kimliği) GÖSTERİLMEDİ, şerit yok; bildirim yalnız sayı (başka kullanıcı 1, sahipsiz 1); onay düğmeleri açık; Sahipa'nın kaydı ve eski kayıt aynen; açılışta istek gitmedi",
+      form3 && u3.var && u3.kul === 1 && u3.firma === 0 && u3.sahipsiz === 1 && !(await govdeIcerir(kA.istek)) && !(await govdeIcerir(ESKI.istek))
+      && (await s.locator("[data-stk2-ucret-belirsiz]").count()) === 0 && !(await s.locator('[data-stk2="ucret-oneri-ac"]').first().isDisabled())
+      && (await ham(anahtarA)) === hamA && (await ham("stk2:ucret-belirsiz")) === eskiHam && giden.length === g3, `${JSON.stringify({ form3, u3: { ...u3, metin: 0 }, ist: await govdeIcerir(kA.istek), serit: await s.locator("[data-stk2-ucret-belirsiz]").count(), dugme: await s.locator('[data-stk2="ucret-oneri-ac"]').first().isDisabled(), a: (await ham(anahtarA)) === hamA, e: (await ham("stk2:ucret-belirsiz")) === eskiHam, g: giden.length - g3 })}`);
+    // K4 — Sahipb kendi onayını yapar (başkasının kaydı engel değil); hiçbir istek Sahipa'nın / eski kaydın kimliğini taşımaz.
+    const o12 = await araOneri("ara-e12");
+    await panelAc(s, o12.oneri_anahtari); await doldur(s);
+    await onayla(s);
+    const bTan = await q("select istek from stk2_ucret_tanim where proses_id = 'ara-e12'");
+    const yabanci = tum.slice(t3).filter((v) => v.govde.includes(kA.istek) || v.govde.includes(ESKI.istek));
+    ok("K4 Sahipb kendi onayı: «ok», ara-e12 için tek tanım; bu oturumdan giden HİÇBİR istek Sahipa'nın ya da eski kaydın kimliğini taşımadı; Sahipa'nın kaydı ve eski kayıt aynen; ara-e11 hâlâ tek tanım",
+      (await iletiTur(s)) === "ok" && bTan.length === 1 && yabanci.length === 0 && (await ham(anahtarA)) === hamA && (await ham("stk2:ucret-belirsiz")) === eskiHam
+      && Number(await d1("select count(*)::int from stk2_ucret_tanim where proses_id = 'ara-e11'")) === 1, `${await ileti(s)} · yabancı ${yabanci.length}`);
+    // K5 — Sahipa geri döner: kendi kaydı aynen ve şeridi görünür (otomatik gönderim yok).
+    const g5 = giden.length;
+    const form5 = await cikisGiris("Sahipa");
+    await modulAc(s); await ucretSekme(s);
+    const u5 = await uyari();
+    ok("K5 çıkış → Sahipa geri: kendi kaydı AYNEN (aynı istek + gövde), şeridi görünür; bildirim yalnız sahipsiz 1 (başka 0); kendiliğinden gönderim yok",
+      form5 && (await ham(anahtarA)) === hamA && (await s.locator(`[data-stk2-ucret-belirsiz="${kA.istek}"]`).count()) === 1 && u5.var && u5.baska === 0 && u5.sahipsiz === 1
+      && giden.length === g5, `${JSON.stringify({ form5, a: (await ham(anahtarA)) === hamA, serit: await s.locator(`[data-stk2-ucret-belirsiz="${kA.istek}"]`).count(), u5: { ...u5, metin: 0 }, g: giden.length - g5, hamA, simdi: await ham(anahtarA) })}`);
+    // K6 — firma değişimi (aynı cihaz, aynı kullanıcı; başka proje kimliği): Sahipa'nın kaydı o firmada görünmez / gönderilmez.
+    await s.evaluate((r) => { const f = JSON.parse(localStorage.getItem("firma:secim")); localStorage.setItem("firma:secim", JSON.stringify({ ...f, kod: "ikinci", url: `https://${r}.supabase.co` })); }, REF2);
+    const g6 = giden.length, t6 = tum.length;
+    await yenile(s); await modulAc(s); await ucretSekme(s);
+    const u6 = await uyari();
+    const f6 = await s.evaluate(() => JSON.parse(localStorage.getItem("firma:secim")).url);
+    ok("K6 firma değişti (yeni proje kimliği, aynı kullanıcı): ilk firmanın kaydının içeriği GÖSTERİLMEDİ, şerit yok, gönderim yok; bildirim yalnız sayı (başka firma 1, sahipsiz 1); kayıt aynen",
+      f6.includes(REF2) && u6.var && u6.firma === 1 && u6.kul === 0 && u6.sahipsiz === 1 && !(await govdeIcerir(kA.istek)) && (await s.locator("[data-stk2-ucret-belirsiz]").count()) === 0
+      && giden.length === g6 && !tum.slice(t6).some((v) => v.govde.includes(kA.istek)) && (await ham(anahtarA)) === hamA && (await ham("stk2:ucret-belirsiz")) === eskiHam, `${f6} · ${u6.metin}`);
+    // K7 — ilk firmaya dönüş: kayıt yerinde; «Sonucu doğrula» aynı istek + gövde → ilk sonuç; tek tanım; kayıt temizlenir; eski kayıt yine aynen.
+    await s.evaluate((r) => { const f = JSON.parse(localStorage.getItem("firma:secim")); localStorage.setItem("firma:secim", JSON.stringify({ ...f, kod: "nds", url: `https://${r}.supabase.co` })); }, REF);
+    await yenile(s); await modulAc(s); await ucretSekme(s);
+    const g7 = giden.length;
+    const serit7 = await s.locator(`[data-stk2-ucret-belirsiz="${kA.istek}"]`).count();
+    await coz(s);
+    const m7 = await ileti(s);
+    const yeni = giden.slice(g7);
+    const istekler = (await q("select istek from stk2_ucret_tanim where proses_id = 'ara-e11'")).map((v) => v.istek);
+    ok("K7 ilk firmaya dönüş: şerit yine görünür; «Sonucu doğrula» AYNI istek + gövde → ilk sonuç (aynı tanım); ara-e11 için TEK tanım (saklı kimlik); istek defterinde yeni kayıt yok; Sahipa'nın kaydı temizlendi; eski sahipsiz kayıt AYNEN (silinmedi, sahiplenilmedi)",
+      serit7 === 1 && yeni.length > 0 && yeni.every((v) => v.govde === kA.govde) && (await iletiTur(s)) === "ok" && m7.includes(idA)
+      && istekler.length === 1 && istekler[0] === kA.istek && (await istekTop()) === i0 + 2 && !(await ham(anahtarA)) && (await ham("stk2:ucret-belirsiz")) === eskiHam, m7);
+    ok("K8 sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+  } finally { kip = null; await x.tarayici.close(); await x.k.kapat(); }
+}
+
 (async () => {
   try {
     await kur();
@@ -616,6 +736,7 @@ async function z() {
     if (SECIM.includes("P")) await p();
     if (SECIM.includes("C")) await cev();
     if (SECIM.includes("Z")) await z();
+    if (SECIM.includes("K")) await kDegisim();
     // Kapanış: öneri onayı eski kaynak alanları değiştirmedi; işçilik / cari / stok tablolarına yazmadı.
     const ara = (await q("select veri -> 'araProsesler' a from tanimlar where id = 'tekil'"))[0].a.filter((z) => /^ara-e/.test(z.id)).map((z) => `${z.id}:${z.ucret}`).join(",");
     const ui = (await q("select proses_ucretleri p from urunler where id = $1", [UI]))[0].p;

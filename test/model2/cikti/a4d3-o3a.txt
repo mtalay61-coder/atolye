@@ -1,0 +1,8 @@
+A4 dilim 3 — Ö-3a: İşçilik cari satırının sunucudaki biçimi (şablon den210_208; yükler istemci işlevleriyle)
+V1 RET KR097 — KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı (boş) — teslim kaydedilmedi. Sayfayı yenileyin.
+V2 RET KR097 — KR097: Üretim fişinin üretim bağı yok ya da üretim sunucuda bulunamadı (boş) — teslim kaydedilmedi. Sayfayı yenileyin.
+V3 KABUL fiş önek=İŞ tür=İşçilik aile=para başlık.defter=Genel başlık.kdv=null başlık.tutar=60 kur=null pb=TRY oluşturan=var
+V3   satır1 yön=Alacak tutar=60 defter=Genel ödeme=Nakit pb=TRY fis_no=fiş:true fis_id=fiş:true tarih=2026-12-14 işlem=İşçilik kdvOrani=null kdvTutarı=null matrah=null miktar=null birimFiyat=null
+V4 KABUL fiş önek=İŞ tür=İşçilik aile=para başlık.defter=Genel başlık.kdv=null başlık.tutar=60 kur=null pb=TRY oluşturan=var
+V4   satır1 yön=Alacak tutar=60 defter=Genel ödeme=Nakit pb=TRY fis_no=fiş:true fis_id=fiş:true tarih=2026-12-14 işlem=İşçilik kdvOrani=20 kdvTutarı=null matrah=null miktar=null birimFiyat=null
+BITTI

@@ -69,11 +69,11 @@ const STK2_GERI_EK_YETKI = { ALG: "mal_kabul", YOL: "mal_kabul", YCZ: "mal_kabul
 const STK2_TUR_ALAN = { GIR: "giris", CIK: "cikis", TRF: "transfer" };
 
 function stk2BelirsizOku() {
-  try { const x = JSON.parse(window.localStorage.getItem(STK2_BELIRSIZ_ANAHTAR) || "null"); return x && x.istek && x.govde ? x : null; }
+  try { const x = JSON.parse(window.localStorage.getItem(stk2SahipliAnahtar(STK2_BELIRSIZ_ANAHTAR)) || "null"); return x && x.istek && x.govde ? x : null; }
   catch (e) { return null; }
 }
 function stk2BelirsizYaz(x) {
-  try { if (x) window.localStorage.setItem(STK2_BELIRSIZ_ANAHTAR, JSON.stringify(x)); else window.localStorage.removeItem(STK2_BELIRSIZ_ANAHTAR); }
+  try { if (x) window.localStorage.setItem(stk2SahipliAnahtar(STK2_BELIRSIZ_ANAHTAR), JSON.stringify(x)); else window.localStorage.removeItem(stk2SahipliAnahtar(STK2_BELIRSIZ_ANAHTAR)); }
   catch (e) { /* depo yoksa yalnız bellek: sayfa yenilenince kaybolur — o durumda doğrulama istek kimliği ekranda yazılı kalır */ }
 }
 // Yanıt geldi mi? Ağ hatası (fetch düştü, yeniden denemeler tükendi) ya da kodsuz 5xx (ağ geçidi) = işlem sunucuda olmuş OLABİLİR.
@@ -167,11 +167,11 @@ const STK2_TANIM_ISLEM = {
   stk2_ambalaj_dara_yaz: { ad: "Ambalaj darası" },
 };
 function stk2TanimBelirsizOku() {
-  try { const x = JSON.parse(window.localStorage.getItem(STK2_TANIM_BELIRSIZ_ANAHTAR) || "null"); return x && x.islem && x.govde ? x : null; }
+  try { const x = JSON.parse(window.localStorage.getItem(stk2SahipliAnahtar(STK2_TANIM_BELIRSIZ_ANAHTAR)) || "null"); return x && x.islem && x.govde ? x : null; }
   catch (e) { return null; }
 }
 function stk2TanimBelirsizYaz(x) {
-  try { if (x) window.localStorage.setItem(STK2_TANIM_BELIRSIZ_ANAHTAR, JSON.stringify(x)); else window.localStorage.removeItem(STK2_TANIM_BELIRSIZ_ANAHTAR); }
+  try { if (x) window.localStorage.setItem(stk2SahipliAnahtar(STK2_TANIM_BELIRSIZ_ANAHTAR), JSON.stringify(x)); else window.localStorage.removeItem(stk2SahipliAnahtar(STK2_TANIM_BELIRSIZ_ANAHTAR)); }
   catch (e) { /* depo yoksa yalnız bellek */ }
 }
 const stk2AyniAd = (a, b) => kimlikAdAnahtari(a) === kimlikAdAnahtari(b);
@@ -493,6 +493,8 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   return (
     <div style={{ padding: 16, color: "var(--erp-text)" }} data-stk2-modul="1">
       <h2 style={{ margin: "0 0 12px", fontSize: 18 }}>Stok (yeni model)</h2>
+      {/* Başka kullanıcının / firmanın ya da sahipsiz eski belirsiz kayıtlar: yalnız sayı (158-stk2-sahip). */}
+      <Stk2BelirsizDigerUyari />
       {durum && durum.hata && <Stk2Ileti ileti={{ tur: "ret", metin: durum.hata }} />}
       {durum && durum.acik_donem === "D0" && (
         <div data-stk2-serit="d0" style={{ ...stk2Kutu, borderColor: "var(--erp-info)" }}>Yeni stok yolu kapalı (D0). Stok işlemleri bugünkü Stok ekranından yapılır; burada yalnız tanımlar hazırlanabilir.</div>

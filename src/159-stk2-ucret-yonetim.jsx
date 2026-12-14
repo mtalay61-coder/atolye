@@ -43,10 +43,10 @@
 const STK2_UCRET_YON_BELIRSIZ = "stk2:ucret-yonetim-belirsiz";
 const STK2_UCRET_YON_OLAY = "stk2-ucret-yonetim-belirsiz";
 function stk2UcretYonBelirsizOku() {
-  try { const x = JSON.parse(localStorage.getItem(STK2_UCRET_YON_BELIRSIZ) || "null"); return x && x.istek && x.govde && x.rpc ? x : null; } catch (e) { return null; }
+  try { const x = JSON.parse(localStorage.getItem(stk2SahipliAnahtar(STK2_UCRET_YON_BELIRSIZ)) || "null"); return x && x.istek && x.govde && x.rpc ? x : null; } catch (e) { return null; }
 }
 function stk2UcretYonBelirsizYaz(x) {
-  try { if (x) localStorage.setItem(STK2_UCRET_YON_BELIRSIZ, JSON.stringify(x)); else localStorage.removeItem(STK2_UCRET_YON_BELIRSIZ); } catch (e) { /* bellekte kalır */ }
+  try { if (x) localStorage.setItem(stk2SahipliAnahtar(STK2_UCRET_YON_BELIRSIZ), JSON.stringify(x)); else localStorage.removeItem(stk2SahipliAnahtar(STK2_UCRET_YON_BELIRSIZ)); } catch (e) { /* bellekte kalır */ }
   try { window.dispatchEvent(new Event(STK2_UCRET_YON_OLAY)); } catch (e) { /* olay yoksa bileşenler kendi durumunu tutar */ }
 }
 // ORTAK KAYDIN KORUNMASI (son tamamlama turu; kullanıcı: "Ortak belirsiz işlem kaydı kullanılabilir; çözülmeden başka yazma bu kaydı

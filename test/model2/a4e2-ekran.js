@@ -13,7 +13,7 @@ const { ekranAc, yenile, O } = require("../ekran/ortak-ekran.js");
 const A3 = require("./a3-sinama");
 const { F_, BAS, VER, TES, GERI, HURDA, TLF, malzemeVer, adimlar, PER, UE } = A3;
 const SECIM = (process.argv[2] || "Y,E,T,B,I,C,S,Z").split(",");
-const SURUM = "1.744.916";
+const SURUM = "1.744.917";
 let gec = 0, kal = 0; const kalanlar = [];
 const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };
@@ -91,7 +91,7 @@ async function sekme(s, k) {
 }
 const ileti = async (s) => { const l = s.locator("[data-stk2-uy-ileti] [data-stk2-ileti-metin]"); return (await l.count()) ? kisa(await l.first().innerText(), 700) : ""; };
 const iletiTur = async (s) => { const l = s.locator("[data-stk2-uy-ileti] [data-stk2-ileti]"); return (await l.count()) ? l.first().getAttribute("data-stk2-ileti") : ""; };
-const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:ucret-yonetim-belirsiz") || "null"); } catch (e) { return "OKUNAMADI"; } });
+const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem(((t) => { const o = JSON.parse(localStorage.getItem("atolye:oturum") || "{}"), f = JSON.parse(localStorage.getItem("firma:secim") || "{}"); return t + "@" + (f.demo ? "demo" : ((/^https:\/\/([a-z0-9]{8,40})\.supabase\.co$/.exec(f.url || "") || [])[1] || "varsayilan")) + "/" + (String(o.email || "").trim().toLowerCase() || "oturumsuz"); })("stk2:ucret-yonetim-belirsiz")) || "null"); } catch (e) { return "OKUNAMADI"; } });
 const cagir = (s, ad, govde) => s.evaluate(async ({ ad, govde, SURUM }) => {
   const o = JSON.parse(localStorage.getItem("atolye:oturum"));
   const y = await fetch(`https://yerel.supabase.co/rest/v1/rpc/${ad}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": SURUM },
@@ -636,7 +636,7 @@ async function son() {
       await kayitSatir(s, kTmr.id).locator('[data-stk2="uy-tamamla-ac"]').click(); await bekle(s, 300);
       await s.locator("[data-stk2-uy-birim]").fill("7"); await s.locator("[data-stk2-uy-gerekce]").fill("tamir ücreti (S6)");
       // Aynı sayfada setItem olay üretmez → bileşen kaydı duymaz (bayat durum). Düğme hâlâ açık olmalı ki koruma gerçekten sınansın.
-      await s.evaluate((v) => localStorage.setItem("stk2:ucret-yonetim-belirsiz", JSON.stringify(v)), kayit0);
+      await s.evaluate((v) => localStorage.setItem(((t) => { const o = JSON.parse(localStorage.getItem("atolye:oturum") || "{}"), f = JSON.parse(localStorage.getItem("firma:secim") || "{}"); return t + "@" + (f.demo ? "demo" : ((/^https:\/\/([a-z0-9]{8,40})\.supabase\.co$/.exec(f.url || "") || [])[1] || "varsayilan")) + "/" + (String(o.email || "").trim().toLowerCase() || "oturumsuz"); })("stk2:ucret-yonetim-belirsiz"), JSON.stringify(v)), kayit0);
       const acikti = !(await s.locator('[data-stk2="uy-acik-kaydet"]').isDisabled()) && (await s.locator("[data-stk2-uy-belirsiz]").count()) === 0;
       await tikla(s, '[data-stk2="uy-acik-kaydet"]');
       const m = await ileti(s), b1 = await belirsizKayit(s);

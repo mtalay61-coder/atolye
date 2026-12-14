@@ -50,6 +50,63 @@ taşıma YOK, canlı SQL / main / surum.json / yayın YOK. **Dilim 2 kabul edilm
 Ölçümler ölçülen akışları destekler; parça başı hakedişin bütün kapsamının tamamlandığı anlamına gelmez, A4'ün tamamı bitmiş sayılmaz.
 Ölçülmeyen ekran ölçütleri §00.5'te ayrıca listelendi.
 
+## 00000. 7. tur (14 Aralık) — belirsiz kayıtların firma + kullanıcı sahipliği (istemci 1.744.917, YALNIZ YEREL)
+
+Kullanıcı (aynen): "Ortak cihazdaki kullanıcı ve firma değişimi artık doğrulanmış bir içerik gizliliği açığıdır; yalnız kullanım engeli diye
+bırakma. Belirsiz kayıtları firma ve kullanıcı kimliğiyle ayır. Başkasının kaydının içeriğini gösterme veya onun oturumuyla yeniden gönderme;
+kayıt sahibine dönüldüğünde kayıt korunmuş olsun. Eski sahipsiz kayıtlar otomatik sahiplenilmesin veya silinmesin. Firma/kullanıcı değişimini
+hedefli ekran sınamasıyla ölç." — §0000.3'teki açık iş bu turda kapatıldı (aşağıdaki sınırlarla).
+
+### 00000.1 Değişiklik
+- Yeni `src/158-stk2-sahip.jsx`: belirsiz kayıt anahtarı `<taban>@<firma>/<kullanıcı>` (`stk2SahipliAnahtar`). Firma = `firmaDepoKimligi
+  (AKTIF_FIRMA)` (yoksa `varsayilan`); kullanıcı = oturum e-postası (küçük harf), yoksa JWT `sub`, o da yoksa `oturumsuz`. Anahtar her
+  okuma / yazmada yeniden hesaplanır (oturum ya da firma değişince eski anahtar kullanılmaz).
+- Altı taban bu yoldan geçer: `stk2:belirsiz`, `stk2:tanim-belirsiz`, `stk2:ucret-belirsiz`, `stk2:ucret-yonetim-belirsiz`,
+  `stk2:hakedis-taslak-belirsiz`, `stk2:hakedis-sinif-belirsiz` (158-stk2-ekran, 159-stk2-ucret, 159-stk2-ucret-yonetim, 159-stk2-hakedis —
+  hakediş deposunda kilit adı, IndexedDB anahtarı ve yansı aynı sahipli anahtarı kullanır).
+- Başkasının (başka kullanıcı / başka firma) ve sahipsiz (çıplak tabanlı, 1.744.916 ve öncesi) kayıtlar: yalnız SAYI gösterilir
+  (`Stk2BelirsizDigerUyari`, stok modülü başlığı); içerik (etiket, gövde, istek kimliği) okunmaz / ayrıştırılmaz; düğme yok; silinmez,
+  sahiplenilmez, gönderilmez. Metin: "İçeriği gösterilmez ve bu oturumla gönderilmez; kayıt silinmez" / "kimseye otomatik atanmaz ve
+  silinmez; Yönetici ile ele alınmalıdır."
+- **Seçim (§0000.3 madde 4):** başkasının kaydı bu oturumun yazmalarını KİLİTLEMEZ (düğmeler açık) — kilit yalnız kendi kaydına bağlı.
+  Gerekçe: kilit, aynı işlemin yeni kimlikle tekrarını önlemek içindir; başka kullanıcının işlemi bu oturumdan zaten gönderilemez, sunucu
+  da başkasının istek kimliğine M2426 verir.
+
+### 00000.2 Hedefli ekran sınaması — `a4e1` grup K (gerçek PG + Chromium, `den210_208`), tam koşuda **55 ✓ / 0 ✗**, rc=0
+Kullanıcılar Sahipa / Sahipb (ikisi de `ucret.tanimla` + `ucret.gor`), aynı tarayıcı profili; çıkış / giriş ekrandan ("Çıkış Yap" + giriş
+formu); firma değişimi `firma:secim` ile ikinci proje adresi + yenileme.
+
+| Ölçüt | Ölçülen |
+|---|---|
+| K1 | Çıplak anahtarda sahipsiz eski kayıt: yalnız sayı (sahipsiz 1); içerik / istek kimliği görünmüyor; Sahipa'nın düğmeleri açık; kayıt yerinde |
+| K2 | Sahipa yanıt kaybı → «belirsiz»; kayıt `…@<firma>/<kullanıcı>` anahtarında; çıplak anahtar aynen; sunucuda tek tanım |
+| K3 | Sahipb aynı cihazda: Sahipa'nın içeriği ve şeridi YOK; sayılar başka kullanıcı 1 / sahipsiz 1; düğmeler açık; iki kayıt aynen; açılışta gönderim yok |
+| K4 | Sahipb kendi onayı «ok»; bu oturumdan giden hiçbir istek Sahipa'nın ya da eski kaydın kimliğini taşımadı; ara-e11 hâlâ tek tanım |
+| K5 | Sahipa geri: kendi kaydı aynen (aynı istek + gövde), şerit görünür; kendiliğinden gönderim yok |
+| K6 | Firma değişti (aynı kullanıcı): içerik / şerit / gönderim yok; sayı başka firma 1; kayıt aynen |
+| K7 | İlk firmaya dönüş: «Sonucu doğrula» AYNI istek + gövde → ilk sonuç; tek tanım; istek defterinde yeni kayıt yok; kayıt temizlendi; sahipsiz kayıt AYNEN |
+| K8, SON | Sayfa hatası yok; eski kaynak alanlar yerinde |
+
+İlk K koşusunda 5 ✗ çıktı; ikisi de SINAMANIN hatasıydı (giden istek sayacı okuma çağrılarını da sayıyordu; K4 süzgeci Sahipa'nın kendi
+önceki isteklerini de kapsıyordu). Yalnız sınama düzeltildi, ürün kodu değişmedi.
+
+Mevcut 11 model 2 ekran sınaması (a1e, a2e, a3e–a3e6, a3-kabul, a4e1, a4e2) ve a4h `localStorage` erişimini sayfanın kendi kovası
+üzerinden yapacak biçimde uyarlandı (anahtar adı değişti; ölçütler değişmedi). Regresyon sonuçları §00000.4.
+
+### 00000.3 Sınırlar — ÖLÇÜLMEDİ
+- Kullanıcı / firma değişimi yalnız ÜCRET ÖNERİLERİ deposunda (`stk2:ucret-belirsiz`) ekrandan ölçüldü. Stok fişi, tanım, ücret yönetimi ve
+  iki hakediş deposu aynı işlevi kullanır (koddan) ama bu depolarda kullanıcı / firma değişimi **ölçülmedi**.
+- Giriş kapalı firmada (oturum e-postası / `sub` yok) bütün kullanıcılar aynı `oturumsuz` kovasını paylaşır — o firmada kullanıcı ayrımı
+  YOKTUR (firma ayrımı vardır). Ölçülmedi.
+- Aynı kullanıcı iki gerçek sekmede: bu turda ölçülmedi (dilim 2 iki sekme sınaması 1.744.915'teydi).
+- Sahipsiz eski kayıtların ele alınması (Yönetici yolu) tanımlı değil; yalnız sayılır.
+
+### 00000.4 Bu turdaki koşular (`den210_208`, sırayla, tek tarayıcı)
+`./yap.sh` rc=0 (1.744.917). Ekran sınamaları (çıktılar `test/model2/cikti/<ad>-ekran.txt`; K grubu ayrıca `a4e1-k.txt`): a4e1 **55/0**
+(önceki 47 + K grubu 8), a4e2 55/0, a4h 57/0, a1e 53/0, a2e 41/0, a3e 33/0, a3e2 37/0, a3e3 43/0, a3e4 34/0, a3e5 38/0, a3e6 28/0,
+a3-kabul 13/0 — hepsi rc=0; K dışındakiler önceki sayılarla aynı. `./test/kosu.sh` bu turda KOŞULMADI. Sunucu sınamaları (a1–a4, a4h-sinama)
+koşulmadı: sunucu kodu değişmedi.
+
 ## 0000. YEREL KABUL KAYDI (14 Aralık) ve 6. tur — ücret ekranlarında «Doğrulanamadı», paylaşılan cihaz açık işi
 
 ### 0000.1 Kabul kaydı
@@ -113,7 +170,7 @@ yanlış ✗ veriyordu; düzeltildi.
 
 Son tam regresyon (`./test/kosu.sh`) 1.744.916 ile §000.4'tedir; bu turda kod değişmedi, yalnız `test/model2/a4e1-ekran.js` ve `a4e2-ekran.js`.
 
-### 0000.3 Paylaşılan cihazda kullanıcı değişimi — AÇIK İŞ (bu turda değiştirilmedi)
+### 0000.3 Paylaşılan cihazda kullanıcı değişimi — AÇIK İŞ (6. tur kaydı; 7. turda düzeltildi ve ölçüldü — §00000)
 
 Kullanıcı: "Ortak cihazdaki kullanıcı değişimini açık iş olarak koru. Başka kullanıcıya ait belirsiz işlemin içeriği gösterilmesin; kayıt
 sessizce silinmesin. Ölçülmeyen yollar için «veri kaybı veya çift kayıt yok» yerine «ölçülmedi» yaz."

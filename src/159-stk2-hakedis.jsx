@@ -63,46 +63,51 @@ async function stk2HkIdb(kip, f) {
 }
 const stk2HkGecerli = (x) => (x && x.istek && x.govde && x.rpc ? x : null);
 
-function stk2HkDepo(anahtar, olay) {
+function stk2HkDepo(taban, olay) {
+  // SAHİPLİ ANAHTAR (158-stk2-sahip): her işlemde yeniden hesaplanır — firma + bulut kullanıcısı. Bir işlem (al / bırak / eşitle)
+  // başında bir kez alınır; işlem boyunca aynı kova kullanılır. Yansı, IndexedDB anahtarı ve tarayıcı kilidinin adı aynı anahtardır.
+  const A = () => stk2SahipliAnahtar(taban);
   // Yansı (localStorage): ekranın eşzamanlı okuduğu kopya; olay ve "storage" ile bileşen yenilenir.
-  const oku = () => { try { return stk2HkGecerli(JSON.parse(localStorage.getItem(anahtar) || "null")); } catch (e) { return null; } };
-  const yaz = (x) => {
+  const oku = (anahtar = A()) => { try { return stk2HkGecerli(JSON.parse(localStorage.getItem(anahtar) || "null")); } catch (e) { return null; } };
+  const yaz = (x, anahtar = A()) => {
     try { if (x) localStorage.setItem(anahtar, JSON.stringify(x)); else localStorage.removeItem(anahtar); } catch (e) { /* depo yoksa bellek */ }
     try { window.dispatchEvent(new Event(olay)); } catch (e) { /* olay yoksa bileşen kendi durumunu tutar */ }
   };
   const kilitVar = () => typeof navigator !== "undefined" && navigator.locks && navigator.locks.request;
   // Kilit içinde: asıl kayıt IndexedDB'den okunur; varsa yansı ona eşitlenir.
-  const asil = async () => stk2HkGecerli(await stk2HkIdb("readonly", (s) => s.get(anahtar)));
-  const alKilitsiz = (kayit) => { const v = oku(); if (v && v.istek !== kayit.istek) { yaz(v); return v; } yaz(kayit); return null; };
+  const asil = async (anahtar = A()) => stk2HkGecerli(await stk2HkIdb("readonly", (s) => s.get(anahtar)));
+  const alKilitsiz = (kayit, anahtar = A()) => { const v = oku(anahtar); if (v && v.istek !== kayit.istek) { yaz(v, anahtar); return v; } yaz(kayit, anahtar); return null; };
   const al = async (kayit) => {
+    const anahtar = A();
     if (kilitVar()) {
       try {
         return await navigator.locks.request(anahtar, async () => {
-          const v = await asil();
-          if (v && v.istek !== kayit.istek) { yaz(v); return v; }
+          const v = await asil(anahtar);
+          if (v && v.istek !== kayit.istek) { yaz(v, anahtar); return v; }
           await stk2HkIdb("readwrite", (s) => s.put(kayit, anahtar));   // tamamlanmadan kilit bırakılmaz
-          yaz(kayit); return null;
+          yaz(kayit, anahtar); return null;
         });
       } catch (e) { /* kilit / IndexedDB hatası: eski yola düş */ }
     }
-    return alKilitsiz(kayit);
+    return alKilitsiz(kayit, anahtar);
   };
   const birak = async (istek) => {
+    const anahtar = A();
     if (kilitVar()) {
       try {
         return await navigator.locks.request(anahtar, async () => {
-          const v = await asil();
-          if (v && v.istek !== istek) { yaz(v); return; }               // başka işlemin kaydı: dokunma, yansıyı eşitle
+          const v = await asil(anahtar);
+          if (v && v.istek !== istek) { yaz(v, anahtar); return; }      // başka işlemin kaydı: dokunma, yansıyı eşitle
           await stk2HkIdb("readwrite", (s) => s.delete(anahtar));
-          const y = oku(); if (!y || y.istek === istek) yaz(null);
+          const y = oku(anahtar); if (!y || y.istek === istek) yaz(null, anahtar);
         });
       } catch (e) { /* eski yola düş */ }
     }
-    const v = oku(); if (v && v.istek !== istek) return; yaz(null);
+    const v = oku(anahtar); if (v && v.istek !== istek) return; yaz(null, anahtar);
   };
-  // Açılışta yansıyı asıl kayda eşitle (başka sekmenin yazdığı, yansıya henüz düşmemiş kayıt da görünsün).
-  const esitle = async () => { try { const v = await asil(); const y = oku(); if ((v && v.istek) !== (y && y.istek)) yaz(v); } catch (e) { /* IndexedDB yok: yansı tek kaynak */ } };
-  return { anahtar, olay, oku, yaz, al, birak, esitle };
+  // Açılışta yansıyı asıl kayda eşitle (başka sekmenin yazdığı, yansıya henüz düşmemiş kayıt da görünsün). Yalnız KENDİ kovası.
+  const esitle = async () => { const anahtar = A(); try { const v = await asil(anahtar); const y = oku(anahtar); if ((v && v.istek) !== (y && y.istek)) yaz(v, anahtar); } catch (e) { /* IndexedDB yok: yansı tek kaynak */ } };
+  return { taban, anahtar: A, olay, oku, yaz, al, birak, esitle };
 }
 const STK2_HK_TASLAK = stk2HkDepo("stk2:hakedis-taslak-belirsiz", "stk2-hakedis-taslak-belirsiz");
 const STK2_HK_SINIF = stk2HkDepo("stk2:hakedis-sinif-belirsiz", "stk2-hakedis-sinif-belirsiz");

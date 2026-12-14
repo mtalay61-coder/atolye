@@ -74,7 +74,7 @@ async function satirHazirla(s, { tur, depo, kaynak, hedef, neden, urun = "ekr-bo
 }
 const kaydet = async (s, ms = 2500) => { await s.locator('[data-stk2="kaydet"]').click(); await bekle(s, ms); };
 const onizleme = async (s, n = 1) => kisa(await s.locator(`[data-stk2-satir="${n}"] [data-stk2-onizleme]`).innerText());
-const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:belirsiz") || "null"); } catch (e) { return "OKUNAMADI"; } });
+const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem(((t) => { const o = JSON.parse(localStorage.getItem("atolye:oturum") || "{}"), f = JSON.parse(localStorage.getItem("firma:secim") || "{}"); return t + "@" + (f.demo ? "demo" : ((/^https:\/\/([a-z0-9]{8,40})\.supabase\.co$/.exec(f.url || "") || [])[1] || "varsayilan")) + "/" + (String(o.email || "").trim().toLowerCase() || "oturumsuz"); })("stk2:belirsiz")) || "null"); } catch (e) { return "OKUNAMADI"; } });
 
 // ════════ E1 — AD DEĞİŞİKLİĞİ (kimlik aynı), ikiz ad, eşleşme kapısı, ondalık ════════
 async function e1() {
@@ -345,7 +345,7 @@ async function e5() {
   s.on("dialog", (d) => d.accept());
   const tanimAc = async () => { await modulAc(s); await sekme(s, "tanim"); };
   const panel = () => s.locator("[data-stk2-tanim-belirsiz]").count();
-  const tanimKaydi = () => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:tanim-belirsiz") || "null"); } catch (x) { return "OKUNAMADI"; } });
+  const tanimKaydi = () => s.evaluate(() => { try { return JSON.parse(localStorage.getItem(((t) => { const o = JSON.parse(localStorage.getItem("atolye:oturum") || "{}"), f = JSON.parse(localStorage.getItem("firma:secim") || "{}"); return t + "@" + (f.demo ? "demo" : ((/^https:\/\/([a-z0-9]{8,40})\.supabase\.co$/.exec(f.url || "") || [])[1] || "varsayilan")) + "/" + (String(o.email || "").trim().toLowerCase() || "oturumsuz"); })("stk2:tanim-belirsiz")) || "null"); } catch (x) { return "OKUNAMADI"; } });
   try {
     await tanimAc();
     // (1) depo ekleme: bütün denemelerin yanıtı kayıp → belirsiz, kilit; yenileme → doğrulandı, TEK depo.
