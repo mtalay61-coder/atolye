@@ -47,14 +47,20 @@
 --     girmesin. Eski personel kayıtlarını tahminle sınıflandırma; açık doğrulama gereksin."
 --   Uygulama:
 --   * stk2_calisan_sinif (cari kimliği → sınıf; maaşlı bölümde bölüm kimliği; geçmişli: değişiklik = yeni satır + eskinin geçersizi).
---   * stk2_bolum_proses (bölüm kimliği ↔ proses kimliği + adım türü; geçmişli; bir proses aynı anda en çok bir bölümde).
---   * stk2_iscilik_sinif: işçilik kaydının teslimde yazılan eki (sınıf, kaynak, bölüm, prosesin bölümü, birim, miktar adımı). Değişmez;
---     tek istisna: teslimde BOŞ kalan alanın açık doğrulamayla bir kez doldurulması (dolu alan asla değişmez).
---   * Teslimde sınıf kuralı (tahmin yok; belirsizse sınıf BOŞ + neden):
+--   * stk2_bolum_proses (bölüm kimliği ↔ proses kimliği + adım türü; geçmişli; ÇOKLU — kullanıcı, 3. tur: "aynı proses farklı bölümlerde
+--     yapılabilir; bölüm–proses bağı çoklu olabilsin". Tekillik yalnız aynı (bölüm, proses) çiftinin aynı anda iki geçerli satırı olmaması).
+--   * stk2_iscilik_sinif: işçilik kaydının teslimde yazılan eki (sınıf, kaynak, bölüm, prosesin o anki bölümleri, birim, miktar adımı).
+--     NORMAL YOLLA DEĞİŞMEZ; tek istisna: teslimde BOŞ kalan alanın açık doğrulamayla doldurulması (dolu alan değişmez). Doğrulanmış ek de
+--     normal doğrulamayla değişmez; yanlış doğrulamanın GEREKÇELİ DÜZELTME YOLU ileride ayrıca tanımlanacak (bu dilimde YOK — bkz. A4-2-RAPOR).
+--   * Teslimde sınıf kuralı (kullanıcı, 3. tur: "teslimin bölümünü çalışanın geçerli sınıfı ve iş bağlamı belirlesin; belirsizlikte tahmin
+--     yapılmasın"). Belirsizse sınıf BOŞ + neden:
 --       iş fason rolüyle verildiyse (usta_rol kimlikle, A3): 'fason' — çalışan sınıfı yoksa ya da 'fason' ise; başka sınıfsa çelişki.
---       değilse çalışan sınıfı: yok → belirsiz; 'fason' → çelişki (iş personel rolüyle verildi); 'maasli_bolum' → maaşlı bölüm;
---       'parca_basi' → proses kimlikle bir bölüme bağlıysa ÇELİŞKİ (Model 1 bu işi bölüme yazardı — hangisi olduğu tahmin edilmez),
---       değilse parça başı.
+--       değilse çalışan sınıfı: yok → sinif_tanimsiz; 'fason' → celiski_fason_rol (iş personel rolüyle verildi);
+--       'maasli_bolum' (bölüm X) → proses X'e bağlıysa maaşlı bölüm (bölüm X, bağ kimliği sabitlenir); proses hiçbir bölüme bağlı değilse
+--         bolum_proses_tanimsiz; proses yalnız BAŞKA bölümlere bağlıysa celiski_bolum_proses (hangi bölümün işi olduğu tahmin edilmez);
+--       'parca_basi' → parça başı (prosesin bölüm bağları ne olursa olsun; bağ "bu proses bu bölümde de yapılır" demektir, çalışanın sınıfını
+--         değiştirmez — BENİM SEÇİMİM, 2. turdaki "bağlı proseste parça başı = çelişki" kuralının yerine; çoklu bağla o kural her bağlı
+--         proseste parça başı çalışanı belirsize düşürürdü).
 --   * Eski (M4-2'den önceki, eki olmayan) kayıt ve belirsiz kayıt: stk2_iscilik_sinif_dogrula ile tek tek, gerekçeli açık doğrulama.
 --   * Yetki: yeni anahtar hakedis.sinif_yonet (+ Üretim ve Cari görüntüleme) — BENİM SEÇİMİM; hazırlama yetkisi sınıf yönetemez,
 --     sınıf yöneten taslak hazırlayamaz.
@@ -194,15 +200,15 @@ create table public.stk2_calisan_sinif (
 );
 create unique index stk2_calisan_sinif_gecerli on public.stk2_calisan_sinif (cari_id) where gecersiz_zamani is null;
 
--- Bölüm–proses bağı KİMLİKLE (Model 1'deki ada dayalı bolumler[].prosesler yerine). Bir proses (adım türü + kimlik) aynı anda en çok bir
--- bölümde. Geçmişli, silinmez (stk2_calisan_sinif ile aynı kalıp).
+-- Bölüm–proses bağı KİMLİKLE (Model 1'deki ada dayalı bolumler[].prosesler yerine). ÇOKLU: bir proses aynı anda birden çok bölüme bağlı
+-- olabilir; aynı (bölüm, proses) çiftinin en çok bir geçerli satırı olur. Değişiklik = kaldır + bağla (her biri ayrı istek, izde ayrı satır).
+-- Geçmişli, silinmez.
 create table public.stk2_bolum_proses (
   id text primary key default ('bp-' || replace(gen_random_uuid()::text, '-', '')),
   istek text not null unique,
   bolum_id text not null check (btrim(bolum_id) <> ''),
   adim_turu text not null check (adim_turu in ('proses', 'ara_proses')),
   proses_id text not null check (btrim(proses_id) <> ''),
-  onceki_id text unique references public.stk2_bolum_proses (id),
   gerekce text,
   olusturan uuid default auth.uid(),
   olusturma timestamptz not null default now(),
@@ -210,20 +216,21 @@ create table public.stk2_bolum_proses (
   gecersiz_eden uuid,
   gecersiz_gerekce text,
   check ((gecersiz_zamani is null) = (gecersiz_gerekce is null)),
-  check (gecersiz_gerekce is null or btrim(gecersiz_gerekce) <> ''),
-  check (onceki_id is null or (gerekce is not null and btrim(gerekce) <> ''))
+  check (gecersiz_gerekce is null or btrim(gecersiz_gerekce) <> '')
 );
-create unique index stk2_bolum_proses_gecerli on public.stk2_bolum_proses (adim_turu, proses_id) where gecersiz_zamani is null;
+create unique index stk2_bolum_proses_gecerli on public.stk2_bolum_proses (adim_turu, proses_id, bolum_id) where gecersiz_zamani is null;
 
 -- İşçilik kaydının TESLİMDE yazılan eki (M4'ün tablosu ve işlevleri değiştirilmez; ek, kaydın yazıldığı işlemde AFTER INSERT ile doğar).
 --   birim_id / miktar_adim : üretilen ürünün o anki yeni stok ayarı (ana birim; adım ya da 10^-ondalık). Sonra değişen ayar ekini değiştirmez.
 --   para_birimi            : ücret tanımları yalnız TRY (M4 stk2_ucret_tanim kısıtı); yuvarlama kuralı bu alana göre seçilir.
 --   sinif / sinif_kaynak   : 'usta_rol' (iş fason rolüyle verildi), 'calisan_sinif' (çalışanın geçerli sınıfı), 'dogrulama' (açık doğrulama).
---   belirsiz_neden         : teslimde sınıf belirlenemediyse neden (sinif_tanimsiz | celiski_fason_rol | celiski_bolum_proses); doğrulamadan
---                            sonra da GEÇMİŞ olarak kalır.
---   proses_bolum_id        : prosesin teslim anındaki bölümü (kimlikli bağdan); bilgi + çelişki kuralı.
+--   belirsiz_neden         : teslimde sınıf belirlenemediyse neden (sinif_tanimsiz | celiski_fason_rol | celiski_bolum_proses |
+--                            bolum_proses_tanimsiz); doğrulamadan sonra da GEÇMİŞ olarak kalır.
+--   proses_bolumleri       : prosesin teslim anındaki GEÇERLİ bağlarının bölümleri (sıralı; bağ yoksa boş dizi) — iş bağlamının kaydı.
+--   bolum_proses_id        : maaşlı bölüm sınıfında çalışanın bölümünü prosese bağlayan bağın kimliği (eşleşme kanıtı).
 --   teslimde               : true = teslim anında yazıldı; false = M4-2'den önceki kayda açık doğrulamayla sonradan yazıldı.
--- Değişmez; tek istisna: BOŞ alanın açık doğrulamayla BİR KEZ doldurulması (stk2_iscilik_sinif_dogrula). Dolu alan asla değişmez.
+-- Normal yolla değişmez; tek istisna: BOŞ alanın açık doğrulamayla doldurulması (stk2_iscilik_sinif_dogrula). Dolu alan ve doğrulanmış ek
+-- normal doğrulamayla değişmez; yanlış doğrulamanın gerekçeli düzeltme yolu ileride ayrı tanımlanacak (ek yerinde değişmez; düzeltme ayrı kayıt).
 create table public.stk2_iscilik_sinif (
   kayit_id text primary key references public.stk2_iscilik_kayit (id),
   birim_id text references public.birim (id),
@@ -233,9 +240,9 @@ create table public.stk2_iscilik_sinif (
   sinif_kaynak text check (sinif_kaynak in ('usta_rol', 'calisan_sinif', 'dogrulama')),
   calisan_sinif_id text references public.stk2_calisan_sinif (id),
   bolum_id text,
-  proses_bolum_id text,
+  proses_bolumleri text[] not null default '{}',
   bolum_proses_id text references public.stk2_bolum_proses (id),
-  belirsiz_neden text check (belirsiz_neden in ('sinif_tanimsiz', 'celiski_fason_rol', 'celiski_bolum_proses')),
+  belirsiz_neden text check (belirsiz_neden in ('sinif_tanimsiz', 'celiski_fason_rol', 'celiski_bolum_proses', 'bolum_proses_tanimsiz')),
   teslimde boolean not null,
   olusturma timestamptz not null default now(),
   dogrulama_zamani timestamptz,
@@ -245,6 +252,7 @@ create table public.stk2_iscilik_sinif (
   check ((sinif is null) = (sinif_kaynak is null)),
   check (sinif is not null or belirsiz_neden is not null),
   check (sinif is distinct from 'maasli_bolum' or bolum_id is not null),
+  check (bolum_proses_id is null or sinif_kaynak = 'calisan_sinif' and sinif = 'maasli_bolum'),
   check ((dogrulama_zamani is null) = (dogrulama_gerekce is null)),
   check (dogrulama_gerekce is null or btrim(dogrulama_gerekce) <> ''),
   check (sinif_kaynak is distinct from 'dogrulama' or dogrulama_zamani is not null),
@@ -284,12 +292,12 @@ begin
           using errcode = 'M2425';
       end if;
     elsif tg_table_name = 'stk2_iscilik_sinif' then
-      -- Teslim eki: dolu alan asla değişmez; boş alan yalnız açık doğrulamayla, bir kez dolar.
+      -- Teslim eki: dolu alan değişmez; boş alan yalnız açık doğrulamayla dolar; doğrulanmış ek normal yolla değişmez (düzeltme yolu ileride).
       if old.dogrulama_zamani is not null or new.dogrulama_zamani is null
          or exists (select 1 from jsonb_each(to_jsonb(old)) o where o.value <> 'null'::jsonb and o.value is distinct from to_jsonb(new) -> o.key)
          or exists (select 1 from jsonb_each(to_jsonb(new)) n where to_jsonb(old) -> n.key = 'null'::jsonb and n.value <> 'null'::jsonb
                       and n.key not in ('sinif', 'sinif_kaynak', 'bolum_id', 'birim_id', 'miktar_adim', 'dogrulama_zamani', 'dogrulayan', 'dogrulama_gerekce')) then
-        raise exception 'İşçilik kaydının teslim eki değiştirilemez (yalnız boş alan açık doğrulamayla bir kez dolar) — kayıt yapılmadı' using errcode = 'M2425';
+        raise exception 'İşçilik kaydının teslim eki değiştirilemez (yalnız boş alan açık doğrulamayla dolar; doğrulanmış ek normal yolla değişmez) — kayıt yapılmadı' using errcode = 'M2425';
       end if;
     else
       raise exception '% satırı değiştirilemez — kayıt yapılmadı', tg_table_name using errcode = 'M2425';
@@ -404,7 +412,7 @@ end $$;
 
 create function public.stk2_a4h_engel_kodu(p_engel text) returns text
 language sql immutable set search_path = public, pg_temp as $$
-  select case when p_engel in ('sinif_dogrulanmamis', 'sinif_tanimsiz', 'celiski_fason_rol', 'celiski_bolum_proses', 'maasli_bolum') then 'M2431'
+  select case when p_engel in ('sinif_dogrulanmamis', 'sinif_tanimsiz', 'celiski_fason_rol', 'celiski_bolum_proses', 'bolum_proses_tanimsiz', 'maasli_bolum') then 'M2431'
               when p_engel in ('birim_tanimsiz', 'adim_uyumsuz') then 'M2436' else 'M2430' end
 $$;
 
@@ -418,7 +426,8 @@ language sql immutable set search_path = public, pg_temp as $$
     when 'sinif_dogrulanmamis' then 'ücretlendirme sınıfı ve birim teslimde sabitlenmemiş (eski kayıt) — açık doğrulama gerekir, tahminle sınıflandırılmaz'
     when 'sinif_tanimsiz' then 'çalışanın ücretlendirme sınıfı teslim anında tanımsızdı — açık doğrulama gerekir, tahminle sınıflandırılmaz'
     when 'celiski_fason_rol' then 'iş verilirkenki rol (fason / personel) ile çalışanın ücretlendirme sınıfı çelişiyor — açık doğrulama gerekir'
-    when 'celiski_bolum_proses' then 'parça başı çalışan, bir bölüme bağlı proseste çalıştı — bölüm işi mi parça başı mı açık doğrulama gerekir'
+    when 'celiski_bolum_proses' then 'maaşlı bölüm çalışanının bölümü, prosesin bağlı olduğu bölümler arasında değil — hangi bölümün işi olduğu tahmin edilmez; açık doğrulama gerekir'
+    when 'bolum_proses_tanimsiz' then 'maaşlı bölüm çalışanı, hiçbir bölüme bağlanmamış proseste çalıştı — bölüm işi mi değil mi tahmin edilmez; açık doğrulama gerekir'
     when 'maasli_bolum' then 'maaşlı bölüm işi — bu hakedişe girmez'
     when 'birim_tanimsiz' then 'birim / miktar adımı teslimde sabitlenmemiş — açık doğrulama gerekir'
     when 'adim_uyumsuz' then 'teslim adedi, teslimde sabitlenen miktar adımına oturmuyor'
@@ -743,18 +752,20 @@ create trigger stk2_a4h_kayit_iptal after update of iptal on public.stk2_iscilik
 -- ───────────────────────────── 5. OKUMA (hazırla + ücret görme + belge) ─────────────────────────────
 -- ADAYLAR: çalışanın iptalsiz işçilik kayıtları — dönem içindekilerin HEPSİ (alınamayanlar nedeniyle), dönem dışından yalnız bekleyeni
 -- olanlar (önceki dönemden kalan; donem_ici false). Her satırda teslim / taslakta / kesin / bekleyen ve alınabilirlik + neden.
+-- Ekran için (3. tur): tutar = kaynak tutar; ayrilan_tutar = etkin parçaların tutar toplamı; kalan_tutar = kaynak − ayrılan. Miktar ile tutar
+-- ayrı ayrı gösterilir; kuruş kalanı nedeniyle 0 tutarlı ara pay olabilir ve bu "ücretsiz iş" DEĞİLDİR (kayıt durumu 'sabit' kalır).
 create function public.stk2_hakedis_adaylari(p_personel text, p_bas date, p_bit date)
   returns table (kayit_id text, teslim_zamani timestamptz, teslim_gunu date, donem_ici boolean, uretim_id text, siparis_no text, urun_id text, urun_ad text,
     adim_turu text, proses_id text, proses_ad text, atama_tur text, telafi boolean, usta_rol text, durum text, adet numeric, taslakta numeric,
-    kesin numeric, bekleyen numeric, birim_ucret numeric, tutar numeric, birim_id text, birim_ad text, miktar_adim numeric, ucret_sinifi text,
-    alinabilir boolean, neden text, neden_metni text)
+    kesin numeric, bekleyen numeric, birim_ucret numeric, tutar numeric, ayrilan_tutar numeric, kalan_tutar numeric, birim_id text, birim_ad text,
+    miktar_adim numeric, ucret_sinifi text, alinabilir boolean, neden text, neden_metni text)
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public.stk2_a4h_yetki();
   if p_bas is null or p_bit is null or p_bit < p_bas then raise exception 'Geçerli bir dönem gerekli' using errcode = 'M2420'; end if;
   return query
     with x as (
-      select k.*, d.taslakta d_t, d.kesin d_k, public.stk2_a4h_engel(k.id) engel, public.stk2_a4h_gun(k.olusturma) gun,
+      select k.*, d.taslakta d_t, d.kesin d_k, d.dolu_tutar d_tutar, public.stk2_a4h_engel(k.id) engel, public.stk2_a4h_gun(k.olusturma) gun,
           e.birim_id e_birim, e.miktar_adim e_adim, e.sinif e_sinif
         from public.stk2_iscilik_kayit k cross join lateral public.stk2_a4h_dagilim(k.id) d
         left join public.stk2_iscilik_sinif e on e.kayit_id = k.id
@@ -762,7 +773,7 @@ begin
     select x.id, x.olusturma, x.gun, x.gun between p_bas and p_bit, x.uretim_id,
         (select u.siparis_no from public.uretim u where u.id = x.uretim_id), x.urun_id, (select u.ad from public.urunler u where u.id = x.urun_id),
         x.adim_turu, x.proses_id, public.stk2_a4_proses_ad(x.adim_turu, x.proses_id), x.atama_tur, x.telafi, x.usta_rol, x.durum, x.adet, x.d_t,
-        x.d_k, x.adet - x.d_t - x.d_k, x.birim_ucret, x.tutar, x.e_birim, (select b.ad from public.birim b where b.id = x.e_birim), x.e_adim,
+        x.d_k, x.adet - x.d_t - x.d_k, x.birim_ucret, x.tutar, x.d_tutar, x.tutar - x.d_tutar, x.e_birim, (select b.ad from public.birim b where b.id = x.e_birim), x.e_adim,
         x.e_sinif, x.engel is null and x.adet - x.d_t - x.d_k > 0, x.engel, public.stk2_a4h_engel_metni(x.engel)
       from x
      where x.gun between p_bas and p_bit or (x.engel is null and x.adet - x.d_t - x.d_k > 0)
@@ -796,12 +807,15 @@ begin
   select * into ek from public.stk2_iscilik_sinif where kayit_id = k.id;
   v_miktar := public.stk2_a4h_miktar(p, ek.miktar_adim);
   if v_miktar > k.adet - d.taslakta - d.kesin then
-    return jsonb_build_object('kayit_id', k.id, 'alinabilir', false, 'neden', 'bekleyeni_asiyor', 'bekleyen', k.adet - d.taslakta - d.kesin);
+    return jsonb_build_object('kayit_id', k.id, 'alinabilir', false, 'neden', 'bekleyeni_asiyor', 'bekleyen', k.adet - d.taslakta - d.kesin,
+      'kaynak_tutar', k.tutar, 'ayrilan_tutar', d.dolu_tutar, 'kalan_tutar', k.tutar - d.dolu_tutar);
   end if;
   pc := public.stk2_a4h_parca(k.adet, k.birim_ucret, k.tutar, v_miktar, d.taslakta + d.kesin, d.dolu_tutar, ek.para_birimi);
   return jsonb_build_object('kayit_id', k.id, 'alinabilir', true, 'miktar', v_miktar, 'birim_ucret', k.birim_ucret, 'tutar', pc.tutar,
     'son_parca', pc.son_parca, 'sinirlandi', pc.sinirlandi, 'bekleyen_once', k.adet - d.taslakta - d.kesin,
-    'bekleyen_sonra', k.adet - d.taslakta - d.kesin - v_miktar, 'para_birimi', ek.para_birimi, 'birim_id', ek.birim_id,
+    'bekleyen_sonra', k.adet - d.taslakta - d.kesin - v_miktar, 'kaynak_tutar', k.tutar, 'ayrilan_tutar', d.dolu_tutar,
+    'kalan_tutar_once', k.tutar - d.dolu_tutar, 'kalan_tutar_sonra', k.tutar - d.dolu_tutar - pc.tutar,
+    'sifir_tutar_nedeni', case when pc.tutar = 0 and k.tutar > 0 then 'kurus_kalan_sifir' end, 'para_birimi', ek.para_birimi, 'birim_id', ek.birim_id,
     'birim_ad', (select b.ad from public.birim b where b.id = ek.birim_id), 'miktar_adim', ek.miktar_adim, 'ucret_sinifi', ek.sinif);
 end $$;
 
@@ -841,7 +855,9 @@ begin
       'toplam_tutar', (select coalesce(sum(s.tutar), 0) from public.stk2_hakedis_satir s where s.hakedis_id = h.id and s.durum = 'gecerli'),
       'para_birimi', 'TRY'),
     'satirlar', (select coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'kayit_id', s.kayit_id, 'miktar', s.miktar, 'birim_ucret', s.birim_ucret,
-        'tutar', s.tutar, 'son_parca', s.son_parca, 'sinirlandi', s.sinirlandi, 'birim_id', e.birim_id, 'miktar_adim', e.miktar_adim,
+        'tutar', s.tutar, 'son_parca', s.son_parca, 'sinirlandi', s.sinirlandi, 'kaynak_adet', k.adet, 'kaynak_tutar', k.tutar,
+        'sifir_tutar_nedeni', case when s.tutar = 0 and k.tutar > 0 then 'kurus_kalan_sifir' end,
+        'birim_id', e.birim_id, 'birim_ad', (select b.ad from public.birim b where b.id = e.birim_id), 'miktar_adim', e.miktar_adim,
         'ucret_sinifi', e.sinif, 'donem_disi', s.donem_disi, 'donem_disi_gerekce', s.donem_disi_gerekce, 'durum', s.durum,
         'cikis_gerekce', s.cikis_gerekce, 'olusturma', s.olusturma, 'teslim_zamani', k.olusturma, 'uretim_id', k.uretim_id, 'proses_id', k.proses_id,
         'adim_turu', k.adim_turu, 'atama_tur', k.atama_tur, 'telafi', k.telafi) order by s.olusturma, s.id), '[]'::jsonb)
@@ -868,28 +884,36 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   a public.urun_stok_ayar;
   c public.stk2_calisan_sinif;
-  b public.stk2_bolum_proses;
+  v_bolumler text[];
+  v_bag text;
   v_sinif text;
   v_kaynak text;
   v_neden text;
 begin
   select * into a from public.urun_stok_ayar where urun_id = new.urun_id;
   select * into c from public.stk2_calisan_sinif where cari_id = new.personel_id and gecersiz_zamani is null;
-  select * into b from public.stk2_bolum_proses where adim_turu = new.adim_turu and proses_id = new.proses_id and gecersiz_zamani is null;
+  -- İş bağlamı: prosesin teslim anındaki geçerli bağları (çoklu). Sıralı dizi; bağ yoksa boş.
+  select coalesce(array_agg(b.bolum_id order by b.bolum_id), '{}') into v_bolumler
+    from public.stk2_bolum_proses b where b.adim_turu = new.adim_turu and b.proses_id = new.proses_id and b.gecersiz_zamani is null;
   if new.usta_rol = 'fason' then
     if c.id is null or c.sinif = 'fason' then v_sinif := 'fason'; v_kaynak := 'usta_rol'; else v_neden := 'celiski_fason_rol'; end if;
   elsif c.id is null then v_neden := 'sinif_tanimsiz';
   elsif c.sinif = 'fason' then v_neden := 'celiski_fason_rol';
-  elsif c.sinif = 'maasli_bolum' then v_sinif := 'maasli_bolum'; v_kaynak := 'calisan_sinif';
-  elsif b.id is not null then v_neden := 'celiski_bolum_proses';
+  elsif c.sinif = 'maasli_bolum' then
+    select b.id into v_bag from public.stk2_bolum_proses b
+     where b.adim_turu = new.adim_turu and b.proses_id = new.proses_id and b.bolum_id = c.bolum_id and b.gecersiz_zamani is null;
+    if v_bag is not null then v_sinif := 'maasli_bolum'; v_kaynak := 'calisan_sinif';
+    elsif cardinality(v_bolumler) = 0 then v_neden := 'bolum_proses_tanimsiz';
+    else v_neden := 'celiski_bolum_proses';
+    end if;
   else v_sinif := 'parca_basi'; v_kaynak := 'calisan_sinif';
   end if;
   perform set_config('stk2.a4h', '1', true);
-  insert into public.stk2_iscilik_sinif (kayit_id, birim_id, miktar_adim, sinif, sinif_kaynak, calisan_sinif_id, bolum_id, proses_bolum_id,
+  insert into public.stk2_iscilik_sinif (kayit_id, birim_id, miktar_adim, sinif, sinif_kaynak, calisan_sinif_id, bolum_id, proses_bolumleri,
       bolum_proses_id, belirsiz_neden, teslimde)
     values (new.id, a.ana_birim_id,
       case when a.urun_id is not null then trim_scale(coalesce(a.adim, round(power(10::numeric, -a.ondalik), a.ondalik))) end,
-      v_sinif, v_kaynak, c.id, case when v_sinif = 'maasli_bolum' then c.bolum_id end, b.bolum_id, b.id, v_neden, true);
+      v_sinif, v_kaynak, c.id, case when v_sinif = 'maasli_bolum' then c.bolum_id end, v_bolumler, v_bag, v_neden, true);
   return null;
 end $$;
 
@@ -989,8 +1013,9 @@ begin
   return public.stk2_a4h_istek_kapat(p, 'calisan_sinif_kaldir', jsonb_build_object('sinif_id', c.id, 'istek', btrim(p ->> 'istek')));
 end $$;
 
--- BÖLÜM–PROSES BAĞLA / DEĞİŞTİR. Yük: {istek, bolum_id, adim_turu, proses_id, onceki_id?, gerekce?}. Proses kimlikle denetlenir
--- (stk2_a4_proses_ad; ad eşlemesi YOK). Kalıp çalışan sınıfıyla aynı. Geçmiş teslimler değişmez.
+-- BÖLÜM–PROSES BAĞLA. Yük: {istek, bolum_id, adim_turu, proses_id, gerekce?}. Proses kimlikle denetlenir (stk2_a4_proses_ad; ad eşlemesi
+-- YOK). Çoklu: prosesin başka bölümlere bağları dokunulmadan kalır; aynı çift zaten bağlıysa M2438. Kilit çift başına (eşzamanlı aynı çift
+-- sırayla; ikincisi "zaten bağlı" görür). Geçmiş teslimler değişmez. Dönüş: {bag_id, istek}.
 create function public.stk2_bolum_proses_bagla(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -998,12 +1023,9 @@ declare
   v_bolum text;
   v_tur text;
   v_proses text;
-  v_eski text;
-  v_gerekce text;
-  b public.stk2_bolum_proses;
   v_id text;
 begin
-  v_onceki := public.stk2_a4h_istek(p, 'bolum_proses_bagla', array['bolum_id', 'adim_turu', 'proses_id', 'onceki_id', 'gerekce']);
+  v_onceki := public.stk2_a4h_istek(p, 'bolum_proses_bagla', array['bolum_id', 'adim_turu', 'proses_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
   perform public.stk2_a4h_sinif_yetki();
   v_bolum := public.stk2_a4h_metin(p, 'bolum_id', 'Bölüm (bolum_id)');
@@ -1014,30 +1036,19 @@ begin
   if public.stk2_a4_proses_ad(v_tur, v_proses) is null then
     raise exception 'Proses bulunamadı (% / %) — bağ kimlikle kurulur', v_tur, v_proses using errcode = 'M2438';
   end if;
-  v_eski := nullif(btrim(coalesce(p ->> 'onceki_id', '')), '');
-  v_gerekce := nullif(btrim(coalesce(p ->> 'gerekce', '')), '');
-  perform pg_advisory_xact_lock(hashtextextended('stk2a4h-bp:' || v_tur || ':' || v_proses, 0));
-  select * into b from public.stk2_bolum_proses where adim_turu = v_tur and proses_id = v_proses and gecersiz_zamani is null for update;
-  perform set_config('stk2.a4h', '1', true);
-  if b.id is null then
-    if v_eski is not null then
-      raise exception 'Prosesin geçerli bölüm bağı yok (önceki % artık geçerli değil) — listeyi yenileyin, kayıt yapılmadı', v_eski using errcode = 'M2434';
-    end if;
-  else
-    if v_eski is distinct from b.id then
-      raise exception 'Prosesin geçerli bölüm bağı % — değişiklik için onceki_id bununla aynı olmalı; kayıt yapılmadı', b.id using errcode = 'M2434';
-    end if;
-    if v_gerekce is null then raise exception 'Bağ değişikliği için gerekçe zorunlu' using errcode = 'M2424'; end if;
-    if b.bolum_id = v_bolum then raise exception 'Proses zaten bu bölüme bağlı — değişiklik yok, kayıt yapılmadı' using errcode = 'M2438'; end if;
-    update public.stk2_bolum_proses set gecersiz_zamani = now(), gecersiz_eden = auth.uid(), gecersiz_gerekce = v_gerekce where id = b.id;
+  perform pg_advisory_xact_lock(hashtextextended('stk2a4h-bp:' || v_tur || ':' || v_proses || ':' || v_bolum, 0));
+  if exists (select 1 from public.stk2_bolum_proses b
+              where b.adim_turu = v_tur and b.proses_id = v_proses and b.bolum_id = v_bolum and b.gecersiz_zamani is null) then
+    raise exception 'Proses zaten bu bölüme bağlı — kayıt yapılmadı' using errcode = 'M2438';
   end if;
+  perform set_config('stk2.a4h', '1', true);
   begin
-    insert into public.stk2_bolum_proses (istek, bolum_id, adim_turu, proses_id, onceki_id, gerekce)
-      values (btrim(p ->> 'istek'), v_bolum, v_tur, v_proses, b.id, v_gerekce) returning id into v_id;
+    insert into public.stk2_bolum_proses (istek, bolum_id, adim_turu, proses_id, gerekce)
+      values (btrim(p ->> 'istek'), v_bolum, v_tur, v_proses, nullif(btrim(coalesce(p ->> 'gerekce', '')), '')) returning id into v_id;
   exception when unique_violation then
-    raise exception 'Prosesin bölüm bağı aynı anda başka bir işlemle değişti — listeyi yenileyin, kayıt yapılmadı' using errcode = 'M2434';
+    raise exception 'Proses zaten bu bölüme bağlı (aynı anda başka bir işlemle bağlandı) — kayıt yapılmadı' using errcode = 'M2438';
   end;
-  return public.stk2_a4h_istek_kapat(p, 'bolum_proses_bagla', jsonb_build_object('bag_id', v_id, 'onceki_id', b.id, 'istek', btrim(p ->> 'istek')));
+  return public.stk2_a4h_istek_kapat(p, 'bolum_proses_bagla', jsonb_build_object('bag_id', v_id, 'istek', btrim(p ->> 'istek')));
 end $$;
 
 -- BÖLÜM–PROSES BAĞINI KALDIR. Yük: {istek, bag_id, gerekce}.
@@ -1054,7 +1065,7 @@ begin
   v_gerekce := public.stk2_a4h_metin(p, 'gerekce', 'Gerekçe');
   select * into b from public.stk2_bolum_proses where id = p ->> 'bag_id';
   if not found then raise exception 'Bölüm–proses bağı bulunamadı: %', coalesce(p ->> 'bag_id', '(boş)') using errcode = 'M2433'; end if;
-  perform pg_advisory_xact_lock(hashtextextended('stk2a4h-bp:' || b.adim_turu || ':' || b.proses_id, 0));
+  perform pg_advisory_xact_lock(hashtextextended('stk2a4h-bp:' || b.adim_turu || ':' || b.proses_id || ':' || b.bolum_id, 0));
   select * into b from public.stk2_bolum_proses where id = b.id for update;
   if b.gecersiz_zamani is not null then
     raise exception 'Bağ artık geçerli değil: % — listeyi yenileyin, kayıt yapılmadı', b.id using errcode = 'M2434';
@@ -1066,7 +1077,9 @@ end $$;
 
 -- AÇIK DOĞRULAMA (tahmin yerine). Yük: {istek, kayit_id, sinif?, bolum_id?, birim_id?, miktar_adim?, gerekce}.
 --   * Eki olmayan (M4-2'den önceki) kayıt: sınıf + birim + miktar adımı BİRLİKTE verilir; ek teslimde=false ile yazılır.
---   * Eki olan kayıt: yalnız teslimde BOŞ kalan alanlar ve HEPSİ tek doğrulamada (doğrulama bir kez); dolu alan verilirse M2439.
+--   * Eki olan kayıt: yalnız teslimde BOŞ kalan alanlar ve HEPSİ tek doğrulamada; dolu alan verilirse M2439.
+--   * Doğrulanmış kayıt normal doğrulamayla DEĞİŞMEZ (M2439). Bu "geri dönülmez" demek değildir: yanlış doğrulamanın gerekçeli düzeltme yolu
+--     (ayrı yetki, ayrı ekleme-yalnız kayıt, etkin paya etkisi) ileride açıkça tanımlanacak; bu dilimde yok.
 --   * fason yalnız iş fason rolüyle verildiyse; parça başı / maaşlı bölüm yalnız personel rolünde (rolle çelişen sınıf M2438).
 --   * Teslim adedi adımın tam katı olmalı (M2436). Kilit: işçilik kaydı → ek.
 create function public.stk2_iscilik_sinif_dogrula(p jsonb) returns jsonb
@@ -1128,7 +1141,7 @@ begin
         dogrulama_gerekce)
       values (k.id, v_birim, trim_scale(v_adim), v_sinif, 'dogrulama', v_bolum, false, now(), auth.uid(), v_gerekce);
   else
-    if e.dogrulama_zamani is not null then raise exception 'Kaydın eki zaten doğrulandı (doğrulama bir kez) — kayıt %', k.id using errcode = 'M2439'; end if;
+    if e.dogrulama_zamani is not null then raise exception 'Kayıt % zaten doğrulandı — doğrulanmış kayıt normal doğrulamayla değişmez; yanlışsa gerekçeli düzeltme yolu gerekir (henüz tanımlı değil)', k.id using errcode = 'M2439'; end if;
     if v_sinif is not null and e.sinif is not null then
       raise exception 'Sınıf teslimde sabitlendi (%); değiştirilemez — kayıt %', e.sinif, k.id using errcode = 'M2439';
     end if;
@@ -1138,9 +1151,9 @@ begin
     if e.sinif is not null and e.birim_id is not null then
       raise exception 'Doğrulanacak boş alan yok — kayıt %', k.id using errcode = 'M2439';
     end if;
-    if e.sinif is null and v_sinif is null then raise exception 'Teslimde boş kalan sınıf da doğrulanmalı (doğrulama tek seferdir)' using errcode = 'M2420'; end if;
+    if e.sinif is null and v_sinif is null then raise exception 'Teslimde boş kalan sınıf da doğrulanmalı (eksik alan bırakılmaz)' using errcode = 'M2420'; end if;
     if e.birim_id is null and v_birim is null then
-      raise exception 'Teslimde boş kalan birim / miktar adımı da doğrulanmalı (doğrulama tek seferdir)' using errcode = 'M2420';
+      raise exception 'Teslimde boş kalan birim / miktar adımı da doğrulanmalı (eksik alan bırakılmaz)' using errcode = 'M2420';
     end if;
     v_yeni_adim := coalesce(e.miktar_adim, v_adim);
     if mod(k.adet, v_yeni_adim) <> 0 then
@@ -1174,17 +1187,17 @@ begin
 end $$;
 
 create function public.stk2_bolum_prosesleri(p_gecmis boolean default false)
-  returns table (id text, bolum_id text, bolum_ad text, adim_turu text, proses_id text, proses_ad text, onceki_id text, gerekce text,
+  returns table (id text, bolum_id text, bolum_ad text, adim_turu text, proses_id text, proses_ad text, gerekce text,
     olusturma timestamptz, gecerli boolean, gecersiz_zamani timestamptz, gecersiz_gerekce text, olusturan_ben boolean)
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public.stk2_a4h_sinif_yetki();
   return query
     select b.id, b.bolum_id, public.stk2_a4h_bolum_ad(b.bolum_id), b.adim_turu, b.proses_id, public.stk2_a4_proses_ad(b.adim_turu, b.proses_id),
-        b.onceki_id, b.gerekce, b.olusturma, b.gecersiz_zamani is null, b.gecersiz_zamani, b.gecersiz_gerekce, b.olusturan is not distinct from auth.uid()
+        b.gerekce, b.olusturma, b.gecersiz_zamani is null, b.gecersiz_zamani, b.gecersiz_gerekce, b.olusturan is not distinct from auth.uid()
       from public.stk2_bolum_proses b
      where coalesce(p_gecmis, false) or b.gecersiz_zamani is null
-     order by b.adim_turu, b.proses_id, b.olusturma, b.id;
+     order by b.adim_turu, b.proses_id, b.bolum_id, b.olusturma, b.id;
 end $$;
 
 -- DOĞRULAMA BEKLEYENLER: iptalsiz, eki yok ya da sınıfı / birimi boş kayıtlar. "bugunku_*" alanları YALNIZ BİLGİ — teslimde sabitlenmemiştir,
@@ -1192,7 +1205,7 @@ end $$;
 create function public.stk2_iscilik_sinif_bekleyenler(p_personel text default null)
   returns table (kayit_id text, personel_id text, personel_ad text, teslim_zamani timestamptz, uretim_id text, urun_id text, adim_turu text,
     proses_id text, proses_ad text, usta_rol text, adet numeric, ek_var boolean, sinif text, birim_id text, miktar_adim numeric, neden text,
-    neden_metni text, bugunku_sinif text, bugunku_bolum_id text, bugunku_proses_bolum_id text, bugunku_birim_id text, bugunku_miktar_adim numeric)
+    neden_metni text, bugunku_sinif text, bugunku_bolum_id text, bugunku_proses_bolumleri text[], bugunku_birim_id text, bugunku_miktar_adim numeric)
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public.stk2_a4h_sinif_yetki();
@@ -1202,12 +1215,13 @@ begin
         coalesce(case when e.kayit_id is null then 'sinif_dogrulanmamis' end, e.belirsiz_neden, case when e.birim_id is null then 'birim_tanimsiz' end),
         public.stk2_a4h_engel_metni(coalesce(case when e.kayit_id is null then 'sinif_dogrulanmamis' end, e.belirsiz_neden,
           case when e.birim_id is null then 'birim_tanimsiz' end)),
-        c.sinif, c.bolum_id, b.bolum_id, a.ana_birim_id,
+        c.sinif, c.bolum_id,
+        coalesce((select array_agg(b.bolum_id order by b.bolum_id) from public.stk2_bolum_proses b
+                   where b.adim_turu = k.adim_turu and b.proses_id = k.proses_id and b.gecersiz_zamani is null), '{}'), a.ana_birim_id,
         case when a.urun_id is not null then trim_scale(coalesce(a.adim, round(power(10::numeric, -a.ondalik), a.ondalik))) end
       from public.stk2_iscilik_kayit k
       left join public.stk2_iscilik_sinif e on e.kayit_id = k.id
       left join public.stk2_calisan_sinif c on c.cari_id = k.personel_id and c.gecersiz_zamani is null
-      left join public.stk2_bolum_proses b on b.adim_turu = k.adim_turu and b.proses_id = k.proses_id and b.gecersiz_zamani is null
       left join public.urun_stok_ayar a on a.urun_id = k.urun_id
      where not k.iptal and (p_personel is null or k.personel_id = p_personel) and (e.kayit_id is null or e.sinif is null or e.birim_id is null)
      order by k.olusturma, k.id;
@@ -1253,7 +1267,12 @@ create view public.stk2_a4h_denetim_v as
    where s.durum = 'gecerli' and e.sinif is distinct from 'fason' and e.sinif is distinct from 'parca_basi'
   union all
   select 'geçerli sınıf zinciri bozuk', c.id, c.cari_id from public.stk2_calisan_sinif c
-   where c.onceki_id is not null and exists (select 1 from public.stk2_calisan_sinif o where o.id = c.onceki_id and o.gecersiz_zamani is null);
+   where c.onceki_id is not null and exists (select 1 from public.stk2_calisan_sinif o where o.id = c.onceki_id and o.gecersiz_zamani is null)
+  union all
+  select 'maaşlı ekin bölüm bağı tutarsız', e.kayit_id, e.bolum_proses_id from public.stk2_iscilik_sinif e
+    join public.stk2_bolum_proses b on b.id = e.bolum_proses_id join public.stk2_iscilik_kayit k on k.id = e.kayit_id
+   where b.bolum_id is distinct from e.bolum_id or b.proses_id is distinct from k.proses_id or b.adim_turu is distinct from k.adim_turu
+      or not (b.bolum_id = any (e.proses_bolumleri));
 
 -- ───────────────────────────── 7. ERİŞİM ─────────────────────────────
 -- Tablolar, dizi ve denetim görünümü uygulama rollerine KAPALI (RLS açık, politika yok, hak yok). İç işlevler (stk2_a4h_*) açılmaz;

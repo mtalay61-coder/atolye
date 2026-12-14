@@ -1,6 +1,7 @@
-# A4 dilim 2 — hakediş taslağı: sunucu uygulaması, 2. tur (14 Aralık 2026; YALNIZ YEREL)
+# A4 dilim 2 — hakediş taslağı: sunucu uygulaması, 3. tur (14 Aralık 2026; YALNIZ YEREL)
 
-Kapsam belgesi: `stok-v2/tasarim/231-A4-2-HAKEDIS-TASLAGI-KAPSAMI.md` (dal `claude/485-gecis-plani`; 3. sürüm bu turda).
+Kapsam belgesi: `stok-v2/tasarim/231-A4-2-HAKEDIS-TASLAGI-KAPSAMI.md` (dal `claude/485-gecis-plani`; 4. sürüm bu turda).
+Ekran kapsamı (YALNIZ BELGE, kod yok): `stok-v2/tasarim/232-A4-2E-HAKEDIS-EKRAN-KAPSAMI.md` (aynı dal, bu turda).
 
 **1. tur talimatı (14 Aralık):** "Önce Ö-1'i ölç … güvenilir değilse tahminle dahil etme. … yalnız 2. dilimin sunucu uygulamasını ve
 sınamalarını yerelde yap. Taslak cari veya mali fiş oluşturmasın." → 66/0 (fason akışı).
@@ -15,9 +16,34 @@ sınamalarını yerelde yap. Taslak cari veya mali fiş oluşturmasın." → 66/
   sınıflandırma; açık doğrulama gereksin."
 - "Önce bu sınırlı sunucu tamamlamasını ve sınamalarını raporla. Ekranlara, 3. dilime, ücret taşımaya, canlıya, main'e ve yayına geçme."
 
+**3. tur talimatı (14 Aralık, kullanıcı):**
+- "Aynı proses farklı bölümlerde yapılabilir. … Bölüm–proses bağı çoklu olabilsin. Teslimin bölümünü çalışanın geçerli sınıfı ve iş
+  bağlamı belirlesin; belirsizlikte tahmin yapılmasın."
+- "Sınıf yönetiminin ayrı yetkide olması uygun; hakediş hazırlama yetkisi bunu sağlamasın."
+- "Doğrulanan kayıt normal düzenlemeyle değişmesin. Yanlış doğrulamanın gerekçeli düzeltme yolu ileride açıkça tanımlansın; “tek seferlik”
+  geri dönülmez hata anlamına gelmesin."
+- "Hareket sonrası paket geri almasının veri kaybını önlemek için durması uygun. Bunu teknik geri alma sınırı olarak belgelemeye devam et."
+- "Çoklu bölüm bağını ve belirsizlik reddini hedefli sına. Ardından 2. dilim ekran kapsamını belge olarak hazırla … Ekranlarda miktar kadar
+  birim, kaynak tutar, ayrılmış tutar ve kalan tutar açık olsun. Kuruş nedeniyle sıfır tutarlı kalan paylar “ücretsiz iş” olarak
+  sınıflandırılmasın. Henüz ekran koduna, 3. dilime, canlıya, main'e veya yayına geçme."
+- "Yerel kabul için kalan sınırlar ve ekran akışı ayrı tutulmalı; A4'ün tamamı bitmiş sayılmamalı."
+
 **Durum:** sunucu paketi ve sınamaları YEREL. Ekran YOK, dilim 3 (onay / cari) YOK, ücret taşıma YOK, canlı SQL / main / surum.json /
-yayın YOK. Dilim 2 kabul edilmedi — karar kullanıcıda. Sınamalar ölçülen akışları destekler; parça başı hakedişin bütün kapsamının
-(ekran, eski kayıtların gerçek doğrulaması, canlı bölüm verisi) tamamlandığı anlamına gelmez (§6).
+yayın YOK. Dilim 2 kabul edilmedi — karar kullanıcıda. 89/0 sunucu ölçümü ölçülen akışları destekler; parça başı hakedişin bütün
+kapsamının tamamlandığı anlamına gelmez, A4'ün tamamı bitmiş sayılmaz. **Yerel sunucu kabulü için kalan sınırlar (§6)** ile **ekran
+akışı (232, henüz kod yok)** ayrı tutulur.
+
+## 0. 3. turda değişenler (özet)
+
+| Konu | 2. tur | 3. tur |
+|---|---|---|
+| Bölüm–proses bağı | Bir proses aynı anda en çok bir bölümde; değişiklik `onceki_id` ile | **Çoklu**: bir proses birden çok bölüme bağlanabilir. Tekillik yalnız aynı (bölüm, proses) çiftinin aynı anda iki geçerli satırı olmaması (kısmi tekil dizin + çift başına danışma kilidi). Aynı çift ikinci kez M2438 «zaten bağlı». Değişiklik = kaldır + bağla (`onceki_id` sütunu kaldırıldı). |
+| Teslimin bölümü | Ek tek bölüm (`proses_bolum_id`) taşıyordu | Ek, prosesin teslim anındaki **bütün** geçerli bağlarının bölümlerini taşır (`proses_bolumleri text[]`, sıralı) = iş bağlamı. Maaşlı sınıfta eşleşen bağın kimliği (`bolum_proses_id`) sabitlenir. |
+| Belirsizlik | Parça başı + bağlı proses = çelişki | Maaşlı (bölüm X): proses X'e bağlı → maaşlı bölüm X; proses hiç bağlı değil → **`bolum_proses_tanimsiz`**; proses yalnız başka bölümlere bağlı → **`celiski_bolum_proses`** (yeni metin). İkisi de M2431, tahmin yok. |
+| Parça başı + bağlı proses | Çelişki (belirsiz) | **Parça başı** (sınıf belirler) — **BENİM SEÇİMİM**: çoklu bağda bağ "bu proses bu bölümde de yapılır" demektir; eski kural her bağlı proseste parça başı çalışanı belirsize düşürürdü. Kullanıcı farklı isterse tek satırlık değişiklik + H-P4 ölçütü. |
+| Doğrulanmış kayıt | M2439 «doğrulama bir kez» | M2439 «doğrulanmış kayıt normal doğrulamayla değişmez; yanlışsa gerekçeli düzeltme yolu gerekir (henüz tanımlı değil)». Düzeltme yolu tasarım notu §2'de; bu dilimde YOK. |
+| Ekran desteği | — | Okuma uçlarına tutar alanları (yazma yok): aday `ayrilan_tutar`, `kalan_tutar`; önizleme `kaynak_tutar`, `ayrilan_tutar`, `kalan_tutar_once/sonra`, `sifir_tutar_nedeni`; ayrıntı satırında `kaynak_adet`, `kaynak_tutar`, `birim_ad`, `sifir_tutar_nedeni` (`kurus_kalan_sifir`). Sıfır tutarlı kuruş payı ücretsiz iş SAYILMAZ: kayıt durumu `sabit` kalır, neden `ucretsiz` olmaz (H-Y6b). |
+| Denetim | — | Yeni kural: «maaşlı ekin bölüm bağı tutarsız» (bağın bölümü / prosesi ekle uyuşmuyor ya da bağlamda yok). |
 
 ## 1. 2. turda değişenler (özet)
 
@@ -37,78 +63,101 @@ yayın YOK. Dilim 2 kabul edilmedi — karar kullanıcıda. Sınamalar ölçüle
   kılınması, aynı işlemde; içerik asla güncellenmez. Bir çalışanın aynı anda en çok bir geçerli sınıfı (kısmi tekil dizin + çalışan
   başına danışma kilidi).
 - `stk2_bolum_proses`: bölüm kimliği ↔ (adım türü, proses KİMLİĞİ). Proses `stk2_a4_proses_ad` ile kimlikle denetlenir — **ad eşlemesi
-  yok** (Model 1'in `bolumler[].prosesler` ad listesi kullanılmaz). Bir proses aynı anda en çok bir bölümde. Aynı geçmişli kalıp.
+  yok** (Model 1'in `bolumler[].prosesler` ad listesi kullanılmaz). **Çoklu (3. tur):** bir proses birden çok bölüme bağlı olabilir; aynı
+  çiftin en çok bir geçerli satırı. Değişiklik = kaldır (gerekçeli) + bağla. Silinmez, geçmişli.
 - `stk2_iscilik_sinif` (işçilik kaydının **teslim eki**): M4'ün `stk2_iscilik_kayit` tablosu ve teslim işlevi DEĞİŞMEDİ; ek, kaydın
   yazıldığı aynı işlemde AFTER INSERT tetikleyicisi `stk2_a4h_kayit_sabitle` ile doğar. Alanlar: birim, miktar adımı, para birimi (TRY),
-  sınıf + kaynağı (`usta_rol | calisan_sinif | dogrulama`), çalışan sınıfı kaydı, maaşlı bölüm, prosesin teslim anındaki bölümü + bağ
-  kaydı, belirsizlik nedeni, `teslimde` (true = teslim anında; false = eski kayda sonradan doğrulamayla). Dolu alan asla değişmez; tek
-  istisna, teslimde BOŞ kalan alanların açık doğrulamayla BİR KEZ doldurulması.
+  sınıf + kaynağı (`usta_rol | calisan_sinif | dogrulama`), çalışan sınıfı kaydı, maaşlı bölüm, prosesin teslim anındaki bütün bölümleri
+  (`proses_bolumleri`) + maaşlı eşleşmenin bağ kaydı, belirsizlik nedeni, `teslimde` (true = teslim anında; false = eski kayda sonradan
+  doğrulamayla). Normal yolla değişmez; tek istisna, teslimde BOŞ kalan alanların açık doğrulamayla doldurulması.
 
-**Teslimde sınıf kuralı** (tahmin yok; belirsizse sınıf boş + neden):
+**Teslimde sınıf kuralı** (3. tur: çalışanın geçerli sınıfı + iş bağlamı; tahmin yok; belirsizse sınıf boş + neden):
 
-| İşin rolü (A3, kimlikle) | Çalışanın geçerli sınıfı | Bölüm–proses bağı | Ek |
+| İşin rolü (A3, kimlikle) | Çalışanın geçerli sınıfı | Prosesin geçerli bağları (iş bağlamı) | Ek |
 |---|---|---|---|
-| fason | yok ya da fason | — | `fason` (kaynak usta_rol) |
+| fason | yok ya da fason | — (bağlam yine yazılır) | `fason` (kaynak usta_rol) |
 | fason | parça başı / maaşlı | — | boş, `celiski_fason_rol` |
 | personel | yok | — | boş, `sinif_tanimsiz` |
 | personel | fason | — | boş, `celiski_fason_rol` |
-| personel | maaşlı bölüm | — | `maasli_bolum` + bölüm → hakedişe girmez |
-| personel | parça başı | proses kimlikle bir bölüme bağlı | boş, `celiski_bolum_proses` (Model 1 bu işi bölüme yazardı; hangisi olduğu tahmin edilmez) |
-| personel | parça başı | bağ yok | `parca_basi` |
+| personel | maaşlı bölüm X | X bağlar arasında (başka bölümler de olabilir) | `maasli_bolum` + bölüm X + eşleşen bağ kimliği → hakedişe girmez |
+| personel | maaşlı bölüm X | hiç bağ yok | boş, `bolum_proses_tanimsiz` — «hiçbir bölüme bağlanmamış proseste çalıştı; bölüm işi mi değil mi tahmin edilmez» |
+| personel | maaşlı bölüm X | yalnız başka bölümler | boş, `celiski_bolum_proses` — «çalışanın bölümü prosesin bağlı olduğu bölümler arasında değil; hangi bölümün işi olduğu tahmin edilmez» |
+| personel | parça başı | ne olursa olsun | `parca_basi` (**benim seçimim**, §0) |
 
 **Açık doğrulama** `stk2_iscilik_sinif_dogrula({istek, kayit_id, sinif?, bolum_id?, birim_id?, miktar_adim?, gerekce})`:
 - Eki olmayan (M4-2'den önceki) kayıt — fason dahil: sınıf + birim + miktar adımı BİRLİKTE, gerekçeyle; ek `teslimde=false` yazılır.
-- Eki olan kayıt: yalnız teslimde boş kalan alanlar ve hepsi tek doğrulamada (doğrulama bir kez); dolu alanı yeniden vermek M2439;
-  doğrulanacak boş alan yoksa M2439. Belirsizlik nedeni geçmiş olarak kalır.
+- Eki olan kayıt: yalnız teslimde boş kalan alanlar ve hepsi aynı doğrulamada (eksik alan bırakılmaz); dolu alanı yeniden vermek M2439;
+  doğrulanacak boş alan yoksa M2439. Belirsizlik nedeni ve iş bağlamı geçmiş olarak kalır.
+- **Doğrulanmış kayıt normal doğrulamayla değişmez** (M2439, ileti: «… yanlışsa gerekçeli düzeltme yolu gerekir (henüz tanımlı değil)»).
+  Bu "geri dönülmez" demek DEĞİL; düzeltme yolu ileride ayrı tanımlanacak. **Tasarım notu (uygulanmadı):** ek yerinde değişmez;
+  düzeltme ayrı, ekleme-yalnız bir kayıtta (`stk2_iscilik_sinif_duzeltme`: eski değer, yeni değer, gerekçe, yapan) ayrı bir yetkiyle
+  yapılır; geçerli sınıf "ek + son düzeltme" olarak okunur. Kaydın etkin taslak payı varsa düzeltme payı taslaktan düşürür ve başlığı
+  "değişti" işaretler (iptal tetikleyicisi kalıbı); kesin hakedişe girmiş kayıtta düzeltme ancak dilim 4'ün düzeltme belgesiyle olur.
+  Kullanıcı onayı olmadan uygulanmayacak.
 - Rol kuralı: fason yalnız iş fason rolüyle verildiyse; parça başı / maaşlı yalnız personel rolünde (M2438). Maaşlı → bölüm zorunlu.
   Teslim adedi adımın tam katı olmalı (M2436). Kilit: işçilik kaydı → ek.
-- `stk2_iscilik_sinif_bekleyenler(kişi?)`: doğrulama bekleyen kayıtlar, nedenleriyle; bugünkü sınıf / bölüm / birim / adım YALNIZ
-  bilgi olarak döner (sunucu bunları kendiliğinden yazmaz). Tutar dönmez.
+- `stk2_iscilik_sinif_bekleyenler(kişi?)`: doğrulama bekleyen kayıtlar, nedenleriyle; bugünkü sınıf / bölüm / prosesin bugünkü
+  bölümleri (`bugunku_proses_bolumleri`, dizi) / birim / adım YALNIZ bilgi olarak döner (sunucu bunları kendiliğinden yazmaz). Tutar dönmez.
 
-**Yetki — BENİM SEÇİMİM:** yeni anahtar `hakedis.sinif_yonet` + Üretim ve Cari görüntüleme (işçilik belge kuralı). Hazırlama yetkisi
-sınıf yönetemez; sınıf yöneten taslak hazırlayamaz, aday / tutar göremez (H-P1). Kullanıcı farklı isterse değişir.
+**Yetki:** anahtar `hakedis.sinif_yonet` + Üretim ve Cari görüntüleme (işçilik belge kuralı). Hazırlama yetkisi sınıf yönetemez; sınıf
+yöneten taslak hazırlayamaz, aday / tutar göremez (H-P1). Ayrım 3. turda kullanıcı tarafından uygun bulundu ("hakediş hazırlama yetkisi
+bunu sağlamasın").
 
 ## 3. Dosyalar
 
 | Dosya | sha256 (ilk 16) | Not |
 |---|---|---|
-| `stok-v2/model2/M4-2-hakedis-taslak.sql` | `d2fd9d93657b5b0e` | Tek işlem. Önkoşul: M4 kurulu, `urun_stok_ayar` / `birim` var, A1–A4 işlev parmak izi `8ecb384dd5231fd3850b8acb455aa541`, yeni nesneler yok. Kurulum sonrası parmak izi `3f03de1665c957051af03137a39916ff` (1. turdaki `c6ac63dd…` artık geçersiz). |
-| `stok-v2/model2/M4-2-hakedis-taslak-geri-al.sql` | `3a47e822124f932e` | Hakediş, sınıf, bağ ya da **teslim eki** satırı varsa hiçbir şey değiştirmeden durur (teslim eki de veridir: teslim anında sabitlenen değer yeniden üretilemez → M4-2 kurulduktan sonra teslim yapılmışsa geri alınamaz; H-K7). İşlevler ad kalıbıyla düşürülür; sonunda parmak izi `8ecb384d…`'e dönmeli. M4-2 geri alınmadan M4 geri alınamaz (H-K5). |
+| `stok-v2/model2/M4-2-hakedis-taslak.sql` | `c41d1fa75c6f5bcb` | Tek işlem. Önkoşul: M4 kurulu, `urun_stok_ayar` / `birim` var, A1–A4 işlev parmak izi `8ecb384dd5231fd3850b8acb455aa541`, yeni nesneler yok. Kurulum sonrası parmak izi `7a8cf4d1c0c9ab31f7ad6281f2ddd910` (2. turdaki `3f03de16…` ve 1. turdaki `c6ac63dd…` artık geçersiz). |
+| `stok-v2/model2/M4-2-hakedis-taslak-geri-al.sql` | `3a47e822124f932e` (değişmedi) | Hakediş, sınıf, bağ ya da **teslim eki** satırı varsa hiçbir şey değiştirmeden durur (H-K7). İşlevler ad kalıbıyla düşürülür; sonunda parmak izi `8ecb384d…`'e dönmeli. M4-2 geri alınmadan M4 geri alınamaz (H-K5). **Teknik geri alma sınırı** (aşağıda). |
 | `stok-v2/model2/A4-2-O1-calisan-turu-sayim-salt-okur.sql` | `10d704443ef5b188` | Ö-1 canlı sayımı (isteğe bağlı, değişmedi). Kullanıcı çalıştırır. |
-| `test/model2/a4h-sinama.js` | — | 86 ölçüt, 11 grup (yeni: Y yuvarlama, P sınıf, H-K7). `M42_YOL` ile başka paket (bozma) sınanabilir. |
+| `test/model2/a4h-sinama.js` | — | 89 ölçüt, 11 grup (3. turda yeni: H-P4b, H-P9b, H-Y6b; H-P3–P7 çoklu bağa göre yeniden yazıldı). `M42_YOL` ile başka paket (bozma) sınanabilir. |
 | `test/model2/a4-sinama.js` | — | `A4_M42=1` ile fikstüre M4-2 de kurulur (dilim 1 regresyonu). Bu turda değişmedi. |
 
 M4-2 mevcut hiçbir işlevin gövdesini değiştirmez; `stk2_iscilik_kayit` üzerine iki tetikleyici ekler (iptal → taslaktan düşme; teslim eki).
+
+**Teknik geri alma sınırı (3. turda kullanıcı uygun buldu; belgelenmeye devam):** geri alma betiği yalnız M4-2 kurulduktan sonra HİÇ
+hareket olmamışsa (hakediş, sınıf, bağ ve teslim eki tablolarının yedisi de boş) çalışır. Kurulumdan sonraki ilk teslim teslim eki yazar;
+bu ek teslim anının sınıfını, iş bağlamını, birimini ve adımını tutar ve sonradan yeniden üretilemez (o anki sınıf / bağ / ürün ayarı
+değişmiş olabilir). Betik bu durumda hiçbir şeyi değiştirmeden durur — veri kaybı yerine durma. Hareket sonrasında M4-2'den dönüş
+"paketi düşürmek" değil, ileride ayrıca tasarlanacak bir devre dışı bırakma yolu olur (tetikleyiciyi kapatmak gibi; verinin korunduğu,
+bu dilimde YOK, kullanıcı onayı gerekir).
 
 ## 4. Nesneler ve hata kodları
 
 - Yazma uçları (10, dönüşte tutar yok): taslak `stk2_hakedis_taslak_ac`, `_satir_ekle`, `_satir_cikar`, `_taslak_iptal`,
   `_gozden_gecir`; sınıf `stk2_calisan_sinif_tanimla`, `stk2_calisan_sinif_kaldir`, `stk2_bolum_proses_bagla`, `stk2_bolum_proses_kaldir`,
   `stk2_iscilik_sinif_dogrula`. Hepsi istek defteri (aynı istek + aynı içerik → ilk sonuç; farklı içerik M2426).
-- Okuma uçları (8): `stk2_hakedis_adaylari` (yeni sütunlar `birim_id`, `birim_ad`, `miktar_adim`, `ucret_sinifi`), `_onizle` (yeni
-  `sinirlandi`, birim, adım, sınıf), `_taslaklari`, `_ayrinti` (satırda `sinirlandi`, birim, adım, sınıf), `_istek_sonuc`;
-  `stk2_calisan_siniflari(geçmiş)`, `stk2_bolum_prosesleri(geçmiş)`, `stk2_iscilik_sinif_bekleyenler(kişi)`.
+- Okuma uçları (8): `stk2_hakedis_adaylari` (sütunlar `birim_id`, `birim_ad`, `miktar_adim`, `ucret_sinifi`; 3. tur `ayrilan_tutar`,
+  `kalan_tutar`), `_onizle` (`sinirlandi`, birim, adım, sınıf; 3. tur `kaynak_tutar`, `ayrilan_tutar`, `kalan_tutar_once`,
+  `kalan_tutar_sonra`, `sifir_tutar_nedeni`), `_taslaklari`, `_ayrinti` (satırda `sinirlandi`, birim + adı, adım, sınıf; 3. tur
+  `kaynak_adet`, `kaynak_tutar`, `sifir_tutar_nedeni`), `_istek_sonuc`; `stk2_calisan_siniflari(geçmiş)`, `stk2_bolum_prosesleri(geçmiş)`
+  (3. turda `onceki_id` dönmez), `stk2_iscilik_sinif_bekleyenler(kişi)` (3. tur `bugunku_proses_bolumleri text[]`).
 - authenticated'a yalnız bu 18 uç açık; iç işlevler, tablolar, denetim görünümü kapalı (H-K6).
 - Uygunluk sırası (`stk2_a4h_engel`): dilim 1 `stk2_a4_hakedise_uygun` (tek kaynak, kopyalanmaz) → ek var mı → sınıf (belirsiz / maaşlı
   M2431) → birim + adım (M2436) → teslim adedi adıma oturuyor mu (M2436).
 - Denetim görünümüne eklenenler: satır miktarı adımın katı değil; ara parça yuvarlanmış değerden büyük; fason / parça başı olmayan kayda
-  etkin pay; geçerli sınıf zinciri bozuk.
-- Kilit sırası değişmedi (işçilik kaydı → başlık → satır); sınıf / bağ yazımı çalışan / proses başına danışma kilidiyle sıralanır.
+  etkin pay; geçerli sınıf zinciri bozuk; (3. tur) maaşlı ekin bölüm bağı tutarsız.
+- Kilit sırası değişmedi (işçilik kaydı → başlık → satır); sınıf yazımı çalışan başına, bağ yazımı (bölüm, proses) çifti başına danışma
+  kilidiyle sıralanır.
 - Kodlar: M2430 uygun değil, **M2431 sınıf doğrulanmamış / tanımsız / çelişkili / maaşlı bölüm**, M2432 miktar, M2433 bulunamadı / iptal,
-  M2434 bayat (sürüm ya da `onceki_id`), M2435 dönem dışı, **M2436 birim tanımsız / adım uyumsuz**, M2437 kaynak aşımı / taslak dışı başlık
-  / para kuralı yok, **M2438 sınıf–rol çelişkisi, bölüm / proses yok, değişiklik yok**, **M2439 doğrulanmış / dolu alan**. Dilim 1 kodları
+  M2434 bayat (sürüm, sınıfta `onceki_id`, kaldırılmış bağ), M2435 dönem dışı, **M2436 birim tanımsız / adım uyumsuz**, M2437 kaynak aşımı / taslak dışı başlık
+  / para kuralı yok, **M2438 sınıf–rol çelişkisi, bölüm / proses yok, değişiklik yok, çift zaten bağlı**, **M2439 doğrulanmış (normal yolla değişmez) / dolu alan**. Dilim 1 kodları
   (M2420 yük, M2424 gerekçe, M2425 doğrudan yazma, M2426 istek) aynı anlamla.
 
 ## 5. Sınamalar
 
 | Koşu | Sonuç | Çıktı |
 |---|---|---|
-| a4h, şablon den210_208 | **86 ✓ / 0 ✗**, rc=0 | `test/model2/cikti/a4h-sinama.txt` |
-| a4h, şablon den210 | **86 ✓ / 0 ✗**, rc=0 | `test/model2/cikti/a4h-sinama-den210.txt` |
+| a4h, şablon den210_208 | **89 ✓ / 0 ✗**, rc=0 | `test/model2/cikti/a4h-sinama.txt` |
+| a4h, şablon den210 | **89 ✓ / 0 ✗**, rc=0 | `test/model2/cikti/a4h-sinama-den210.txt` |
 | a4 (dilim 1), M4-2 kurulu fikstür (`A4_M42=1`), den210_208 | **115 ✓ / 0 ✗**, rc=0 | `test/model2/cikti/a4-sinama-m42kurulu.txt` |
-| Bozma: satır ekleme ve doğrulamada kayıt kilidi kaldırılmış paket (`M42_YOL`), grup E | **4 ✓ / 5 ✗**, rc=1 (BEKLENEN; kilitsiz sürüm 3 adetlik kayda 5 ayırdı) | `test/model2/cikti/a4h-bozma-kilitsiz.txt` |
+| Bozma: satır ekleme ve doğrulamada kayıt kilidi kaldırılmış paket (`M42_YOL`), grup E | **4 ✓ / 5 ✗**, rc=1 (BEKLENEN; düşenler H-E1, E3, E6, E8, E9 — 2. turla aynı; temiz koşu DEĞİL, kilidin gerekliliğinin kanıtı) | `test/model2/cikti/a4h-bozma-kilitsiz.txt` |
 
-Bu turda bilerek uyarlanan 1. tur ölçütleri: H-U6 (personel → `sinif_tanimsiz`, M2431), H-M2 (açıklama: yuvarlama), H-M4 (1,5 →
+3. turda: 86 → 89 (yeni H-P4b, H-P9b, H-Y6b); H-P3, P4, P5, P6, P7 çoklu bağ / yeni teslim kuralına göre yeniden yazıldı
+(eski "parça başı + bağlı proses = çelişki" ve "ikinci bölüme `onceki_id`'siz M2434" ölçütleri kaldırıldı — kural değişti). Paket
+değişikliğinden sonra ilk koşuda düşen yok.
+
+2. turda bilerek uyarlanan 1. tur ölçütleri: H-U6 (personel → `sinif_tanimsiz`, M2431), H-M2 (açıklama: yuvarlama), H-M4 (1,5 →
 "adımının (1) katı değil … 1 / 2"), H-K6 (18 uç), H-O5 (10 yazma ucu). İlk koşuda bir ölçüt (H-P6) sınamanın kendi süzgecinden düştü
 (`birim_id` anahtarını tutar sandı); süzgeç düzeltildi, paket değişmedi.
 
@@ -118,30 +167,46 @@ Bu turda bilerek uyarlanan 1. tur ölçütleri: H-U6 (personel → `sinif_tanims
 - H-Y3: taslak iptali + başka taslağa yeniden paylaştırma; her adımda Σ ≤ 3,02, sonunda tam.
 - H-Y4: 4 × 1,005 = 4,02; 3 adetlik ara parça 3,015 → 3,02; son 1,00.
 - H-Y6: kaynak 4 × 0,0055 = 0,02; parçalar 0,01 + 0,01 + **0 (sinirlandi)** + 0 (son); satır, iz ve önizleme `sinirlandi`; Σ hiç aşmaz.
+- **H-Y6b (3. tur) ekran alanları:** önizleme kaynak 0,02 / ayrılmış 0,02 / kalan 0 → 0, `sifir_tutar_nedeni = kurus_kalan_sifir`;
+  ayrıntı satırında kaynak adet 4, kaynak tutar 0,02, birim adı, neden; 0,01'lik satırda neden yok; aday satırında ayrılan 0,02 / kalan 0,
+  **durum `sabit` (ücretsiz değil)**, neden `ucretsiz` değil.
 - H-Y7: sınırlanmış durumda çıkar + yeniden ekle → Σ 0,01 → 0,02, aşım yok. H-Y5 / H-Y8 denetim temiz.
 
 **P — sınıf, bağ, teslim eki, doğrulama:**
 - H-P1 yetki ayrımı (hazırlayıcı / ücret görücü / belgesiz sınıf yöneticisi 42501; sınıf yöneticisi taslak açamaz, aday göremez).
 - H-P2 parça başı: ek aynı işlemde (sınıf, birim, adım 1, `teslimde`); hakedişe girer.
 - H-P3 maaşlı bölüme geçiş: `onceki_id`'siz M2434, gerekçesiz M2424, bölümsüz M2420, olmayan bölüm M2438; geçmiş 2 satır; aynı sınıf
-  M2438; **eski teslim parça başı kalır**, yeni teslim maaşlı → M2431.
-- H-P4 bağ (olmayan proses / bölüm M2438, ikinci bağ `onceki_id`'siz M2434); bağlı proseste parça başı → `celiski_bolum_proses` → M2431;
-  doğrulamada fason M2438, sabit birim M2439, gerekçesiz M2424; doğrulanınca alınır; ikinci doğrulama M2439.
-- H-P5 bağ kaldırılınca yeni teslim parça başı; eski ek değişmez; bağ geçmişi proses adıyla okunur.
+  M2438; **eski teslim parça başı kalır**; yeni teslim, proses hiçbir bölüme bağlı değilken → sınıf boş, **`bolum_proses_tanimsiz`**,
+  bağlam boş → M2431 «hiçbir bölüme bağlanmamış».
+- **H-P4 çoklu bağ + belirsizlik reddi:** olmayan proses / bölüm M2438; aynı çift ikinci kez M2438 «zaten bağlı»; ikinci bölüme bağ kabul
+  (geçerli 2). Maaşlı (s1) çalışan, proses yalnız s2'ye bağlıyken → **`celiski_bolum_proses`**, bağlam «bol-s2» → M2431 «bağlı olduğu
+  bölümler arasında değil»; s1 de bağlanınca → maaşlı s1, bağlam «bol-s1,bol-s2», eşleşen bağ kimliği → M2431 maaşlı; parça başı çalışan
+  aynı proseste → parça başı, alınır.
+- **H-P4b** belirsiz kaydın doğrulaması: fason M2438, dolu birim M2439, gerekçesiz M2424, bölümsüz maaşlı M2420; maaşlı s2 gerekçeyle
+  doğrulanır (neden + bağlam geçmiş olarak kalır), hâlâ hakedişe girmez; doğrulanmış kayda ikinci doğrulama (farklı sınıf ya da yalnız
+  gerekçe) **M2439 «normal doğrulamayla değişmez … henüz tanımlı değil»**, ek değişmez.
+- H-P5 s2 bağı kaldırılır (ikinci kez M2434), s1 kalır; sonraki teslimin bağlamı «bol-s1»; önceki eklerin bağlamı ve maaşlı bağ kimliği
+  DEĞİŞMEZ; bağ geçmişi 2 satır, `onceki_id` dönmez.
 - H-P6 / H-P7 eski kayıt (tetikleyici kapalıyken teslim — fason dahil): M2431 «eski kayıt»; bekleyen listesi; eksik / uymayan / olmayan
-  birim / ince adım / rol çelişkisi reddi; doğru doğrulama → `teslimde=false` ek, alınır; bekleyen kalmaz.
+  birim / ince adım / rol çelişkisi reddi; doğru doğrulama → `teslimde=false` ek, alınır. Bekleyen listesinde P3'ün
+  `bolum_proses_tanimsiz` kaydı da görünür (bugünkü bağlam dizi olarak `["bol-s1"]`) ve doğrulanmadığı için sonda tek bekleyen o kalır.
 - H-P8 ürün ayarı ondalık 0 → 2 teslimden SONRA: eski kaydın adımı 1 kalır (1,5 M2436), yeni kaydın adımı 0,01 (1,5 ve 0,25 kabul).
 - H-P9 iki oturum aynı çalışana aynı anda sınıf: ikinci çalışan kilidinde bekler, M2434; tek geçerli satır.
+- **H-P9b** iki oturum aynı (bölüm, proses) çiftini aynı anda bağlar: ikinci çift kilidinde bekler, M2438 «zaten bağlı»; çiftin tek geçerli
+  satırı, prosesin geçerli bağları 2.
 - H-P10 doğrudan yazma: bayrakla bile ekin dolu alanı, sınıf satırının içeriği değişmez, ek silinmez (M2425).
 - H-K7 teslim eki varken geri al durur.
 
 1. turun bütün grupları (U, M, S/C, R, E, G, O, D) yeni eklerle birlikte yeniden geçti; H-C1 artık sınıf / bağ / ek tablolarının da
 taslak işlemleri boyunca değişmediğini gösteriyor.
 
-## 6. Bilinen sınırlar / açık kalanlar
+## 6. Yerel sunucu kabulü için kalan sınırlar (ekran akışından AYRI)
 
-- **Ekran yok** (sınıf yönetimi, bağ, doğrulama, taslak). Uçlar yalnız sunucuda sınandı. Yetki düzenleyicisine (istemci)
-  `hakedis.hazirla` / `hakedis.sinif_yonet` eklenmedi.
+Ekran akışı 232'de belge olarak; kodu yok ve bu listeye dahil değil.
+
+- Uçlar yalnız sunucuda sınandı (ekran yok — 232). Yetki düzenleyicisine (istemci) `hakedis.hazirla` / `hakedis.sinif_yonet` eklenmedi.
+- **Doğrulama düzeltme yolu yok** (tasarım notu §2). Yanlış doğrulanmış kayıt bugün yalnız M2439 ile korunur; düzeltilemez.
+- **Teknik geri alma sınırı** (§3): hareket sonrası geri alma durur; devre dışı bırakma yolu tasarlanmadı.
 - **Canlıda eski kayıtlar:** M4-2 kurulduğunda o ana kadarki bütün işçilik kayıtları (fason dahil) ekisizdir ve tek tek açık doğrulama
   ister; toplu / tahmini doğrulama yolu bilerek yok. Sayı ölçülmedi (A4 dilim 1 canlıda değil).
 - **Bölüm verisi:** yerel tabanlarda Tanımlar'da bölüm yok; sınamalar iki yapay bölümle yapıldı. Model 1'deki bölüm üyeliği / ad tabanlı
@@ -150,8 +215,10 @@ taslak işlemleri boyunca değişmediğini gösteriyor.
   olmayan ürün sayısı ölçülmedi.
 - **Para birimi:** ücret tanımları yalnız TRY; başka para birimi eklenirse `stk2_a4h_para_yuvarla`'ya kuralı açıkça eklenmeli (yoksa hata).
 - "Kesin" miktar her yerde 0 (dilim 3 yok); M2437 taslak dışı başlık dalı yalnız bozuk veriyle (D2) sınanıyor.
-- Benim seçimlerim: yetki anahtarı `hakedis.sinif_yonet`; bekleyenler listesinde bugünkü değerlerin yalnız bilgi olarak gösterilmesi;
-  bir proses aynı anda tek bölümde; doğrulamanın tek seferlik olması.
+- Benim seçimlerim: bekleyenler listesinde bugünkü değerlerin yalnız bilgi olarak gösterilmesi; **parça başı çalışanın bağlı proseste
+  parça başı sayılması** (§0); sıfır tutar nedeni anahtarının adı (`kurus_kalan_sifir`); bağ değişikliğinin kaldır + bağla olması.
+- Maaşlı doğrulamada seçilen bölümün, kaydın iş bağlamında (`proses_bolumleri`) olması ŞART DEĞİL (doğrulayan kişi açıkça karar verir;
+  bağlam ekranda gösterilir). İstenirse sunucu kuralı olarak eklenebilir.
 
 ## Ek — Ö-1 ölçümü (1. tur; değişmedi)
 
