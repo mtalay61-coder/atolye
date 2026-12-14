@@ -56,6 +56,12 @@ Elle kurulan yük sunucuda KABUL edilir (A4-0 Y3; bu tur V3 / V4):
 görünür, "oran var tutar yok" belirsizliği doğmaz; (4) ödeme şekli boş — ödeme A4-H6 / ödeme fişiyle ayrı; (5) canlıda eski İşçilik satırı
 0 olduğu için (A4-0) uyum zorunluluğu yok.
 
+## 3a. Karar (kullanıcı, 14 Aralık — aynen)
+
+"B yönü uygun: hakediş, ödeme veya fatura yerine geçen bir belge değil, ayrı bir işçilik tahakkuku olsun." KD-1–KD-4 kararları 233 §7'de
+aynen; uygulama ve ölçümler `A4-3-RAPOR.md`. KD-4: eski teslim fişindeki defter ayrışması (B1) **açık bulgu olarak kalır**, bu çalışmada
+genişletilmedi.
+
 ## 4. Karar soruları
 - **KD-1** Defter kaynağı: B (Tanımlar `iscilikDefteri`, onay anında sunucu okur, sabitlenir) mi, C (onaylayan seçer) mi?
 - **KD-2** Fasoncunun KDV'li faturası: dilim 3'te YOK, A4-7 / A6'da ayrı belge — onay?

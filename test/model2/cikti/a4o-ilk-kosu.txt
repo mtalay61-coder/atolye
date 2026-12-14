@@ -1,0 +1,59 @@
+A4 dilim 3 (hakediş onayı + işçilik tahakkuku) sınaması — gruplar K,O,T,Y,B,G,R,E,P (A3 fikstürü + M4 + M4-2 + M4-3; şablon den210_208)
+
+── K — önkoşul, gidiş-dönüş, parmak izi, veri varken geri alma, erişim
+✓ O-K1 M4-2 kurulu değilken M4-3 kurulmaz — ERROR: M4-3 önkoşulu: M4-2 (M4-2-hakedis-taslak.sql) kurulu değil — kurulum yapılmadı CONTEXT: PL/pgSQL function inline_
+✓ O-K2 önkoşul parmak izi M4-2 hâli (d79af3fb…); kurulum geçer; ikinci kurulum reddedilir — iz d79af3fb0829ff5f2d0bcd8f53c28c3c ERROR: M4-3 önkoşulu: stk2_mali_fis zaten var — kurulum yapılmadı (önce geri al dosyasını çalıştırın ya da durumu incele
+✓ O-K3 boş kurulumda geri al: şema dökümü (sahiplik / yetki dahil) M4-3 öncesiyle birebir; parmak izi M4-2 hâlinde —  iz d79af3fb0829ff5f2d0bcd8f53c28c3c
+✓ O-K4 dilim 2 işlevi değiştirilmişse (uygunluk engeli her kayda 'yok' diyor) M4-3 kurulmaz — ERROR: M4-3 önkoşulu: A1–A4 + M4-2 işlevleri beklenen sürümde değil (parmak izi 9c0f74361166c9dde2d7124e2b3c0f05) — kurulum yapılmadı CONTEX
+✓ O-K5 kesin hakediş + fiş varken M4-3 geri al YAPILMAZ; M4-2 geri alması da durur; şema ve veri aynı — KABUL | ERROR: M4-3 geri alınamaz: kayıtlar var (kesin / reddedilmiş hakediş 1, gözden geçirme sürümü yazılmış hakediş 1, onay / | ERROR: M4-2 geri alınamaz: kayıtlar var (stk2_hakedis 1 satır, stk2_hakedis_satir 1 satır, stk2_hake
+✓ O-K6 Yönetici oturumu mali tabloları / yedeği / mali denetim görünümünü / iç işlevleri / fis_tek_kes'i doğrudan kullanamaz (42501); authenticated'a yalnız 5 uç açık, anon'a hiçbiri — 42501 42501 42501 42501 42501 42501 42501 42501 42501 42501 | açık: stk2_hakedis_onay_listesi,stk2_hakedis_onay_onizle,stk2_hakedis_onay_sonuc,stk2_hakedis_onayla,stk2_hakedis_reddet
+
+── O — başarılı onay: tek işlemde başlık + fiş + cari + mali kayıt; yalnız beklenen tablolar; hata enjeksiyonu; KD-2/3/4 iç denetimi
+✓ O-O1 önizleme: onaylanabilir, engel yok, defter Genel (Tanımlar'da ayar yok), KDV 'hesaplanmadi', ödeme şekli boş, tek cari satırı (Alacak), cari tarihi bugün — {"durum":"taslak","surum":3,"defter":"Genel","fis_no":null,"toplam":10,"degisti":false,"gorulen":{"toplam":10,"satirlar":[["hks-2ce177e412c84e38825ccc32d85ea334","isk-b245f644896542eda908c2bd9b032d98",3,10]]},"cari_yon":"Alacak","engeller":[],"satirlar":[{"tutar":10,"miktar":3,"kayit_id":"isk-b245f6
+✓ O-O2 onay kabul; değişen tablolar YALNIZ beklenenler (başlık, iz, istek, mali fiş + satır, stk_fis, car_hareket, fiş sayacı, değişiklik sayacı) — stok / kasa / ödeme / ücret tablosu değişmez — KABUL fark: car_hareket,degisiklik,fis_sayac,stk2_hakedis,stk2_hakedis_istek,stk2_hakedis_iz,stk2_mali_fis,stk2_mali_fis_satir,stk_fis
+✓ O-O3 MB-4: mali fiş tutarı = Σ satır tutarı = stk_fis.tutar = cari satır tutarı (kuruşa kadar); 2 ondalık — Σ 10.00 mali 10.00 fiş 10 cari 10
+✓ O-O4 KD-1/2/3/4: başlık ve cari satırı AYNI defter (Genel); fişte KDV boş (oran yok), mali fişte kdv_durumu 'hesaplanmadi'; ödeme şekli / vade boş; kasa hareketi yok; tek cari satırı Alacak, cari = çalışan — {"fd":"Genel","cd":"Genel","kdv":null,"od":null,"kas":0,"n":1,"yon":"Alacak"}
+✓ O-O5 K3-5: cari tarihi = onay günü (İstanbul), dönem ayrıca saklı; fiş türü İşçilik, istek 'hakedis-onay:<id>', ek hakedisId / maliFisId / kdvDurumu — {"t":"2026-12-14","tur":"İşçilik","i":"hakedis-onay:hkd-0c78d457d7304be4a1c5d374caa87a37","ek":{"donemBas":"2026-12-14","donemSon":"2026-12-14","hakedisId":"hkd-0c78d457d7304be4a1c5d374caa87a37","islemTipi":"İşçilik","kdvDurumu":"hesaplanmadi","maliF
+✓ O-O6 başlık 'kesin', sürüm +1, onaylayan = onaylayanın sabit kimliği (sub), mali_fis_id bağlı; mali satır sayısı = etkin satır; dönüş {hakedis_id, durum, surum, istek, mali_fis_id, fis_no} — {"durum":"kesin","surum":4,"degisti":false,"mali_fis_id":"mf-0fcc1e19a0c04e04b6b79c05dd6af292","onaylayan":"00000000-0000-4000-8000-16bc591264f2","sgg":3,"red_gerekce":null} {"durum":"kesin","istek":"hon-990-27","surum":4,"fis_no":"İŞ-261214001","hakedis_id":"hkd-0c78d457d7304be4a1c5d374caa87a37","mali_fis_id":"mf-0fcc1e19a0c04e04b6b79c05dd6af292"}
+✓ O-O7 iz 'onay': mali fiş / fiş / cari satırı / tutar / defter / KDV durumu / hazırlayan_ayni=false — {"olay":"onay","yeni":{"surum":4,"tutar":10,"defter":"Genel","cari_tarih":"2026-12-14","kdv_durumu":"hesaplanmadi","stk_fis_id":"İŞ-261214001","mali_fis_id":"mf-0fcc1e19a0c04e04b6b79c05dd6af292","car_hareket_id":"car-mf-0fcc1e19a0c04e04b6b79c05dd6af2
+✗ O-O8 hata enjeksiyonu (fiş, cari satırı, mali fiş, mali satır, başlık güncellemesi, iz, istek kapatma, fiş sayacı): her biri M2999 ile düşer ve BÜTÜN tablolar birebir aynı kalır (yarım kayıt yok); hatasız tekrar geçer — stk_fis:M2999 car_hareket:M2999 stk2_mali_fis:M2999 stk2_mali_fis_satir:M2999 stk2_hakedis:M2999 stk2_hakedis_iz:M2999 stk2_hakedis_istek:KABUL≠stk_fis+car_hareket+stk2_mali_fis+stk2_hakedis+stk2_hakedis_iz+stk2_mali_fis_satir+stk2_hakedis_istek+degisiklik+fis_sayac fis_sayac:M2440 | M2440 «Hakediş hkd-dc94112b1c354d00a270fa92e0ba328b zaten onaylandı (kesin; fiş İŞ-261214002): onaylanamaz — kayıt ya»
+✓ O-O9 KD-2/3/4 yeni hakediş yolunda sunucuda engellenir: fiş ya da cari satırı yazılırken defter ayrışması / KDV oranı / ödeme şekli oluşursa iç denetim M2446, hiçbir şey yazılmaz — KD-4 cari defteri başlıktan farklı:M2446 | KD-3 ödeme şekli dolu:M2446 | KD-2 fişte KDV oranı:M2446 | KD-4 fiş defteri Tanımlar'dan farklı:M2446
+✓ O-O10 istemci tutar / cari / KDV (0 dahil) / ödeme şekli gönderirse M2420 «tanınmayan alan», yarım kayıt yok — M2420 «Tanınmayan alan: tutar — istek reddedildi (sessizce yok sayılmaz)» | M2420 «Tanınmayan alan: cari_id — istek reddedildi (sessizce yok sayılmaz)» | M2420 «Tanınmayan alan: kdv — istek reddedildi (sessizce yok sayılmaz)» | M2420 «Tanınmayan alan: odeme_sekli — istek reddedildi (sessizce yok sayılmaz)»
+✓ O-O11 etkin satırı olmayan taslak onaylanmaz (M2442), yarım kayıt yok — M2442 «Taslakta etkin satır yok — boş hakediş onaylanmaz — onaylanmadı, kayıt yapılmadı»
+✓ O-O12 cari tutar denetimi (car_tutar_kurulum) açıkken de onay geçer; bulgu yazılmaz — KABUL bulgu 0
+✓ O-O13 K3-5: dönemi 5 gün önce başlayan hakedişte cari tarihi onay günü, dönem başı mali fişte ve cari ekinde saklı — KABUL 2026-12-14 2026-12-09
+✓ O-O14 hakediş + mali denetim görünümleri 0 satır; A1–A3 denetimleri temiz — [] [] 
+
+── T — aynı istek, farklı içerik, ikinci onay, yanıt kaybı (sonuç ucu + yeniden gönderim), ulaşmadı, tekil kısıtlar
+✓ O-T1 aynı istek + aynı gövde ikinci kez: ilk sonuç (hata değil), hiçbir tablo değişmez — KABUL 1/1/1
+✓ O-T2 aynı istek farklı içerikle: M2426, yarım kayıt yok — M2426 «Aynı istek kimliği farklı içerikle geldi (hon-990-71) — kayıt yapılmadı»
+✓ O-T3 farklı istekle ikinci onay: M2440 «zaten onaylandı (kesin; fiş …)», fiş numarası iletide; ikinci fiş / cari satırı yok — M2440 «Hakediş hkd-0e4ce996c7c34ee298e6de2e2d5cc68f zaten onaylandı (kesin; fiş İŞ-261214001): onaylanamaz — kayıt ya»
+✓ O-T4 yanıt kaybı: sonuç ucu ilk sonucu verir (islem onay_hakedis); başka onaylayıcı null görür ve aynı gövdeyle M2426 alır — {"islem":"onay_hakedis","sonuc":{"durum":"kesin","istek":"hon-990-71","surum":4,"fis_no":"İŞ-261214001","hakedis_id":"hk | null | M2426 «Bu istek kimliği başka bir kullanıcıya ait (hon-990-71) — sonuç döndürülmedi, kayıt yapılmadı»
+✓ O-T5 ulaşmadı (işlem geri sarıldı): hiçbir şey yazılmamış, sonuç ucu null; aynı istekle yeniden gönderim TEK onay yazar, üçüncü gönderim ilk sonucu verir — KABUL 2/2/2
+✗ O-T6 veritabanı düzeyi: aynı hakediş / onay anahtarıyla ikinci mali fiş ve ikinci stk_fis tekil kısıtlara takılır (23505) — 23505 «duplicate key value violates unique constraint "stk2_mali_fis_olay_anahtari_key"» | M2003 «Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılm»
+✓ O-T7 hakediş + mali denetim görünümleri 0 satır; A1–A3 denetimleri temiz — [] [] 
+
+── Y — yetki matrisi, sonradan kaldırılan yetki, sahiplik, yetki kaldırma yarışı, K3-2, pg_proc sırası
+✓ O-Y1 onay yetkisi olmayan (hazırlayıcı, tüm ücret yetkileri), ücret görmeyen, belge göremeyen, hiçbir modülde kaydetmesi olmayan onaylayamaz (42501), yarım kayıt yok; önizleme / liste / red de onay + ücret + belge ister; kaydetmesiz onaylayıcı önizleyebilir — 42501 42501 42501 42501 42501 | okuma 42501 42501 42501 42501 42501 | onK önizleme KABUL | red 42501
+✓ O-Y2 onay yetkisi / ücret görme / belge / kaydetme sonradan kaldırılınca yeniden gönderim 42501 (sonuç ucu onay, ücret, belge kaldırılınca 42501); yetkiler geri verilince yine ilk sonuç — KABUL | 42501 42501 42501 42501 42501 42501 KABUL 42501 | KABUL KABUL
+✓ O-Y3 K3-2: onay yetkisi olan hazırlayan kendi taslağını onaylayabilir; önizlemede hazirlayan_ben, izde hazirlayan_ayni=true, listede hazirlayan_ben + onaylayan_ben — KABUL iz true
+✓ O-Y4 yarış (a): yetki kaldırma işlemi açıkken gelen onay değişiklik sayacında bekler; kaldırma kesinleşince SON YETKİ DENETİMİ 42501 verir — fiş / cari / mali / hakediş yazılmaz (yalnız Tanımlar ve sayaç değişti) — bekledi true 42501 «Bu işlem için yetkiniz yok (gereken: hakedis modüllerinden birinde onayla)» değişen: tanimlar,degisiklik
+✓ O-Y5 yarış (b): onay açıkken gelen yetki kaldırma değişiklik sayacında bekler; onay kesinleşir (sıralamada önce), kaldırma ardından kesinleşir; onaylayanın yeniden gönderimi artık 42501 — KABUL bekledi true KABUL | tekrar 42501
+✓ O-Y6 onay ve red uçlarında yetki denetimi istek defterinden önce — [{"proname":"stk2_hakedis_onayla","y":517,"i":560},{"proname":"stk2_hakedis_reddet","y":305,"i":344}]
+✓ O-Y7 hakediş + mali denetim görünümleri 0 satır; A1–A3 denetimleri temiz — [] [] 
+
+── B — bayat sürüm, gözden geçirme (K3-3), görülen içerik, bozulmuş kayıt, KD-1 defter ayarı, cari yok
+✓ O-B1 önizlemeden sonra taslağa satır eklendi: eski sürümle onay M2434, yarım kayıt yok — M2434 «Taslak siz bakarken değişti (ekranın sürümü 3, güncel 4) — yeniden okuyun; kayıt yapılmadı»
+✓ O-B2 K3-3: gözden geçirmeden sonra değişen taslak önizlemede onaylanamaz (engel 'gozden'), güncel sürümle onay da M2441 — [{"kod":"M2441","tur":"gozden","neden":"Taslak gözden geçirildikten sonra değişti — yeniden gözden geçirme zorunlu"}] M2441 «Taslak gözden geçirildikten sonra değişti — yeniden gözden geçirme zorunlu — onaylanmadı, kayıt yapılmadı»
+✓ O-B3 ekranın gördüğü içerik farklı (toplam 1 kuruş, eksik satır, miktar, boş): M2441, yarım kayıt yok — M2441 M2441 M2441 M2441
+✓ O-B4 taslaktaki teslim geri alındı (pay düştü, «değişti»): listede 'gozden_gecirme_bekliyor', onay M2441 — gozden_gecirme_bekliyor M2441 «Taslak değişti — yeniden kontrol gerekli (Teslim geri alındı (işçilik kaydı isk-0efe6911a2c848b7a2c51b0ce8372f»
+✗ BEKLENMEYEN HATA — error: new row for relation "stk2_iscilik_kayit" violates check constraint "stk2_iscilik_kayit_check"
+    at /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/node_modules/pg/lib/client.js:526:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async bozK (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/model2/a4o-sinama.js:439:125)
+    at async Object.grupB [as B] (/tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/model2/a4o-sinama.js:443:5)
+    at async /tmp/claude-0/-home-user/6fb38da4-0d40-53c4-8348-d529c722ab74/scratchpad/wm2/test/model2/a4o-sinama.js:721:38
+
+SONUÇ: 36 ✓ / 3 ✗ (17 sn)
+Kalanlar: O-O8, O-T6, BEKLENMEYEN HATA
+rc=1

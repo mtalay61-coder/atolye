@@ -74,6 +74,7 @@ node birim-siparis-odeme.js || HATA=1
 node birim-hammadde-durum.js || HATA=1
 node birim-recete-onay.js || HATA=1
 node birim-depo-sahiplik.js || HATA=1
+node birim-stk2-sahip.js || HATA=1
 node birim-ozel-kod-coklu.js || HATA=1
 node birim-stok-degisim.js || HATA=1
 node birim-denetim-1639.js || HATA=1

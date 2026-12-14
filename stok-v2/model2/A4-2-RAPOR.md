@@ -59,7 +59,11 @@ hedefli ekran sınamasıyla ölç." — §0000.3'teki açık iş bu turda kapat�
 
 ### 00000.1 Değişiklik
 - Yeni `src/158-stk2-sahip.jsx`: belirsiz kayıt anahtarı `<taban>@<firma>/<kullanıcı>` (`stk2SahipliAnahtar`). Firma = `firmaDepoKimligi
-  (AKTIF_FIRMA)` (yoksa `varsayilan`); kullanıcı = oturum e-postası (küçük harf), yoksa JWT `sub`, o da yoksa `oturumsuz`. Anahtar her
+  (AKTIF_FIRMA)` (yoksa `varsayilan`); kullanıcı = oturum e-postası (küçük harf), yoksa JWT `sub`, o da yoksa `oturumsuz`.
+  **DÜZELTME (8. tur, 1.744.918):** "firma ve kullanıcı adına" değil, SABİT KİMLİKLERE bağlıdır: firma = bağlı Supabase projesinin
+  kimliği (adres alt alan adı; firma adı / kodu kullanılmaz), kullanıcı = jetondaki değişmez hesap kimliği `sub` → `sub:<kimlik>`;
+  e-posta yalnız `sub` okunamazsa (yerel sınama köprüsü). 1.744.917'de e-posta önce geliyordu: e-posta değişince kayıt sahipsiz kalırdı.
+  Ölçüm `test/birim-stk2-sahip.js` (8 ✓; 917'ye karşı ilk 3 ✗) — A4-3-RAPOR §6. Anahtar her
   okuma / yazmada yeniden hesaplanır (oturum ya da firma değişince eski anahtar kullanılmaz).
 - Altı taban bu yoldan geçer: `stk2:belirsiz`, `stk2:tanim-belirsiz`, `stk2:ucret-belirsiz`, `stk2:ucret-yonetim-belirsiz`,
   `stk2:hakedis-taslak-belirsiz`, `stk2:hakedis-sinif-belirsiz` (158-stk2-ekran, 159-stk2-ucret, 159-stk2-ucret-yonetim, 159-stk2-hakedis —

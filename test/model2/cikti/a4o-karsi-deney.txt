@@ -1,0 +1,13 @@
+A4 dilim 3 (hakediş onayı + işçilik tahakkuku) sınaması — gruplar Y (A3 fikstürü + M4 + M4-2 + M4-3; şablon den210_208)
+
+── Y — yetki matrisi, sonradan kaldırılan yetki, sahiplik, yetki kaldırma yarışı, K3-2, pg_proc sırası
+✓ O-Y1 onay yetkisi olmayan (hazırlayıcı, tüm ücret yetkileri), ücret görmeyen, belge göremeyen, hiçbir modülde kaydetmesi olmayan onaylayamaz (42501), yarım kayıt yok; önizleme / liste / red de onay + ücret + belge ister; kaydetmesiz onaylayıcı önizleyebilir — 42501 42501 42501 42501 42501 | okuma 42501 42501 42501 42501 42501 | onK önizleme KABUL | red 42501
+✓ O-Y2 onay yetkisi / ücret görme / belge / kaydetme sonradan kaldırılınca yeniden gönderim 42501 (sonuç ucu onay, ücret, belge kaldırılınca 42501); yetkiler geri verilince yine ilk sonuç — KABUL | 42501 42501 42501 42501 42501 42501 KABUL 42501 | KABUL KABUL
+✓ O-Y3 K3-2: onay yetkisi olan hazırlayan kendi taslağını onaylayabilir; önizlemede hazirlayan_ben, izde hazirlayan_ayni=true, listede hazirlayan_ben + onaylayan_ben — KABUL iz true
+✗ O-Y4 yarış (a): yetki kaldırma işlemi açıkken gelen onay değişiklik sayacında bekler; kaldırma kesinleşince SON YETKİ DENETİMİ 42501 verir — fiş / cari / mali / hakediş yazılmaz (yalnız Tanımlar ve sayaç değişti) — bekledi true KABUL değişen: stk_fis,car_hareket,stk2_mali_fis,stk2_hakedis,stk2_hakedis_iz,stk2_mali_fis_satir,stk2_hakedis_istek,tanimlar,degisiklik,fis_sayac
+✗ O-Y5 yarış (b): onay açıkken gelen yetki kaldırma değişiklik sayacında bekler; onay kesinleşir (sıralamada önce), kaldırma ardından kesinleşir; onaylayanın yeniden gönderimi artık 42501 — M2440 «Hakediş hkd-91c4030e66244f0c8145d5a8dcc004c1 zaten onaylandı (kesin; fiş İŞ-261214003): onaylanamaz — kayıt ya» bekledi false KABUL | tekrar 42501
+✓ O-Y6 onay ve red uçlarında yetki denetimi istek defterinden önce — [{"proname":"stk2_hakedis_onayla","y":517,"i":560},{"proname":"stk2_hakedis_reddet","y":305,"i":344}]
+✓ O-Y7 hakediş + mali denetim görünümleri 0 satır; A1–A3 denetimleri temiz — [] [] 
+
+SONUÇ: 5 ✓ / 2 ✗ (8 sn)
+Kalanlar: O-Y4, O-Y5

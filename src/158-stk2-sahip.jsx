@@ -6,9 +6,12 @@
 // taşınıyordu (bu anahtarlar `FIRMAYA_OZEL_ANAHTARLAR`'da yok).
 //
 // KURAL (kullanıcı, aynen yönler):
-//  1. Belirsiz kayıtlar firma ve kullanıcı kimliğiyle ayrılır: anahtar `<taban>@<firma>/<kullanıcı>`. Firma = yerel depo kimliği
-//     (`firmaDepoKimligi`: proje alt alan adı ya da "demo"); kullanıcı = bulut oturumunun hesabı (oturum e-postası; yoksa jetonun `sub`
-//     alanı — ikisi de sunucudaki `auth.uid()` hesabını gösterir; sahiplik kuralı M2426 da o hesapla işler). Ekran yalnız KENDİ anahtarını okur / yazar / siler.
+//  1. Belirsiz kayıtlar firma ve kullanıcı KİMLİĞİYLE ayrılır (AD ile değil): anahtar `<taban>@<firma>/<kullanıcı>`.
+//     Firma = yerel depo kimliği (`firmaDepoKimligi`: Supabase proje kimliği — firma kodundan / adından değil, bağlanılan projenin
+//     adresinden; ya da "demo"). Kullanıcı = bulut hesabının SABİT kimliği: erişim jetonunun `sub` alanı (sunucudaki `auth.uid()`; sahiplik
+//     kuralı M2426 da onunla işler) → "sub:<kimlik>". Firma adı, firma kodu, kullanıcı adı, görünen ad ya da e-posta değişse de anahtar
+//     değişmez, kayıt sahibini kaybetmez / değiştirmez (1.744.918; 1.744.917'de e-posta önceydi). E-posta YALNIZ jetonda `sub` okunamazsa
+//     (yerel sınama köprüsünün jetonu JWT değildir) kullanılır. Ekran yalnız KENDİ anahtarını okur / yazar / siler.
 //  2. Başkasının kaydının içeriği GÖSTERİLMEZ, onun oturumuyla GÖNDERİLMEZ: başka anahtarlar hiç ayrıştırılmaz (JSON.parse yok);
 //     ekran yalnız "bu cihazda başka kullanıcıya / firmaya ait N kayıt var" der.
 //  3. Kayıt sahibine dönüldüğünde kayıt korunmuş olur: hiçbir yol başkasının anahtarını silmez (oturum kapatma, firma değişimi dahil).
@@ -20,20 +23,26 @@ const STK2_BELIRSIZ_TABANLAR = [
   "stk2:belirsiz", "stk2:tanim-belirsiz", "stk2:ucret-belirsiz", "stk2:ucret-yonetim-belirsiz",
   "stk2:hakedis-taslak-belirsiz", "stk2:hakedis-sinif-belirsiz",
 ];
-// Oturumun kullanıcısı: önce oturum kaydındaki e-posta (Supabase Auth hesabı; uygulama kullanıcıyı bununla tanır — `kullaniciEposta`,
-// sunucudaki `yetki_var_mi` de e-postayla eşler), yoksa jetonun `sub` alanı. E-posta ÖNCE: hem gerçek Auth oturumunda hem yerel sınama
-// köprüsünde (jeton JWT değil) bulunur — sınama gerçek yolu ölçer. Jeton imzası burada DOĞRULANMAZ (gerek yok: yalnız kendi tarayıcı
-// kaydını hangi kovaya koyacağını seçer; sunucu her istekte jetonu kendisi doğrular, başkasının isteğine M2426 verir).
+// Oturumun kullanıcısı: ÖNCE erişim jetonunun `sub` alanı (Supabase Auth hesabının değişmez kimliği = sunucudaki auth.uid()). Jeton
+// imzası burada DOĞRULANMAZ (gerek yok: yalnız kendi tarayıcı kaydını hangi kovaya koyacağını seçer; sunucu her istekte jetonu kendisi
+// doğrular, başkasının isteğine M2426 verir). `sub` okunamazsa oturum e-postası (yalnız yerel sınama köprüsünde olur: jetonu JWT değil).
+function stk2JetonSub(erisim) {
+  try {
+    const p = String(erisim || "").split(".")[1] || "";
+    if (!p) return "";
+    const y = JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/")));
+    const sub = String((y && y.sub) || "");
+    return /^[A-Za-z0-9._-]{1,80}$/.test(sub) ? sub : "";
+  } catch (e) { return ""; }
+}
 function stk2OturumKullanicisi() {
   try {
     if (!_oturum && !_oturumOkundu) oturumBaslat();
     if (!_oturum) return "";
+    const sub = stk2JetonSub(_oturum.erisim);
+    if (sub) return "sub:" + sub;
     const e = String(_oturum.email || "").trim().toLowerCase();   // e-posta ASCII; tr küçültmesi I → ı yapardı
-    if (/^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,120}$/.test(e)) return e;
-    const p = String(_oturum.erisim || "").split(".")[1] || "";
-    const y = JSON.parse(atob(p.replace(/-/g, "+").replace(/_/g, "/")));
-    const sub = String((y && y.sub) || "");
-    return /^[A-Za-z0-9._-]{1,80}$/.test(sub) ? "sub:" + sub : "";
+    return /^[a-z0-9._+-]{1,64}@[a-z0-9.-]{1,120}$/.test(e) ? e : "";
   } catch (e) { return ""; }
 }
 function stk2BelirsizSahibi() {
