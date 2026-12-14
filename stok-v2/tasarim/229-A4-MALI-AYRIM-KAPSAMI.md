@@ -8,6 +8,8 @@
 > **14 Aralık (3):** 2. tur (231 §12): birim + miktar adımı teslimde sabit, TRY yuvarlama + kalanla sınırlama, kimlikli ücretlendirme
 > sınıfı ve bölüm–proses bağı; parça başı kayıt koşullarla alınır, maaşlı bölüm alınmaz, eski / belirsiz kayıt açık doğrulama ister.
 > Yerel, 86/0. Ekran / dilim 3 / canlı yok; dilim 2 kabul edilmedi.
+> **14 Aralık (4):** 3. tur (231 §13): bölüm–proses bağı çoklu; teslimin bölümü sınıf + iş bağlamıyla, belirsizlikte ret; doğrulanmış
+> kayıt normal yolla değişmez (düzeltme yolu ileride). Yerel 89/0. Ekran kapsamı **232** (yalnız belge). Dilim 2 / A4 kabul edilmedi.
 
 **7. sürüm (13 Aralık, kullanıcının kabul turu):** "A4/1 sunucu kapsamı kabul edilebilir noktada. Çakışmalı ücretin fiziksel teslimi
 durdurmaması ve hakedişi engellemesi doğru." Son ölçüm (eşzamanlı çözüm, A4-R1–R6) geçti → **A4/1'in SUNUCU kapsamı YEREL olarak KABUL

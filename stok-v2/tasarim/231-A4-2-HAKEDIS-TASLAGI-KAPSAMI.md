@@ -1,4 +1,10 @@
-# 231 — A4 dilim 2: hakediş taslağı — ayrıntılı kapsam ve kabul ölçütleri (3. sürüm, 14 Aralık 2026)
+# 231 — A4 dilim 2: hakediş taslağı — ayrıntılı kapsam ve kabul ölçütleri (4. sürüm, 14 Aralık 2026)
+
+> **4. sürüm (14 Aralık, 3. tur):** kullanıcı (§13, aynen): bölüm–proses bağı ÇOKLU; teslimin bölümünü çalışanın geçerli sınıfı ve iş
+> bağlamı belirler, belirsizlikte tahmin yok; sınıf yönetimi ayrı yetkide kalır; doğrulanmış kayıt normal yolla değişmez, gerekçeli
+> düzeltme yolu ileride tanımlanacak; hareket sonrası geri alma durur (teknik geri alma sınırı). Uygulandı (yerel): çoklu bağ, teslim
+> ekinde iş bağlamı (`proses_bolumleri`), yeni belirsizlik nedeni `bolum_proses_tanimsiz`, ekran için okuma alanları (kaynak / ayrılmış /
+> kalan tutar, sıfır tutar nedeni). Sınama 89/0 (iki taban). Ekran kapsamı **232**'de (yalnız belge). §6 ekran özeti 232 ile değişti.
 
 > **3. sürüm (14 Aralık, 2. tur):** kullanıcı iki teknik seçimi düzeltti ve Ö-1 önerisini kabul etti (§12, aynen). Uygulandı (yerel):
 > birim + miktar adımı teslimde ürün stok ayarından işçilik kaydının ekine sabitlenir (hassasiyet artık kaydın sayısından çıkarılmaz);
@@ -205,6 +211,8 @@ sınaması Chromium. Her ret ad + kod taşır. Her sınamadan sonra `stk2_mali_d
 
 ## 6. Ekran kapsamı (A4-2E; ayrıntısı kod turundan önce 230 kalıbında kısa bir ek)
 
+> 4. sürümde ayrıntı **232-A4-2E-HAKEDIS-EKRAN-KAPSAMI.md**'ye taşındı; aşağıdaki özet 2. sürümdendir.
+
 - Sekme "Hakediş taslakları" (yetkiye göre). Liste: çalışan, dönem, satır sayısı, toplam (yalnız ücret görme), durum, "değişti" işareti.
 - Hazırlama: çalışan + dönem → kayıt listesi (belge: sipariş no, ürün, proses, adım, tamir / telafi işareti, teslim zamanı, teslim /
   hesaba alınan / taslakta / bekleyen, birim ücret, satır tutarı). Her satırda miktar alanı (varsayılan boş; K-H8).
@@ -330,3 +338,38 @@ seçimim**); hazırlama ile sınıf yönetimi birbirini vermez.
 5 ✗ (beklenen). Yeni gruplar: Y (yuvarlama, sınırlama, çıkar / iptal / yeniden paylaştırma Σ ≤ kaynak), P (sınıf, bağ, teslimde
 sabitlik, ürün ayarı sonradan değişince eski adım korunur, eski kayıt doğrulaması, eşzamanlı sınıf tanımı, doğrudan yazma). Ayrıntı ve
 açık kalanlar: `stok-v2/model2/A4-2-RAPOR.md` (§5, §6).
+
+## 13. 3. tur (14 Aralık) — çoklu bölüm bağı, belirsizlik reddi, doğrulama düzeltme yolu, ekran kapsamı
+
+**Kullanıcı (aynen):** "İki düzeltme doğru yönde. Ancak “bir proses yalnız bir bölüme bağlanabilir” kuralı gereksiz bir işletme kısıtı
+oluşturabilir. Aynı proses farklı bölümlerde yapılabilir. Sınıf yönetiminin ayrı yetkide olması uygun; hakediş hazırlama yetkisi bunu
+sağlamasın. Bölüm–proses bağı çoklu olabilsin. Teslimin bölümünü çalışanın geçerli sınıfı ve iş bağlamı belirlesin; belirsizlikte tahmin
+yapılmasın. Doğrulanan kayıt normal düzenlemeyle değişmesin. Yanlış doğrulamanın gerekçeli düzeltme yolu ileride açıkça tanımlansın;
+“tek seferlik” geri dönülmez hata anlamına gelmesin. Hareket sonrası paket geri almasının veri kaybını önlemek için durması uygun. Bunu
+teknik geri alma sınırı olarak belgelemeye devam et. Çoklu bölüm bağını ve belirsizlik reddini hedefli sına. Ardından 2. dilim ekran
+kapsamını belge olarak hazırla: sınıf/bağ yönetimi, eski kayıt doğrulama, hakediş adayları, kısmi pay, taslak, iptal ve belirsiz işlem.
+Ekranlarda miktar kadar birim, kaynak tutar, ayrılmış tutar ve kalan tutar açık olsun. Kuruş nedeniyle sıfır tutarlı kalan paylar
+“ücretsiz iş” olarak sınıflandırılmasın. Henüz ekran koduna, 3. dilime, canlıya, main’e veya yayına geçme. 86/0 sunucu ölçümü olumlu.
+Yerel kabul için kalan sınırlar ve ekran akışı ayrı tutulmalı; A4’ün tamamı bitmiş sayılmamalı."
+
+**Teslim kuralı (yeni):** fason rolü → aynı. Personel rolünde: sınıf yok → `sinif_tanimsiz`; fason → `celiski_fason_rol`; maaşlı bölüm X
+→ proses X'e bağlıysa maaşlı X (eşleşen bağ kimliği sabit), hiç bağlı değilse `bolum_proses_tanimsiz`, yalnız başka bölümlere bağlıysa
+`celiski_bolum_proses`; parça başı → parça başı (bağ ne olursa olsun — **benim seçimim**, 2. turdaki "bağlı proseste parça başı =
+çelişki" kuralının yerine; çoklu bağda o kural her bağlı proseste parça başı çalışanı belirsize düşürürdü). Ek, prosesin teslim anındaki
+bütün bağlarının bölümlerini (`proses_bolumleri`) taşır.
+
+**Doğrulama:** doğrulanmış kayıt normal doğrulamayla değişmez (M2439, "düzeltme yolu henüz tanımlı değil"). Düzeltme yolu tasarım notu
+(uygulanmadı): ek yerinde değişmez; ayrı ekleme-yalnız düzeltme kaydı, ayrı yetki, gerekçe; etkin taslak payı varsa taslaktan düşer +
+"değişti"; kesin hakedişte dilim 4 düzeltme belgesi. Kullanıcı onayı olmadan uygulanmaz.
+
+**Teknik geri alma sınırı:** geri alma yalnız M4-2'den sonra hiç hareket yokken çalışır; ilk teslimden sonra durur (teslim eki yeniden
+üretilemez). Devre dışı bırakma yolu tasarlanmadı.
+
+**Sınama (yerel):** a4h den210_208 **89/0**, den210 **89/0**; a4 (`A4_M42=1`) 115/0; kilitsiz bozma 4 ✓ / 5 ✗ (beklenen). Hedefli yeni
+ölçütler: H-P3 (bağsız proses → `bolum_proses_tanimsiz`), H-P4 (çoklu bağ; yalnız başka bölüm → çelişki; kendi bölümü de bağlı → maaşlı;
+parça başı → parça başı), H-P4b (belirsizin doğrulaması; doğrulanmışa ikinci doğrulama M2439), H-P5 (bir bağ kalkar, diğeri kalır; eski
+ekler değişmez), H-P9b (eşzamanlı aynı çift), H-Y6b (kaynak / ayrılmış / kalan tutar; sıfır tutarlı kuruş payı ücretsiz değil).
+Ayrıntı: `stok-v2/model2/A4-2-RAPOR.md` §0, §5, §6. **Ekran kapsamı: 232** (yalnız belge; kod yok).
+
+**Ayrı tutulan iki liste:** (1) yerel sunucu kabulü için kalan sınırlar → A4-2-RAPOR §6; (2) ekran akışı ve kabul ölçütleri → 232 §9.
+Sunucu ölçümü ekran akışını kanıtlamaz; A4'ün tamamı ve dilim 2 kabul edilmedi.
