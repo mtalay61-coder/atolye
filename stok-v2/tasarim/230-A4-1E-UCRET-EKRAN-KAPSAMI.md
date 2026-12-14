@@ -1,5 +1,14 @@
 # 230 — A4-1E: güvenli ücret önerisi doğrulama ve ücret yönetimi — ekran kapsamı ve kabul ölçütleri
 
+5. sürüm, 14 Aralık 2026 — **E2–E4 YEREL KABUL KAYDI (ölçülen kapsam) + son sınırlı tamamlama** (§6b işaretleri, §6c kabul kaydı;
+istemci 1.744.914 YEREL). Kullanıcı (14 Aralık): "Rapora göre E2–E4'ün temel işlevleri ve güvenlik ölçütleri yerel kabul için uygun. Ancak
+230'daki eksikler kapanmış gösterilmemeli. E2–E4'ün ölçülen kapsamını yerelde kabul kaydına al. Son bir sınırlı tamamlama yap: E2'ye ürün,
+proses, kişi ve geçerlilik süzgeçlerini ekle. Çakışma panelinde teslim anındaki değer ile adayın bugünkü durumunu açıkça ayır. E3/E4'te tamir ve
+telafi işaretlerini göster; E4 üretim/iptal süzgeçlerini ve yetkisiz adayın seçilememesini hedefli sına. Yetki düzenleyicisinde Üretim ve Cari
+görüntüleme gerekliliğini açıkla. Ortak belirsiz işlem kaydı kullanılabilir; çözülmeden başka yazma bu kaydı ezemesin. […] Geçmişte eşit
+zamanlı olayların sırası da yalnız gösterim kuralı olarak belgelenmeli; gerçek işlem sırasını değiştirdiği izlenimi verilmemeli." — 51 aday
+TAŞINMADI; dilim 2 yalnız kapsam belgesi (231, kod yok); canlı SQL, `main`, `surum.json`, yayın YOK.
+
 4. sürüm, 14 Aralık 2026 — **E2–E4 YEREL UYGULAMASI** (§2 "E2–E4 uygulama notu", §3 / §3a güncellendi, §6 "E2–E4 ölçümü" ve §6b
 karşılaştırma tablosu). Kullanıcı (14 Aralık): "İşçilik listesinde ücret görme + Üretim ve Cari görüntüleme yetkilerini sunucuda birlikte
 denetle. Yetkisiz belge ve kişi bilgilerini de döndürme; yalnız tutarı gizlemekle yetinme. Ücretli tanımı kaldırmak için tanımlama, ücretsiz
@@ -341,7 +350,10 @@ listesi geçti; tam koşu çıkış kodu 0. **E1 güvenli öneri doğrulama ekra
 Kabulün sınırı: yalnız E1 ve onun sunucu ekleri. E2–E4, ücret taşıma (51 aday onaylanmadı / taşınmadı), dilim 2, canlı kurulum, `main`,
 `surum.json`, yayın bu kabulün DIŞINDA. E2'den önce §3a'daki iki açık bulgu için karar gerekir.
 
-## 6b. E2–E4 — 230 kapsamıyla karşılaştırma (4. sürüm, YEREL ölçüm; KABUL DEĞİL)
+## 6b. E2–E4 — 230 kapsamıyla karşılaştırma (4. sürüm ölçümü; 5. sürümde işaretlendi — kabul kaydı §6c)
+
+> 5. sürüm notu: tablo 4. sürümün ölçümüdür. 5. sürümde (1.744.914) yapılıp ÖLÇÜLEN maddelerin Durum hücresine **"5. sürümde yapıldı + ölçüm"**
+> eklendi; eski ifade silinmedi. İşaretsiz "kısmen / eksik" kalan yok sayılmaz — §6c "açık kalanlar".
 
 Sınama: `a4e2-ekran.js` **36 ✓ / 0 ✗** (den210_208; Y1–Y6, E1–E7, T1–T6, B1–B6, İ1–İ3, C1–C6, SON), sunucu `a4-sinama.js` **113 ✓ / 0 ✗**
 (Y13 adlar, Y14 / Y14b kaldırma, Y15 işçilik belge matrisi, Y16 değiştirme açığı). Regresyon: §6b sonu.
@@ -353,7 +365,7 @@ Sınama: `a4e2-ekran.js` **36 ✓ / 0 ✗** (den210_208; Y1–Y6, E1–E7, T1–
 | §6-4 yanıt kaybı → aynı istek | Ortak belirsiz anahtarı; "Sonucu doğrula" aynı gövde | B1–B3 (tamamlama: tek iz), B4 (ulaşmadı + başka cihaz çözdü → M2423, yazma yok), B6 (tanım değişikliği: tek geçerli tanım, saklı kimlik) | ölçüldü |
 | §6-5 iki cihaz | Çakışma: biri yazar, diğeri M2423; tanım: biri yazar, diğeri M2422 | İ1 (aynı anda çözüm), İ2 (aynı anda değiştirme) | ölçüldü |
 | §6-6 dar yetkili oturumlar, ağ yanıtında da ücret yok | Sekme ve sütun yetkiye göre; sunucu `gor`'suzda ücret alanlarını boş verir; belgesiz kullanıcıya satır HİÇ dönmez | Y1 (tamamla + Üretim, Cari yok → 42501, satır / ad / tutar yok), Y2 (yalnız gor), Y3 / Y4 (tamamlayıcı: ad var, ücret yok — yanıtta da), Y5 (ücretsiz doğrulayıcı), Y6 (ücretli tanımlayıcı) | ölçüldü |
-| §6-7 çakışma: teslim anı değeri, yeni ücret alanı yok | Adaylar `cakisma_adaylar`'dan; ücretli adayda yankı ekranın gösterdiği değer | T4 (geçersiz kılınmış ücretli 10 ile çözüldü → sabit 10, güncel 12 DEĞİL; yeni ücret alanı yok) | ölçüldü. Sınır: adayın "şu an geçerli / sonradan değişti" bilgisi panelde ayrıca yazılmıyor (yalnız teslim anı değeri) — **eksik**, aşağıda |
+| §6-7 çakışma: teslim anı değeri, yeni ücret alanı yok | Adaylar `cakisma_adaylar`'dan; ücretli adayda yankı ekranın gösterdiği değer | T4 (geçersiz kılınmış ücretli 10 ile çözüldü → sabit 10, güncel 12 DEĞİL; yeni ücret alanı yok) | ölçüldü. Sınır: adayın "şu an geçerli / sonradan değişti" bilgisi panelde ayrıca yazılmıyor (yalnız teslim anı değeri) — **eksik**, aşağıda. **5. sürümde yapıldı + ölçüm:** iki ayrı sütun "Teslim anındaki değer (çözümde kullanılır)" / "Bugünkü durum (yalnız bilgi)" — a4 S9c / S16c, a4e2 S2 / S3 |
 | §6-8 geçmiş: eski / yeni değer, gerekçe, zaman | Tanım ve işçilik geçmiş paneli (`stk2_ucret_gecmisi`) | E5 (tanım zinciri sırayla), T5 (işçilik "tamamla" olayı) | ölçüldü |
 | §6-9 tanım değişikliği / kaldırma geçmiş teslimleri değiştirmez | Kaldır = gerekçeli pasifleştirme; değiştir = eskiyi geçersiz kıl + yeni satır | E3 (bütün işçilik kayıtları ve aday değerleri aynı), E4 (yalnız SONRAKİ teslim yeni ücretle), E6 (satır silinmedi, geçersiz + gerekçe, işçilik değişmedi) | ölçüldü |
 | §6-10 eski kaynak alanlara yazma yok | Ekranlar yalnız M4 işlevlerini çağırır | SON (A1–A3 denetimleri temiz, cari hareketi yok) | ölçüldü |
@@ -361,29 +373,62 @@ Sınama: `a4e2-ekran.js` **36 ✓ / 0 ✗** (den210_208; Y1–Y6, E1–E7, T1–
 | §6-12 regresyon AYNI | — | §6b sonu | ölçüldü (aşağıda) |
 | E2 "aynı anahtarda geçerli tanım varsa Değiştir yoluna yönlendir" | Form uyarı verir, `onceki_id` gönderir | E1 / E2 | ölçüldü |
 | E2 öncelik önizlemesi | Basamak + "geçerli tanım yok / var" | E1 (basamak 2) | ölçüldü |
-| E2 liste süzgeçleri (adım türü, proses, ürün, kişi, durum, kaynak) | **YAPILMADI** — yalnız "geçersiz kılınmışları göster" | — | **eksik** (aşağıda) |
-| E3 satır: üretim, adım, usta, adet, teslim zamanı, tamir / telafi işareti | Sipariş no, ürün, proses (+ "(telafi)" işareti), usta adı (yetkiyle), adet, zaman, durum | Y3 (adlar görünür) | kısmen: tamir işareti YOK, telafi işareti ölçülmedi |
-| E3 yetkiye uymayan aday seçilemez | Aday radyosu yetkiye göre kapalı | sunucu A4-S8 + Y5 (doğrudan çağrı 42501); ekranda gri aday ayrıca ölçülmedi | kısmen |
-| E4 süzgeç + "hakedişe uygun" | Durum / üretim / iptal süzgeci; sütun | T2 (sabit → evet), T5 (durum süzgeci) | ölçüldü (üretim ve iptal süzgeci ayrıca ölçülmedi) |
+| E2 liste süzgeçleri (adım türü, proses, ürün, kişi, durum, kaynak) | **YAPILMADI** — yalnız "geçersiz kılınmışları göster" | — | **eksik** (aşağıda). **5. sürümde yapıldı + ölçüm:** ürün, proses, kişi, geçerlilik — a4e2 S1. Adım türü ve kaynak süzgeçleri YAPILMADI (açık) |
+| E3 satır: üretim, adım, usta, adet, teslim zamanı, tamir / telafi işareti | Sipariş no, ürün, proses (+ "(telafi)" işareti), usta adı (yetkiyle), adet, zaman, durum | Y3 (adlar görünür) | kısmen: tamir işareti YOK, telafi işareti ölçülmedi. **5. sürümde yapıldı + ölçüm:** tamir işareti E3'te (a4e2 S4). E3'te telafi işareti ekranda ÖLÇÜLMEDİ (açık; telafi E4'te ölçüldü) |
+| E3 yetkiye uymayan aday seçilemez | Aday radyosu yetkiye göre kapalı | sunucu A4-S8 + Y5 (doğrudan çağrı 42501); ekranda gri aday ayrıca ölçülmedi | kısmen. **5. sürümde yapıldı + ölçüm:** radyo kapalı + "seçilemez" notu, zorla tıklamada seçilmedi, istek gitmedi — a4e2 S3 |
+| E4 süzgeç + "hakedişe uygun" | Durum / üretim / iptal süzgeci; sütun | T2 (sabit → evet), T5 (durum süzgeci) | ölçüldü (üretim ve iptal süzgeci ayrıca ölçülmedi). **5. sürümde ölçüm:** üretim ve iptal süzgeçleri (a4e2 S5); E4 tamir / telafi işareti (S4) |
 | Kullanıcı 14 Aralık: işçilik listesi = ücret yetkisi + Üretim + Cari, yetkisiz belge / kişi bilgisi dönmesin | `stk2_a4_iscilik_belge()` | a4 Y15, a4e2 Y1 / Y2 | ölçüldü |
 | Kullanıcı 14 Aralık: kaldırma türe göre + gor; gerekçeli pasifleştirme | `stk2_ucret_tanim_kaldir` | a4 Y14 / Y14b, a4e2 Y6 / E6 | ölçüldü; değiştirme açığı da kapatıldı (a4 Y16) |
 | Kullanıcı 14 Aralık: sınırlı ad okuma | Adlar işlev dönüşünde, modül yetkisine bağlı | a4 Y13, a4e2 Y2 / Y3 / Y6 | ölçüldü |
 
 **Eksikler (yapılmadı; kapsam genişletilmedi, karar / sonraki tur):**
-1. E2 liste süzgeçleri (230 §2 E2) yok.
+1. E2 liste süzgeçleri (230 §2 E2) yok. → **5. sürümde yapıldı + ölçüm** (ürün, proses, kişi, geçerlilik; S1). Adım türü ve kaynak süzgeçleri açık.
 2. E3 çakışma panelinde adayın BUGÜNKÜ durumu ("şu an geçerli / sonradan kaldırıldı / sonradan değişti") gösterilmiyor; seçim doğru (teslim
-   anı değeri), yalnız bilgi satırı eksik.
+   anı değeri), yalnız bilgi satırı eksik. → **5. sürümde yapıldı + ölçüm** (S9c, S16c, S2, S3).
 3. E3 / E4 satırında tamir işareti yok. Ekranda yetkiye uymayan adayın gri görünmesi, telafi işareti, E4 üretim / iptal süzgeçleri ayrı sınamayla ölçülmedi.
+   → **5. sürümde yapıldı + ölçüm:** tamir işareti E3 / E4 (S4), telafi işareti E4 (S4), yetkisiz aday (S3), E4 süzgeçleri (S5). **Açık:** E3'te telafi
+   işareti tanımsız bir telafi kaydıyla ekranda ölçülmedi.
 4. Yetki düzenleyicisinde (a4e1 P1–P4) Üretim / Cari görüntülemesinin işçilik ekranları için gerekli olduğu kutu açıklamasında yazmıyor.
+   → **5. sürümde yapıldı + ölçüm** (kutu açıklamaları + not + eksik uyarısı; a4e1 P5).
 
 **Benim seçimlerim (kullanıcı kararı DEĞİL; değişebilir):** belge kuralının yazmalara da uygulanması; tanım listesinde adların ayrı modüllere
 bağlanması (stok / tanimlar / cari); kişi seçicinin yalnız Cari görüntülemesiyle ve `stk2_usta_aday_v` ile açılması; E2 ve E3'ün tek ortak
-belirsiz anahtarı; geçmişte eşit zamanlı olayların sırası.
+belirsiz anahtarı (5. sürümde kullanıcı onayladı: "Ortak belirsiz işlem kaydı kullanılabilir"); geçmişte eşit zamanlı olayların LİSTELENME
+sırası — bu YALNIZ GÖSTERİM KURALIDIR (5. sürüm netleştirmesi): değiştirmede eski tanımın "geçersiz kılındı" ve yeni tanımın "tanımlandı"
+olayı aynı işlemde, aynı zaman damgasıyla yazılır; veritabanında aralarında önce / sonra yoktur. Liste eşit zamanda "geçersiz kılındı"yı önce
+gösterir; bu gerçek işlem sırasını değiştirmez, bir sıra iddiası değildir, hiçbir şey yazmaz.
 
 **Regresyon (§6b sonu; 14 Aralık, sırayla, den210_208):** yap.sh rc=0 (1.744.913); a4 113/0; a4e1 40/0 (den210_208 ve den210); a4e2 36/0;
 A3 ekranları hepsi 0 ✗ (a3e6 28, a3e5 38, a3e4 34, a3e3 43, a3e2 37, a3e 33, a3r2 23, a3r2-kutu 4, a3-kabul 13); a3-sinama 260/0/0;
 recete 111/0; ycz 45/0; a1e (A3 kurulu) 53/0; a2e (A3 kurulu) 41/0; `./test/kosu.sh` **rc=0**, 285/285 AYNI, ATLANDI yok.
 Bu bir ÖLÇÜMDÜR, kabul değildir: E2–E4'ün kabulü kullanıcının kararı; 51 aday taşınmadı; dilim 2 / canlı SQL / main / yayın YOK.
+
+## 6c. E2–E4 — YEREL KABUL KAYDI (ölçülen kapsam; 5. sürüm, 14 Aralık 2026)
+
+Kullanıcı: "E2–E4'ün ölçülen kapsamını yerelde kabul kaydına al." → **E2–E4, §6b'de "ölçüldü" ve "5. sürümde yapıldı + ölçüm" diye
+işaretlenen kapsamıyla yerelde KABUL EDİLDİ** (`claude/model2-yerel`, istemci 1.744.914 yerel). Ayrıntı ve sınama çıktıları:
+`stok-v2/model2/A4-1-RAPOR.md` §12.
+
+**Ortak belirsiz kayıt ezilmez — ÖLÇÜLDÜ.** Kullanıcı: "çözülmeden başka yazma bu kaydı ezemesin." Gönderimden hemen önce tarayıcıdaki kayıt
+yeniden okunur; başka işlem kimliğine ait kayıt varsa yeni gövde yazılmaz, istek gönderilmez, ekran bekleyen işlemin kimliğini söyler. Kayıt
+yalnız aynı işlem kimliğiyle silinir. a4e2 S6 (bayat ekran durumu taklidi: istek gitmedi, kayıt aynen kaldı), S6b ("Sonucu doğrula" saklı
+gövdeyi gönderdi, tek iz, kayıt temizlendi), S6c (ancak sonra öteki yazma: tek iz), S6d (sayfa hatası yok). Sınır: iki GERÇEK sekmeyle ayrıca
+sınanmadı (koruma aynı; uygulamanın tek sekme kilidi ayrıca var).
+
+**Eşit zamanlı geçmiş sırası:** yalnız gösterim kuralı (§6b "Benim seçimlerim").
+
+**Sınamalar (yalnız ilgili; 1.744.914, sırayla):** yap.sh rc=0; a4 115/0 (den210_208; S9c, S16c yeni); a4e2 47/0 (grup S yeni); a4e1 41/0
+(den210_208 ve den210; P5 yeni). **Tam regresyon tekrarlanmadı:** değişiklikler yalnız M4'e bağlı dallarda (M4 sekmeleri; yetki
+düzenleyicisinin `m4` dalı; `stk2_iscilik_kayitlari`'na yalnız okunan yeni son sütun). Son tam regresyon 1.744.913'tür (§6b sonu) — 1.744.914
+için tam regresyon ölçülmüş SAYILMAZ.
+
+**Açık kalanlar (kabul edilmiş SAYILMAZ):**
+1. E2 "adım türü" ve "kaynak" süzgeçleri (§2 E2) yapılmadı.
+2. E3'te telafi işareti ekranda ölçülmedi (E4'te ölçüldü; E3 aynı bileşeni kullanır — çıkarım, ölçüm değil).
+3. Ortak belirsiz kaydın iki gerçek sekmede korunması sınanmadı.
+4. Yeni ücret gerektiren çakışmanın düzeltme yolu (dilim 4); "bugünkü durum" sütunu yalnız bilgidir.
+
+Kabulün DIŞINDA: 51 ücret adayı (taşınmadı / onaylanmadı), dilim 2 (yalnız 231 kapsam belgesi; kod yok), canlı SQL, `main`, `surum.json`, yayın.
 
 ## 7. Kararlar (kullanıcı, 13 Aralık 2026 — 2. sürüm; 1. sürümde soruydu)
 
@@ -397,8 +442,8 @@ Bu bir ÖLÇÜMDÜR, kabul değildir: E2–E4'ün kabulü kullanıcının karar�
 
 ## 8. Kapsam dışı
 
-- ~~E2–E4 ekran kodu~~ (4. sürümde yerelde yazıldı, §6b; kabul edilmedi); ücret taşıma / öneri onaylarının fiilen yapılması (51 aday — kullanıcı onaylayacak, ekran hazır olduktan sonra).
-- Hakediş, cari, mali fiş (dilim 2–3); yeni ücret gerektiren çakışmalı / sabit kaydın düzeltme yolu (dilim 4); `olusturan` / iz adlarının
+- ~~E2–E4 ekran kodu~~ (4. sürümde yerelde yazıldı, §6b; 5. sürümde ölçülen kapsamıyla yerel kabul, §6c); ücret taşıma / öneri onaylarının fiilen yapılması (51 aday — kullanıcı onaylayacak, ekran hazır olduktan sonra).
+- Hakediş, cari, mali fiş (dilim 2–3; dilim 2 kapsamı: 231, kod yok); yeni ücret gerektiren çakışmalı / sabit kaydın düzeltme yolu (dilim 4); `olusturan` / iz adlarının
   gösterimi kuralı (dilim 6); eski ücret alanlarının gizlenmesi ve 485 ekranlarının ücret alanları (dilim 7a–7c); G2 açık eski üretim listesi
   ekranı.
 - Canlı kurulum, `main`, `surum.json`, yayın.
