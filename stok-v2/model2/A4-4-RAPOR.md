@@ -105,8 +105,31 @@ ayırmak için her biri üç durumda koşuldu: A4 paketi yok / yalnız M4 (dilim
   E-2 / E-2b açık işlev listesi yalnız A1–A3'ü tanıyor; Y2d' A3 → A2 → A1 geri alma sırası, A4 paketleri önce geri alınmadığı için A3 geri
   alında duruyor. M4 … M4-4 kuruluyken açık fazladan 45 işlevin hepsi bilinen A4 uçları (dilim 1: 10, M4-2: 19, M4-3: 5, M4-4: 11);
   `stk2_a4*` önekli iç işlevlerden hiçbiri açık değil. A1'in davranış kontrolleri değişmedi; ⚠'lar önceden kayıtlı S-3 / REZ SINIR notları.
-- Sonuç: M4-4 a1 / a2 / a3'te **yeni bir fark yaratmıyor**; görülen farklar M4 dilim 1'in kurulu olmasından. a1 beklenen listelerinin A4
-  sürümü yazılmadı (yapısal ✗'ler kırmızı kalıyor, "temiz" değil).
+- Sonuç: M4-4 a1 / a2 / a3'te **yeni bir fark yaratmıyor**; görülen farklar M4 dilim 1'in kurulu olmasından.
+
+**a1 beklenen listeleri A4 kurulu hâl için (14. tur devamı).** Yukarıdaki 5 yapısal ✗ gevşetilmeden, ADLA genişletildi
+(`test/model2/a1-sinama.js`). Hangi A4 paketinin kurulu olduğu `M4_EK`'teki DOSYA ADLARINDAN okunur (veritabanından çıkarılmaz; tanınmayan
+dosya adı sınamayı durdurur). Paket paket açık listeler:
+
+| Kontrol | M4 (dilim 1) | M4-2 | M4-3 | M4-4 |
+|---|---|---|---|---|
+| Ö-7b mevcut tablo tetikleyicisi | car_hareket / stk_fis `a0_stk2_a4_iscilik_koru`, uretim `a0_stk2_a4_uretim_mali_koru` | — | car_hareket / stk_fis `a1_stk2_a4o_fis_koru` | car_hareket / stk_fis `a2_stk2_a4d_fis_koru` |
+| Ö-7d A1 tablo tetikleyicisi | stk2_ayar `stk2_a4_gecis_onkosul` | — | — | — |
+| E-2 kullanıcı işlevi | 10 | 19 | 5 | 11 |
+
+E-2b aynı genişletilmiş kullanıcı listesinin dışındaki her stk2 işlevini kapalı ölçer (M4…M4-4: iç işlev 157, açık 0, varsayılan haklı 0).
+Y2d' A4 kuruluyken önce A4 paketlerini KURULUŞUN TERS sırasıyla geri alır (M4-4 → M4-3 → M4-2 → M4), sonra A3 → A2 → A1; şema A1 öncesiyle
+ve dokunulmaz tabloların içeriği aynı. Koşular (`den210_208`, tek tek, rc=0):
+
+| Durum | Sonuç | Çıktı |
+|---|---|---|
+| yalnız A1 | 182 / 0 / 2⚠ | `a1-a4l-yalniz-a1.txt` |
+| A2 + A3 (A4 yok) | 184 / 0 / 2⚠ | `a1-a4l-m44-yok.txt` |
+| A2 + A3 + M4 | 184 / 0 / 2⚠ | `a1-a4l-m4-yalniz.txt` |
+| A2 + A3 + M4 + M4-2 | 184 / 0 / 2⚠ | `a1-a4l-m4-2.txt` |
+| A2 + A3 + M4 … M4-4 | **184 / 0 / 2⚠** | `a1-a4l-m44-kurulu.txt` |
+
+2 ⚠ önceden kayıtlı S-3 SINIR / REZ SINIR notlarıdır (A4 ile değişmedi). M4 + M4-2 + M4-3 (M4-4'süz) ara durumu ayrıca koşulmadı.
 
 ## 4. İlk koşular (dürüst kayıt)
 
@@ -146,4 +169,4 @@ ayırmak için her biri üç durumda koşuldu: A4 paketi yok / yalnız M4 (dilim
 
 Ekran (yok), ücret taşıma, canlı veri ve canlı şema, `resmiTutar` taşıyan cari satırlarıyla bakiye, çok para birimli cari, uzun süreli
 yük ve performans, ödeme–hakediş eşleştirmesi (bu dilimde yapılmadı), fason fatura dilimiyle etkileşim (dilim yok), a2 R grubu M4 kuruluyken
-(D1 önkoşulu fikstürü durduruyor), a1 yapısal kontrollerinin A4 beklenen listeleri.
+(D1 önkoşulu fikstürü durduruyor), a1'in M4 + M4-2 + M4-3 (M4-4'süz) ara durumu.

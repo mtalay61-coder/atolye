@@ -109,7 +109,35 @@ const A3_KULLANICI = ["stk2_aktar", "stk2_iade_al", "stk2_is_iptal", "stk2_is_ve
   // 160-urunkarti, 390-modelhane). M3-uretim.sql bunları authenticated'a bilerek açar; liste o turlarda güncellenmemişti (15. tur tam regresyonu).
   "stk2_recete_dogrula", "stk2_recete_durum", "stk2_recete_ihtiyac", "stk2_recete_on_denetim", "stk2_teslim_tuketim", "stk2_yolda_bayat_coz"];
 // A3 5. tur (hurda / eksikle kapat): + stk2_uretim_eksikle_kapat (ayrı yetki uretim.eksikle_kapat; teslim_al bunu sağlamaz).
-const EK = A3 ? " [A2 + A3 kurulu]" : " [A2 kurulu]";
+// DÖRT KURULUM DURUMU (A4, 14 Aralık): M4_EK (boşlukla ayrılmış dosya listesi; M4-mali → M4-2 → M4-3 → M4-4 sırasıyla) M3_EK'in üstüne
+// kurulur. Hangi A4 paketinin kurulu olduğu DOSYA ADINDAN okunur (veritabanından çıkarılmaz: beklenen liste ölçülenden türemesin).
+// Her paketin eklediği tetikleyici ve kullanıcı işlevi aşağıda AÇIK listedir; A1 davranış sınamaları aynı kalmalı.
+const M4_DOSYALAR = A3 && process.env.M4_EK ? process.env.M4_EK.split(" ").filter(Boolean) : [];
+const M4_PAKET = (ad) => M4_DOSYALAR.some((f) => path.basename(f) === ad);
+const A4 = { mali: M4_PAKET("M4-mali.sql"), taslak: M4_PAKET("M4-2-hakedis-taslak.sql"), onay: M4_PAKET("M4-3-hakedis-onay.sql"), duzeltme: M4_PAKET("M4-4-hakedis-duzeltme.sql") };
+const A4_VAR = M4_DOSYALAR.length > 0;
+if (A4_VAR && M4_DOSYALAR.length !== Object.values(A4).filter(Boolean).length) throw new Error("M4_EK'te tanınmayan dosya: " + M4_DOSYALAR.join(" "));
+// Mevcut (A1 öncesi) tablolara eklenen tetikleyiciler (Ö-7b). M4-2 mevcut tabloya tetikleyici eklemez (yalnız kendi / A4 tablolarına).
+const A4_MEVCUT_TET = [
+  ...(A4.mali ? ["car_hareket.a0_stk2_a4_iscilik_koru:O:stk2_a4_iscilik_koru", "stk_fis.a0_stk2_a4_iscilik_koru:O:stk2_a4_iscilik_koru", "uretim.a0_stk2_a4_uretim_mali_koru:O:stk2_a4_uretim_mali_koru"] : []),
+  ...(A4.onay ? ["car_hareket.a1_stk2_a4o_fis_koru:O:stk2_a4o_fis_koru", "stk_fis.a1_stk2_a4o_fis_koru:O:stk2_a4o_fis_koru"] : []),
+  ...(A4.duzeltme ? ["car_hareket.a2_stk2_a4d_fis_koru:O:stk2_a4d_fis_koru", "stk_fis.a2_stk2_a4d_fis_koru:O:stk2_a4d_fis_koru"] : [])];
+// A1 tablolarına eklenen tetikleyiciler (Ö-7d): yalnız M4-mali, D1 geçiş önkoşulu (stk2_ayar.acik_donem güncellemesi).
+const A4_A1_TET = A4.mali ? ["stk2_ayar.stk2_a4_gecis_onkosul:O:stk2_a4_gecis_onkosul"] : [];
+// authenticated'a açılan kullanıcı işlevleri (E-2), paket paket. İç işlevler (stk2_a4_*, stk2_a4h_*, stk2_a4o_*, stk2_a4d_*) burada YOK: E-2b onları kapalı ölçer.
+const A4_KULLANICI = [
+  ...(A4.mali ? ["stk2_iscilik_cakisma_coz", "stk2_iscilik_kayitlari", "stk2_iscilik_tamamla", "stk2_iscilik_ucretsiz_dogrula", "stk2_ucret_gecmisi",
+    "stk2_ucret_oneri_onayla", "stk2_ucret_tanim_kaldir", "stk2_ucret_tanimla", "stk2_ucret_tanimlari", "stk2_ucret_tasima_onerileri"] : []),
+  ...(A4.taslak ? ["stk2_bolum_proses_bagla", "stk2_bolum_proses_kaldir", "stk2_bolum_prosesleri", "stk2_calisan_sinif_kaldir", "stk2_calisan_sinif_tanimla",
+    "stk2_calisan_siniflari", "stk2_hakedis_adaylari", "stk2_hakedis_ayrinti", "stk2_hakedis_gozden_gecir", "stk2_hakedis_istek_sonuc", "stk2_hakedis_onizle",
+    "stk2_hakedis_satir_cikar", "stk2_hakedis_satir_ekle", "stk2_hakedis_taslak_ac", "stk2_hakedis_taslak_iptal", "stk2_hakedis_taslaklari",
+    "stk2_iscilik_sinif_ayrinti", "stk2_iscilik_sinif_bekleyenler", "stk2_iscilik_sinif_dogrula"] : []),
+  ...(A4.onay ? ["stk2_hakedis_onay_listesi", "stk2_hakedis_onay_onizle", "stk2_hakedis_onay_sonuc", "stk2_hakedis_onayla", "stk2_hakedis_reddet"] : []),
+  ...(A4.duzeltme ? ["stk2_hakedis_duzeltme_hazirla", "stk2_hakedis_duzeltme_iptal", "stk2_hakedis_duzeltme_kaynak", "stk2_hakedis_duzeltme_kesinlestir",
+    "stk2_hakedis_duzeltme_listesi", "stk2_hakedis_duzeltme_onizle", "stk2_hakedis_duzeltme_reddet", "stk2_hakedis_duzeltme_sonuc", "stk2_hakedis_duzeltme_talep_ac",
+    "stk2_hakedis_duzeltme_talep_reddet", "stk2_hakedis_duzeltme_talepleri"] : [])];
+const A4_AD = !A4_VAR ? "" : A4.duzeltme && A4.onay && A4.taslak && A4.mali ? "M4…M4-4" : Object.entries(A4).filter(([, v]) => v).map(([k]) => ({ mali: "M4", taslak: "M4-2", onay: "M4-3", duzeltme: "M4-4" })[k]).join("+");
+const EK = A3 ? (A4_VAR ? ` [A2 + A3 + A4 (${A4_AD}) kurulu]` : " [A2 + A3 kurulu]") : " [A2 kurulu]";
 // A2'nin mevcut (A1 öncesi) tablolara eklediği tetikleyiciler: tablo.ad:etkinlik(O = her zaman):işlev.
 const A2_MEVCUT_TET = ["siparis_kalemleri.ab_stk2_kalem_esleme_koru:O:stk2_a2_kalem_sil_koru", "uretim.a0_stk2_uretim_rez_koru:O:stk2_a2_uretim_rez_koru"];
 // A2'nin A1 tablolarına eklediği tetikleyiciler (A1'in kendi tabloları; Ö-7d).
@@ -157,8 +185,8 @@ async function grupA0() {
   ok("Ö-7a mevcut tabloların sütunları kurulumdan sonra aynı", sut(TABAN) === sut(KURULU));
   const eklenen = t1.filter((x) => !t0.includes(x)), silinen = t0.filter((x) => !t1.includes(x));
   const A1_MEVCUT_TET = ["car_hareket", "siparis_kalemleri", "stk_fis", "stk_hareket", "stok_rezervasyonlari"].map((t) => `${t}.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru`);
-  const bekTet = [...A1_MEVCUT_TET, ...(A2 ? A2_MEVCUT_TET : []), ...(A3 ? A3_MEVCUT_TET : [])].sort();
-  ok(A2 ? (A3 ? "Ö-7b [A2 + A3 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 + üç A3 tetikleyicisi (uretim / uretim_atamalari eski yol koruması, urunler reçete kimlik koruması); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi" : "Ö-7b [A2 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 tetikleyicisi eklendi (kalem eşleme silme koruması, üretim rezervasyon bağı); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi")
+  const bekTet = [...A1_MEVCUT_TET, ...(A2 ? A2_MEVCUT_TET : []), ...(A3 ? A3_MEVCUT_TET : []), ...A4_MEVCUT_TET].sort();
+  ok(A2 ? (A3 ? `Ö-7b${EK} mevcut tablolara tam olarak beş A1 yol koruma + iki A2 + üç A3 tetikleyicisi (uretim / uretim_atamalari eski yol koruması, urunler reçete kimlik koruması)${A4_VAR ? ` + ${A4_MEVCUT_TET.length} A4 tetikleyicisi (car_hareket / stk_fis mali iz korumaları${A4.mali ? ", uretim mali koruma" : ""})` : ""}; hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi` : "Ö-7b [A2 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 tetikleyicisi eklendi (kalem eşleme silme koruması, üretim rezervasyon bağı); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi")
       : "Ö-7b [yalnız A1] mevcut tablolara tam olarak beş yol koruma tetikleyicisi eklendi (stk_fis, stk_hareket, stok_rezervasyonlari, car_hareket, siparis_kalemleri); hepsi etkin (O), stk2_eski_yol_koru'ya bağlı; mevcut tetikleyici silinmedi",
     silinen.length === 0 && esit(eklenen.sort(), bekTet), `eklenen ${eklenen.join(", ")}${silinen.length ? " · SİLİNEN " + silinen.join(", ") : ""}`);
   ok("Ö-7c kurulumdan sonra mevcut tabloların içeriği aynı", farklar(TABAN_DEG, degismezlik(KURULU, DOKUNULMAZ)).length === 0);
@@ -167,8 +195,8 @@ async function grupA0() {
     const a1Tab = tablolar(YALIN).filter((t) => !DOKUNULMAZ.includes(t)); // A1'in kurduğu tablolar = A1'li kopyada olup tabanda olmayanlar
     const y0 = tet(YALIN, a1Tab), y1 = tet(KURULU, a1Tab);
     const ek = y1.filter((x) => !y0.includes(x)), eks = y0.filter((x) => !y1.includes(x));
-    ok(`Ö-7d${EK} A1 tablolarına tam olarak iki A2 tetikleyicisi (stk_bakiye serbest koruma, stk_depo pasif koruma)${A3 ? " + bir A3 tetikleyicisi (stk2_fis A3 fişi koruması)" : ""} eklendi, etkin (O); A1'in kendi tetikleyicileri aynı`,
-      eks.length === 0 && esit(ek.sort(), [...A2_A1_TET, ...(A3 ? A3_A1_TET : [])].sort()) && y0.length > 0, `A1 tablo ${a1Tab.length}, A1 tetikleyici ${y0.length} · eklenen ${ek.join(", ")}${eks.length ? " · EKSİLEN " + eks.join(", ") : ""}`);
+    ok(`Ö-7d${EK} A1 tablolarına tam olarak iki A2 tetikleyicisi (stk_bakiye serbest koruma, stk_depo pasif koruma)${A3 ? " + bir A3 tetikleyicisi (stk2_fis A3 fişi koruması)" : ""}${A4_A1_TET.length ? " + bir A4 tetikleyicisi (stk2_ayar D1 geçiş önkoşulu)" : ""} eklendi, etkin (O); A1'in kendi tetikleyicileri aynı`,
+      eks.length === 0 && esit(ek.sort(), [...A2_A1_TET, ...(A3 ? A3_A1_TET : []), ...A4_A1_TET].sort()) && y0.length > 0, `A1 tablo ${a1Tab.length}, A1 tetikleyici ${y0.length} · eklenen ${ek.join(", ")}${eks.length ? " · EKSİLEN " + eks.join(", ") : ""}`);
   }
 }
 
@@ -891,8 +919,8 @@ async function grupERISIM() {
   ok("E-1 dönem açma (stk2_donem_ac) anon / authenticated / service_role tarafından çağrılamaz", psql(db, ["-c",
     "select has_function_privilege('anon', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('authenticated', 'stk2_donem_ac(text)', 'execute') or has_function_privilege('service_role', 'stk2_donem_ac(text)', 'execute')"]).trim() === "f");
   const au = yetkili("authenticated");
-  const bekAu = [...KULLANICI, ...(A2 ? A2_KULLANICI : []), ...(A3 ? A3_KULLANICI : [])].sort();
-  ok(A2 ? `E-2${EK} authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 12${A3 ? ` + A3'ün ${A3_KULLANICI.length}` : ""} kullanıcı işlevi (${bekAu.length})`
+  const bekAu = [...KULLANICI, ...(A2 ? A2_KULLANICI : []), ...(A3 ? A3_KULLANICI : []), ...A4_KULLANICI].sort();
+  ok(A2 ? `E-2${EK} authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK A1'in 14 + A2'nin 12${A3 ? ` + A3'ün ${A3_KULLANICI.length}` : ""}${A4_VAR ? ` + A4'ün ${A4_KULLANICI.length}` : ""} kullanıcı işlevi (${bekAu.length})`
       : "E-2 [yalnız A1] authenticated'ın çağırabildiği stk2 işlevleri TAM OLARAK 14 A1 kullanıcı işlevi",
     au === bekAu.join(","), `fazla [${au.split(",").filter((x) => x && !bekAu.includes(x)).join(",")}] eksik [${bekAu.filter((x) => !au.split(",").includes(x)).join(",")}]`);
   // E-2b: iç işlevler (kullanıcı listesinde olmayan her stk2 işlevi) üç uygulama rolüne ve PUBLIC'e kapalı. Sayı ölçülür ki "kapalı" boş kümeden çıkmasın.
@@ -1072,10 +1100,14 @@ async function grupY2() {
     ok("Y2d [A2 kurulu] A1 geri alma açık onayla bile REDDEDİLİR (A2 nesneleri A1 tablolarına bağlı) ve hiçbir şeyi değiştirmez: şema özeti, A1 / A2 satır sayıları, dokunulmaz tablolar aynı",
       !r3.ok && /depend/i.test(r3.hata) && semaOzet(b).ozet === once && tumVeri() === v0 && farklar(TABAN_DEG, degismezlik(b, DOKUNULMAZ)).length === d0,
       kisa((r3.hata || "kabul edildi!").split("\n").find((l) => /ERROR|HATA/.test(l)) || r3.hata, 200));
-    const r3g = A3 ? psqlDene(b, ["-f", M3G]) : { ok: true };
-    const r4 = r3g.ok ? psqlDene(b, ["-c", "set stk2.geri_al_onay = 'VERILER-SILINSIN'", "-f", M2G]) : { ok: false, hata: "A3 geri al başarısız: " + r3g.hata };
+    // A4 kuruluysa önce A4 paketleri KURULUŞUN TERS sırasıyla geri alınır (M4-4 → M4-3 → M4-2 → M4); her geri alma dosyası kendi
+    // önkoşul / parmak izi denetimini yapar, biri düşerse sonrakiler denenmez.
+    let r3a = { ok: true };
+    for (const f of [...M4_DOSYALAR].reverse()) { if (!r3a.ok) break; const r_ = psqlDene(b, ["-f", f.replace(/\.sql$/, "-geri-al.sql")]); r3a = r_.ok ? r_ : { ok: false, hata: path.basename(f) + " geri al başarısız: " + r_.hata }; }
+    const r3g = !r3a.ok ? r3a : A3 ? psqlDene(b, ["-f", M3G]) : { ok: true };
+    const r4 = r3g.ok ? psqlDene(b, ["-c", "set stk2.geri_al_onay = 'VERILER-SILINSIN'", "-f", M2G]) : { ok: false, hata: (r3a.ok ? "A3 geri al başarısız: " : "") + r3g.hata };
     const r5 = r4.ok ? psqlDene(b, ["-c", "set stk2.geri_al_onay = 'VERILER-SILINSIN'", "-f", M1G]) : { ok: false, hata: "A2 geri al başarısız" };
-    ok(A3 ? "Y2d' [A2 + A3 kurulu] doğru sıra: A3 geri al → A2 geri al → A1 geri al (A2 / A1 onaylı) → üçü de çalışır; şema A1 öncesiyle aynı, dokunulmaz tabloların içeriği aynı" : "Y2d' [A2 kurulu] doğru sıra: önce A2 geri al, sonra A1 geri al (ikisi de onaylı) → ikisi de çalışır; şema A1 öncesiyle aynı, dokunulmaz tabloların içeriği aynı",
+    ok(A3 ? `Y2d'${EK} doğru sıra: ${A4_VAR ? "A4 paketleri ters sırayla geri al (" + [...M4_DOSYALAR].reverse().map((f) => path.basename(f, ".sql")).join(" → ") + ") → " : ""}A3 geri al → A2 geri al → A1 geri al (A2 / A1 onaylı) → ${A4_VAR ? "hepsi" : "üçü de"} çalışır; şema A1 öncesiyle aynı, dokunulmaz tabloların içeriği aynı` : "Y2d' [A2 kurulu] doğru sıra: önce A2 geri al, sonra A1 geri al (ikisi de onaylı) → ikisi de çalışır; şema A1 öncesiyle aynı, dokunulmaz tabloların içeriği aynı",
       r4.ok && r5.ok && semaOzet(b).ozet === s0 && farklar(TABAN_DEG, degismezlik(b, DOKUNULMAZ)).length === 0, `${kisa(r4.hata || "A2 geri al ok", 120)} · ${kisa(r5.hata || "A1 geri al ok", 120)}`);
   }
   // D1 açık ama veri yok (yalnız dönem açılmış) da veri kaybı sayılır mı? Açık dönem D0 değilse geri alma eski yolu yeniden açar → ret.
