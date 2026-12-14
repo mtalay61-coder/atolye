@@ -41,7 +41,12 @@ const K4 = { tan: "m4tanim@atolye.local", ucz: "m4ucretsiz@atolye.local", tam: "
   tamg: "m4tamgor@atolye.local", tamg2: "m4tamgor2@atolye.local", uczg: "m4uczgor@atolye.local",
   // 1-E turu (kullanıcı kararı Q1 / Q2): tanım yazma ve öneri onayı görme yetkisi de ister — iki tanımlayıcı (eşzamanlı onay için iki kişi).
   // m4tanim (tanimla, gor YOK) artık yazamaz: ret sınaması için korunur.
-  tang: "m4tangor@atolye.local", tang2: "m4tangor2@atolye.local" };
+  tang: "m4tangor@atolye.local", tang2: "m4tangor2@atolye.local",
+  // 1-E kapanış turu (kullanıcı: "Ücret görme tek başına bütün belgelerin geçmişini açmasın; ilgili belgeyi görme hakkı da aransın"):
+  // geçmiş matrisi için görücü + modül görüntüleme bileşimleri. Ücret anahtarları aynı (yalnız gor), fark yalnız ilgili belge yetkisi.
+  gTn: "m4gortan@atolye.local", gTs: "m4gortst@atolye.local", gTsc: "m4gortsc@atolye.local", gUc: "m4goruc@atolye.local", gU: "m4goru@atolye.local",
+  belge: "m4belge@atolye.local" };
+const GOR = (m) => Object.fromEntries(m.map((x) => [x, { goruntuleme: true }]));
 async function a4Kullanicilar(c) {
   const k = [
     { id: "m4-t", kullaniciAdi: "m4tanim", eposta: K4.tan, rol: "Personel", yetkiler: { ucret: { tanimla: true } } },
@@ -51,8 +56,16 @@ async function a4Kullanicilar(c) {
     { id: "m4-mg", kullaniciAdi: "m4tamgor", eposta: K4.tamg, rol: "Personel", yetkiler: { ucret: { tamamla: true, gor: true } } },
     { id: "m4-mg2", kullaniciAdi: "m4tamgor2", eposta: K4.tamg2, rol: "Personel", yetkiler: { ucret: { tamamla: true, gor: true } } },
     { id: "m4-zg", kullaniciAdi: "m4uczgor", eposta: K4.uczg, rol: "Personel", yetkiler: { ucret: { ucretsiz_dogrula: true, gor: true } } },
-    { id: "m4-tg", kullaniciAdi: "m4tangor", eposta: K4.tang, rol: "Personel", yetkiler: { ucret: { tanimla: true, gor: true } } },
-    { id: "m4-tg2", kullaniciAdi: "m4tangor2", eposta: K4.tang2, rol: "Personel", yetkiler: { ucret: { tanimla: true, gor: true } } },
+    // Tanımlayıcılar ayrıca Tanımlar + Stok görüntüler: N12 ürüne özel (öneriden doğan) tanımın geçmişini okur (1-E kapanış turu kuralı).
+    { id: "m4-tg", kullaniciAdi: "m4tangor", eposta: K4.tang, rol: "Personel", yetkiler: { ucret: { tanimla: true, gor: true }, ...GOR(["tanimlar", "stok"]) } },
+    { id: "m4-tg2", kullaniciAdi: "m4tangor2", eposta: K4.tang2, rol: "Personel", yetkiler: { ucret: { tanimla: true, gor: true }, ...GOR(["tanimlar", "stok"]) } },
+    { id: "m4-gtn", kullaniciAdi: "m4gortan", eposta: K4.gTn, rol: "Personel", yetkiler: { ucret: { gor: true }, ...GOR(["tanimlar"]) } },
+    { id: "m4-gts", kullaniciAdi: "m4gortst", eposta: K4.gTs, rol: "Personel", yetkiler: { ucret: { gor: true }, ...GOR(["tanimlar", "stok"]) } },
+    { id: "m4-gtsc", kullaniciAdi: "m4gortsc", eposta: K4.gTsc, rol: "Personel", yetkiler: { ucret: { gor: true }, ...GOR(["tanimlar", "stok", "cari"]) } },
+    { id: "m4-guc", kullaniciAdi: "m4goruc", eposta: K4.gUc, rol: "Personel", yetkiler: { ucret: { gor: true }, ...GOR(["uretim", "cari"]) } },
+    { id: "m4-gu", kullaniciAdi: "m4goru", eposta: K4.gU, rol: "Personel", yetkiler: { ucret: { gor: true }, ...GOR(["uretim"]) } },
+    // Bütün ilgili belgeleri görür, ücret anahtarı YOK: belge yetkisi ücret görmenin yerine geçmez.
+    { id: "m4-blg", kullaniciAdi: "m4belge", eposta: K4.belge, rol: "Personel", yetkiler: { ...GOR(["tanimlar", "stok", "cari", "uretim"]) } },
     // Eski fiş yolunun dar yetkili gerçek oturumu: car_yaz stk_yetki(cari/fisler/…, kaydetme) ister; ucret modülünde hiçbir anahtarı yok.
     { id: "m4-c", kullaniciAdi: "m4cari", eposta: K4.car, rol: "Personel", yetkiler: { cari: { kaydetme: true, duzenleme: true }, fisler: { kaydetme: true } } },
   ];
@@ -432,18 +445,50 @@ async function grupY() {
     ok("A4-Y9 Yönetici rolü (yetki_var_mi kuralı) bütün ücret yetkilerine sahip: kayıtları tutarlarıyla okur", yon.ok && yon.rows.some((x) => Number(x.tutar) === 35), kodu(yon));
     // 1-E turu S-1E-1: geçmiş okuma işlevi — belge (işçilik kaydı okuma) + ücret görme yetkisi; tablo yine kapalı.
     const gc = (e, tur, kim) => oturumSql(c, e, "select * from stk2_ucret_gecmisi($1, $2)", [tur, kim], { kesinlestir: false });
-    const hG = await gc(K4.gor, "iscilik", kid1), hG2 = await gc(K4.gor, "iscilik", kid2);
+    const hG = await gc(K4.gUc, "iscilik", kid1), hG2 = await gc(K4.gUc, "iscilik", kid2);
     const hRet = [await gc(K4.tam, "iscilik", kid1), await gc(K4.ucz, "iscilik", kid1), await gc(KUL.urt, "iscilik", kid1), await gc(KUL.tes, "iscilik", kid1),
       await gc(K4.tan, "tanim", r1ok.s.id)];
     const hYok = [await gc(K4.gor, "iscilik", "isk-yok"), await gc(K4.tam, "iscilik", "isk-yok"), await gc(K4.gor, "tanim", "uct-yok")];
-    const hTan = await gc(K4.gor, "tanim", r1ok.s.id);
+    const hTan = await gc(K4.gTn, "tanim", r1ok.s.id);
     const hTab = await oturumSql(c, K4.gor, "select * from stk2_iscilik_iz", [], { kesinlestir: false });
-    ok("A4-Y10 geçmiş (S-1E-1): görücü işçilik kaydının izini okur (tamamla 6, gerekçe, kendisi yapmadı; ücretsiz doğrulama); tamamlayıcı / ücretsiz doğrulayıcı (belge okuyabilir ama görme yok), üretim, teslim, görmesiz tanımlayıcı 42501; olmayan kimlik görücüye M2421, yetkisize 42501 (var olup olmadığı sızmaz); tanım geçmişi 'tanimlandi'; iz tablosu doğrudan okunmaz",
+    ok("A4-Y10 geçmiş (S-1E-1): görücü (+ üretim ve cari görüntüleme) işçilik kaydının izini okur (tamamla 6, gerekçe, kendisi yapmadı; ücretsiz doğrulama); tamamlayıcı / ücretsiz doğrulayıcı (belge okuyabilir ama görme yok), üretim, teslim, görmesiz tanımlayıcı 42501; olmayan kimlik görücüye M2421, yetkisize 42501 (var olup olmadığı sızmaz); tanım geçmişi 'tanimlandi'; iz tablosu doğrudan okunmaz",
       hG.ok && hG.rows.length === 1 && hG.rows[0].olay === "tamamla" && Number(hG.rows[0].birim_ucret) === 6 && /tamir/.test(hG.rows[0].gerekce) && hG.rows[0].yapan_ben === false
       && !("yapan" in hG.rows[0]) && hG2.ok && hG2.rows[0].olay === "ucretsiz_dogrula" && hRet.every((x) => kodu(x) === "42501")
       && kodu(hYok[0]) === "M2421" && kodu(hYok[1]) === "42501" && kodu(hYok[2]) === "M2421"
       && hTan.ok && hTan.rows.length === 1 && hTan.rows[0].olay === "tanimlandi" && hTan.rows[0].kaynak === "elle" && hTan.rows[0].yapan_ben === false && kodu(hTab) === "42501",
       `${kodu(hG)} ${hG.ok ? JSON.stringify(hG.rows[0]).slice(0, 160) : hG.ileti} | ret ${hRet.map(kodu).join(" ")} | yok ${hYok.map(kodu).join(" ")} | tanım ${kodu(hTan)} | tablo ${kodu(hTab)}`);
+    // 1-E kapanış turu: geçmiş yetkisi belge türüne göre (230 §3a). Ücret görme TEK BAŞINA geçmiş açmaz; ilgili belgeyi görme hakkı da aranır,
+    // belge yetkisi de ücret görmenin yerine geçmez. Ürüne özel + kişiye özel tanım ve geçersiz kılınmış (geçmiş) tanım Yönetici ile kurulur.
+    const tnY = async (ek) => { const x = await fn(c, KUL.yon, "stk2_ucret_tanimla", UT(ek)); if (!x.ok) throw new Error(`tanım: ${x.kod} ${x.ileti}`); return x.s.id; };
+    const tUrn = await tnY({ kapsam: "urun", urun_id: UE, proses_id: "prs-a3-kesim", birim_ucret: 21 });
+    const tKis = await tnY({ proses_id: "prs-a3-kesim", cari_id: PER.u2, birim_ucret: 13 });
+    const tEsk = r1z.s.id;   // genel kişisiz 'ücretsiz' dikim tanımı (Y1); Y'nin kalanında kullanılmaz → geçersiz kılınıp geçmiş olur
+    const kldY = await fn(c, KUL.yon, "stk2_ucret_tanim_kaldir", { istek: ist("kld"), tanim_id: tEsk, gerekce: "dikim ücretsiz tanımı kalktı" });
+    const kldU = await fn(c, KUL.yon, "stk2_ucret_tanim_kaldir", { istek: ist("kld"), tanim_id: tUrn, gerekce: "ürüne özel kalktı" });
+    if (!kldY.ok || !kldU.ok) throw new Error(`kaldır: ${kodu(kldY)} ${kodu(kldU)}`);
+    const M = {   // [kullanıcı, tür, kimlik] → beklenen
+      gor_genel: [K4.gor, "tanim", r1ok.s.id, "42501"], gTn_genel: [K4.gTn, "tanim", r1ok.s.id, "ok"],
+      gTn_urun: [K4.gTn, "tanim", tUrn, "42501"], gTs_urun: [K4.gTs, "tanim", tUrn, "ok"],
+      gTs_kisi: [K4.gTs, "tanim", tKis, "42501"], gTsc_kisi: [K4.gTsc, "tanim", tKis, "ok"], gTsc_urun: [K4.gTsc, "tanim", tUrn, "ok"],
+      gUc_tanim: [K4.gUc, "tanim", r1ok.s.id, "42501"],
+      gor_isc: [K4.gor, "iscilik", kid1, "42501"], gTsc_isc: [K4.gTsc, "iscilik", kid1, "42501"], gU_isc: [K4.gU, "iscilik", kid1, "42501"], gUc_isc: [K4.gUc, "iscilik", kid1, "ok"],
+      blg_tanim: [K4.belge, "tanim", r1ok.s.id, "42501"], blg_isc: [K4.belge, "iscilik", kid1, "42501"], yon_urun: [KUL.yon, "tanim", tUrn, "ok"],
+    };
+    const mS = {};
+    for (const [ad, [e, tur, kim, bek]] of Object.entries(M)) { const x = await gc(e, tur, kim); mS[ad] = { bek, cik: x.ok ? "ok" : kodu(x), ileti: x.ileti }; }
+    const mYanlis = Object.entries(mS).filter(([, v]) => v.bek !== v.cik);
+    const ileti42 = mS.gTs_kisi.ileti || "";
+    ok("A4-Y11 geçmiş belge türü tablosu: ücret görme tek başına ne tanım ne işçilik geçmişi açar; tanım → Tanımlar görüntüleme (+ ürüne özel Stok, + kişiye özel Cari); işçilik → Üretim + Cari görüntüleme; bütün belgeleri görüp ücret görmeyen 42501; Yönetici hepsi; ret iletisi eksik belge yetkisini adlandırır, ücret taşımaz",
+      mYanlis.length === 0 && /cari görüntüleme/.test(ileti42) && !/13/.test(ileti42),
+      mYanlis.length ? mYanlis.map(([a, v]) => `${a}: beklenen ${v.bek} çıkan ${v.cik}`).join(" · ") : `${Object.keys(M).length} hücre doğru · ${kisa(ileti42, 120)}`);
+    // Aynı kural tanım listesinin geçmiş yolunda (stk2_ucret_tanimlari(true)): geçersiz kılınmış satır ilgili belge yetkisi olmadan dönmez.
+    const lst = async (e) => { const x = await oturumSql(c, e, "select id, gecerli from stk2_ucret_tanimlari(true)", [], { kesinlestir: false }); return x.ok ? x.rows : kodu(x); };
+    const [lG, lTn, lTs, lYon] = [await lst(K4.gor), await lst(K4.gTn), await lst(K4.gTs), await lst(KUL.yon)];
+    const has = (l, id) => Array.isArray(l) && l.some((x) => x.id === id);
+    ok("A4-Y12 tanım listesinin geçmiş satırları aynı kuralla: yalnız görücü geçerli tanımları görür ama geçersiz kılınmış genel (dikim) ve ürüne özel tanımı GÖRMEZ; Tanımlar görüntüleyen genel geçmişi görür, ürüne özeli görmez; + Stok ikisini de; Yönetici hepsini",
+      Array.isArray(lG) && has(lG, r1ok.s.id) && !has(lG, tEsk) && !has(lG, tUrn) && has(lTn, tEsk) && !has(lTn, tUrn) && has(lTs, tEsk) && has(lTs, tUrn)
+      && has(lYon, tEsk) && has(lYon, tUrn),
+      `görücü ${Array.isArray(lG) ? lG.length : lG} · tanimlar ${Array.isArray(lTn) ? lTn.length : lTn} · +stok ${Array.isArray(lTs) ? lTs.length : lTs} · yön ${Array.isArray(lYon) ? lYon.length : lYon}`);
   } finally { await c.end(); }
 }
 

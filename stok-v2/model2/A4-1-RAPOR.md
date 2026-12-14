@@ -393,3 +393,36 @@ ve 30/0 (den210). `kosu.sh`: senaryo 285 / AYNI 285. Çıkış kodu 1, tek neden
 
 **Hâlâ AÇIK:** E2–E4; E1 çevrimdışı ölçümü; yetki düzenleyicisine `ucret` anahtarları (ayrı karar); 51 aday ONAYLANMADI / taşınmadı;
 dilim 2; canlı / main / yayın.
+
+## 10. 1-E kapanış turu — yetki düzenleyicisi, geçmiş belge kuralı, E1 çevrimdışı, koşu listesi (14 Aralık 2026; YEREL)
+
+Kullanıcı (14 Aralık): "E1'in ölçülen akışları uygun; kapanış için üç küçük eksik var." Bu turun değişiklikleri (istemci 1.744.912 yerel,
+yayın değil; `M4-mali.sql` canlıya kurulmadı):
+
+- **Yetki düzenleyicisi** (`src/159-stk2-kabul.jsx` `Stk2YetkiEki`): "Ücret (yeni model)" bölümü, dört ayrı kutu — `gor`, `tanimla`,
+  `ucretsiz_dogrula`, `tamamla`. Kutular yalnız `kullanicilar[].yetkiler.ucret.<anahtar>` yazar; birbirini kendiliğinden işaretlemez.
+  Sunucu kuralları değişmedi ve esas: tanımlama / öneri onayı / çakışma çözümü ücret görmeyi de ister. Bölüm yalnız M4 kurulu veritabanında
+  görünür. Sınama a4e1 P1–P4 (Yönetici, Yönetici olmayan kullanıcıya kutuları verir / alır; her adımda sunucu kararı ölçülür).
+- **Geçmiş belge kuralı** (`M4-mali.sql`): yeni iç yardımcılar `stk2_a4_modul_gor`, `stk2_a4_tanim_belge_gor` (geri al dosyasına eklendi).
+  `stk2_ucret_gecmisi`: tanım geçmişi `tanimlar` görüntüleme (+ ürüne özelse `stok`, kişiye özelse `cari`), işçilik geçmişi `uretim` + `cari`
+  görüntüleme ister; ücret görme tek başına yetmez, belge yetkisi de tek başına yetmez. `stk2_ucret_tanimlari(true)` geçersiz satırları aynı
+  kuralla süzer. **Hangi modülün "ilgili belge" sayıldığı benim seçimim** (230 §3a tablosu). authenticated'a açık uç işlev sayısı değişmedi (10).
+  Sınama a4 Y10 (güncellendi), Y11 (15 hücre), Y12.
+- **E1 çevrimdışı** (`src/159-stk2-ucret.jsx`): tarayıcı çevrimdışıyken onay ve "Sonucu doğrula" istek göndermez, yeni kimlik üretmez,
+  belirsiz kaydı silmez; bağlantı dönünce kendiliğinden gönderim yok. Uygulamanın çevrimdışı kilidi ve yazma katmanı DEĞİŞMEDİ. Sınama a4e1
+  C1–C6, uygulama kilidi AÇIK (`test/ekran/ortak-ekran.js` `ekranAc` yeni `kilit` seçeneği; varsayılan değişmedi). Sınır: Playwright
+  `setOffline` (tarayıcı düzeyi taklit).
+- **Koşu listesi** (`test/kosu.sh`): `birim-a3r2.js` ve `birim-recete-damga.js` listeye eklendi. "ATLANDI" denetimi susturulmadı.
+
+**Sonuçlar (hepsi sırayla; `$S/kos-e1d.txt`):** a4 (den210_208) **108 ✓ / 0 ✗**; a4e1-ekran **40 ✓ / 0 ✗** (den210_208) ve **40 ✓ / 0 ✗**
+(den210). A3 ekran regresyonu: a3e6 28/0, a3e5 38/0, a3e4 34/0, a3 260/0/0⚠, a3e3 43/0, a3e2 37/0, a3e 33/0, a3r2 23/0, a3r2-kutu 4/0,
+a3-kabul 13/0; a1e (A3 kurulu) 53/0; a2e (A3 kurulu) 41/0. Birim: birim-a3r2 34 ✓, birim-recete-damga 20 ✓ (tek başına).
+`kosu.sh` (KOSU_IS=4): **çıkış kodu 0**, senaryo 285 / AYNI 285, ATLANDI satırı yok; `birim-a3r2` ve `birim-recete-damga` koşunun içinde geçti (günlükte O / A bölümleri). Önceki turun rc=1 nedeni (iki ATLANDI) giderildi; bu koşu tam temizdir.
+
+**E1 YEREL KABUL KAYDI** (kullanıcı: "Bunlar geçerse E1'i yerelde kabul kaydına al"): üç kapanış maddesi ve koşu listesi geçti → E1 güvenli öneri doğrulama ekranı yerelde kabul edildi (230 §6a). Kabul yalnız E1'i kapsar: E2–E4, ücret taşıma (51 aday onaylanmadı), dilim 2, canlı / main / yayın DEĞİL. sha256 (ilk 16): M4-mali.sql 03a74dfcc60a1054, geri al 8d8fe8c18c0792a0, src/159-stk2-ucret.jsx a14da542a0f368af, src/159-stk2-kabul.jsx b4a87bfc48e94115, a4e1-ekran.js 167b6e4689837ead, a4-sinama.js b04c4d2b20ba1c77, atolye-erp-v1.744.912.html ff78d2c3c7cc7dda (izlenmez).
+
+**Açık bulgular (değiştirilmedi; E2–E4'ten önce karar gerekir):**
+1. `stk2_iscilik_kayitlari` (geçmiş değil, güncel liste) `ucret.gor` ile BÜTÜN üretimlerin birim ücret / tutarını verir; ilgili belge
+   (üretim / cari görüntüleme) aranmaz. E3 / E4 bu işlevi okur.
+2. `stk2_ucret_tanim_kaldir` ücretsiz tanımda da `ucret.tanimla` ister (ayrıca `ucretsiz_dogrula` + `gor`). 230 §3 "ücretsiz tanım kaldır =
+   `ucretsiz_dogrula` + `gor`" der; sunucu daha dar. E2 bu işlevi kullanır.

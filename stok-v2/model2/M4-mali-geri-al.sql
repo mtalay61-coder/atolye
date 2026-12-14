@@ -58,6 +58,8 @@ begin
   drop function public.stk2_a4_teslim_iptal();
   drop function public.stk2_a4_teslim_sabitle();
   drop function public.stk2_a4_ucret_bul(text, text, text, text);
+  drop function public.stk2_a4_tanim_belge_gor(text, text);
+  drop function public.stk2_a4_modul_gor(text);
   drop function public.stk2_a4_izin(text);
   drop function public.stk2_a4_yazma_koru();
   drop function public.stk2_a4_gecis_onkosul();

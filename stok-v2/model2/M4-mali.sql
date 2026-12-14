@@ -472,6 +472,28 @@ begin
   return coalesce(public.yetki_var_mi(array['ucret'], p_islem), false);
 end $$;
 
+-- GEÇMİŞİN İLGİLİ BELGE YETKİSİ (1-E kapanış turu). Kullanıcı: "Ücret görme tek başına bütün belgelerin geçmişini açmasın; ilgili belgeyi
+-- görme hakkı da aransın." Ücret görme (ucret.gor) AYRICA şarttır; bu yardımcı yalnız "geçmişin konusu olan belgeyi görebilir mi" sorusunu
+-- yanıtlar. Modül görüntüleme yetkileri uygulamanın sekme kapısıyla aynı anahtarlardır (100 SEKME_MODULU; Yönetici hepsine sahip —
+-- yetki_var_mi). Tablo (BENİM SEÇİMİM — hangi modülün "ilgili belge" sayıldığı; 230 §3a):
+--   ücret tanımı      proses / ara proses tanımı her zaman      → tanimlar.goruntuleme
+--                     ürüne özel (kapsam 'urun')                 → + stok.goruntuleme   (ürün kartı / Modelhane stok modülünde)
+--                     kişiye özel (cari_id dolu)                 → + cari.goruntuleme
+--   işçilik kaydı     üretim                                     → uretim.goruntuleme
+--                     işi yapan kişi (personel / fason; cari)    → + cari.goruntuleme
+create function public.stk2_a4_modul_gor(p_modul text) returns boolean
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  if auth.jwt() is null or auth.jwt() ->> 'role' = 'service_role' then return true; end if;
+  return coalesce(public.yetki_var_mi(array[p_modul], 'goruntuleme'), false);
+end $$;
+create function public.stk2_a4_tanim_belge_gor(p_kapsam text, p_cari text) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select public.stk2_a4_modul_gor('tanimlar')
+     and (p_kapsam is distinct from 'urun' or public.stk2_a4_modul_gor('stok'))
+     and (p_cari is null or public.stk2_a4_modul_gor('cari'))
+$$;
+
 -- Ücret arama (öncelik yukarıda). Döner: tanım kimliği, durum, birim ücret, öncelik basamağı (1..4); bulunamazsa tek satır, tanım boş.
 -- SESSİZ SEÇİM YOK (kullanıcı, 4. ve 5. tur): ilk dolu basamakta birden fazla geçerli tanım varsa — tekil dizin (stk2_ucret_tanim_tek) bunu
 -- normalde engeller; dizin bozulmuş / kaldırılmış ya da veri elle bozulmuşsa — hangisinin alınacağı SEÇİLMEZ: durum 'cakisma', tanım ve
@@ -1072,7 +1094,9 @@ begin
 end $$;
 
 -- ───────────────────────────── 6. OKUMA (yetkiye göre) ─────────────────────────────
--- Ücret tanımları: yalnız ucret.gor. p_gecmis = true geçersiz kılınmışları da (geçmiş) döndürür.
+-- Ücret tanımları: yalnız ucret.gor. p_gecmis = true geçersiz kılınmışları da (geçmiş) döndürür — 1-E kapanış turu: geçersiz kılınmış (geçmiş)
+-- satır yalnız o tanımın ilgili belgelerini görme hakkıyla döner (stk2_a4_tanim_belge_gor; geçmiş işleviyle AYNI kural — bu yol geçmiş
+-- işlevini dolanmasın). Geçerli tanımlar değişmedi (ucret.gor).
 create function public.stk2_ucret_tanimlari(p_gecmis boolean default false)
   returns table (id text, kapsam text, urun_id text, adim_turu text, proses_id text, cari_id text, durum text, birim_ucret numeric,
     para_birimi text, onceki_id text, gerekce text, olusturma timestamptz, gecerli boolean, gecersiz_zamani timestamptz, gecersiz_gerekce text)
@@ -1081,7 +1105,8 @@ begin
   perform public.stk2_yetki(array['ucret'], 'gor');
   return query select t.id, t.kapsam, t.urun_id, t.adim_turu, t.proses_id, t.cari_id, t.durum, t.birim_ucret, t.para_birimi, t.onceki_id,
       t.gerekce, t.olusturma, t.gecersiz_zamani is null, t.gecersiz_zamani, t.gecersiz_gerekce
-    from public.stk2_ucret_tanim t where coalesce(p_gecmis, false) or t.gecersiz_zamani is null
+    from public.stk2_ucret_tanim t
+    where t.gecersiz_zamani is null or (coalesce(p_gecmis, false) and public.stk2_a4_tanim_belge_gor(t.kapsam, t.cari_id))
     order by t.adim_turu, t.proses_id, t.kapsam, t.urun_id nulls first, t.cari_id nulls first, t.olusturma;
 end $$;
 
@@ -1116,10 +1141,13 @@ end $$;
 --                   (değer, gerekçe, öneriden mi) ve geçersiz kılınma (gerekçe) olayları, zaman sırasıyla.
 --   p_tur 'iscilik' p_kimlik = işçilik kaydı kimliği → stk2_iscilik_iz satırları (tamamlama, ücretsiz doğrulama, çakışma çözümü, iptal;
 --                   eski / yeni değer, gerekçe).
--- Yetki (BENİM yorumum — "belge yetkisi" = o belge türünü okuma yetkisi): (1) belge: tanım belgesi ucret.gor ile okunur (stk2_ucret_tanimlari
--- ile aynı); işçilik kaydı stk2_iscilik_kayitlari ile aynı kuralla (gor, tamamla ya da ucretsiz_dogrula); (2) ücret görme: geçmiş eski / yeni
--- ücret taşıdığı için HER İKİ türde ucret.gor ayrıca şart. Yetki, belgenin varlığından ÖNCE denetlenir (yetkisiz kişi kimliğin var olup
--- olmadığını öğrenmez). Yapan kişi kimliği DÖNMEZ (yalnız "ben miyim"; ad gösterimi kuralı dilim 6 / K-A4-5).
+-- Yetki, belge türüne göre (1-E kapanış turu; kullanıcı: "Ücret görme tek başına bütün belgelerin geçmişini açmasın; ilgili belgeyi görme
+-- hakkı da aransın"). Sıra: tür (M2420) → ücret yetkileri (42501) → belge var mı (M2421) → ilgili belge yetkisi (42501):
+--   tanım    ucret.gor                                         + stk2_a4_tanim_belge_gor (tanimlar; ürüne özelse stok; kişiye özelse cari)
+--   işçilik  (gor | tamamla | ucretsiz_dogrula) ve ucret.gor   + uretim.goruntuleme + cari.goruntuleme
+-- Ücret yetkisi belgenin varlığından ÖNCE denetlenir: ücret yetkisi olmayan kimliğin var olup olmadığını öğrenmez. Ücret görücü olmayan
+-- kimliğe M2421 alır — tanım / işçilik listesini zaten okuyabildiği için yeni bilgi değildir; ilgili belge yetkisi kimliğe bağlı olduğundan
+-- (kapsam / kişi) belgeyi okumadan denetlenemez. Yapan kişi kimliği DÖNMEZ (yalnız "ben miyim"; ad gösterimi kuralı dilim 6 / K-A4-5).
 create function public.stk2_ucret_gecmisi(p_tur text, p_kimlik text)
   returns table (sira integer, zaman timestamptz, olay text, ilgili_kimlik text, durum text, eski_durum text, yeni_durum text,
     birim_ucret numeric, para_birimi text, gerekce text, kaynak text, eski jsonb, yeni jsonb, yapan_ben boolean)
@@ -1137,6 +1165,11 @@ begin
   if p_tur = 'tanim' then
     select * into t from public.stk2_ucret_tanim where id = p_kimlik;
     if not found then raise exception 'Ücret tanımı bulunamadı: %', coalesce(p_kimlik, '(boş)') using errcode = 'M2421'; end if;
+    if not public.stk2_a4_tanim_belge_gor(t.kapsam, t.cari_id) then
+      raise exception 'Bu geçmiş için ilgili belgeyi görme yetkiniz yok (gereken: tanimlar görüntüleme%)',
+        case when t.kapsam = 'urun' then ', stok görüntüleme' else '' end || case when t.cari_id is not null then ', cari görüntüleme' else '' end
+        using errcode = '42501';
+    end if;
     return query
       with zincir as (select x.* from public.stk2_ucret_tanim x
                       where x.kapsam = t.kapsam and coalesce(x.urun_id, '') = coalesce(t.urun_id, '') and x.adim_turu = t.adim_turu
@@ -1156,6 +1189,9 @@ begin
   else
     if not exists (select 1 from public.stk2_iscilik_kayit where id = p_kimlik) then
       raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p_kimlik, '(boş)') using errcode = 'M2421';
+    end if;
+    if not (public.stk2_a4_modul_gor('uretim') and public.stk2_a4_modul_gor('cari')) then
+      raise exception 'Bu geçmiş için ilgili belgeyi görme yetkiniz yok (gereken: uretim görüntüleme ve cari görüntüleme)' using errcode = '42501';
     end if;
     return query
       select (row_number() over (order by i.zaman, i.id))::integer, i.zaman, i.olay, i.kayit_id, null::text, i.eski_durum, i.yeni_durum,

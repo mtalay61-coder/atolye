@@ -675,6 +675,18 @@ const STK2_URETIM_YETKI_ANAHTARLARI = [
   { key: "eksikle_kapat", ad: "Eksikle kapat (yeni model)", aciklama: "Açık işi kalmamış üretimi gerekçeyle eksik adetle kapatma («Eksikle kapandı», Tamamlandı değil). Malzeme hesabını kapatmaz. Geri almak için ayrıca Stok · Silme." },
   { key: "hurda_telafi", ad: "Hurda telafisi (yeni model)", aciklama: "Kaydedilmiş bir hurdanın yerine yeniden üretim için kapasite açma (gerekçeyle; hurda adedini aşamaz, aynı hurda ikinci kez açılmaz). Telafi işini vermek için ayrıca İşi Ver, telafiyi geri almak için ayrıca Stok · Silme." },
 ];
+// A4-1E kapanış turu (kullanıcı: "Ücret yetkilerini mevcut düzenleyiciye ekle. Görme, tanımlama, ücretsiz doğrulama ve tamamlama ayrı
+// kalsın; sunucu denetimleri esas olsun." + "Yönetici dışındaki kullanıcıların bu izinleri yönetebilmesi kapsamın parçası"): dört AYRI
+// anahtar `kullanicilar[].yetkiler.ucret.<anahtar>` (sunucu M4 stk2_a4_izin / stk2_yetki aynı yerden okur). Kutular yalnız ekranı açar /
+// kapatır; asıl denetim her ücret işlevinde sunucudadır — bir anahtar başka bir anahtarı SAĞLAMAZ (açıklamalar sunucu kuralının aynısı).
+// Yalnız M4 kurulu veritabanında görünür (stk2_ucret_gecmisi yoklaması; kurulu değilse bölüm çizilmez).
+const STK2_UCRET_YETKI_ANAHTARLARI = [
+  { key: "gor", ad: "Ücret görme", aciklama: "Ücret tanımlarını, işçilik kayıtlarındaki birim ücret ve tutarı, eski ücret önerilerini görme. Tek başına hiçbir şey yazmaz. Ücret geçmişi için ayrıca ilgili belgeyi görme yetkisi gerekir (tanım: Tanımlar; ürüne özelse Stok; kişiye özelse Cari · işçilik: Üretim ve Cari görüntüleme)." },
+  { key: "tanimla", ad: "Ücret tanımlama", aciklama: "Ücretli tanım ekleme / değiştirme / kaldırma ve eski ücret önerisinin onayı. Sunucu ayrıca Ücret görme ister (görmediğini onaylayamaz / değiştiremez). «Ücretsiz» tanım için ayrıca Ücretsiz doğrulama." },
+  { key: "ucretsiz_dogrula", ad: "Ücretsiz doğrulama", aciklama: "«Bu iş ücretsiz» tanımı ve tanımsız teslimin gerekçeyle ücretsiz doğrulanması. Ücret yazmaz. Tanım yazmak ve çakışma çözmek için ayrıca Ücret görme." },
+  { key: "tamamla", ad: "Ücret tamamlama", aciklama: "Tanımsız teslime gerekçeyle ücret yazma; çakışmalı teslimde ücretli adayı seçme (çakışma çözümü ayrıca Ücret görme ister). Ücret tanımı yazmaz." },
+];
+let stk2M4KuruluBellek = false;   // yalnız "kurulu" sonucu saklanır (geçici hata kalıcı "yok" sayılmasın)
 let stk2A3KuruluBellek = false;
 let stk2A2KuruluBellek = false;   // yalnız "kurulu" sonucu saklanır (geçici okuma hatası kalıcı "yok" sayılmasın)
 async function stk2A2KuruluMu() {
@@ -699,9 +711,19 @@ function Stk2YetkiEki({ kullanici, degistir }) {
     stk2Oku("stk2_uretim_v?select=uretim_id&limit=1").then(() => { stk2A3KuruluBellek = true; if (!iptal) setA3(true); }, () => {});
     return () => { iptal = true; };
   }, [kurulu]);
+  const [m4, setM4] = useState(stk2M4KuruluBellek);
+  useEffect(() => {
+    if (!kurulu || stk2M4KuruluBellek) return undefined;
+    let iptal = false;
+    // Tür denetimi sunucuda yetkiden ÖNCE: "-" türü kurulu M4'te her oturuma M2420 döner (hiçbir şey okunmaz / yazılmaz); kurulu değilse 404.
+    stk2Rpc("stk2_ucret_gecmisi", { p_tur: "-", p_kimlik: "" }).then(() => true, (e) => (stk2KuruluDegilMi(e) ? false : !!(e && e.kod)))
+      .then((v) => { if (v) stk2M4KuruluBellek = true; if (!iptal) setM4(v); });
+    return () => { iptal = true; };
+  }, [kurulu]);
   if (!kurulu) return null;
   const y = (kullanici.yetkiler || {}).stok || {};
   const yu = (kullanici.yetkiler || {}).uretim || {};
+  const yc = (kullanici.yetkiler || {}).ucret || {};
   return (
     <div data-stk2-yetki-eki={kullanici.kullaniciAdi} style={{ marginTop: 8, background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 8 }}>
       <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Stok (yeni model) işlemleri</div>
@@ -717,6 +739,14 @@ function Stk2YetkiEki({ kullanici, degistir }) {
         <div key={a.key} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginBottom: 4 }}>
           <input type="checkbox" data-stk2-yetki={`uretim.${a.key}`} data-stk2-yetki-kullanici={kullanici.kullaniciAdi} checked={!!yu[a.key]}
             onChange={(e) => degistir(kullanici.id, "uretim", a.key, e.target.checked)} style={{ cursor: "pointer", marginTop: 2 }} />
+          <div><b>{a.ad}</b><div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{a.aciklama}</div></div>
+        </div>
+      ))}
+      {m4 && <div data-stk2-yetki-ucret-bolum style={{ fontSize: 12, fontWeight: 700, margin: "8px 0 6px" }}>Ücret (yeni model) işlemleri</div>}
+      {m4 && STK2_UCRET_YETKI_ANAHTARLARI.map((a) => (
+        <div key={a.key} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginBottom: 4 }}>
+          <input type="checkbox" data-stk2-yetki={`ucret.${a.key}`} data-stk2-yetki-kullanici={kullanici.kullaniciAdi} checked={!!yc[a.key]}
+            onChange={(e) => degistir(kullanici.id, "ucret", a.key, e.target.checked)} style={{ cursor: "pointer", marginTop: 2 }} />
           <div><b>{a.ad}</b><div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{a.aciklama}</div></div>
         </div>
       ))}

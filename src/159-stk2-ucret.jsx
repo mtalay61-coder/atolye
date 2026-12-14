@@ -28,7 +28,7 @@
 // M2422). Yeni istek kimliğiyle yeniden deneme YOK; kayıt yalnız kesin sonuçla (başarı ya da kodlu ret) silinir.
 //
 // KAPSAM DIŞI (230 §8 + kullanıcı): toplu / çoklu onay, otomatik sıradaki, açılışta yazma, E2–E4, eski alanların gizlenmesi, canlıdaki adayların
-// onaylanması. Yetki düzenleyicisine ucret anahtarları eklenmedi (ayrı karar; bugün Yönetici ya da veritabanındaki kullanıcı yetkisi).
+// onaylanması. Yetki düzenleyicisi ucret anahtarlarını 1-E kapanış turunda aldı (159-stk2-kabul, Stk2YetkiEki); karar yine sunucuda.
 
 const STK2_UCRET_BELIRSIZ_ANAHTAR = "stk2:ucret-belirsiz";
 function stk2UcretBelirsizOku() {
@@ -69,6 +69,18 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
   const [gonderiliyor, setGonderiliyor] = useState(false);
   const [belirsiz, setBelirsizHam] = useState(() => stk2UcretBelirsizOku());
   const setBelirsiz = (x) => { stk2UcretBelirsizYaz(x); setBelirsizHam(x); };
+  // ÇEVRİMDIŞI KAPISI (1-E kapanış turu; kullanıcı: "çevrimdışıyken yeni onay gönderilmesin. Önceden belirsiz kalan işlem ve kimliği
+  // korunsun; bağlantı dönünce aynı işlem doğrulansın"). Uygulamanın çevrimdışı kilidi (v1.557) zaten ekranı örter; bu kapı onun YERİNE
+  // değil ÜSTÜNE: kilit yoklamayla birkaç saniye geç inebilir ya da katman dışından bir tıklama gelebilir. Tarayıcı çevrimdışı derken
+  // onay ve "Sonucu doğrula" HİÇ istek göndermez, yeni işlem kimliği üretmez, belirsiz kaydı silmez / değiştirmez. Bağlantı dönünce
+  // kendiliğinden gönderim YOK: kullanıcı "Sonucu doğrula"ya basar, saklı istek + gövde aynen gider.
+  const cevrimiciMi = () => typeof navigator === "undefined" || navigator.onLine !== false;
+  const [cevrimici, setCevrimici] = useState(cevrimiciMi);
+  useEffect(() => {
+    const a = () => setCevrimici(true), b = () => setCevrimici(false);
+    window.addEventListener("online", a); window.addEventListener("offline", b);
+    return () => { window.removeEventListener("online", a); window.removeEventListener("offline", b); };
+  }, []);
 
   const oku = useCallback(async () => {
     try {
@@ -124,6 +136,7 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
 
   const onayla = async (o) => {
     if (belirsiz || gonderiliyor) return;
+    if (!cevrimiciMi()) { setCevrimici(false); return; }   // kimlik üretilmeden, iz bırakılmadan dur
     const ic = o.icerik;
     const bicim = ic && ic.eslesme === "bicim";
     const istek = uid("stk2u");
@@ -138,6 +151,7 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
   const belirsizCoz = async () => {
     const k = stk2UcretBelirsizOku() || belirsiz;
     if (!k || gonderiliyor) return;
+    if (!cevrimiciMi()) { setCevrimici(false); return; }   // belirsiz kayıt olduğu gibi kalır
     setGonderiliyor(true);
     try { await sonucIsle(k, stk2Rpc("stk2_ucret_oneri_onayla", k.govde)); } finally { setGonderiliyor(false); }
   };
@@ -154,12 +168,17 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
         Tek aday eşlemeyi kolaylaştırır; ücretin tutarını ve hangi ürün / proses / kişi için geçerli olduğunu KANITLAMAZ. Her satırı ayrı ayrı doğrulayın.
         Onaylanan öneri yalnız SONRAKİ teslimlere uygulanan bir ücret tanımı olur; geçmiş teslimler ve eski kaynak alan değişmez. Toplu onay yoktur.
       </div>
+      {!cevrimici && (
+        <div data-stk2-ucret-cevrimdisi="1" style={{ ...stk2Kutu, borderColor: "var(--erp-void)", background: "var(--erp-void-tint)" }}>
+          Bağlantı yok — öneri onayı ve sonuç doğrulaması gönderilmez.{belirsiz ? ` Sonucu belirsiz işlem (${belirsiz.istek}) bu cihazda saklı; bağlantı dönünce "Sonucu doğrula" aynı kimlikle gönderir.` : ""}
+        </div>
+      )}
       {belirsiz && (
         <div data-stk2-ucret-belirsiz={belirsiz.istek} style={{ ...stk2Kutu, borderColor: "var(--erp-wait)", background: "var(--erp-wait-tint)" }}>
           <div style={{ fontWeight: 700, marginBottom: 6 }}>Sonucu belirsiz öneri onayı: {belirsiz.etiket} · işlem kimliği {belirsiz.istek}</div>
           <div style={{ marginBottom: 8 }}>Bu onay çözülene kadar başka öneri onaylanamaz. "Sonucu doğrula" aynı işlem kimliğini ve aynı içeriği yeniden gönderir:
             sunucu ilk sonucu döndürür ya da bir kez yazar — ikinci tanım oluşmaz.</div>
-          <button type="button" data-stk2="ucret-belirsiz-coz" disabled={gonderiliyor} style={stk2Dugme(true, gonderiliyor)} onClick={belirsizCoz}>Sonucu doğrula</button>
+          <button type="button" data-stk2="ucret-belirsiz-coz" disabled={gonderiliyor || !cevrimici} style={stk2Dugme(true, gonderiliyor || !cevrimici)} onClick={belirsizCoz}>Sonucu doğrula</button>
         </div>
       )}
       <div data-stk2-ucret-ileti="1"><Stk2Ileti ileti={ileti} onKapat={() => setIleti(null)} /></div>
@@ -196,7 +215,7 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
                         <td style={stk2Hucre}>{ic.mevcut_tanim_id ? `${ic.mevcut_tanim_id} (${ic.mevcut_durum === "ucretsiz" ? "ücretsiz" : `${stk2UcretSayi(ic.mevcut_birim_ucret)} ${ic.para_birimi || ""}`})` : "—"}</td>
                         <td style={stk2Hucre}>
                           {o.onaylanabilir && tanimlaYetkili && (
-                            <button type="button" data-stk2="ucret-oneri-ac" disabled={!!belirsiz} style={stk2Dugme(acik === o.oneri_anahtari, !!belirsiz)} onClick={() => ac(o.oneri_anahtari)}>
+                            <button type="button" data-stk2="ucret-oneri-ac" disabled={!!belirsiz || !cevrimici} style={stk2Dugme(acik === o.oneri_anahtari, !!belirsiz || !cevrimici)} onClick={() => ac(o.oneri_anahtari)}>
                               {acik === o.oneri_anahtari ? "Kapat" : "Doğrula"}
                             </button>
                           )}
@@ -212,7 +231,7 @@ function Stk2UcretOnerileri({ gorYetkili, tanimlaYetkili }) {
       })}
       {acikO && acikO.onaylanabilir && tanimlaYetkili && (
         <Stk2UcretPanel o={acikO} dizi={dizi} isaret={isaret} setIsaret={setIsaret} gerekce={gerekce} setGerekce={setGerekce}
-          kilitli={!!belirsiz || gonderiliyor} onayla={() => onayla(acikO)} />
+          kilitli={!!belirsiz || gonderiliyor || !cevrimici} onayla={() => onayla(acikO)} />
       )}
     </div>
   );

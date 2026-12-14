@@ -58,6 +58,10 @@ node birim-satir-esitle.js || HATA=1
 node birim-kimlik-tasima.js || HATA=1
 node birim-recete-kimlik.js || HATA=1
 node birim-recete-renk-kimlik.js || HATA=1
+# A3-R2 (yerel dal): reçete onay imzası / kimlik eki ve kayıt sınırında bayat kimlik temizliği. c6d80290'dan beri dosya vardı ama listede
+# yoktu; aşağıdaki ATLANDI denetimi bu yüzden rc=1 veriyordu (A4-1E turunda eklendi; denetim susturulmadı).
+node birim-a3r2.js || HATA=1
+node birim-recete-damga.js || HATA=1
 node birim-eksikle-kapandi.js || HATA=1
 node birim-recete-kullanilmaz.js || HATA=1
 node birim-kart-kutu.js || HATA=1
