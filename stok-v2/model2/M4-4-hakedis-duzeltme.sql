@@ -920,6 +920,33 @@ begin
       from public.stk2_hakedis_duzeltme d where exists (select 1 from public.stk2_hakedis_duzeltme_kalem k where k.duzeltme_id = d.id and k.kaynak_hakedis_id = h.id)));
 end $$;
 
+-- KESİN HAKEDİŞ LİSTESİ (düzeltme hazırlama ekranının kaynak seçimi; 236 §8.1, kullanıcı 14 Aralık). Salt okur.
+-- Yetki = HAZIRLAMA yetkisi (stk2_a4d_yetki): hakedis.duzelt + ucret.gor + Üretim ve Cari görüntüleme. Onay yetkisi GEREKMEZ (onaylayıcının
+-- kendi listesi var: stk2_hakedis_onay_listesi); düzelt tek başına yetmez (ücret + belge görme de aranır). Yalnız kesin hakedişler ve yalnız
+-- kaynak seçmek için gereken alanlar: kişi kimliği (hazırlayan / onaylayan) dönmez, iç mali fiş / cari satırı kimliği dönmez (fiş no görünen
+-- belge numarasıdır). Net değerler stk2_a4d_net ile (önceki kesin düzeltmeler sayılır).
+create function public.stk2_hakedis_duzeltme_kaynaklari(p_personel text default null)
+  returns table (hakedis_id text, personel_id text, personel_ad text, donem_bas date, donem_bit date, defter text, cari_tarih date, fis_no text,
+    satir_sayisi int, net_satir_sayisi int, kesin_tutar numeric, net_tutar numeric, taslak_duzeltme_sayisi int)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform public.stk2_a4d_yetki();
+  return query
+    select h.id, h.personel_id, (select c.unvan from public.cariler c where c.id = h.personel_id), h.donem_bas, h.donem_bit, m.defter, m.cari_tarih,
+        m.stk_fis_id,
+        (select count(*)::int from public.stk2_hakedis_satir s where s.hakedis_id = h.id and s.durum = 'gecerli'),
+        (select count(*)::int from public.stk2_hakedis_satir s cross join lateral public.stk2_a4d_net(s.id) n
+          where s.hakedis_id = h.id and s.durum = 'gecerli' and n.net_miktar > 0),
+        (select coalesce(sum(s.tutar), 0) from public.stk2_hakedis_satir s where s.hakedis_id = h.id and s.durum = 'gecerli'),
+        (select coalesce(sum(n.net_tutar), 0) from public.stk2_hakedis_satir s cross join lateral public.stk2_a4d_net(s.id) n
+          where s.hakedis_id = h.id and s.durum = 'gecerli'),
+        (select count(distinct k.duzeltme_id)::int from public.stk2_hakedis_duzeltme_kalem k join public.stk2_hakedis_duzeltme d on d.id = k.duzeltme_id
+          where k.kaynak_hakedis_id = h.id and d.durum = 'taslak')
+      from public.stk2_hakedis h join public.stk2_mali_fis m on m.id = h.mali_fis_id
+     where h.durum = 'kesin' and (p_personel is null or h.personel_id = p_personel)
+     order by h.onay_zamani, h.id;
+end $$;
+
 -- ÖNİZLEME (kesinleştirme penceresinin gösterdiği her şey + "gördüm" yükü). S-4 metni burada üretilir, defter başına ve bakış başına:
 -- sonra > 0 → "Cari bakiyeye göre çalışandan alacak: <tutar> TRY"; < 0 → "Cari bakiyeye göre çalışana borç: <tutar> TRY"; 0 → "Cari bakiye
 -- sıfır"; hesaplanamıyorsa "Bu kapsamda bakiye hesaplanamıyor: <neden>" (sayı YOK). Ödeme / ödendi / fazla ödeme ifadesi YOK.
@@ -1103,7 +1130,7 @@ declare
   roller text[];
   uc text[] := array['stk2_hakedis_duzeltme_hazirla', 'stk2_hakedis_duzeltme_kesinlestir', 'stk2_hakedis_duzeltme_reddet', 'stk2_hakedis_duzeltme_iptal',
     'stk2_hakedis_duzeltme_talep_ac', 'stk2_hakedis_duzeltme_talep_reddet', 'stk2_hakedis_duzeltme_kaynak', 'stk2_hakedis_duzeltme_onizle',
-    'stk2_hakedis_duzeltme_listesi', 'stk2_hakedis_duzeltme_talepleri', 'stk2_hakedis_duzeltme_sonuc'];
+    'stk2_hakedis_duzeltme_listesi', 'stk2_hakedis_duzeltme_talepleri', 'stk2_hakedis_duzeltme_sonuc', 'stk2_hakedis_duzeltme_kaynaklari'];
 begin
   select coalesce(array_agg(rolname order by rolname), '{}') into roller from pg_roles where rolname in ('anon', 'authenticated', 'service_role');
   foreach t in array array['stk2_hakedis_duzeltme', 'stk2_hakedis_duzeltme_kalem', 'stk2_mali_duzeltme_fis', 'stk2_hakedis_duzeltme_talep', 'stk2_a4d_yedek'] loop

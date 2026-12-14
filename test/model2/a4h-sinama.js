@@ -197,10 +197,10 @@ async function grupK() {
     const M43K = (await deger(X.c, "select to_regprocedure('public.stk2_hakedis_onayla(jsonb)') is not null")) === true;
     const M44K = (await deger(X.c, "select to_regclass('public.stk2_hakedis_duzeltme') is not null")) === true;
     const UC_BEK = [...UC18, ...(M43K ? ["stk2_hakedis_onay_listesi", "stk2_hakedis_onay_onizle", "stk2_hakedis_onay_sonuc", "stk2_hakedis_onayla", "stk2_hakedis_reddet"] : []),
-      ...(M44K ? ["hazirla", "iptal", "kaynak", "kesinlestir", "listesi", "onizle", "reddet", "sonuc", "talep_ac", "talep_reddet", "talepleri"].map((a) => "stk2_hakedis_duzeltme_" + a) : [])].sort();
+      ...(M44K ? ["hazirla", "iptal", "kaynak", "kaynaklari", "kesinlestir", "listesi", "onizle", "reddet", "sonuc", "talep_ac", "talep_reddet", "talepleri"].map((a) => "stk2_hakedis_duzeltme_" + a) : [])].sort();
     const a4dAcik = M44K ? (await X.c.query(`select p.proname from pg_proc p join pg_namespace s on s.oid = p.pronamespace
       where s.nspname = 'public' and p.proname like 'stk2_a4d%' and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))`)).rows.map((x) => x.proname) : [];
-    ok(`H-K6 Yönetici oturumu hakediş / sınıf tablolarını, denetim görünümünü, iç işlevleri doğrudan okuyamaz, yazamaz (42501); authenticated'a yalnız ${UC_BEK.length} uç işlev (10 taslak + 9 sınıf${M43K ? " + 5 M4-3" : ""}${M44K ? " + 11 M4-4; stk2_a4d iç işlevleri kapalı" : ""}) açık, anon'a hiçbiri`,
+    ok(`H-K6 Yönetici oturumu hakediş / sınıf tablolarını, denetim görünümünü, iç işlevleri doğrudan okuyamaz, yazamaz (42501); authenticated'a yalnız ${UC_BEK.length} uç işlev (10 taslak + 9 sınıf${M43K ? " + 5 M4-3" : ""}${M44K ? " + 12 M4-4; stk2_a4d iç işlevleri kapalı" : ""}) açık, anon'a hiçbiri`,
       r.every((x) => kodu(x) === "42501") && esit(acik, UC_BEK) && uc.every((x) => !x.n) && a4dAcik.length === 0,
       `${r.map(kodu).join(" ")} | açık: ${acik.join(",")} | a4d açık: ${a4dAcik.join(",") || "yok"}`);
     // 2. tur: teslim eki de veridir (teslimde sabitlenen sınıf / birim / adım yeniden üretilemez) → taslak yokken bile geri al durur.

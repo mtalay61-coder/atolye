@@ -135,7 +135,7 @@ const A4_KULLANICI = [
   ...(A4.onay ? ["stk2_hakedis_onay_listesi", "stk2_hakedis_onay_onizle", "stk2_hakedis_onay_sonuc", "stk2_hakedis_onayla", "stk2_hakedis_reddet"] : []),
   ...(A4.duzeltme ? ["stk2_hakedis_duzeltme_hazirla", "stk2_hakedis_duzeltme_iptal", "stk2_hakedis_duzeltme_kaynak", "stk2_hakedis_duzeltme_kesinlestir",
     "stk2_hakedis_duzeltme_listesi", "stk2_hakedis_duzeltme_onizle", "stk2_hakedis_duzeltme_reddet", "stk2_hakedis_duzeltme_sonuc", "stk2_hakedis_duzeltme_talep_ac",
-    "stk2_hakedis_duzeltme_talep_reddet", "stk2_hakedis_duzeltme_talepleri"] : [])];
+    "stk2_hakedis_duzeltme_talep_reddet", "stk2_hakedis_duzeltme_talepleri", "stk2_hakedis_duzeltme_kaynaklari"] : [])];
 const A4_AD = !A4_VAR ? "" : A4.duzeltme && A4.onay && A4.taslak && A4.mali ? "M4…M4-4" : Object.entries(A4).filter(([, v]) => v).map(([k]) => ({ mali: "M4", taslak: "M4-2", onay: "M4-3", duzeltme: "M4-4" })[k]).join("+");
 const EK = A3 ? (A4_VAR ? ` [A2 + A3 + A4 (${A4_AD}) kurulu]` : " [A2 + A3 kurulu]") : " [A2 kurulu]";
 // A2'nin mevcut (A1 öncesi) tablolara eklediği tetikleyiciler: tablo.ad:etkinlik(O = her zaman):işlev.

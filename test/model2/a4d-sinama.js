@@ -249,8 +249,8 @@ async function grupK() {
     const acik = uc.filter((x) => x.a).map((x) => x.proname);
     const BEK = ["stk2_hakedis_duzeltme_hazirla", "stk2_hakedis_duzeltme_iptal", "stk2_hakedis_duzeltme_kaynak", "stk2_hakedis_duzeltme_kesinlestir",
       "stk2_hakedis_duzeltme_listesi", "stk2_hakedis_duzeltme_onizle", "stk2_hakedis_duzeltme_reddet", "stk2_hakedis_duzeltme_sonuc",
-      "stk2_hakedis_duzeltme_talep_ac", "stk2_hakedis_duzeltme_talep_reddet", "stk2_hakedis_duzeltme_talepleri"];
-    ok("D-K6 Yönetici oturumu yeni tabloları / yedeği / denetim görünümünü / iç işlevleri (dar fiş yazıcı dahil) doğrudan kullanamaz (42501); authenticated'a yalnız 11 uç açık, anon'a hiçbiri",
+      "stk2_hakedis_duzeltme_talep_ac", "stk2_hakedis_duzeltme_talep_reddet", "stk2_hakedis_duzeltme_talepleri", "stk2_hakedis_duzeltme_kaynaklari"].sort();
+    ok("D-K6 Yönetici oturumu yeni tabloları / yedeği / denetim görünümünü / iç işlevleri (dar fiş yazıcı dahil) doğrudan kullanamaz (42501); authenticated'a yalnız 12 uç açık (kesin hakediş listesi dahil), anon'a hiçbiri",
       rr.every((x) => kodu(x) === "42501") && esit(acik, BEK) && uc.every((x) => !x.n), `${rr.map(kodu).join(" ")} | açık ${acik.length}: ${acik.filter((x) => !BEK.includes(x)).join(",")}`);
     // Doğrudan yazma (superuser, bayraksız) tetikleyiciyle durur: tablo koruması + ayrılmış fiş anahtarı + düzeltme fişi / cari satırı değişmez.
     const fis = (await X.mdf(id))[0];
@@ -317,6 +317,35 @@ async function grupY() {
       from jsonb_array_elements(veri -> 'kullanicilar') e)) where id = 'tekil'`, [ID.dz2]);
     const kz = await yarimsiz(X, () => X.hazirla({ tur: "miktar_eksi", kalemler: [{ kaynak_satir_id: T.H[0].satir, miktar: 1 }] }, K.dz2));
     ok("D-Y11 duzelt yetkisi kaldırılan kullanıcı artık hazırlayamaz (42501, yarımsız)", kodu(kz) === "42501" && kz.ayni, yk(kz));
+    // Kesin hakediş listesi (236 §8.1; kullanıcı 14 Aralık): hazırlama yetkisi (duzelt + ücret + belge), onay GEREKMEZ, yalnız gerekli alanlar.
+    const Tt = await X.tes(2); await X.taslak(Tt.kayit, 2);                     // kesinleşmemiş taslak — listede OLMAMALI
+    const idT2 = await X.hzOk({ tur: "miktar_eksi", kalemler: [{ kaynak_satir_id: T.H[0].satir, miktar: 1 }] }, K.dz); // açık düzeltme taslağı
+    const KL = (e, per = null) => oturumSql(X.c, e, "select * from stk2_hakedis_duzeltme_kaynaklari($1)", [per]);
+    const ALAN = ["cari_tarih", "defter", "donem_bas", "donem_bit", "fis_no", "hakedis_id", "kesin_tutar", "net_satir_sayisi", "net_tutar", "personel_ad",
+      "personel_id", "satir_sayisi", "taslak_duzeltme_sayisi"];
+    const l1 = await yarimsiz(X, () => KL(K.dz));
+    const bek = (await X.c.query(`select h.id, m.defter, m.stk_fis_id f, (select coalesce(sum(n.net_tutar), 0) from stk2_hakedis_satir s cross join lateral stk2_a4d_net(s.id) n
+        where s.hakedis_id = h.id and s.durum = 'gecerli') nt, (select count(*) from stk2_hakedis_duzeltme_kalem k join stk2_hakedis_duzeltme d on d.id = k.duzeltme_id
+        where k.kaynak_hakedis_id = h.id and d.durum = 'taslak')::int td
+      from stk2_hakedis h join stk2_mali_fis m on m.id = h.mali_fis_id where h.durum = 'kesin' order by h.onay_zamani, h.id`)).rows;
+    const tumH = (await X.c.query("select count(*)::int n, count(*) filter (where durum <> 'kesin')::int k from stk2_hakedis")).rows[0];
+    const sat = (id) => l1.rows.find((x) => x.hakedis_id === id) || {};
+    ok("D-Y13 kesin hakediş listesi (236 §8.1): yalnız hakedis.duzelt + ücret + belge yetkilisi okur, ONAY yetkisi gerekmez; yalnız KESİN hakedişler (taslak / kesin olmayan yok); alanlar yalnız kaynak seçimi için (kişi kimliği, iç mali fiş / cari satırı kimliği yok); yazma yok",
+      l1.ok && l1.ayni && tumH.k > 0 && esit(l1.rows.map((x) => x.hakedis_id), bek.map((x) => x.id)) && esit(Object.keys(l1.rows[0] || {}).sort(), ALAN),
+      `${kd(l1)} kesin ${l1.rows && l1.rows.length} / ${bek.length} (toplam ${tumH.n}, kesin olmayan ${tumH.k}) alanlar ${Object.keys((l1.rows || [])[0] || {}).join(",")}`);
+    const tutar = l1.rows.every((x) => { const b = bek.find((y) => y.id === x.hakedis_id); return b && b.defter === x.defter && b.f === x.fis_no && Number(b.nt) === Number(x.net_tutar) && b.td === x.taslak_duzeltme_sayisi; });
+    const h0 = sat(T.H[0].h), h2 = sat(T2.H[0].h);
+    ok("D-Y14 liste değerleri sunucu net hesabıyla aynı: önceki kesin düzeltmeler düşülmüş net tutar, defter, fiş no, açık düzeltme taslağı sayısı; teslimi geri alınmış hakedişte net 0 / net satır 0",
+      tutar && Number(h0.kesin_tutar) === 50 && Number(h0.net_tutar) < 50 && h0.taslak_duzeltme_sayisi >= 1 && Number(h2.net_tutar) === 0 && h2.net_satir_sayisi === 0,
+      `H0 ${h0.kesin_tutar} → net ${h0.net_tutar} (net satır ${h0.net_satir_sayisi}, taslak ${h0.taslak_duzeltme_sayisi}) · teslimi geri alınan ${h2.kesin_tutar} → ${h2.net_tutar} / ${h2.net_satir_sayisi}`);
+    const lp = await KL(K.dz, PER.fasonP), ly = await KL(K.dz, "yok-boyle-bir-cari");
+    ok("D-Y15 çalışan süzgeci: verilen çalışanın kesin hakedişleri; bilinmeyen çalışan boş liste", lp.ok && lp.rows.length === l1.rows.filter((x) => x.personel_id === PER.fasonP).length && lp.rows.length > 0 && ly.ok && ly.rows.length === 0,
+      `${lp.rows && lp.rows.length} / ${ly.rows && ly.rows.length}`);
+    const ry = [];
+    for (const e of [K.hz, K.on, K.onT, K.dzG, K.dzB, K.tl, K.dz2]) ry.push(await yarimsiz(X, () => KL(e)));
+    ok("D-Y16 yetkisiz doğrudan çağrı 42501 ve satır dönmez: hakediş hazırlayıcı, onaylayıcı (duzelt yok), A3 yetkili onaylayıcı, ücret görmeyen / belge görmeyen duzelt'li, talep yetkilisi, duzelt yetkisi kaldırılan; yazma yok",
+      ry.every((x) => kodu(x) === "42501" && x.ayni && !(x.rows && x.rows.length)), ry.map(yk).join(" | "));
+    const ri = await X.iptal(idT2, K.dz); if (!ri.ok) throw new Error("iptal: " + kd(ri));
     await son(X, "D-Y12");
   } finally { await X.c.end(); }
 }

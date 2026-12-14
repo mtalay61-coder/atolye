@@ -1,5 +1,10 @@
 # A4 dilim 4 — hakediş düzeltmesi, teslim geri alma grubu, iptal talebi (M4-4): yerel sunucu uygulaması ve sınamaları — 14 Aralık 2026, YALNIZ YEREL
 
+> **YEREL KABUL (14 Aralık, kullanıcı):** 4. dilimin SUNUCU kapsamı yerelde kabul edildi — koşulu (bakiye yönü + defter / para birimi
+> düzeltmeleri yapılmış ve ilgili sınamalar geçmiş) §2a / §3 ölçümleriyle sağlandı. Aynı turda kesin hakediş liste ucu eklendi ve sınandı (§8).
+> Kabul YALNIZ yerel sunucu katmanıdır: canlı, `main`, yayın, ücret taşıma YOK; "mali düzeltme tamamlandı" / "hakediş tamamlandı"
+> anlamına GELMEZ (ekranlar ayrı tur, 236).
+
 Kapsam belgesi: 235 (3. sürüm, §10; dal `claude/485-gecis-plani`). Ekran, ücret taşıma, canlı, main, yayın **YOK**. Bu belge
 "hakediş tamamlandı" demez; yalnız 4. dilimin yerel sunucu katmanını ve ölçümlerini kaydeder.
 
@@ -22,14 +27,14 @@ Kapsam belgesi: 235 (3. sürüm, §10; dal `claude/485-gecis-plani`). Ekran, üc
 
 | Dosya | Satır | md5 |
 |---|---|---|
-| `stok-v2/model2/M4-4-hakedis-duzeltme.sql` | 1129 | `01986e742d9e306545d3c8bb2d4b99df` (14 Aralık bakiye netleştirmesi; önceki `bdb94bb7…`, 1078 satır) |
+| `stok-v2/model2/M4-4-hakedis-duzeltme.sql` | 1156 | `dccc56db98fa449d1fb9fdb6f35fb1b1` (14 Aralık kesin hakediş liste ucu, §8; önceki `01986e74…` 1129 satır — bakiye netleştirmesi; daha önceki `bdb94bb7…`, 1078) |
 | `stok-v2/model2/M4-4-hakedis-duzeltme-geri-al.sql` | 68 | `f3b0f37b17007cbd02e4d3df1ed89197` |
-| `test/model2/a4d-sinama.js` | 917 | — (B grubu eklendi) |
+| `test/model2/a4d-sinama.js` | 946 | — (B grubu; §8 liste ucu D-Y13…Y16, D-K6 12 uç) |
 | `test/model2/a4o-sinama.js`, `a4h-sinama.js`, `a4-sinama.js` | — | `A4_M44=1` kancası (M4-4 kuruluyken önceki dilimler); a4h'de H-K6 / H-P16 ad listelerine M4-3 + M4-4 uçları |
 
 Önkoşul: A1–A4 + M4-2 + M4-3 kurulu ve değişmemiş (stk2 işlev parmak izi M4-3 hâli `a6861695fd71a99651b25a8479cda3b9`). M4-4 kurulu
-hâlin izi: `695d6f77a7cbb276b8190831a9d523ee` (14 Aralık bakiye netleştirmesinden sonra; iki ayrı kurulumda aynı; geri al → `a6861695…`'ya
-döner; D-K3 kur → geri al → şema karşılaştırması geçer). Önceki hâlin izi `11b5c447…` artık GEÇERSİZ. Hata kodları M2450–M2459 (235 §10.7).
+hâlin izi: `0804273908275a4a110e88861a2697e9` (14 Aralık liste ucundan sonra; iki ayrı kurulumda aynı; geri al → `a6861695…`'ya
+döner; D-K3 kur → geri al → şema karşılaştırması geçer). Önceki izler `695d6f77…` (bakiye netleştirmesi) ve `11b5c447…` artık GEÇERSİZ. Hata kodları M2450–M2459 (235 §10.7).
 
 ## 2. Ne yapıldı (sunucu)
 
@@ -115,10 +120,10 @@ public tabloları (satır sayısı + md5) çağrı öncesi / sonrası karşıla�
 
 | Şablon | Sonuç | Çıktı |
 |---|---|---|
-| `den210_208` | **91 ✓ / 0 ✗, rc=0** (14 Aralık bakiye netleştirmesinden sonra; önceki 81 / 0) | `test/model2/cikti/a4d-sinama-den210_208.txt` |
-| `den210` | **91 ✓ / 0 ✗, rc=0** (önceki 81 / 0; daha önceki ilk koşu 80 / 1 ✗, §4) | `test/model2/cikti/a4d-sinama-den210.txt` |
+| `den210_208` | **95 ✓ / 0 ✗, rc=0** (14 Aralık liste ucundan sonra; bakiye netleştirmesinde 91 / 0; önceki 81 / 0) | `test/model2/cikti/a4d-sinama-den210_208.txt` |
+| `den210` | **95 ✓ / 0 ✗, rc=0** (bakiye netleştirmesinde 91 / 0; önceki 81 / 0; daha önceki ilk koşu 80 / 1 ✗, §4) | `test/model2/cikti/a4d-sinama-den210.txt` |
 
-Gruplar: K (önkoşul, gidiş-dönüş, parmak izi, veri varken geri al, erişim — 8), Y (S-1 yetki — 12), S (kaynak sınırı — 7), D (çift
+Gruplar: K (önkoşul, gidiş-dönüş, parmak izi, veri varken geri al, erişim — 8), Y (S-1 yetki — 12 + liste ucu 4, §8), S (kaynak sınırı — 7), D (çift
 düzeltme / net hesap — 8), M (S-3 / S-4 / S-5 + hata enjeksiyonu — 11), G (S-6 grup — 8), T (S-7 talep — 7), I (istek / yanıt kaybı — 7),
 E (iki oturum — 13), B (cari bakiyesi yönü / kapsamı / hesaplanamıyor — 10; §2a).
 
@@ -244,9 +249,14 @@ Ekran (yok), ücret taşıma, canlı veri ve canlı şema (bakiye kuralı istemc
 gerçek `resmiTutar` / çok para birimli cari dağılımı **ölçülmedi**), kur çevrimiyle bakiye (yapılmaz), uzun süreli yük ve performans, ödeme–hakediş eşleştirmesi (bu dilimde yapılmadı), fason fatura dilimiyle etkileşim (dilim yok), a2 R grubu M4 kuruluyken
 (D1 önkoşulu fikstürü durduruyor), a1'in M4 + M4-2 + M4-3 (M4-4'süz) ara durumu, a4o / a4 / a3 / a2'nin yeni M4-4 hâliyle koşusu.
 
-## 7. Yerel kabul kaydına SUNUŞ (14 Aralık) — karar kullanıcıda
+## 7. Yerel kabul kaydına SUNUŞ (14 Aralık) — KABUL EDİLDİ (yerel, 14 Aralık, kullanıcı)
 
-Bu bölüm kabul DEĞİLDİR; 4. dilimin ölçülen sunucu kapsamını kullanıcının yerel kabul kararına sunar. Canlı / main / yayın / ekran /
+Kullanıcı (aynen): "4. dilimin sunucu kapsamını, önceki mesajdaki bakiye yönü ve defter/para birimi düzeltmeleri yapılıp ilgili sınamalar
+geçtiyse yerelde kabul ediyorum. Yapılmadıysa önce onları tamamla; kabul edilmiş kaydetme." Koşul: düzeltmeler §2a'da; ilgili sınamalar a4d
+91 / 0 (iki şablon, B grubu), a4h 95 / 0, a1 184 / 0 / 2⚠ — kabul mesajından ÖNCE ölçülmüştü. Liste ucundan sonra yeniden: a4d 95 / 0 (iki
+şablon), a4h 95 / 0, a1 184 / 0 / 2⚠ (§8). Aşağıdaki tablo sunuş anındaki metindir (tarih kaydı için korunur).
+
+Sunuş metni: Bu bölüm kabul DEĞİLDİR; 4. dilimin ölçülen sunucu kapsamını kullanıcının yerel kabul kararına sunar. Canlı / main / yayın / ekran /
 ücret taşıma bu kapsamın dışındadır. "Mali düzeltme tamamlandı" anlamına gelmez: kullanıcı ekranı yoktur (kapsam belgesi 236, kod yok).
 
 | Sunulan | Dayanak (ölçüm) | Sınır |
@@ -265,4 +275,33 @@ Bu bölüm kabul DEĞİLDİR; 4. dilimin ölçülen sunucu kapsamını kullanıc
 **Ekran açısından bilinen sunucu eksiği (kabul kararına girdi olarak):** S-1'e göre yalnız `hakedis.duzelt` yetkilisi düzeltme
 hazırlayabilir, ama kesin hakedişleri listeleyen iki uç onay ya da hazırlama yetkisi istiyor; bu kullanıcı kaynak hakedişin kimliğini
 ekrandan bulamaz. Sunucu kuralları doğru çalışıyor (ölçüldü); eksik olan salt okur bir liste ucudur. Öneri ve ayrıntı 236 §8.1 —
-yapılmadı, kullanıcı onayı bekliyor.
+yapılmadı, kullanıcı onayı bekliyor. → **Kullanıcı onayladı ve uygulandı (14 Aralık): §8.**
+
+## 8. Kesin hakediş liste ucu (14 Aralık; 236 §8.1, kullanıcı onayıyla)
+
+Kullanıcı (aynen): "Salt okur liste ucunu ekleyip sına. Düzeltme yetkisi tek başına mali belge görme hakkı vermesin: hakedis.duzelt yanında
+ücret görme ve ilgili Üretim/Cari görüntüleme yetkileri aransın. Onay yetkisi zorunlu olmasın. Yalnız gerekli kesin hakediş alanları dönsün;
+yetkisiz doğrudan çağrılar reddedilsin."
+
+- Uç: `stk2_hakedis_duzeltme_kaynaklari(p_personel text default null)`, `stable security definer`, yazma YOK. Yetki `stk2_a4d_yetki()` =
+  `hakedis.duzelt` + `ucret.gor` + Üretim ve Cari görüntüleme (`stk2_a4_iscilik_belge`); `hakedis.onayla` ARANMAZ. Erişim: `authenticated`
+  (öteki uçlarla aynı ERİŞİM dizisi); geri al `stk2_hakedis_duzeltme_%` kalıbıyla düşürür (geri al dosyası değişmedi).
+- Dönen alanlar (yalnız 13): `hakedis_id, personel_id, personel_ad, donem_bas, donem_bit, defter, cari_tarih, fis_no, satir_sayisi,
+  net_satir_sayisi, kesin_tutar, net_tutar, taslak_duzeltme_sayisi`. Yalnız `durum = 'kesin'` hakedişler. Kişi kimliği (hazırlayan /
+  onaylayan), iç mali fiş ya da cari satırı kimliği DÖNMEZ (fiş no görünen belge numarasıdır). Net değerler `stk2_a4d_net` ile (önceki kesin
+  düzeltmeler sayılır).
+- Seçim: onaylayıcı bu ucu çağıramaz (kendi listesi `stk2_hakedis_onay_listesi`); okur yetkisi (`duzelt` YA DA `onayla`) yerine hazırlama
+  yetkisi kullanıldı, çünkü uç yalnız hazırlama ekranının kaynak seçimi içindir.
+
+| Kod | Ölçülen (den210_208 ve den210) |
+|---|---|
+| D-Y13 | Yalnız kesin hakedişler (3 / 3; onaysız taslak listede yok); alan kümesi tam 13 alan; çağrı öncesi / sonrası bütün tablolar aynı |
+| D-Y14 | Değerler SQL net hesabıyla aynı: kesin 50 → net 25 (önceki kesin düzeltme sayıldı), açık taslak düzeltme 1; teslimi geri alınan hakedişte net 0 / net satır 0 |
+| D-Y15 | `p_personel` süzgeci: yalnız o çalışanın kesin hakedişleri; olmayan çalışanda boş |
+| D-Y16 | 42501 + satır yok + yazma yok: hazırlayıcı (hakedis.hazirla), onaylayıcı (onay + ücret + belge, duzelt yok), A3 yetkili onaylayıcı, duzelt ücretsiz, duzelt belgesiz, talep yetkilisi, duzelt'i sonradan kaldırılan |
+| D-K6 | Erişim listesi 12 uç (önceki 11 + bu uç) |
+
+Regresyon (liste ucundan sonra, aynı kurulum): a4d **95 ✓ / 0 ✗** (`den210_208`, `den210`), a4h M4-4 kurulu **95 ✓ / 0 ✗**, a1 A2 + A3 + M4
+… M4-4 **184 ✓ / 0 ✗ / 2 ⚠** (⚠: S-3 SINIR ve REZ SINIR, önceki koşularla aynı); hepsi rc=0. a1 ve a4h'nin ad listelerine uç eklendi.
+Ölçülmedi: a4o / a4 / a3 / a2 bu hâlle (bu uç onları değiştirmez; koşulmadı).
+
