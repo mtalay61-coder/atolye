@@ -15,6 +15,12 @@
 --   S-3 düzeltme kaynak hakedişin defterine (kaynak mali fişin defteri) yazılır; cari tarihi düzeltmenin kendi onay günü (İstanbul).
 --   S-4 ödeme–hakediş eşleştirmesi yok; ödeme hiçbir yolla değişmez. Önizleme cari bakiyesini önce / sonra gösterir; sonrası çalışan aleyhine
 --       ise yalnız "Cari bakiyeye göre çalışandan alacak" (bakiye esaslı; "fazla ödeme" / "ödendi" yazılmaz).
+--       BAKİYE YÖNÜ (14 Aralık netleştirmesi): bakiye = Σ Borç − Σ Alacak (istemcinin cariBakiyeleri kuralı). > 0 = cari BİZE borçlu →
+--       "Cari bakiyeye göre çalışandan alacak"; < 0 = biz cariye borçluyuz → "Cari bakiyeye göre çalışana borç"; 0 → "Cari bakiye sıfır".
+--       Eksi düzeltme Borç yazar (bakiyeyi artırır), artı fiyat farkı Alacak yazar (bakiyeyi azaltır).
+--       BAKİYE KAPSAMI: kaynak defterin bakışı (istemcinin defterKapsar + hareketDefterde kuralı) ve para birimi. Desteklenmeyen durumda (TRY dışı
+--       bakiye, okunamayan Resmi tutar) bakiye "hesaplanamıyor" olarak gösterilir; başka tutarlar toplanmaz. Bu yalnız GÖSTERİMDİR: düzeltmenin
+--       tutarı, yönü, defteri ve kesinleşmesi bakiyeden BAĞIMSIZDIR.
 --   S-5 yalnız mali eksi düzeltme ('miktar_eksi' / 'fiyat_eksi') işi yeniden hakedişe AÇMAZ (stk2_a4h_dagilim kesin payı BRÜT sayar, değişmez).
 --       Miktar ve fiyat düzeltmeleri ayrı türler.
 --   S-6 işlem içi kısmi teslim geri alma yok. 'teslim_geri_alma' türü teslimin kesin hakedişlerdeki BÜTÜN net paylarını aynı belgede ters
@@ -158,8 +164,9 @@ create table public.stk2_hakedis_duzeltme_kalem (
 create index stk2_hakedis_duzeltme_kalem_satir on public.stk2_hakedis_duzeltme_kalem (kaynak_satir_id);
 
 -- MALİ DÜZELTME FİŞİ (kesinleştirmede; kaynak hakediş başına tek). Tutarı sıfır olan kaynak için yazılmaz (yalnız teslim türünde olabilir:
--- net tutarı önceden sıfırlanmış satır). Defter = kaynak mali fişin defteri (S-3). bakiye_once / bakiye_sonra: yazma anında okunan çalışan
--- cari bakiyesi (aynı defter kapsamı; TRY; Borç − Alacak; > 0 = cari BİZE borçlu → "cari bakiyeye göre çalışandan alacak").
+-- net tutarı önceden sıfırlanmış satır). Defter = kaynak mali fişin defteri (S-3). bakiye: yazma anında okunan çalışan cari bakiyesi, defterin
+-- bakışları başına (Genel → [Genel]; Resmi → [Resmi]; Muhasebe → [Genel, Resmi]) — stk2_a4d_bakiye biçimi + 'sonra' (= once − fark).
+-- Yalnız bilgi kaydıdır; "hesaplanamiyor" olabilir, fiş yine yazılır.
 create table public.stk2_mali_duzeltme_fis (
   id text primary key default ('mdf-' || replace(gen_random_uuid()::text, '-', '')),
   duzeltme_id text not null references public.stk2_hakedis_duzeltme (id),
@@ -174,8 +181,7 @@ create table public.stk2_mali_duzeltme_fis (
   cari_tarih date not null,
   stk_fis_id text not null unique references public.stk_fis (id),
   car_hareket_id text not null unique references public.car_hareket (id),
-  bakiye_once numeric not null,
-  bakiye_sonra numeric not null,
+  bakiye jsonb not null check (jsonb_typeof(bakiye) = 'array' and jsonb_array_length(bakiye) between 1 and 2),
   olusturma timestamptz not null default now(),
   unique (duzeltme_id, kaynak_hakedis_id),
   check (olay_anahtari = 'hakedis-duzeltme:' || duzeltme_id || ':' || kaynak_hakedis_id)
@@ -317,16 +323,53 @@ begin
   end if;
 end $$;
 
--- Çalışan cari bakiyesi (BENİM SEÇİMİM, istemcinin cariBakiyeleri + defterKapsar kuralıyla): TRY (para birimi boşsa TRY), iptal olmayan
--- satırlar, Σ Borç − Σ Alacak (> 0 = cari BİZE borçlu). Defter kapsamı: 'Genel' → Genel + Muhasebe + boş; 'Resmi' → Resmi + Muhasebe;
--- 'Muhasebe' → bütün defterler. resmiTutar ayrımı (Resmi görünümünde Muhasebe kaydının ayrı tutarı) BURADA YOK — hakediş / düzeltme satırları
--- bu alanı taşımaz; başka satırlarda farklı olabilir (235 §10, ölçülmedi).
-create function public.stk2_a4d_bakiye(p_cari text, p_defter text) returns numeric
+-- ÇALIŞAN CARİ BAKİYESİ — istemcinin TEK bakiye kuralının sunucu karşılığı (src/200-cari-sabit.jsx cariBakiyeleri + cariDefterHareketleri +
+-- defterKapsar + hareketDefterde; okuma car_eski_hareketler_g gibi iptal satırı dışarıda bırakır). Bir BAKIŞ ('Genel' / 'Resmi') için:
+--   * kapsam: cari_id, iptal değil, kaydın defteri (boşsa Genel) bakışla aynı ya da 'Muhasebe' (Muhasebe kaydı iki deftere de girer);
+--   * tutar / para birimi: Resmi bakışında kayıt ek.resmiPB (dolu) + ek.resmiTutar (boş değil) taşıyorsa ONLAR, yoksa asıl tutar /
+--     para_birimi (boşsa TRY);
+--   * para birimi başına Σ (Borç ise +, değilse −); 1e-6'ya yuvarlanınca sıfır olan para birimi düşer (istemci stokYuvarla).
+-- Sonuç: {bakis, durum: 'hesaplandi', para_birimi: 'TRY', once} ya da {bakis, durum: 'hesaplanamiyor', neden}. HESAPLANAMIYOR:
+--   (a) kapsamda TRY dışı sıfır olmayan bakiye var — kur çevrimi yapılmaz, TRY ile toplanmaz (istemci de para birimlerini ayrı gösterir;
+--       hakediş düzeltmesi TRY olduğundan tek "çalışandan alacak / çalışana borç" hükmü verilemez);
+--   (b) Resmi bakışında resmiTutar sayı değil (istemci bunu metin olarak toplar — anlamsız sonuç; sunucu üretmez).
+-- Tutarlar ya da para birimi adları dışında hiçbir şey açıklanmaz.
+create function public.stk2_a4d_bakiye(p_cari text, p_bakis text) returns jsonb
 language sql stable security definer set search_path = public, pg_temp as $$
-  select coalesce(sum(case when c.yon = 'Borç' then c.tutar else -c.tutar end), 0)
-    from public.car_hareket c
-   where c.cari_id = p_cari and not coalesce(c.iptal, false) and coalesce(c.para_birimi, 'TRY') = 'TRY'
-     and (p_defter = 'Muhasebe' or coalesce(c.defter, 'Genel') in (p_defter, 'Muhasebe'))
+  with r as (
+    select c.yon,
+           (p_bakis = 'Resmi' and nullif(c.ek ->> 'resmiPB', '') is not null and coalesce(jsonb_typeof(c.ek -> 'resmiTutar'), 'null') <> 'null') resmi,
+           c.tutar, coalesce(nullif(c.para_birimi, ''), 'TRY') pb, c.ek
+      from public.car_hareket c
+     where c.cari_id = p_cari and not coalesce(c.iptal, false) and coalesce(nullif(c.defter, ''), 'Genel') in (p_bakis, 'Muhasebe')
+  ), t as (
+    select case when resmi then (case when jsonb_typeof(ek -> 'resmiTutar') = 'number' then (ek ->> 'resmiTutar')::numeric end) else tutar end tutar,
+           case when resmi then ek ->> 'resmiPB' else pb end pb, yon, resmi and jsonb_typeof(ek -> 'resmiTutar') <> 'number' okunamaz
+      from r
+  ), pbs as (
+    select pb, round(sum(case when yon = 'Borç' then tutar else -tutar end), 6) b from t where not okunamaz group by pb
+  )
+  select case
+    when exists (select 1 from t where okunamaz) then
+      jsonb_build_object('bakis', p_bakis, 'durum', 'hesaplanamiyor',
+        'neden', 'Resmi tutarı sayı olarak okunamayan Muhasebe kaydı var')
+    when exists (select 1 from pbs where pb <> 'TRY' and b <> 0) then
+      jsonb_build_object('bakis', p_bakis, 'durum', 'hesaplanamiyor',
+        'neden', format('Carinin bu kapsamda TRY dışı bakiyesi var (%s); kur çevrimi yapılmaz, TRY ile toplanmaz',
+          (select string_agg(pb, ', ' order by pb) from pbs where pb <> 'TRY' and b <> 0)))
+    else jsonb_build_object('bakis', p_bakis, 'durum', 'hesaplandi', 'para_birimi', 'TRY',
+      'once', trim_scale(coalesce((select b from pbs where pb = 'TRY'), 0)))
+  end
+$$;
+-- Kaynak defterin bakışları: Genel → [Genel]; Resmi → [Resmi]; Muhasebe → [Genel, Resmi] (Muhasebe kaydı iki deftere de girer; ayrı ayrı).
+-- p_fark verilirse hesaplanan bakışa 'sonra' = once − fark eklenir (eksi fark Borç yazar → bakiye artar; artı fark Alacak → azalır).
+create function public.stk2_a4d_bakislar(p_cari text, p_defter text, p_fark numeric) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select jsonb_agg(case when x ->> 'durum' = 'hesaplandi' then x || jsonb_build_object('sonra', trim_scale((x ->> 'once')::numeric - p_fark)) else x end
+                   order by o)
+    from (select public.stk2_a4d_bakiye(p_cari, v.b) x, v.o
+            from (values ('Genel', 1), ('Resmi', 2)) v (b, o)
+           where p_defter = v.b or p_defter = 'Muhasebe') y
 $$;
 
 -- Yetkiler. Hazırla / iptal: hakedis.duzelt + ücret görme + işçilik belgesi (S-1). Kesinleştir / red: stk2_a4o_yetki (onay + ücret + belge).
@@ -367,15 +410,15 @@ language sql stable security definer set search_path = public, pg_temp as $$
     from public.stk2_hakedis_duzeltme_kalem k where k.duzeltme_id = p_id order by k.kaynak_satir_id
 $$;
 
--- Defter özeti (önizleme ve görülen içerik): kaynak mali fişin defteri başına Σ fark, ŞU ANKİ bakiye ve sonrası.
+-- Defter özeti (önizleme ve görülen içerik): kaynak mali fişin defteri başına [defter, Σ fark, bakışlar (ŞU ANKİ bakiye ve sonrası ya da
+-- "hesaplanamiyor")].
 create function public.stk2_a4d_defterler(p_id text) returns jsonb
 language sql stable security definer set search_path = public, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_array(g.defter, g.fark, b.once, b.once - g.fark) order by g.defter), '[]'::jsonb)
+  select coalesce(jsonb_agg(jsonb_build_array(g.defter, g.fark,
+           public.stk2_a4d_bakislar((select personel_id from public.stk2_hakedis_duzeltme where id = p_id), g.defter, g.fark)) order by g.defter), '[]'::jsonb)
     from (select m.defter, sum(k.tutar_fark) fark from public.stk2_a4d_kalemler(p_id) k
             join public.stk2_hakedis h on h.id = k.kaynak_hakedis_id join public.stk2_mali_fis m on m.id = h.mali_fis_id group by m.defter) g
-    cross join lateral (select public.stk2_a4d_bakiye((select personel_id from public.stk2_hakedis_duzeltme where id = p_id), g.defter) once) b
 $$;
--- NOT: bakiye_sonra = once − fark: eksi fark (Borç) bakiyeyi artırır (Borç − Alacak), artı fark (Alacak) azaltır.
 
 -- Kesinleştirme ENGELLERİ (önizleme ve kesinleştirme aynı listeyi kullanır). kod / neden; tutar iletide yok.
 create function public.stk2_a4d_engeller(p_id text) returns table (kod text, neden text)
@@ -425,7 +468,7 @@ begin
   end if;
 end $$;
 
--- Görülen içerik: {kalemler: [[kalem_id, kaynak_satir_id, miktar, tutar_fark], …], defterler: [[defter, fark, bakiye_once, bakiye_sonra], …],
+-- Görülen içerik: {kalemler: [[kalem_id, kaynak_satir_id, miktar, tutar_fark], …], defterler: [[defter, fark, bakışlar], …],
 -- toplam}. Sunucunun güncel hesabıyla BİREBİR mi (sayılar sayı olarak; bakiye dahil — S-4 gösterimi görülen içeriğin parçası).
 create function public.stk2_a4d_gorulen(p_id text) returns jsonb
 language sql stable security definer set search_path = public, pg_temp as $$
@@ -448,8 +491,7 @@ begin
   if exists (select 1 from jsonb_array_elements(p_gorulen -> 'kalemler') x
               where jsonb_typeof(x) <> 'array' or jsonb_array_length(x) <> 4 or jsonb_typeof(x -> 2) <> 'number' or jsonb_typeof(x -> 3) <> 'number')
      or exists (select 1 from jsonb_array_elements(p_gorulen -> 'defterler') x
-              where jsonb_typeof(x) <> 'array' or jsonb_array_length(x) <> 4 or jsonb_typeof(x -> 1) <> 'number' or jsonb_typeof(x -> 2) <> 'number'
-                 or jsonb_typeof(x -> 3) <> 'number') then
+              where jsonb_typeof(x) <> 'array' or jsonb_array_length(x) <> 3 or jsonb_typeof(x -> 1) <> 'number' or jsonb_typeof(x -> 2) <> 'array') then
     return false;
   end if;
   if jsonb_array_length(p_gorulen -> 'kalemler') <> jsonb_array_length(g -> 'kalemler')
@@ -461,7 +503,7 @@ begin
     on x ->> 0 = y ->> 0 and x ->> 1 = y ->> 1 and (x ->> 2)::numeric = (y ->> 2)::numeric and (x ->> 3)::numeric = (y ->> 3)::numeric;
   if v_say <> jsonb_array_length(g -> 'kalemler') then return false; end if;
   select count(*) into v_say from jsonb_array_elements(p_gorulen -> 'defterler') x join jsonb_array_elements(g -> 'defterler') y
-    on x ->> 0 = y ->> 0 and (x ->> 1)::numeric = (y ->> 1)::numeric and (x ->> 2)::numeric = (y ->> 2)::numeric and (x ->> 3)::numeric = (y ->> 3)::numeric;
+    on x ->> 0 = y ->> 0 and (x ->> 1)::numeric = (y ->> 1)::numeric and (x -> 2) = (y -> 2); -- bakışlar: jsonb eşitliği (sayılar sayı olarak)
   return v_say = jsonb_array_length(g -> 'defterler');
 end $$;
 
@@ -668,8 +710,7 @@ declare
   v_aciklama text;
   v_ek jsonb;
   v_yon text;
-  v_once numeric;
-  v_sonra numeric;
+  v_bakiye jsonb;
   v_fisler jsonb := '[]'::jsonb;
   v_geri jsonb;
   v_talep int := 0;
@@ -722,16 +763,16 @@ begin
       case d.tur when 'teslim_geri_alma' then 'teslim geri alma' when 'miktar_eksi' then 'miktar eksi' when 'fiyat_eksi' then 'fiyat farkı eksi' else 'fiyat farkı artı' end);
     v_ek := jsonb_build_object('islemTipi', 'İşçilik', 'duzeltmeId', d.id, 'duzeltmeTuru', d.tur, 'kaynakHakedisId', g.hid, 'kaynakMaliFisId', g.mf,
       'maliDuzeltmeFisId', v_mdf, 'kdvDurumu', 'hesaplanmadi');
-    v_once := public.stk2_a4d_bakiye(d.personel_id, g.defter);
+    v_bakiye := public.stk2_a4d_bakislar(d.personel_id, g.defter, g.fark);
     v_fis := public.stk2_a4d_fis_yaz(
       jsonb_build_object('cariId', d.personel_id, 'aciklama', v_aciklama, 'defter', g.defter, 'tutar', abs(g.fark), 'ek', v_ek),
       jsonb_build_object('id', v_car, 'cari_id', d.personel_id, 'tarih', v_gun::text, 'zaman', public.stk2_a4o_zaman(v_simdi), 'tutar', abs(g.fark),
         'yon', v_yon, 'defter', g.defter, 'aciklama', v_aciklama, 'ek', v_ek),
       v_olay);
-    -- bakiye_sonra = once − fark (yazılan satırın etkisi). Bakiyeyi yeniden OKUMAK yerine yazılan satır denetlenir: READ COMMITTED'da iki
-    -- okuma arasında ilgisiz bir cari hareketi (ödeme, başka hakediş onayı) kesinleşirse bakiye farkı bu işlemi yanlışlıkla düşürürdü
-    -- (sınama D-E6'nın ilk sürümünde ölçüldü). Satırın tutarı / yönü / defteri / para birimi / iptal durumu aşağıda tek tek doğrulanır.
-    v_sonra := v_once - g.fark;
+    -- Bakiye 'sonra' = once − fark (yazılan satırın etkisi), yazmadan ÖNCE okunan bakiyeden. Bakiyeyi yeniden OKUMAK yerine yazılan satır
+    -- denetlenir: READ COMMITTED'da iki okuma arasında ilgisiz bir cari hareketi (ödeme, başka hakediş onayı) kesinleşirse bakiye farkı bu
+    -- işlemi yanlışlıkla düşürürdü (sınama D-E6'nın ilk sürümünde ölçüldü). Satırın tutarı / yönü / defteri / para birimi / iptal durumu
+    -- aşağıda tek tek doğrulanır. Bakiye "hesaplanamiyor" olsa da fiş yazılır (bakiye yalnız bilgi).
     if (select count(*) from public.car_hareket where fis_id = v_fis) <> 1
        or exists (select 1 from public.car_hareket c join public.stk_fis f on f.id = c.fis_id where c.fis_id = v_fis
                    and (c.defter is distinct from f.defter or c.defter is distinct from g.defter or c.tutar <> f.tutar or c.tutar <> abs(g.fark)
@@ -743,8 +784,8 @@ begin
         using errcode = 'M2456';
     end if;
     insert into public.stk2_mali_duzeltme_fis (id, duzeltme_id, kaynak_hakedis_id, kaynak_mali_fis_id, olay_anahtari, cari_id, yon, tutar, defter,
-        kdv_durumu, cari_tarih, stk_fis_id, car_hareket_id, bakiye_once, bakiye_sonra)
-      values (v_mdf, d.id, g.hid, g.mf, v_olay, d.personel_id, v_yon, abs(g.fark), g.defter, 'hesaplanmadi', v_gun, v_fis, v_car, v_once, v_sonra);
+        kdv_durumu, cari_tarih, stk_fis_id, car_hareket_id, bakiye)
+      values (v_mdf, d.id, g.hid, g.mf, v_olay, d.personel_id, v_yon, abs(g.fark), g.defter, 'hesaplanmadi', v_gun, v_fis, v_car, v_bakiye);
     v_fisler := v_fisler || jsonb_build_object('kaynak_hakedis_id', g.hid, 'fis_no', v_fis, 'yon', v_yon, 'defter', g.defter);
   end loop;
   if d.tur = 'teslim_geri_alma' then
@@ -879,8 +920,20 @@ begin
       from public.stk2_hakedis_duzeltme d where exists (select 1 from public.stk2_hakedis_duzeltme_kalem k where k.duzeltme_id = d.id and k.kaynak_hakedis_id = h.id)));
 end $$;
 
--- ÖNİZLEME (kesinleştirme penceresinin gösterdiği her şey + "gördüm" yükü). S-4 metni burada üretilir: defter başına bakiye sonrası > 0 ise
--- "Cari bakiyeye göre çalışandan alacak: <tutar>"; ödeme / ödendi / fazla ödeme ifadesi YOK.
+-- ÖNİZLEME (kesinleştirme penceresinin gösterdiği her şey + "gördüm" yükü). S-4 metni burada üretilir, defter başına ve bakış başına:
+-- sonra > 0 → "Cari bakiyeye göre çalışandan alacak: <tutar> TRY"; < 0 → "Cari bakiyeye göre çalışana borç: <tutar> TRY"; 0 → "Cari bakiye
+-- sıfır"; hesaplanamıyorsa "Bu kapsamda bakiye hesaplanamıyor: <neden>" (sayı YOK). Ödeme / ödendi / fazla ödeme ifadesi YOK.
+-- Bakış dizisine S-4 metni ekler (önizleme ve kesinleşmiş fiş gösterimi aynı metni kullanır).
+create function public.stk2_a4d_bakiye_metinli(p jsonb) returns jsonb
+language sql immutable security definer set search_path = public, pg_temp as $$
+  select coalesce(jsonb_agg(x || jsonb_build_object('bakiye_metni', case
+      when x ->> 'durum' <> 'hesaplandi' then 'Bu kapsamda bakiye hesaplanamıyor: ' || (x ->> 'neden')
+      when x ? 'sonra' and (x ->> 'sonra')::numeric > 0 then format('Cari bakiyeye göre çalışandan alacak: %s TRY', trim_scale((x ->> 'sonra')::numeric))
+      when x ? 'sonra' and (x ->> 'sonra')::numeric < 0 then format('Cari bakiyeye göre çalışana borç: %s TRY', trim_scale(-(x ->> 'sonra')::numeric))
+      when x ? 'sonra' then 'Cari bakiye sıfır' end) order by o), '[]'::jsonb)
+    from jsonb_array_elements(p) with ordinality e (x, o)
+$$;
+
 create function public.stk2_hakedis_duzeltme_onizle(p_id text) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
@@ -901,11 +954,9 @@ begin
       from public.stk2_a4d_kalemler(d.id) k left join public.stk2_iscilik_sinif e on e.kayit_id = k.kayit_id left join public.birim b on b.id = e.birim_id),
     'cari', (select coalesce(jsonb_agg(jsonb_build_object('defter', x ->> 0, 'tutar_fark', (x ->> 1)::numeric,
         'yon', case when (x ->> 1)::numeric < 0 then 'Borç' when (x ->> 1)::numeric > 0 then 'Alacak' end,
-        'cari_bakiye_once', (x ->> 2)::numeric, 'cari_bakiye_sonra', (x ->> 3)::numeric,
-        'bakiye_metni', case when (x ->> 3)::numeric > 0 then format('Cari bakiyeye göre çalışandan alacak: %s TRY', trim_scale((x ->> 3)::numeric))
-                             when (x ->> 3)::numeric < 0 then format('Cari bakiyeye göre çalışana borç: %s TRY', trim_scale(-(x ->> 3)::numeric))
-                             else 'Cari bakiye sıfır' end)), '[]'::jsonb) from jsonb_array_elements(v_def) x),
+        'bakiye', public.stk2_a4d_bakiye_metinli(x -> 2))), '[]'::jsonb) from jsonb_array_elements(v_def) x),
     'odeme_notu', 'Ödeme / kasa / banka hareketi değişmez; ödeme–hakediş eşleştirmesi yoktur (bakiye esaslı).',
+    'bakiye_notu', 'Cari bakiyesi yalnız bilgi içindir: düzeltmenin tutarı, yönü ve defteri bakiyeden bağımsızdır. Bakiye hesaplanamasa da düzeltme kesinleştirilebilir.',
     'kdv_durumu', 'hesaplanmadi', 'odeme_sekli', null::text,
     'cari_tarih', coalesce((select min(m.cari_tarih) from public.stk2_mali_duzeltme_fis m where m.duzeltme_id = d.id), (now() at time zone 'Europe/Istanbul')::date),
     'teslim_geri_alma', case when d.tur = 'teslim_geri_alma' then jsonb_build_object('islem_id', d.islem_id, 'kayit_id', d.kayit_id,
@@ -916,7 +967,7 @@ begin
     'engeller', (select coalesce(jsonb_agg(jsonb_build_object('kod', x.kod, 'neden', x.neden)), '[]'::jsonb) from public.stk2_a4d_engeller(d.id) x),
     'gorulen', public.stk2_a4d_gorulen(d.id),
     'fisler', (select coalesce(jsonb_agg(jsonb_build_object('kaynak_hakedis_id', m.kaynak_hakedis_id, 'fis_no', m.stk_fis_id, 'yon', m.yon, 'tutar', m.tutar,
-        'defter', m.defter, 'bakiye_once', m.bakiye_once, 'bakiye_sonra', m.bakiye_sonra) order by m.kaynak_hakedis_id), '[]'::jsonb)
+        'defter', m.defter, 'bakiye', public.stk2_a4d_bakiye_metinli(m.bakiye)) order by m.kaynak_hakedis_id), '[]'::jsonb)
       from public.stk2_mali_duzeltme_fis m where m.duzeltme_id = d.id),
     'onay_zamani', d.onay_zamani, 'kapanis_zamani', d.kapanis_zamani, 'kapanis_gerekce', d.kapanis_gerekce);
 end $$;

@@ -3,7 +3,8 @@
 // M4-4 kurulur. Kişi adı yok: kullanıcılar uydurma e-postalar, ustalar "Sınama …" cari kayıtları (A3 fikstürü).
 // "YARIM KAYIT YOK" kanıtı: başarısız her işlemden önce ve sonra veritabanının BÜTÜN public tabloları (satır sayısı + içerik md5'i) aynı.
 // Gruplar: K (kurulum / geri alma / erişim), Y (yetki: S-1), S (kaynak sınırı), D (çift düzeltme / önceki düzeltmeler), M (mali: S-3, S-4, S-5,
-//          hata enjeksiyonu), G (teslim geri alma grubu: S-6), T (talep: S-7), I (istek kimliği / yanıt kaybı), E (eşzamanlılık).
+//          hata enjeksiyonu), G (teslim geri alma grubu: S-6), T (talep: S-7), I (istek kimliği / yanıt kaybı), E (eşzamanlılık),
+//          B (cari bakiyesi: yön sayısal örnekleri, defter / para birimi kapsamı, "hesaplanamıyor" — istemcinin bakiye kuralıyla çapraz).
 // Tek tek seçilir: node a4d-sinama.js M,E
 process.env.A3_M4 = "1";
 const path = require("path");
@@ -18,7 +19,7 @@ const M43 = path.join(KOK, "stok-v2/model2/M4-3-hakedis-onay.sql");
 const M43G = path.join(KOK, "stok-v2/model2/M4-3-hakedis-onay-geri-al.sql");
 const M44 = path.join(KOK, "stok-v2/model2/M4-4-hakedis-duzeltme.sql");
 const M44G = path.join(KOK, "stok-v2/model2/M4-4-hakedis-duzeltme-geri-al.sql");
-const SECIM = (process.argv[2] || "K,Y,S,D,M,G,T,I,E").split(",");
+const SECIM = (process.argv[2] || "K,Y,S,D,M,G,T,I,E,B").split(",");
 const M43_IZ = "a6861695fd71a99651b25a8479cda3b9";
 const IZ_SQL = "select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%'";
 
@@ -33,6 +34,15 @@ const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/psql:[^ ]*: /g,
 const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const kd = (r) => `${kodu(r)}${r.ok ? "" : " «" + kisa(r.ileti, 110) + "»"}`;
 const N = (x) => Number(x);
+const fs = require("fs");
+// İSTEMCİNİN BAKİYE KURALI — kaynak dosyadan AYNEN alınır (kopya yazılmaz): src/200-cari-sabit.jsx cariBakiyeleri + cariDefterHareketleri +
+// hareketDefterde + defterKapsar, src/050-tarih-proses.jsx stokYuvarla. Sunucunun stk2_a4d_bakiye sonucu bununla karşılaştırılır.
+const ISTEMCI = (() => {
+  const al = (dosya, ad) => { const m = fs.readFileSync(path.join(__dirname, "../../src", dosya), "utf8").match(new RegExp(`^function ${ad}\\([^]*?^\\}`, "m"));
+    if (!m) throw new Error(`istemci işlevi bulunamadı: ${ad}`); return m[0]; };
+  const kod = [al("050-tarih-proses.jsx", "stokYuvarla"), ...["defterKapsar", "hareketDefterde", "cariDefterHareketleri", "cariBakiyeleri"].map((a) => al("200-cari-sabit.jsx", a))].join("\n");
+  return new Function(`${kod}; return { cariBakiyeleri };`)();
+})();
 
 // Kullanıcılar. ISC = işçilik belgesi (Üretim + Cari görüntüleme). A3T = A3 teslim geri almasının yetkisi (stok.silme + uretim.teslim_al).
 const ISC = { uretim: { goruntuleme: true }, cari: { goruntuleme: true } };
@@ -149,7 +159,21 @@ async function kopyaH(ad, { birim = 12.5 } = {}) {
     kaynakHam: (h) => tek(c, `select to_jsonb(h) h, to_jsonb(m) m, to_jsonb(f) f, to_jsonb(ch) ch, (select jsonb_agg(to_jsonb(s) order by s.id) from stk2_hakedis_satir s where s.hakedis_id = h.id) s,
       (select jsonb_agg(to_jsonb(x) order by x.id) from stk2_mali_fis_satir x where x.mali_fis_id = m.id) ms
       from stk2_hakedis h join stk2_mali_fis m on m.id = h.mali_fis_id join stk_fis f on f.id = m.stk_fis_id join car_hareket ch on ch.id = m.car_hareket_id where h.id = $1`, [h]),
-    bakiye: (defter = "Genel") => deger(c, "select trim_scale(stk2_a4d_bakiye($1, $2))::text", [PER.fasonP, defter]),
+    // Sunucu bakiyesi (bakış başına): hesaplanırsa TRY tutarı metin olarak, değilse "hesaplanamiyor".
+    bakiye: (bakis = "Genel") => deger(c, "select coalesce(trim_scale((stk2_a4d_bakiye($1, $2) ->> 'once')::numeric)::text, stk2_a4d_bakiye($1, $2) ->> 'durum')", [PER.fasonP, bakis]),
+    bakiyeJ: (bakis = "Genel") => deger(c, "select stk2_a4d_bakiye($1, $2)", [PER.fasonP, bakis]),
+    // İstemcinin gördüğü cari (car_eski_hareketler_g gibi iptal satırsız; ek kayıt köküne açılır) → cariBakiyeleri(cari, bakış).
+    istemci: async (bakis) => {
+      const r = await c.query("select yon, tutar::float8 tutar, para_birimi, defter, ek from car_hareket where cari_id = $1 and not coalesce(iptal, false) order by id", [PER.fasonP]);
+      return ISTEMCI.cariBakiyeleri({ hareketler: r.rows.map((x) => ({ ...(x.ek || {}), yon: x.yon, tutar: x.tutar, paraBirimi: x.para_birimi, defter: x.defter })) }, bakis);
+    },
+    // Uydurma cari satırı (fikstür kurulumu; tetikleyiciler kapalı — yalnız bakiye için): açılış / avans / döviz / Resmi tutarlı / iptal.
+    cariSatir: async ({ yon, tutar, pb = "TRY", defter = "Genel", ek = {}, iptal = false, aciklama = "sınama cari" }) => {
+      await c.query("begin"); await c.query("set local session_replication_role = replica");
+      await c.query(`insert into car_hareket (id, cari_id, tarih, zaman, yon, tutar, para_birimi, defter, aciklama, ek, iptal)
+        values ($1, $2, $3, '09:00', $4, $5, $6, $7, $8, $9, $10)`, [`car-snm-${ist("cs")}`, PER.fasonP, bugun, yon, tutar, pb, defter, aciklama, ek, iptal]);
+      await c.query("commit");
+    },
     // Uydurma ödeme (fikstür kurulumu; tetikleyiciler kapalı — yalnız bakiye için): çalışana TRY ödeme = Borç satırı.
     odeme: async (tutar, defter = "Genel") => {
       await c.query("begin"); await c.query("set local session_replication_role = replica");
@@ -407,6 +431,105 @@ async function grupD() {
   } finally { await X.c.end(); }
 }
 
+// ════════════════ B — cari bakiyesi: yön, kapsam, "hesaplanamıyor" (14 Aralık netleştirmesi) ════════════════
+// Bakiye = Σ Borç − Σ Alacak (istemcinin cariBakiyeleri kuralı). > 0 → "çalışandan alacak", < 0 → "çalışana borç". Hakediş onayı Alacak,
+// çalışana ödeme Borç, eksi düzeltme Borç, artı fiyat farkı Alacak yazar. Her ölçümde sunucu bakışı istemci kuralıyla (kaynak koddan) aynı.
+async function grupB() {
+  yaz("\n── B — cari bakiyesi: yön (sayısal örnek), defter / para birimi kapsamı, «hesaplanamıyor» (düzeltmeyi etkilemez)");
+  const X = await kopyaH("db");
+  const bak = (o, i = 0) => o && o.s && o.s.cari[i] && o.s.cari[i].bakiye;
+  const tryI = async (bakis) => { const b = await X.istemci(bakis); return Object.keys(b).every((k) => k === "TRY") ? String(b.TRY || 0) : JSON.stringify(b); };
+  try {
+    const b0 = await X.bakiye();
+    // B1 — başlangıç borcu (biz çalışana borçluyuz) + hakediş + kısmi ödeme + eksi düzeltme: bakiye eksi kalır → "çalışana borç".
+    await X.cariSatir({ yon: "Alacak", tutar: 100, aciklama: "sınama açılış: çalışana borç" }); // −100
+    const T = await X.kesinTeslim(4); // hakediş 4 × 12,5 = 50 Alacak → −150
+    const bH = await X.bakiye();
+    await X.odeme(120); // ödeme Borç 120 → −30
+    const bO = await X.bakiye();
+    const id1 = await X.hzOk({ tur: "miktar_eksi", kalemler: [{ kaynak_satir_id: T.H[0].satir, miktar: 2 }] }); // −25 → Borç 25
+    const o1 = await X.onizle(id1);
+    const b1 = bak(o1);
+    const k1 = await X.kesinlestir(id1);
+    const [m1] = await X.mdf(id1);
+    const bS = await X.bakiye(), iS = await tryI("Genel");
+    ok("D-B1 yön, örnek 1: açılış çalışana borç 100 (Alacak) → hakediş 50 (Alacak) −150 → ödeme 120 (Borç) −30 → eksi düzeltme 25 (Borç) −5: önizleme ve kayıt «önce −30 / sonra −5», metin «Cari bakiyeye göre çalışana borç: 5 TRY»; kesinleşince sunucu bakiyesi −5 = istemci kuralı −5",
+      b0 === "0" && bH === "-150" && bO === "-30" && o1.ok && b1 && b1.length === 1 && b1[0].durum === "hesaplandi" && N(b1[0].once) === -30 && N(b1[0].sonra) === -5
+      && b1[0].bakiye_metni === "Cari bakiyeye göre çalışana borç: 5 TRY" && o1.s.cari[0].yon === "Borç" && N(o1.s.cari[0].tutar_fark) === -25
+      && k1.ok && m1.yon === "Borç" && N(m1.tutar) === 25 && N(m1.bakiye[0].once) === -30 && N(m1.bakiye[0].sonra) === -5 && bS === "-5" && iS === "-5",
+      `${b0} → ${bH} → ${bO} → ${bS} (istemci ${iS}) · ${JSON.stringify(b1)}`);
+    // B2 — çalışan bize borçlu hâle geçer (avans) + eksi düzeltme: bakiye artı büyür → "çalışandan alacak".
+    await X.cariSatir({ yon: "Borç", tutar: 40, aciklama: "sınama avans" }); // −5 + 40 = 35
+    const id2 = await X.hzOk({ tur: "miktar_eksi", kalemler: [{ kaynak_satir_id: T.H[0].satir, miktar: 1 }] }); // −12,5 → Borç
+    const o2 = await X.onizle(id2); const b2 = bak(o2);
+    const k2 = await X.kesinlestir(id2);
+    const bS2 = await X.bakiye(), iS2 = await tryI("Genel");
+    ok("D-B2 yön, örnek 2: avans 40 (Borç) −5 → +35 (çalışan bize borçlu) → eksi düzeltme 12,5 (Borç) +47,5: metin «Cari bakiyeye göre çalışandan alacak: 47.5 TRY»; kesinleşince sunucu = istemci = 47,5",
+      o2.ok && N(b2[0].once) === 35 && N(b2[0].sonra) === 47.5 && b2[0].bakiye_metni === "Cari bakiyeye göre çalışandan alacak: 47.5 TRY" && k2.ok && bS2 === "47.5" && iS2 === "47.5",
+      `${JSON.stringify(b2)} · ${bS2} (istemci ${iS2})`);
+    // B3 — kapsam (Genel bakışı): Resmi satırı girmez, iptal satırı girmez, Muhasebe satırı asıl tutarıyla girer. Resmi bakışı: Muhasebe
+    // satırı resmiTutar / resmiPB ile, Genel satırı girmez.
+    await X.cariSatir({ yon: "Borç", tutar: 1000, defter: "Resmi", aciklama: "sınama yalnız Resmi" });
+    await X.cariSatir({ yon: "Borç", tutar: 500, iptal: true, aciklama: "sınama iptal satırı" });
+    await X.cariSatir({ yon: "Alacak", tutar: 10, defter: "Muhasebe", ek: { resmiTutar: 7, resmiPB: "TRY" }, aciklama: "sınama Muhasebe" });
+    const g3 = await X.bakiye("Genel"), r3 = await X.bakiye("Resmi"), gI3 = await tryI("Genel"), rI3 = await tryI("Resmi");
+    ok("D-B3 kapsam: Genel bakışı = Genel + Muhasebe (asıl tutar), Resmi ve iptal satırı girmez (47,5 − 10 = 37,5); Resmi bakışı = Resmi + Muhasebe (resmiTutar 7) = 1000 − 7 = 993; ikisi de istemci kuralıyla aynı",
+      g3 === "37.5" && r3 === "993" && gI3 === g3 && rI3 === r3, `Genel ${g3} (istemci ${gI3}) · Resmi ${r3} (istemci ${rI3})`);
+    // B4 — Resmi kaynak defter: önizleme yalnız Resmi bakışını, Resmi kuralıyla gösterir.
+    const TR = await X.kesinTeslim(2, [2], { defter: "Resmi" }); // Resmi hakediş 25 Alacak → Resmi 968
+    const id4 = await X.hzOk({ tur: "fiyat_eksi", kalemler: [{ kaynak_satir_id: TR.H[0].satir, yeni_birim_ucret: 10 }] }); // −5 Borç
+    const o4 = await X.onizle(id4); const b4 = bak(o4);
+    const k4 = await X.kesinlestir(id4);
+    const [m4] = await X.mdf(id4);
+    ok("D-B4 Resmi kaynak defter: tek bakış (Resmi), önce 968 = istemci Resmi kuralı, sonra 973 (eksi 5 Borç); Genel bakışı değişmez (37,5)",
+      o4.ok && b4.length === 1 && b4[0].bakis === "Resmi" && N(b4[0].once) === 968 && N(b4[0].sonra) === 973 && k4.ok && m4.defter === "Resmi"
+      && (await X.bakiye("Resmi")) === "973" && (await tryI("Resmi")) === "973" && (await X.bakiye("Genel")) === "37.5",
+      `${JSON.stringify(b4)} · ${kd(k4)}`);
+    // B5 — TRY dışı bakiye: Genel bakışında USD satırı → "hesaplanamıyor"; TRY ile toplanmaz, sayı gösterilmez. Düzeltmenin kendisi
+    // (tutar, yön, defter, net hesap, kesinleşme) etkilenmez. Resmi bakışı (USD yok) hesaplanır.
+    await X.cariSatir({ yon: "Alacak", tutar: 100, pb: "USD", aciklama: "sınama döviz" });
+    const id5 = await X.hzOk({ tur: "miktar_eksi", kalemler: [{ kaynak_satir_id: T.H[0].satir, miktar: 1 }] }); // −12,5 Borç
+    const o5 = await X.onizle(id5); const b5 = bak(o5);
+    const net5a = await X.net(T.H[0].satir);
+    const k5 = await X.kesinlestir(id5);
+    const [m5] = await X.mdf(id5);
+    const net5b = await X.net(T.H[0].satir);
+    const i5 = await X.istemci("Genel");
+    ok("D-B5 TRY dışı bakiye (Genel bakışında USD −100): bakış «hesaplanamiyor», önce / sonra YOK, metin «Bu kapsamda bakiye hesaplanamıyor: … TRY dışı bakiyesi var (USD) …»; TRY ile toplanmaz (istemci de TRY ve USD'yi ayrı gösterir: TRY 50 · USD −100); Resmi bakışı hesaplanır (973)",
+      o5.ok && b5.length === 1 && b5[0].durum === "hesaplanamiyor" && !("once" in b5[0]) && !("sonra" in b5[0])
+      && /^Bu kapsamda bakiye hesaplanamıyor: .*TRY dışı bakiyesi var \(USD\)/.test(b5[0].bakiye_metni) && !/\d/.test(b5[0].bakiye_metni)
+      && (await X.bakiye("Genel")) === "hesaplanamiyor" && (await X.bakiye("Resmi")) === "973" && N(i5.TRY) === 50 && N(i5.USD) === -100,
+      `${JSON.stringify(b5)} · istemci ${JSON.stringify(i5)}`);
+    ok("D-B6 bakiye hesaplanamasa da düzeltme AYNI: kesinleşir, fiş Borç 12,5 Genel, kaynak satır net 1 → 0 adet / 12,5 → 0; kayıtlı bakış «hesaplanamiyor»; önizleme notu «bakiyeden bağımsız»",
+      k5.ok && m5.yon === "Borç" && N(m5.tutar) === 12.5 && m5.defter === "Genel" && m5.bakiye.length === 1 && m5.bakiye[0].durum === "hesaplanamiyor"
+      && esit(net5a, { m: "1", t: "12.5", u: "12.5" }) && N(net5b.m) === 0 && N(net5b.t) === 0
+      && /bakiyeden bağımsızdır/.test(o5.s.bakiye_notu), `${kd(k5)} ${JSON.stringify(m5 && m5.bakiye)} net ${JSON.stringify(net5a)} → ${JSON.stringify(net5b)}`);
+    // B7 — döviz bakiyesi sıfırlanınca (USD +100) yeniden hesaplanır: istemci sıfır para birimini düşürür, sunucu da.
+    await X.cariSatir({ yon: "Borç", tutar: 100, pb: "USD", aciklama: "sınama döviz kapama" });
+    const g7 = await X.bakiye("Genel"), gI7 = await tryI("Genel");
+    ok("D-B7 USD bakiyesi sıfırlanınca Genel bakışı yeniden hesaplanır: 37,5 + 12,5 = 50 = istemci kuralı (sıfır para birimi düşer)", g7 === "50" && gI7 === "50", `${g7} (istemci ${gI7})`);
+    // B8 — Muhasebe kaynak defter: düzeltme iki deftere de girer → iki bakış (Genel, Resmi), her biri kendi kuralıyla.
+    const TM = await X.kesinTeslim(2, [2], { defter: "Muhasebe" }); // Muhasebe hakediş 25 Alacak → Genel 25, Resmi 948
+    const id8 = await X.hzOk({ tur: "miktar_eksi", kalemler: [{ kaynak_satir_id: TM.H[0].satir, miktar: 1 }] }); // −12,5 Borç
+    const o8 = await X.onizle(id8); const b8 = bak(o8);
+    const k8 = await X.kesinlestir(id8);
+    const [m8] = await X.mdf(id8);
+    ok("D-B8 Muhasebe kaynak defter: iki bakış — Genel önce 25 / sonra 37,5, Resmi önce 948 / sonra 960,5 (her biri istemci kuralıyla); fiş Muhasebe defterinde; kayıtta iki bakış",
+      o8.ok && b8.length === 2 && b8[0].bakis === "Genel" && N(b8[0].once) === 25 && N(b8[0].sonra) === 37.5 && b8[1].bakis === "Resmi" && N(b8[1].once) === 948 && N(b8[1].sonra) === 960.5
+      && k8.ok && m8.defter === "Muhasebe" && m8.car.defter === "Muhasebe" && m8.bakiye.length === 2
+      && (await tryI("Genel")) === "37.5" && (await tryI("Resmi")) === "960.5" && (await X.bakiye("Genel")) === "37.5" && (await X.bakiye("Resmi")) === "960.5",
+      `${JSON.stringify(b8)} · ${kd(k8)}`);
+    // B9 — Resmi tutarı sayı değilse (metin) Resmi bakışı hesaplanamıyor; Genel bakışı asıl tutarla hesaplanır. İstemci bunu metin olarak
+    // toplardı (anlamsız sonuç) — sunucu sonuç üretmez.
+    await X.cariSatir({ yon: "Alacak", tutar: 4, defter: "Muhasebe", ek: { resmiTutar: "3", resmiPB: "TRY" }, aciklama: "sınama bozuk Resmi tutar" });
+    const r9 = await X.bakiyeJ("Resmi"), g9 = await X.bakiye("Genel");
+    ok("D-B9 Resmi tutarı metin olan Muhasebe kaydı: Resmi bakışı «hesaplanamiyor» (Resmi tutarı okunamıyor), Genel bakışı asıl tutarla 37,5 − 4 = 33,5",
+      r9.durum === "hesaplanamiyor" && /Resmi tutarı sayı olarak okunamayan/.test(r9.neden) && !("once" in r9) && g9 === "33.5" && (await tryI("Genel")) === "33.5",
+      `${JSON.stringify(r9)} · Genel ${g9}`);
+    await son(X, "D-B10");
+  } finally { await X.c.end(); }
+}
+
 // ════════════════ M — mali (S-3, S-4, S-5) + hata enjeksiyonu ════════════════
 async function grupM() {
   yaz("\n── M — S-3 kaynak defter / kendi tarihi / kaynak değişmez; S-4 bakiye metni; S-5 miktar düzeltmesi hakediş hakkı açmaz; hata enjeksiyonu");
@@ -420,9 +543,9 @@ async function grupM() {
     const id = await X.hzOk({ tur: "miktar_eksi", kalemler: [{ kaynak_satir_id: s, miktar: 2 }] });
     const o = await X.onizle(id);
     const oj = JSON.stringify(o.s || {});
-    const cari = o.s && o.s.cari[0];
+    const cari = o.s && o.s.cari[0] && o.s.cari[0].bakiye.length === 1 && { yon: o.s.cari[0].yon, ...o.s.cari[0].bakiye[0] };
     ok("D-M1 S-4 önizleme: ödeme önceden yapılmış (bakiye 0) → eksi 25: yön Borç, bakiye önce 0 / sonra 25, metin «Cari bakiyeye göre çalışandan alacak: 25 TRY»; «fazla ödeme» / «ödendi» / «ödenmiş» geçmez; ödeme notu bakiye esaslı",
-      b0 === "0" && o.ok && cari && cari.yon === "Borç" && N(cari.cari_bakiye_once) === 0 && N(cari.cari_bakiye_sonra) === 25 && cari.bakiye_metni === "Cari bakiyeye göre çalışandan alacak: 25 TRY"
+      b0 === "0" && o.ok && cari && cari.yon === "Borç" && cari.bakis === "Genel" && cari.durum === "hesaplandi" && N(cari.once) === 0 && N(cari.sonra) === 25 && cari.bakiye_metni === "Cari bakiyeye göre çalışandan alacak: 25 TRY"
       && !/fazla ödeme|ödendi|ödenmiş/i.test(oj) && /eşleştirmesi yoktur/.test(o.s.odeme_notu) && o.s.kdv_durumu === "hesaplanmadi" && o.s.odeme_sekli === null,
       `bakiye ${b0} ${JSON.stringify(cari)}`);
     const a = X.oz();
@@ -442,8 +565,8 @@ async function grupM() {
       && m.fis.defter === kayM.defter && m.fis.kaynak === "hakedis_duzeltme" && m.fis.tur === "İşçilik" && m.fis.kdv === null && N(m.fis.tutar) === 25 && m.fis.istek === `hakedis-duzeltme:${id}:${T.H[0].h}`
       && m.car_n === 1 && m.kas_n === 0 && m.car.yon === "Borç" && m.car.odeme_sekli === null && m.car.defter === kayM.defter && m.car.tarih === X.bugun
       && m.car.ek.duzeltmeId === id && m.car.ek.kaynakHakedisId === T.H[0].h && m.car.ek.kdvDurumu === "hesaplanmadi"
-      && N(m.bakiye_once) === 0 && N(m.bakiye_sonra) === 25 && (await X.bakiye()) === "25",
-      m ? JSON.stringify({ d: m.defter, y: m.yon, t: m.tutar, f: m.fis.kaynak, c: m.car.tarih, bo: m.bakiye_once, bs: m.bakiye_sonra }) : "fiş yok");
+      && m.bakiye.length === 1 && N(m.bakiye[0].once) === 0 && N(m.bakiye[0].sonra) === 25 && (await X.bakiye()) === "25",
+      m ? JSON.stringify({ d: m.defter, y: m.yon, t: m.tutar, f: m.fis.kaynak, c: m.car.tarih, b: m.bakiye }) : "fiş yok");
     // S-5: miktar eksi iş miktarını yeniden hakedişe AÇMAZ: kayıt yeni taslağa eklenemez; dilim 2 aday listesinde kalan yok.
     const h2 = await X.ac();
     const e2 = await yarimsiz(X, () => X.ekle(h2, T.kayit, 1));
@@ -456,12 +579,12 @@ async function grupM() {
     const kfa = await X.kesinlestir(fa);
     const [mfa] = await X.mdf(fa);
     ok("D-M6 S-2 artı fiyat farkı (2 adet 12,5 → 20: +15) kaynak satıra bağlı, gerekçeli; yön Alacak; miktar 0 (yeni iş miktarı yok); bakiye 25 → 10, metin «çalışandan alacak: 10»; net 2 / 40",
-      ofa.ok && N(ofa.s.kalemler[0].miktar) === 0 && N(ofa.s.kalemler[0].tutar_fark) === 15 && ofa.s.cari[0].bakiye_metni === "Cari bakiyeye göre çalışandan alacak: 10 TRY"
-      && kfa.ok && mfa.yon === "Alacak" && N(mfa.tutar) === 15 && N(mfa.bakiye_once) === 25 && N(mfa.bakiye_sonra) === 10 && esit(await X.net(s), { m: "2", t: "40", u: "20" })
+      ofa.ok && N(ofa.s.kalemler[0].miktar) === 0 && N(ofa.s.kalemler[0].tutar_fark) === 15 && ofa.s.cari[0].bakiye[0].bakiye_metni === "Cari bakiyeye göre çalışandan alacak: 10 TRY"
+      && kfa.ok && mfa.yon === "Alacak" && N(mfa.tutar) === 15 && N(mfa.bakiye[0].once) === 25 && N(mfa.bakiye[0].sonra) === 10 && esit(await X.net(s), { m: "2", t: "40", u: "20" })
       && (await deger(X.c, "select gerekce from stk2_hakedis_duzeltme where id = $1", [fa])) === "yanlış hesap", `${kd(kfa)} ${JSON.stringify(ofa.s && ofa.s.cari)}`);
     const fa2 = await X.hzOk({ tur: "fiyat_arti", kalemler: [{ kaynak_satir_id: s, yeni_birim_ucret: 30 }] });
     const ofa2 = await X.onizle(fa2);
-    ok("D-M7 bakiye ters dönecekse metin «Cari bakiyeye göre çalışana borç: 10 TRY» (S-4; kesin fazla ödeme hükmü yok)", ofa2.ok && ofa2.s.cari[0].bakiye_metni === "Cari bakiyeye göre çalışana borç: 10 TRY",
+    ok("D-M7 artı fark bakiyeyi pozitiften negatife geçirirse (10 → 10 − 20 = −10; biz çalışana borçlu olduk) metin «Cari bakiyeye göre çalışana borç: 10 TRY» (S-4; kesin fazla ödeme hükmü yok)", ofa2.ok && ofa2.s.cari[0].bakiye[0].bakiye_metni === "Cari bakiyeye göre çalışana borç: 10 TRY",
       JSON.stringify(ofa2.s && ofa2.s.cari));
     await X.iptal(fa2);
     // Resmi defterli kaynak: düzeltme Resmi defterine.
@@ -738,7 +861,7 @@ async function grupE() {
     const e6b = await yaris(K.on2, "stk2_hakedis_onayla", await X.hOnayYuk(tsu.h, K.on2), K.on, KES, yu);
     const mu = (await X.mdf(idu))[0];
     ok("D-E6b ilgisiz onay (aynı çalışan, başka kayıt) açıkken miktar düzeltmesi kesinleştirilir: bekler, onay kesinleşince GEÇER (yanlış iç denetim düşmesi yok); kayıtlı bakiye_sonra = bakiye_once − fark",
-      e6b.ra.ok && e6b.rb.ok && mu && N(mu.bakiye_sonra) === N(mu.bakiye_once) + 12.5, `${oz(e6b)} ${mu ? mu.bakiye_once + "→" + mu.bakiye_sonra : ""}`);
+      e6b.ra.ok && e6b.rb.ok && mu && N(mu.bakiye[0].sonra) === N(mu.bakiye[0].once) + 12.5, `${oz(e6b)} ${mu ? JSON.stringify(mu.bakiye) : ""}`);
     // E7: teslim düzeltmesi ↔ düz A3 geri alma.
     t = await X.tes(2); await X.kesin(t.kayit, 2);
     idT = await X.hzOk({ tur: "teslim_geri_alma", islem_id: t.islem });
@@ -780,7 +903,7 @@ async function grupE() {
     psql(A3.FIKS, ["-f", M43]);
     KC = A3.yeniDb("kc", A3.FIKS);
     psql(A3.FIKS, ["-f", M44]);
-    const G = { K: grupK, Y: grupY, S: grupS, D: grupD, M: grupM, G: grupG, T: grupT, I: grupI, E: grupE };
+    const G = { K: grupK, Y: grupY, S: grupS, D: grupD, M: grupM, G: grupG, T: grupT, I: grupI, E: grupE, B: grupB };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");
