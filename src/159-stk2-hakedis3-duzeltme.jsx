@@ -321,10 +321,12 @@ function Stk2HkzHazirla({ h, setH, y, kaynaklar, ad }) {
 }
 
 // Bir bakışın bakiye metni (sunucunun `bakiye_metni` AYNEN). Hesaplanamıyor gri bilgi satırıdır; rakam yazılmaz.
-function Stk2HkzBakis({ b, onEk }) {
+// `an`: "kesinlestirme" → kayıtlı anlık değer (kesin belge); "kesinlesince" → taslağın tahmini sonucu. Etiket her satırın KENDİ başında
+// durur (kullanıcı, 4-E kabul turu): başlık tek başına yetmez — satır kopyalanınca / göz gezdirilince güncel bakiye sanılmasın.
+function Stk2HkzBakis({ b, onEk, an }) {
   const hesap = b.durum === "hesaplandi";
   return (
-    <div data-stk2-hkz-bakis={b.bakis} data-stk2-hkz-bakis-durum={b.durum} style={hesap ? undefined : { color: "var(--erp-text-2)" }}>
+    <div data-stk2-hkz-bakis={b.bakis} data-stk2-hkz-bakis-durum={b.durum} data-stk2-hkz-bakis-an={an || ""} style={hesap ? undefined : { color: "var(--erp-text-2)" }}>
       {onEk}{b.bakis} bakışı: <span data-stk2-hkz-bakiye-metni="1">{b.bakiye_metni}</span>
     </div>
   );
@@ -400,7 +402,7 @@ function Stk2HkzOnizleme({ o, y, pencere, setPencere, duzeltYetkili, onayYetkili
             <div key={c.defter} data-stk2-hkz-defter={c.defter} data-stk2-hkz-defter-fark={String(c.tutar_fark)} data-stk2-hkz-defter-yon={c.yon || ""}>
               <div>Defter <b>{c.defter}</b>: <span data-stk2-hkz-yon-metni="1">{yonMetni(c)}</span></div>
               {/* Kesin belgede bakiye, kesinleştirme anında kaydedilen değerdir (fişler bölümü); güncel bakiyeden yeniden hesaplanmaz. */}
-              {!kesin && (Array.isArray(c.bakiye) ? c.bakiye : []).map((b) => <Stk2HkzBakis key={b.bakis} b={b} onEk="Kesinleşince " />)}
+              {!kesin && (Array.isArray(c.bakiye) ? c.bakiye : []).map((b) => <Stk2HkzBakis key={b.bakis} b={b} an="kesinlesince" onEk="Kesinleşince " />)}
             </div>))}
         {o.durum !== "reddedildi" && o.durum !== "iptal" && (
           <>
@@ -433,8 +435,8 @@ function Stk2HkzOnizleme({ o, y, pencere, setPencere, duzeltYetkili, onayYetkili
           {fisler.map((f) => (
             <div key={f.fis_no} data-stk2-hkz-fis={f.fis_no} style={{ marginTop: 4 }}>
               İŞ fişi <b>{f.fis_no}</b> · kaynak hakediş {f.kaynak_hakedis_id} · defter {f.defter} · {f.yon} {stk2HkTl(f.tutar)}
-              <div style={{ fontSize: 12 }}>Kesinleştirme anındaki bakiye (kayıtlı; sonradan değişmez):</div>
-              {(Array.isArray(f.bakiye) ? f.bakiye : []).map((b) => <Stk2HkzBakis key={b.bakis} b={b} />)}
+              <div style={{ fontSize: 12 }} data-stk2-hkz-an-notu="1">Kesinleştirme anındaki bakiye kayıtlıdır ve sonradan değişmez; güncel bakiye değildir (güncel bakiye cari kartındadır).</div>
+              {(Array.isArray(f.bakiye) ? f.bakiye : []).map((b) => <Stk2HkzBakis key={b.bakis} b={b} an="kesinlestirme" onEk="Kesinleştirme anındaki bakiye · " />)}
             </div>))}
         </div>
       )}
@@ -457,7 +459,7 @@ function Stk2HkzOnizleme({ o, y, pencere, setPencere, duzeltYetkili, onayYetkili
           <div>{STK2_HKZ_TUR[kesinP.o.tur] || kesinP.o.tur} · {stk2UyAd(kesinP.o.personel_ad, kesinP.o.personel_id)} · kaynak hakediş sayısı {kaynaklar.length}</div>
           {(kesinP.o.cari || []).map((c) => (
             <div key={c.defter} data-stk2-hkz-pencere-defter={c.defter}>Defter <b>{c.defter}</b>: {yonMetni(c)}
-              {(c.bakiye || []).map((b) => <Stk2HkzBakis key={b.bakis} b={b} onEk="Kesinleşince " />)}</div>))}
+              {(c.bakiye || []).map((b) => <Stk2HkzBakis key={b.bakis} b={b} an="kesinlesince" onEk="Kesinleşince " />)}</div>))}
           <div>Kaynak hakediş değişmez. Cari tarihi bugün. KDV hesaplanmıyor. Ödeme, kasa ya da fatura oluşturulmaz.</div>
           {kesinP.o.tur === "teslim_geri_alma" && <div>Teslim de geri alınacak{(kesinP.o.acik_talepler || []).length ? `; karşılanacak iptal talebi: ${(kesinP.o.acik_talepler || []).length}` : ""}.</div>}
           <div style={{ marginTop: 8 }}>
