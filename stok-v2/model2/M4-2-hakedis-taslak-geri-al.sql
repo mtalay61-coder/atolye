@@ -1,8 +1,10 @@
 -- M4-2 GERİ AL — M4-2-hakedis-taslak.sql'in kurduğu her şeyi kaldırır (YALNIZ YEREL).
 --
--- VERİ KAYBI KORUMASI: hakediş taslağı kaydı varsa (başlık, satır, iz, istek) dosya HİÇBİR ŞEY DEĞİŞTİRMEDEN durur ve kayıtları sayar.
--- Onayla silme yolu YOKTUR; yol: yerel veritabanı kopyasını yeniden açmak.
--- M4-2 mevcut hiçbir işlevin gövdesini değiştirmez; yalnız stk2_iscilik_kayit'e bir tetikleyici ekler. Sonunda A1–A4 işlevlerinin parmak izi
+-- VERİ KAYBI KORUMASI: hakediş taslağı kaydı (başlık, satır, iz, istek), çalışan sınıfı, bölüm–proses bağı ya da işçilik kaydının teslim eki
+-- (stk2_iscilik_sinif) varsa dosya HİÇBİR ŞEY DEĞİŞTİRMEDEN durur ve kayıtları sayar. Teslim eki de veridir: teslim anında sabitlenen sınıf /
+-- birim / adım sonradan yeniden üretilemez (ürün ayarı ve sınıf değişmiş olabilir) — bu yüzden M4-2 kurulduktan sonra teslim yapılmışsa geri
+-- alınamaz. Onayla silme yolu YOKTUR; yol: yerel veritabanı kopyasını yeniden açmak.
+-- M4-2 mevcut hiçbir işlevin gövdesini değiştirmez; yalnız stk2_iscilik_kayit'e iki tetikleyici ekler (iptal → taslaktan düşme; teslim eki). Sonunda A1–A4 işlevlerinin parmak izi
 -- M4 kurulumundakiyle aynı olmalı (8ecb384d…); değilse tüm dosya geri döner.
 -- SIRA: M4-2 geri alınmadan M4 geri alınamaz (M4-2'nin yabancı anahtarı ve tetikleyicisi M4'ün tablosuna bağlı; M4 geri alması hata verir).
 
@@ -18,49 +20,39 @@ begin
   if to_regclass('public.stk2_hakedis') is null then
     raise exception 'M4-2 kurulu değil (stk2_hakedis yok) — geri alınacak bir şey yok';
   end if;
-  foreach t in array array['stk2_hakedis', 'stk2_hakedis_satir', 'stk2_hakedis_iz', 'stk2_hakedis_istek'] loop
+  foreach t in array array['stk2_hakedis', 'stk2_hakedis_satir', 'stk2_hakedis_iz', 'stk2_hakedis_istek', 'stk2_calisan_sinif', 'stk2_bolum_proses',
+      'stk2_iscilik_sinif'] loop
     execute format('select count(*) from public.%I', t) into v_sayi;
     if v_sayi > 0 then v_liste := v_liste || format('%s %s satır', t, v_sayi); end if;
   end loop;
   if cardinality(v_liste) > 0 then
-    raise exception 'M4-2 geri alınamaz: hakediş taslağı kayıtları var (%) — hiçbir şey değişmedi', array_to_string(v_liste, ', ');
+    raise exception 'M4-2 geri alınamaz: kayıtlar var (%) — hiçbir şey değişmedi', array_to_string(v_liste, ', ');
   end if;
 
   drop trigger stk2_a4h_kayit_iptal on public.stk2_iscilik_kayit;
+  drop trigger stk2_a4h_kayit_sabitle on public.stk2_iscilik_kayit;
   drop view public.stk2_a4h_denetim_v;
-
-  drop function public.stk2_hakedis_istek_sonuc(text);
-  drop function public.stk2_hakedis_ayrinti(text);
-  drop function public.stk2_hakedis_taslaklari(text, boolean);
-  drop function public.stk2_hakedis_onizle(jsonb);
-  drop function public.stk2_hakedis_adaylari(text, date, date);
-  drop function public.stk2_hakedis_gozden_gecir(jsonb);
-  drop function public.stk2_hakedis_taslak_iptal(jsonb);
-  drop function public.stk2_hakedis_satir_cikar(jsonb);
-  drop function public.stk2_hakedis_satir_ekle(jsonb);
-  drop function public.stk2_hakedis_taslak_ac(jsonb);
 
   drop table public.stk2_hakedis_iz;
   drop table public.stk2_hakedis_satir;
   drop table public.stk2_hakedis_istek;
   drop table public.stk2_hakedis;
+  drop table public.stk2_iscilik_sinif;
+  drop table public.stk2_calisan_sinif;
+  drop table public.stk2_bolum_proses;
 
-  drop function public.stk2_a4h_kayit_iptal();
-  drop function public.stk2_a4h_miktar(jsonb, numeric);
-  drop function public.stk2_a4h_parca(numeric, numeric, numeric, numeric, numeric, numeric);
-  drop function public.stk2_a4h_dagilim(text);
-  drop function public.stk2_a4h_engel_metni(text);
-  drop function public.stk2_a4h_engel(text);
-  drop function public.stk2_a4h_gun(timestamptz);
-  drop function public.stk2_a4h_surum(jsonb);
-  drop function public.stk2_a4h_metin(jsonb, text, text);
-  drop function public.stk2_a4h_istek_kapat(jsonb, text, jsonb);
-  drop function public.stk2_a4h_istek(jsonb, text, text[]);
-  drop function public.stk2_a4h_yetki();
-  drop function public.stk2_a4h_yazma_koru();
+  -- İşlevler ad kalıbıyla (imza listesi elle tutulmaz; kalan olursa aşağıdaki denetim ve parmak izi yakalar). Bu adlarla M1–M4'te işlev YOK
+  -- (önkoşul parmak izi M4 hâlini kanıtlar; aşağıdaki son parmak izi aynı hâle dönüldüğünü kanıtlar).
+  for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and (p.proname like 'stk2\_a4h\_%' or p.proname like 'stk2\_hakedis\_%' or p.proname in
+             ('stk2_calisan_sinif_tanimla', 'stk2_calisan_sinif_kaldir', 'stk2_calisan_siniflari', 'stk2_bolum_proses_bagla', 'stk2_bolum_proses_kaldir',
+              'stk2_bolum_prosesleri', 'stk2_iscilik_sinif_dogrula', 'stk2_iscilik_sinif_bekleyenler')) loop
+    execute format('drop function %s', t);
+  end loop;
 
   if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-             where n.nspname = 'public' and (p.proname like 'stk2_a4h%' or p.proname like 'stk2_hakedis%')) then
+             where n.nspname = 'public' and (p.proname like 'stk2\_a4h\_%' or p.proname like 'stk2\_hakedis\_%' or p.proname like 'stk2\_calisan\_sinif%'
+               or p.proname like 'stk2\_bolum\_proses%' or p.proname like 'stk2\_iscilik\_sinif%')) then
     raise exception 'M4-2 geri alma: kaldırılmamış işlev kaldı — hiçbir şey değişmedi';
   end if;
   select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
