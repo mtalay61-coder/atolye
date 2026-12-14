@@ -1,7 +1,8 @@
-# 235 — A4 dilim 4: geri alma ve mali düzeltme — kapsam (1. sürüm, 14 Aralık 2026)
+# 235 — A4 dilim 4: geri alma ve mali düzeltme — kapsam (3. sürüm, 14 Aralık 2026; §10 yerel sunucu uygulaması)
 
-**Belge; kod yok.** Bu turda 4. dilimin kodu, ücret taşıma, canlı SQL, `main`, `surum.json` ve yayın YOK. Kabul ölçütleri bu belgede
-öneri olarak yazılıdır; kod turundan önce kullanıcı kararlarıyla (§8) kesinleşir.
+**1. ve 2. sürüm belgeydi (kod yok).** 3. sürüm (13. tur): kullanıcı kararları §0'da; 4. dilimin YALNIZ YEREL sunucu uygulaması ve
+sınamaları §10'da (`M4-4-hakedis-duzeltme.sql` + geri al, `test/model2/a4d-sinama.js`). Ekran, ücret taşıma, canlı SQL, `main`,
+`surum.json` ve yayın YOK.
 
 Kullanıcı (14 Aralık, aynen): "Ardından yalnız 4. dilim geri alma ve mali düzeltme kapsamını belge olarak hazırla. Kesin hakediş, ödeme/mahsup
 bağı ve fiziksel stok iadesini ayrı ele al; eski kesin kayıtları sessizce değiştirme. 4. dilim koduna, ücret taşımaya, canlıya, main'e ve
@@ -11,6 +12,32 @@ Dayanaklar: 229 (A4-5 geri alma ↔ hakediş bütünlüğü, A4-G1…G4, K-A4-7 
 233 §3.5 (kesin hakedişe bağlı teslim geri alınamaz; düzeltme belgesi dilim 4), 234 (onay / red ekranları).
 Dilim 3 durumu: sunucu (M4-3) ve onay / red ekranları **yerelde kabul edildi** (A4-3-RAPOR, A4-3E-RAPOR). Bu kabul canlı kullanım, ödeme ya
 da hakedişin bütünüyle bittiği anlamına GELMEZ.
+
+---
+
+## 0. KULLANICI KARARLARI (13. tur, 14 Aralık) — §3–§8'deki önerilerin yerine geçer
+
+Kullanıcı (aynen):
+- **S-1:** "Ayrı hakedis.duzelt hazırlama yetkisi olsun. Kesinleştirme mevcut onay ve görüntüleme yetkilerini istesin. Yetkili kişi kendi
+  hazırladığı düzeltmeyi onaylayabilsin."
+- **S-2:** "Eksik iş miktarı/pay için yeni hakediş yolu kullanılsın. Ancak daha önce kesinleşmiş payın yanlış birim ücret nedeniyle eksik
+  hesaplanması, kalan miktar olmadığı için bu yolla çözülemez. Bu durum için kaynak satıra bağlı, gerekçeli artı fiyat farkı düzeltmesi
+  desteklensin; yeni iş miktarı veya hakediş hakkı yaratmasın."
+- **S-3:** "Düzeltme kaynak hakedişin defterine yazılsın. Kaynak belge değişmesin; yeni belge kendi onay tarihiyle kaydedilsin."
+- **S-4:** "Bu dilimde ödeme–hakediş eşleştirmesi yapılmasın. Ekran "ödendi" demesin. Cari ters bakiyeye dönerse "Cari bakiyeye göre
+  çalışandan alacak" yazsın; kimlikli ödeme bağı yokken kesin "fazla ödeme" sonucu çıkarmasın."
+- **S-5:** "Yalnız mali eksi düzeltme, iş miktarını kendiliğinden yeniden hakedişe açmasın. Miktar ve fiyat düzeltmeleri ayrı türlerde izlensin."
+- **S-6:** "Teslim işleminin içinden kısmi geri alma eklenmesin. Bir teslim birden fazla kesin hakedişe bölünmüşse, geri alma için bütün ilgili
+  payların düzeltmesi aynı işlem grubunda ele alınsın. Biri başarısızsa hiçbir değişiklik kalmasın. Önceki düzeltmeler hesaba katılsın; aynı
+  bedel iki kez ters yazılmasın."
+- **S-7:** "Talep kaydı bu dilimde olsun. Talep açılması stok, üretim veya mali kayıt değiştirmesin. "Karşılandı" durumu ancak bağlı
+  düzeltme/geri alma başarıyla kesinleşince oluşsun."
+- Kapsam: "Bunları 235'e işleyerek 4. dilimin yalnız yerel sunucu uygulamasını ve sınamalarını yap. Yetki, çift düzeltme, kaynak sınırı,
+  eşzamanlılık, yanıt kaybı ve yarım kayıt oluşmamasını ölç. Ekranlara, ücret taşımaya, canlıya, main'e ve yayına geçme."
+
+Önceki önerilerden DEĞİŞENLER: (a) §3A ve §8 S-2'deki "artı düzeltme olmasın" → **fiyat_arti** türü var (yalnız fiyat farkı; miktar /
+hakediş hakkı yaratmaz); (b) §3B'deki "Fazla ödeme — çalışandan alacak" metni → **"Cari bakiyeye göre çalışandan alacak"** ("fazla ödeme"
+denmez); (c) S-6 grup kuralı. Uygulama ayrıntısı §10'da.
 
 ---
 
@@ -93,9 +120,9 @@ bağlanmaz); canlıda ayrıca bir yapı olup olmadığı yalnız kullanıcının
 **4. dilimde:**
 - **Düzeltme ödemeye dokunmaz.** Eksi düzeltme yalnız kendi cari ters satırını yazar. Ödeme fişi kendiliğinden **silinmez, iptal
   edilmez, kırpılmaz, başka hakedişe yeniden dağıtılmaz**.
-- **Fazla ödeme / çalışandan alacak açık gösterilir.** Önizleme ve onay penceresi sunucudan şunu okur: düzeltme öncesi çalışan cari
+- **Cari bakiyeye göre çalışandan alacak açık gösterilir.** Önizleme ve onay penceresi sunucudan şunu okur: düzeltme öncesi çalışan cari
   bakiyesi (aynı defter), düzeltme tutarı, düzeltme sonrası bakiye. Sonrası çalışan aleyhine dönüyorsa (çalışan borçlu) pencere bunu
-  ayrı satırda yazar: **"Fazla ödeme — çalışandan alacak: <tutar>"** ve "ödeme / geri tahsil ayrıca yapılır". Bu bir ret nedeni değildir;
+  ayrı satırda yazar: **"Cari bakiyeye göre çalışandan alacak: <tutar>"** (§0 S-4: "fazla ödeme" denmez) ve "ödeme / geri tahsil ayrıca yapılır". Bu bir ret nedeni değildir;
   onaylayıcı görerek onaylar (görülen içerikte bu satır da bulunur; sunucu tarafı değişirse dilim 3 kalıbıyla yeniden önizleme istenir).
   Kayıtlı düzeltme başlığına o anki bakiye anlık görüntüsü yazılır (sonradan ne gösterildiği kanıtlanabilsin). Bakiye kimliksiz
   olduğundan "bu hakediş ödenmişti" denmez; "cari bakiye" denir.
@@ -188,11 +215,114 @@ a4o-ekran, a4h-ekran, a4e1/a4e2, A3 geri alma sınamaları.
 | S-1 | Düzeltme hazırlama ayrı yetki (`hakedis.duzelt`) mi, yoksa `hakedis.hazirla` mı? | Ayrı yetki (kesin mali kayda dokunuyor). |
 | S-2 | Artı düzeltmede birim ücret: kaynak hakedişin dondurulmuş ücreti mi, teslimde sabitlenen ücret mi? Yoksa artı düzeltme hiç olmasın, eksik pay yeni hakedişle mi girsin? | Artı düzeltme olmasın; eksik pay yeni hakedişle (tek yol, çift sayım yok). |
 | S-3 | Düzeltmenin defteri: kaynak hakedişin defteri mi, düzeltme günündeki işçilik defteri ayarı mı? | Kaynak hakedişin defteri (aynı defterde ters kayıt). |
-| S-4 | Ödeme–hakediş kimlikli eşleştirmesi (kapama) istenecek mi? | 4. dilimde yok. Sunucu + istemci tarandı (§3B): kimlikli bağ yok, bakiye esaslı. Ekran "ödendi" değil "cari bakiye" ve gerekirse "fazla ödeme — çalışandan alacak" yazar. Canlı katalog ayrıca salt okur sorguyla doğrulanabilir. |
+| S-4 | Ödeme–hakediş kimlikli eşleştirmesi (kapama) istenecek mi? | 4. dilimde yok. Sunucu + istemci tarandı (§3B): kimlikli bağ yok, bakiye esaslı. Ekran "ödendi" değil "cari bakiye" ve gerekirse "Cari bakiyeye göre çalışandan alacak" yazar (§0). Canlı katalog ayrıca salt okur sorguyla doğrulanabilir. |
 | S-5 | Yalnız mali eksi düzeltmede (teslim geri alınmadan) serbest kalan pay yeniden hakedişe girebilsin mi? | Hayır, kendiliğinden değil; düzeltme gerekçesi "fiyat / miktar hatası" ise pay kapalı kalır, yeniden hakediş için ayrı karar. |
 | S-6 | Kısmi teslim geri alma: A3'te kısmi geri alma yolu var mı; yoksa 4. dilim yalnız tam teslimi mi düzeltsin? | A3 geri alma işlem bazında (§3C); işlem içi kısmi yok. Öneri: D yalnız bütün işlem geri alınırken ya da yalnız-mali olarak; işlem içi kısmi yok. |
 | S-7 | İptal talebi kaydı 4. dilimde mi, sonraki dilimde mi? | 4. dilimde, salt kayıt (değişiklik yapmaz). |
 
 ## 9. Bu belgenin durumu
 
-Kapsam önerisidir; kod yok, kabul ölçütleri öneri. 2. sürüm (12. tur): §3B sunucu + istemci salt okur ödeme–mahsup incelemesi ve "fazla ödeme — çalışandan alacak" gösterimi; §3C üç ayrı belge (teslim geri alma / malzeme iadesi / mali düzeltme) ve A3 geri alma davranışı; §8 S-4, S-6 güncellendi. Canlı katalog doğrulaması için `235a-odeme-bag-katalog-salt-okur.sql` (kullanıcı çalıştırır). S-1…S-7 kullanıcı kararı bekliyor. Dilim 4'ün koduna, ücret taşımaya, canlıya, `main`'e ve yayına geçilmedi.
+3. sürüm (13. tur): S-1…S-7 kullanıcı kararları §0'da; yerel sunucu uygulaması ve ölçümler §10'da. Ekran yok (§5 hâlâ öneri). Önceki sürüm
+notu: 2. sürüm (12. tur): §3B sunucu + istemci salt okur ödeme–mahsup incelemesi ve "fazla ödeme — çalışandan alacak" gösterimi; §3C üç ayrı belge (teslim geri alma / malzeme iadesi / mali düzeltme) ve A3 geri alma davranışı; §8 S-4, S-6 güncellendi. Canlı katalog doğrulaması için `235a-odeme-bag-katalog-salt-okur.sql` (kullanıcı çalıştırır). Ücret taşımaya, canlıya, `main`'e ve yayına geçilmedi.
+
+---
+
+## 10. Yerel sunucu uygulaması (13. tur) — `M4-4-hakedis-duzeltme.sql`
+
+**Yalnız yerel.** Önkoşul: A1–A4 + M4-2 + M4-3 kurulu, `stk2%` işlev parmak izi M4-3 hâli (`a6861695…`); değilse dosya hiçbir şey
+yapmadan durur. Geri al: `M4-4-hakedis-duzeltme-geri-al.sql` (düzeltme / talep / düzeltme fişi / düzeltme isteği varsa sayıp durur; boşsa
+yedekten dilim 2 / 3 gövdelerini aynen yazar, sonunda parmak izi M4-3 hâline dönmezse hepsini geri çevirir). Bayrak: `stk2.a4d`.
+
+### 10.1 Veri
+
+| Tablo | Ne tutar | Değişmezlik |
+|---|---|---|
+| `stk2_hakedis_duzeltme` (`hkz-`) | Tek tür, tek çalışan belge: `teslim_geri_alma` / `miktar_eksi` / `fiyat_eksi` / `fiyat_arti` (S-5: miktar ve fiyat ayrı tür); gerekçe zorunlu; durum taslak → kesin / reddedildi / iptal; `olusturan`, `onaylayan` ayrı | Taslak içeriği değişmez (değişiklik = iptal + yeni taslak — **benim seçimim**); yalnız tek durum geçişi; silme yok |
+| `stk2_hakedis_duzeltme_kalem` | Kaynak **kesin** hakediş satırına bağlı kalem: hazırlama anındaki net (miktar / tutar / geçerli birim ücret), düşülen miktar, yeni birim ücret, `tutar_fark` | Hiç değişmez; `miktar ≤ net`, `net_tutar + fark ≥ 0` kısıtı |
+| `stk2_mali_duzeltme_fis` (`mdf-`) | Kesinleştirmede kaynak hakediş başına tek: İŞ fişi + tek cari satırı; yön (Borç = eksi, Alacak = artı); **defter = kaynak mali fişin defteri** (S-3); cari tarihi = kesinleştirme günü (S-3, kendi onay tarihi); `bakiye_once` / `bakiye_sonra` | Hiç değişmez; fiş ve cari satırı hiçbir yoldan (fiş iptali dahil) değiştirilemez (M2457) — karşı düzeltme yeni belgedir |
+| `stk2_hakedis_duzeltme_talep` (`hdt-`) | S-7 iptal talebi: teslim işlemi, gerekçe, açılıştaki kesin hakedişler (bilgi); durum acik → karsilandi / reddedildi | Aynı teslimde en çok bir açık talep; yalnız tek kapanış geçişi |
+
+**Kaynak belge değişmez (S-3):** kesin hakediş başlığı, satırları, kaynak mali fiş ve satırları, kaynak İŞ fişi ve cari satırı bayt bayt aynı
+kalır (D-M3). Kalemin etkisi **net** hesapla okunur: `net = satır − Σ kesin düzeltme kalemleri`; geçerli birim ücret = son kesin fiyat
+kaleminin yeni ücreti, yoksa satırın ücreti.
+
+### 10.2 Hesap kuralları (sunucu; tutar istemciden gelmez — yükte tutar alanı M2420)
+
+- `teslim_geri_alma`: kayıt için net payı kalan BÜTÜN kesin satırlar kalemdir; her kalem `−net_tutar` (S-6: önceki düzeltmeler sayılır).
+- `miktar_eksi`: `0 < q ≤ net_miktar` (aşan M2452), teslimde sabitlenen miktar adımının katı (M2453); fark `−round(q × geçerli ücret, 2)`,
+  q = net ise kalan net tutarın tamamı (yuvarlama artığı kalmaz).
+- `fiyat_eksi` / `fiyat_arti` (S-2): net miktar > 0 (yoksa M2452 — yeni iş miktarı yaratılmaz); yeni ücret ≥ 0, en çok 4 ondalık; fark
+  `round(net × yeni, 2) − net_tutar`; eksi türde yeni < geçerli ve fark < 0, artı türde yeni > geçerli ve fark > 0 (değilse M2453).
+  Kalem miktarı 0: miktar / hakediş hakkı değişmez.
+- Belge toplamı 0 olamaz (teslim türü hariç: net tutarı zaten 0 olan kaynakta fiş yazılmaz).
+- **S-5:** dilim 2'nin kayıt bekleyeni brüt kesin payla hesaplanır; miktar eksi düzeltmesi kaydı yeniden hakedişe AÇMAZ (D-M5: yeni
+  taslağa ekleme M2432, aday listesinde bekleyen 0).
+
+### 10.3 Yetki (S-1)
+
+| İşlem | Yetki |
+|---|---|
+| Hazırla / iptal | `hakedis.duzelt` + `ucret.gor` + işçilik belgesi (Üretim + Cari görüntüleme) — `stk2_a4d_yetki` |
+| Kesinleştir / reddet; talep reddi | `stk2_a4o_yetki` (= `hakedis.onayla` + `ucret.gor` + belge; dilim 3 ile aynı) |
+| Teslim türünü kesinleştir | Ek olarak A3 geri almanın kendi yetkisi (`stok.silme` + `uretim.teslim_al`); A3 işlevi kesinleştirenin oturumuyla çalışır — **benim seçimim: yetki aktarımı yok** |
+| Talep aç | A3 geri alma yetkisi (`stok.silme` + `uretim.teslim_al`); tutar görmez |
+| Okuma (kaynak / önizleme / liste / talepler) | `duzelt` ya da `onayla` + `ucret.gor` + belge |
+| Sonuç ucu | sahiplik + güncel okur yetkisi (talep açma sonucu talep yetkisiyle) |
+
+Kendi hazırladığını onaylama serbest (S-1); sonuç `hazirlayan_ayni` ile ayrılır, `olusturan` / `onaylayan` ayrı sütunlarda iz kalır.
+İptal: herhangi bir `duzelt` yetkilisi (**benim seçimim**; yalnız hazırlayan değil). Red ↔ iptal ayrımı: red onaylayıcının, iptal
+hazırlayıcı tarafının kapanışıdır; ikisi de yalnız belge durumunu değiştirir.
+
+### 10.4 Kesinleştirme sırası (tek işlem; biri düşerse hiçbir şey kalmaz)
+
+yetki → Tanımlar `FOR SHARE` → yetki → istek defteri → belge kilidi → durum (M2450) / sürüm (M2451) → **kilit sırası: teslim işlemi →
+işçilik kayıtları (kimlik sırası) → kaynak hakedişler (kimlik sırası)** → engeller kilit altında yeniden hesap (bayat M2451, teslim zaten
+geri alınmış M2454, cari yok M2459) → görülen içerik (kalemler + defter başına fark + bakiye önce / sonra + toplam; farklıysa M2451) →
+belge kesin → kaynak hakediş başına İŞ fişi + cari satırı + mali düzeltme fişi (iç denetim: tek cari satırı, defter / yön / tutar / para
+birimi / iptal / ödeme şekli / kasa / KDV; M2456) → teslim türünde A3 `stk2_uretim_geri_al` (istek `hkz-geri:<belge>`), işlem ve kayıt
+iptal doğrulanır, aynı teslimin açık talepleri `karsilandi` → net iç denetimi → son yetki → istek kapanır.
+
+Kilit sırası A3 (işlem → … → kayıt) ve M4-3 onayı (kayıt → hakediş) ile aynı yöndedir. İlk sürümde kayıt kilidi yoktu: aynı teslimin yeni
+payının onayı açıkken kesinleştirme bayatlığı kilit almadan geçiyor, iç denetim (M2456) yakalayıp hiçbir şey yazmıyordu — güvenli ama
+yanlış nedenle. Ayrıca bakiye sonrası yeniden OKUNDUĞU için ilgisiz bir eşzamanlı cari hareketi (aynı çalışana başka onay) işlemi
+düşürebiliyordu. İkisi düzeltildi: kayıt kilidi eklendi; `bakiye_sonra = bakiye_once − fark` ve yazılan satır alan alan denetlenir
+(D-E6, D-E6b).
+
+**Dilim 2 / 3 değişiklikleri:** kayıt koruması (M2437) ve taslak payı düşürme tetikleyicisi ölçüt olarak **net kesin pay** kullanır (net 0
+kesin satır kaydı bağlamaz; kesin satır hiç değişmez). Dilim 2 denetim görünümünün iki kuralı (iptal / uygun olmayan kayda etkin pay)
+net payı 0 olan kesin satırı saymaz. Kesin paylı teslimin düz A3 geri alması yine M2437 (ileti düzeltme yolunu adlandırır).
+
+### 10.5 S-4 gösterimi
+
+Bakiye (**benim seçimim**, istemcinin `cariBakiyeleri` + `defterKapsar` kuralıyla): TRY, iptal olmayan satırlar, Σ Borç − Σ Alacak;
+Genel → Genel + Muhasebe + boş defter; Resmi → Resmi + Muhasebe; Muhasebe → hepsi. `resmiTutar` ayrımı yok (hakediş satırları bu alanı
+taşımaz; başka satırlarda farklı olabilir — **ölçülmedi**). Önizleme metni: sonrası > 0 → "Cari bakiyeye göre çalışandan alacak: X TRY";
+< 0 → "Cari bakiyeye göre çalışana borç: X TRY"; 0 → "Cari bakiye sıfır". "Ödendi" / "fazla ödeme" yok; ödeme notu: "Ödeme / kasa / banka
+hareketi değişmez; ödeme–hakediş eşleştirmesi yoktur (bakiye esaslı)." Ödeme–hakediş eşleştirmesi yapılmadı.
+
+### 10.6 Talep (S-7)
+
+Yalnız kesin hakedişte net payı olan teslim için (yoksa olağan A3 geri alma; M2458). Açılması yalnız talep + istek tablosunu yazar (D-T1).
+`karsilandi` yalnız bağlı teslim düzeltmesinin kesinleştirmesi içinde, aynı işlemde; başarısız / reddedilen düzeltmede talep açık kalır
+(D-G3, D-T4). Talep teslim türüne özgüdür (**benim seçimim**: miktar / fiyat düzeltmesinin talebi yok).
+
+### 10.7 Hata kodları
+
+M2450 durum / kaynak kesin değil · M2451 bayat (sürüm, görülen içerik, araya giren kesin düzeltme / pay) · M2452 kaynak sınırı (net aşımı,
+net 0, toplam 0) · M2453 giriş / tür / yön / adım · M2454 teslim (kesin pay yok, zaten geri alınmış) · M2455 tablo koruması · M2456 iç
+denetim · M2457 ayrılmış düzeltme fişi / cari satırı · M2458 talep · M2459 çalışan / cari.
+
+### 10.8 Ölçümler (yerel, `test/model2/a4d-sinama.js`; çıktılar `test/model2/cikti/`)
+
+- a4d-sinama: `den210_208` **81 ✓ / 0 ✗, rc=0**; `den210` **81 ✓ / 0 ✗, rc=0** (ilk koşu 80 / 1 ✗ — sınama aracının anahtar sırası
+  duyarlılığı, davranış değil; A4-4-RAPOR §4). Gruplar: K 8, Y 12, S 7, D 8, M 11, G 8, T 7, I 7, E 13.
+- Yetki (Y), çift düzeltme (D, E1, E2, E10), kaynak sınırı (S), eşzamanlılık (E; kilitlenme 0), yanıt kaybı (I), yarım kayıt (her ret
+  dalında bütün public tablolar; M ve G'de hata enjeksiyonu) ölçüldü — ayrıntı `stok-v2/model2/A4-4-RAPOR.md` §3.
+- Gerçek bulgu D-E6 (yukarıda §10.4) düzeltildi; D-E6b eklendi.
+- Regresyon, M4-4 kurulu / kurulu değil: a4o 85 / 0 ve 85 / 0; a4h 95 / 0 ve 95 / 0 (M4-4 kuruluyken ilk koşu 93 / 2 ✗: sabit uç ad
+  listeleri M4-3 / M4-4 uçlarını tanımıyordu; adıyla genişletildi, sıra ölçütü gerçekten sağlanıyor); a4 124 / 0 ve 124 / 0. a3 / a2 / a1
+  bu turda koşulmadı.
+- Parmak izi: önkoşul M4-3 `a6861695…`; M4-4 kurulu `11b5c447…`; geri al sonrası M4-3 hâline döner (D-K3).
+
+Ölçülmedi: ekran (yok), canlı veri ve canlı şema, `resmiTutar` taşıyan cari satırlarıyla bakiye, çok para birimli cari, uzun süreli yük
+ve performans, kaynak defter ayarının hakediş onayından sonra değiştiği eski kayıtlar dışındaki defter durumları.
