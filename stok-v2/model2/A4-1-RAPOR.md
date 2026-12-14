@@ -38,8 +38,8 @@ Sunucu kapsamı **kabul kaydına sunuluyor (§8)**; ekranlar ve ücret taşıma 
 
 | Dosya | Ne | SHA-256 |
 |---|---|---|
-| `stok-v2/model2/M4-mali.sql` | Tek işlem. Önkoşul: M1–M3 kurulu ve değişmemiş (stk2 işlev parmak izi `0e67d43b…`), A4 nesnesi yok. 2. turda (§2.7–2.9), 3. turda ve kabul turunda (§2.6 çakışma, §2.6a) değişti. | `9d08d62764907ab53d89f87d94ee919042ee5a6623fbc2659c380d6506bdc8e3` |
-| `stok-v2/model2/M4-mali-geri-al.sql` | A4 tablolarında satır varsa reddeder; yoksa her şeyi kaldırır, parmak izinin M3 hâline döndüğünü denetler. 3. turda iki işlev eklendi. | `d597afc5e4faff4782a79dacdff9cb17a7328b790244be20ad36537ad14204c7` |
+| `stok-v2/model2/M4-mali.sql` | Tek işlem. Önkoşul: M1–M3 kurulu ve değişmemiş (stk2 işlev parmak izi `0e67d43b…`), A4 nesnesi yok. 2. turda (§2.7–2.9), 3. turda ve kabul turunda (§2.6 çakışma, §2.6a) ve 1-E turunda (§9) değişti. | `a87abb9a52d290d9989a019e1580cb9d1e9f1227270f49571f3845d69d922538` |
+| `stok-v2/model2/M4-mali-geri-al.sql` | A4 tablolarında satır varsa reddeder; yoksa her şeyi kaldırır, parmak izinin M3 hâline döndüğünü denetler. 3. turda iki işlev, 1-E turunda `stk2_ucret_gecmisi` eklendi. | `52e3fa8b84d83f6681926a974ace902a0c797f0cd61d5681d2b33ccea9c96c89` |
 | `stok-v2/model2/G2-eski-uretim-onkosul.sql` | Canlı için **salt okur**: açık eski üretim listesi (değişmedi). | `5dd6ef4bfa7d1ba1c4cba1c00b762aad0780387f165e1077ed68a49ae77f40d8` |
 | `stok-v2/model2/A4-1-canli-govde-salt-okur.sql` | **YENİ — canlı için salt okur** (yalnız `pg_catalog`): 15 işlevin satır sonu / kod özeti, `rez%` tetikleyicileri, iki işlevin satır özetleri (§5). | `5614eb50c8e396764516bff3b1a6d92488d5d87feefdf0d4b0a8b246c8b55fc9` |
 | `stok-v2/model2/A4-1-canli-govde-metin-salt-okur.sql` | **YENİ — canlı için salt okur, YALNIZ GEREKİRSE** (kod farkı çıkarsa): `fis_iptal` ve `fis_kes_rez`'in CR'siz tam metni. | `79210e044d725ee77142c3f1c88138f0ecb87c8614a7b862f00c3fa6437f2373` |
@@ -201,7 +201,7 @@ mi, kişiye bağlı mı) gördükten sonra tek tek onaylanır. "Tek aday" ne tut
 
 | Koşu | Taban | Sonuç | Çıktı |
 |---|---|---|---|
-| `a4-sinama` (12 grup) | **den210_208** (doğrulanmış taban, §5.1) | **99 ✓ / 0 ✗** | `cikti/a4-sinama-hiza208.txt` |
+| `a4-sinama` (13 grup; 1-E turunda yeniden) | **den210_208** (doğrulanmış taban, §5.1) | **106 ✓ / 0 ✗** | `cikti/a4-sinama-hiza208.txt` |
 | `A3_M4=1 a3-sinama` | den210_208 | 260 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-m4-hiza208.txt` |
 | `a3-sinama` (M4'süz) | den210_208 | 260 ✓ / 0 ✗ / 0 ⚠ | `cikti/a3-sinama-hiza208.txt` |
 | `a2-sinama` | den210_208 | 108 ✓ / 0 ✗ / 1 ⚠ (önceki ⚠ ile aynı: A2-R5 güvence sınırı) | `cikti/a2-sinama-hiza208.txt` |
@@ -353,3 +353,43 @@ A4'ün tamamı, ekranlar, ücret taşıma, canlı / main / yayın bu kabulün DI
   doğrulama, "ücreti tamamlanacak / çakışmalı teslimler" ve çözüm ekranı, G2 listesi; 485 istemcisinin D1 iletileri.
 - Ücret taşıma: 51 aday ONAYLANMADI, taşınmadı; toplu / sessiz taşıma yolu yok.
 - Canlı kurulum, main, yayın, D1 geçişi: kapsam dışı (kapı U / C).
+
+## 9. 1-E turu — sunucu ekleri ve E1 ekranı (13 Aralık 2026; YEREL)
+
+Kullanıcı kararları Q1–Q4 230'a (2. sürüm) işlendi. Bu tur sunucuya şunları ekledi (yalnız `M4-mali.sql` + geri al; canlıya kurulmadı):
+- **Q1 / Q2:** `stk2_ucret_oneri_onayla` `tanimla` + `gor`; `stk2_ucret_tanimla` ve `stk2_ucret_tanim_kaldir` kendi yazma yetkisine ek
+  olarak `gor` ister (a4 Y1 / Y3 / Y4).
+- **Görülen içerik:** her öneri `icerik` jsonb'si taşır (kaynak, ürün kimliği + adı + birimi, kaynak anahtarı, eski değer, hedef adım türü +
+  proses kimliği + adı, eşleşme, birim ücret, para birimi TRY, kapsam, kişiden bağımsız, sınıf, mevcut tanım). Onay yükü
+  `{istek, oneri_anahtari, gorulen, bicim_farki_onay?, gerekce}`; sunucu öneriyi danışma kilidi altında yeniden hesaplar, `gorulen` tek
+  alanda bile farklıysa M2422. 2. turun alan alan yankısı bunun yerine geçti. Kullanıcı: "esas güvence görülen kaydın sunucuda aynı içerikle
+  doğrulanması" — ekrandaki işaretler sunucuya gitmez, güvence değildir.
+- **Q3:** `tek_aday_bicim` onaylanabilir, yalnız `bicim_farki_onay: true` ile (tam eşlemede bu alan → M2420). Çok aday → `belirsiz`, durur.
+- **Adlar:** ürün adı / birimi ve proses adı öneri listesinden, yalnız öneride geçen kimlikler için, `gor` ile. İstemci geniş mali tablo
+  indirmez.
+- **Geçmiş:** `stk2_ucret_gecmisi(p_tur, p_kimlik)` (tanım zinciri / işçilik izi). Tablolar uygulama rollerine kapalı kalır. Sıra: tür
+  denetimi → belge yetkisi → `gor` → varlık. **"Belge yetkisi" yorumu benim seçimim** (tanım = `gor`; işçilik = `gor` / `tamamla` /
+  `ucretsiz_dogrula`; geçmiş ücret taşıdığı için her iki türde `gor` ayrıca). Yapan kişi kimliği dönmez (`yapan_ben`). a4 Y10, N12.
+- İç işlevler (`stk2_a4_*`) authenticated'a açılmadı; authenticated'a açık uç işlev sayısı 9 → 10.
+
+Sınama (den210_208): **a4 106 ✓ / 0 ✗** (N 13/13: N10 iki tanımlayıcı aynı anda → biri yazar, diğeri M2422; N11 ilk onay geri sarılırsa
+bekleyen yazar, tek tanım; N13 iletiler ücret taşımaz). Regresyon: A1 182/0/2⚠, A2 108/0/1⚠, A3 260/0/0, A3+M4 260/0/0 (⚠'ler önceki
+turlarla aynı).
+
+**E1 ekranı (yalnız E1; istemci 1.744.911 yerel, yayın değil):** `src/159-stk2-ucret.jsx` + sekme `src/158`. Sınama
+`test/model2/a4e1-ekran.js` gerçek PG + Chromium, dar yetkili oturumlar: **30 ✓ / 0 ✗** — yetkisiz erişim (Y), görünüm / tek çağrı / Q3
+(G1–G7), değişmiş öneri (D1–D5: eski değer, hedef adı, ürün birimi → M2422, yazma yok), yanıt kaybı (B1–B8: sayfa yenilense de belirsiz kayıt
+durur, onaylar kilitli, "Sonucu doğrula" aynı gövde, tek tanım; belirsizken başkası onaylarsa doğrulama M2422 ile kesinleşir), iki kullanıcı
+(İ1 sırayla, İ2 aynı anda → tek tanım). Ayrıntı 230 §6 "E1 durumu".
+
+**Ekran regresyonu ve bir düzeltme.** İlk regresyonda a3e2-ekran E8 düştü (36/1): stok modülünün M4'ü algılamak için yaptığı
+`stk2_ucret_gecmisi` yoklaması her sekme değişiminde ve kesin işlemden sonra yineleniyordu. M4'süz veritabanında "kurulu değil" yanıtı da
+yeniden soruluyordu. Bu, "Üretime başlat = tek stk2 çağrısı" ölçümünü bozuyordu. Düzeltme (`src/158`): yoklama oturumda bir kez yapılır; kesin
+yanıt (kurulu / kurulu değil) alınınca bir daha sorulmaz. Yalnız kodsuz (ağ vb.) hata yoklamayı açık bırakır. Oturum içinde M4 kurulursa sekme
+sayfa yenilenince görünür. Düzeltmeden sonraki koşu (1.744.911): a3e6 28/0, a3e5 38/0, a3e4 34/0, a3 260/0/0⚠, reçete 111/0, ycz 45/0,
+a3e3 43/0, **a3e2 37/0**, a3e 33/0, a3r2 23/0, a3r2-kutu 4/0, a3-kabul 13/0, a1e (A3 kurulu) 53/0, a2e (A3 kurulu) 41/0, a4e1 30/0 (den210_208)
+ve 30/0 (den210). `kosu.sh`: senaryo 285 / AYNI 285. Çıkış kodu 1, tek nedeni `birim-a3r2.js` ve `birim-recete-damga.js` için "ATLANDI
+(kosu.sh listesinde yok)". Bu durum bu turdan önce de vardı (`kosu15.log`); bu turda düzeltilmedi, kapsam dışı.
+
+**Hâlâ AÇIK:** E2–E4; E1 çevrimdışı ölçümü; yetki düzenleyicisine `ucret` anahtarları (ayrı karar); 51 aday ONAYLANMADI / taşınmadı;
+dilim 2; canlı / main / yayın.

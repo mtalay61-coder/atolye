@@ -33,6 +33,7 @@ begin
   drop trigger stk2_a4_teslim_sabitle on public.stk2_uretim_islem;
   drop trigger stk2_a4_teslim_iptal on public.stk2_uretim_islem;
 
+  drop function public.stk2_ucret_gecmisi(text, text);
   drop function public.stk2_a4_hakedise_uygun(text);
   drop function public.stk2_iscilik_cakisma_coz(jsonb);
   drop function public.stk2_ucret_oneri_onayla(jsonb);

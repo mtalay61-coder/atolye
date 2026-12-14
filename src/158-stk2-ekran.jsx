@@ -276,6 +276,11 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   const [a2, setA2] = useState(false);
   // A3 (üretim malzeme modeli) kurulu mu? Kurulu değilse "Üretime başlat" sekmesi görünmez.
   const [a3, setA3] = useState(false);
+  // A4 (M4 mali ayrım) kurulu mu? Kurulu değilse "Ücret önerileri" sekmesi görünmez. Algılama: oturumlara açık geçmiş işlevi GEÇERSİZ türle
+  // çağrılır — kuruluysa tür denetimi (M2420) yetkiden ve veriden önce gelir, hiçbir kayıt okunmaz / dönmez; işlev yoksa 404. Kodlu her ret
+  // "kurulu" sayılır. Sekme ayrıca ucret.gor ister; sunucu da aynısını ister (42501).
+  const [m4, setM4] = useState(false);
+  const m4Bilinen = useRef(false);
 
   const tanimlariOku = useCallback(async () => {
     try {
@@ -291,6 +296,17 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       catch (e) { if (stk2KuruluDegilMi(e)) setA2(false); /* başka hata: önceki bilgi korunur */ }
       try { await stk2Oku("stk2_uretim_v?select=uretim_id&limit=1"); setA3(true); }
       catch (e) { if (stk2KuruluDegilMi(e)) setA3(false); }
+      // M4 yoklaması oturumda BİR KEZ: kesin yanıt (kurulu / kurulu değil) alınınca bir daha sorulmaz. Her sekme değişiminde / kesin işlemden
+      // sonra yinelenen bir RPC, başka ekranların "tek işlem = tek stk2 çağrısı" ölçümünü bozuyordu (A3-E2 E8; M4'süz veritabanında "kurulu
+      // değil" yanıtı da her seferinde yeniden soruluyordu). Oturum içinde M4 kurulursa sekme yeniden açılışta (sayfa yenileme) görünür.
+      // Yalnız belirsiz hata (ağ vb., kod yok) yoklamayı açık bırakır; önceki bilgi korunur.
+      if (!m4Bilinen.current) {
+        try { await stk2Rpc("stk2_ucret_gecmisi", { p_tur: "-", p_kimlik: "" }); m4Bilinen.current = true; setM4(true); }
+        catch (e) {
+          if (stk2KuruluDegilMi(e)) { m4Bilinen.current = true; setM4(false); }
+          else if (e && e.kod) { m4Bilinen.current = true; setM4(true); }
+        }
+      }
     } catch (e) {
       setDurum(stk2KuruluDegilMi(e) ? { kurulu: false } : { hata: `Model durumu okunamadı: ${String(e.message || e).slice(0, 160)}` });
     }
@@ -466,7 +482,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
     return <div style={{ padding: 16 }} data-stk2-durum="kurulu-degil"><div style={stk2Kutu}>Yeni stok modeli bu veritabanında kurulu değil.</div></div>;
   }
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -549,6 +565,11 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       {sekme === "recete" && a2 && a3 && (
         <Stk2ReceteDogrulama urunler={urunler} yetkili={yetki("uretim", "recete_dogrula")} yazilabilir={fisYazilabilir} baslangicUrun={receteUrun}
           formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
+      )}
+      {/* A4-1E / E1: öneri listesi ucret.gor; onay ucret.tanimla + ucret.gor (sunucu ikisini de ister — Q1). Ücret yazmaları belirsiz sonucu
+          kendi anahtarında tutar (159 STK2_UCRET_BELIRSIZ_ANAHTAR); modülün stok belirsizliğinden bağımsızdır. */}
+      {sekme === "ucret" && a3 && m4 && yetki("ucret", "gor") && (
+        <Stk2UcretOnerileri gorYetkili={yetki("ucret", "gor")} tanimlaYetkili={yetki("ucret", "tanimla") && yetki("ucret", "gor")} />
       )}
       {sekme === "fisler" && (
         <Stk2Fisler nedenler={nedenler} a2={a2} geriYetkili={geriYetkili} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />

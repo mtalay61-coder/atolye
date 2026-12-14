@@ -1,0 +1,392 @@
+#!/usr/bin/env node
+// A4-1E / E1 EKRAN SINAMASI (13 Aralık, 1-E turu) — "Ücret önerileri" sekmesi. GERÇEK yerel PostgreSQL (gercek-pg-kopru) + Chromium.
+// Kullanıcı: "Ardından yalnız E1 güvenli öneri doğrulama ekranını yerelde uygula. Yetkisiz erişim, değişmiş öneri, yanıt kaybı ve iki kullanıcının
+// aynı öneriyi onaylamasını sına. Sonuç kesinleşmeden yeniden onay çift tanım oluşturmasın." ve "Üç doğrulama kutusu tek başına güvence değil;
+// esas güvence görülen kaydın sunucuda aynı içerikle doğrulanması olsun."
+// Taban: den210 kopyası + M1 + M2 + M3 + dönem D1 + M4. Eski ücret verisi sınama değerleriyle (Tanımlar ara prosesleri, ürün kartı alanları)
+// yönetim bağlantısıyla yazılır. Kullanıcılar yalnız gereken anahtarlarla (ucret.gor / ucret.tanimla / ikisi). Kopya sonda silinir (A4E_TUT=1 tutar).
+// Sırayla koşar; aynı anda ikinci tarayıcı koşusu yok (İ bölümü tek koşu içinde iki sayfa açar).
+// Kullanım: cd test && node derle.js && node paket-test.js && KOPRU_PG=... node model2/a4e1-ekran.js [Y,G,D,B,I]
+const path = require("path");
+const { ekranAc, yenile, O } = require("../ekran/ortak-ekran.js");
+const M = require("./ortak.js");
+const KOK = path.join(__dirname, "../..");
+const SABLON = process.env.M2_SABLON || "den210";
+const DB = `m4e1_${process.pid}`;
+const SECIM = (process.argv[2] || "Y,G,D,B,I").split(",");
+const SURUM = "1.744.911";
+let gec = 0, kal = 0; const kalanlar = [];
+const kisa = (s, n = 200) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
+const ok = (kod, kosul, ayrinti = "") => { if (kosul) gec++; else { kal++; kalanlar.push(kod); } console.log(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + kisa(ayrinti, 400) : ""}`); };
+const sirala = (x) => Array.isArray(x) ? x.map(sirala) : (x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sirala(x[k])])) : x);
+const esitJ = (a, b) => JSON.stringify(sirala(a)) === JSON.stringify(sirala(b));
+
+let c;
+const q = async (sql, p) => (await c.query(sql, p)).rows;
+const d1 = async (sql, p) => { const r = (await c.query(sql, p)).rows[0]; return r ? Object.values(r)[0] : null; };
+const ARA = [
+  { id: "ara-e1", ad: "E1 baskı", ucret: 3 },     // G — tam eşleşme, genel
+  { id: "ara-e2", ad: "E1 nakış", ucret: 4 },     // D — değişmiş öneri (değer, ad)
+  { id: "ara-e3", ad: "E1 boya", ucret: 5 },      // B — yanıt kaybı (sunucu işledi)
+  { id: "ara-e4", ad: "E1 cila", ucret: 6 },      // B — istek ulaşmadı → aynı istekle yazar
+  { id: "ara-e5", ad: "E1 ütü", ucret: 7 },       // İ — iki kullanıcı sırayla
+  { id: "ara-e6", ad: "E1 paket", ucret: 8 },     // İ — iki kullanıcı aynı anda
+  { id: "ara-e7", ad: "E1 etiket", ucret: 9 },    // Y — yetkisiz denemeler
+  { id: "ara-e8", ad: "E1 dolgu", ucret: 10 },    // B — istek ulaşmadı, arada başkası onayladı → doğrulama M2422, çift yok
+];
+const UE = "ekr-bot", UI = "inc-bot", PRS = "prs-e1-dikim";
+const kul = (id, ad, ucret) => ({ id, ad, kullaniciAdi: ad, rol: "Kullanıcı", eposta: `${ad.toLowerCase()}@atolye.local`,
+  yetkiler: { stok: { goruntuleme: true }, uretim: { goruntuleme: true }, ...(ucret ? { ucret } : {}) } });
+
+async function kur() {
+  M.dbAc(DB, SABLON);
+  for (const f of ["M1-temel.sql", "M2-ayirma.sql", "M3-uretim.sql"]) M.psql(DB, ["-f", path.join(KOK, "stok-v2/model2", f)]);
+  c = await M.baglan(DB);
+  await q("select stk2_donem_ac('D1')");
+  M.psql(DB, ["-f", path.join(KOK, "stok-v2/model2/M4-mali.sql")]);
+  await q(`update tanimlar set veri = jsonb_set(jsonb_set(jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb),
+    '{araProsesler}', coalesce(veri -> 'araProsesler', '[]'::jsonb) || $2::jsonb), '{prosesler}', coalesce(veri -> 'prosesler', '[]'::jsonb) || $3::jsonb) where id = 'tekil'`, [
+    JSON.stringify([
+      kul("u-e1-okur", "Okur", null),
+      kul("u-e1-gor", "Gorucu", { gor: true }),
+      kul("u-e1-tan", "Tanimci", { tanimla: true }),
+      kul("u-e1-uc1", "Ucretci", { tanimla: true, gor: true }),
+      kul("u-e1-uc2", "Ucretcik", { tanimla: true, gor: true }),
+    ]), JSON.stringify(ARA), JSON.stringify([{ id: PRS, ad: "E1 dikim", sira: 1 }])]);
+  // Ürün kartı alanları: ekr-bot'ta ara-e2 için ürüne özel ücret (birim değişikliği bayatlığı); inc-bot'ta yalnız biçim farkıyla eşleşen proses adı (Q3).
+  await q(`update urunler set ek = coalesce(ek, '{}'::jsonb) || '{"araProsesUcretleri": {"ara-e2": 2.5}}'::jsonb where id = $1`, [UE]);
+  await q(`update urunler set proses_ucretleri = '{" E1  Dikim ": 7}'::jsonb where id = $1`, [UI]);
+}
+// Sunucunun güncel önerisi (yönetim bağlantısı; iç işlev — yalnız beklenen değeri okumak için).
+const oneri = async (pred) => (await q("select oneri_anahtari, sinif, onaylanabilir, eslesme, icerik from stk2_a4_ucret_onerileri()")).find(pred);
+const araOneri = (id) => oneri((o) => o.icerik.kaynak === "tanimlar.araProsesler.ucret" && o.icerik.kaynak_anahtar === id);
+const tanimSay = async (w = "true") => Number(await d1(`select count(*)::int from stk2_ucret_tanim where ${w}`));
+const istekVar = async (istek) => Number(await d1("select count(*)::int from stk2_ucret_istek where istek = $1", [istek]));
+
+// ── ekran yardımcıları ──
+const bekle = (s, ms) => s.waitForTimeout(ms);
+async function modulAc(s) {
+  for (let i = 0; i < 20 && !(await s.locator('[data-nav="Stok (yeni model)"]').count()); i++) await bekle(s, 300);
+  await O.modulAc(s, "Stok (yeni model)");
+  await s.waitForSelector("[data-stk2-modul]", { timeout: 10000 });
+  await bekle(s, 1500);
+}
+const sekmeVar = async (s, k) => { await bekle(s, 500); return (await s.locator(`[data-stk2-sekme="${k}"]`).count()) > 0; };
+async function ucretSekme(s) {
+  await s.waitForSelector('[data-stk2-sekme="ucret"]', { timeout: 15000 }); await s.locator('[data-stk2-sekme="ucret"]').click();
+  await s.waitForSelector("[data-stk2-ucret-toplam]", { timeout: 15000 });
+  for (let i = 0; i < 60 && ((await s.locator("text=Öneriler okunuyor").count()) || (await s.locator("[data-stk2-ucret-toplam]").getAttribute("data-stk2-ucret-toplam")) === "0"); i++) await bekle(s, 250);
+  await bekle(s, 300);
+}
+const ileti = async (s) => { const l = s.locator("[data-stk2-ucret-ileti] [data-stk2-ileti-metin]"); return (await l.count()) ? kisa(await l.first().innerText(), 700) : ""; };
+const iletiTur = async (s) => { const l = s.locator("[data-stk2-ucret-ileti] [data-stk2-ileti]"); return (await l.count()) ? l.first().getAttribute("data-stk2-ileti") : ""; };
+const belirsizKayit = (s) => s.evaluate(() => { try { return JSON.parse(localStorage.getItem("stk2:ucret-belirsiz") || "null"); } catch (e) { return "OKUNAMADI"; } });
+const cagir = (s, ad, govde) => s.evaluate(async ({ ad, govde, SURUM }) => {
+  const o = JSON.parse(localStorage.getItem("atolye:oturum"));
+  const y = await fetch(`https://yerel.supabase.co/rest/v1/rpc/${ad}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${o.erisim}`, "x-atolye-surum": SURUM },
+    body: typeof govde === "string" ? govde : JSON.stringify(govde) });
+  return { durum: y.status, govde: await y.text() };
+}, { ad, govde, SURUM });
+const satir = (s, a) => s.locator(`[data-stk2-ucret-oneri="${a}"]`);
+const alan = async (s, k) => kisa(await s.locator(`[data-stk2-ucret-alan="${k}"]`).innerText(), 300);
+const onayKapali = (s) => s.locator('[data-stk2="ucret-onayla"]').isDisabled();
+async function panelAc(s, a) {
+  await satir(s, a).locator('[data-stk2="ucret-oneri-ac"]').click(); await bekle(s, 600);
+  await s.waitForSelector(`[data-stk2-ucret-panel="${a}"]`, { timeout: 5000 });
+}
+async function doldur(s, { bicim = false, gerekce = "eski kayıttaki ücret ustayla teyit edildi" } = {}) {
+  for (const k of ["tutar", "hedef", "kisi", ...(bicim ? ["bicim"] : [])]) { await s.locator(`[data-stk2-ucret-isaret="${k}"]`).check(); await bekle(s, 120); }
+  await s.locator("[data-stk2-ucret-gerekce]").fill(gerekce); await bekle(s, 300);
+}
+// Sonucu bekle: ileti değişene (yeni ileti) ve liste yeniden okunana kadar (sabit bekleme yerine; liste okuması birkaç saniye sürebilir).
+async function sonucBekle(s, onceki, enCok = 20000) {
+  const t = Date.now();
+  while (Date.now() - t < enCok) {
+    await bekle(s, 250);
+    const m = await ileti(s);
+    if (m && m !== onceki && !(await s.locator("text=Öneriler okunuyor").count())) break;
+  }
+  await bekle(s, 300);
+}
+const onayla = async (s) => { const o = await ileti(s); await s.locator('[data-stk2="ucret-onayla"]').click(); await sonucBekle(s, o); };
+const coz = async (s) => { const o = await ileti(s); await s.locator('[data-stk2="ucret-belirsiz-coz"]').click(); await sonucBekle(s, o); };
+// Kapalı grupların satırları çizilmez: sınıfı okumadan önce bütün grupları aç.
+async function satirSinif(s, a) {
+  for (const g of await s.locator("[data-stk2-ucret-grup]").all()) {
+    if (Number(await g.getAttribute("data-stk2-ucret-grup-sayi")) > 0 && !(await g.locator("table").count())) { await g.locator('[data-stk2="ucret-grup-ac"]').click(); await bekle(s, 150); }
+  }
+  return (await satir(s, a).count()) ? satir(s, a).getAttribute("data-stk2-ucret-sinif") : null;
+}
+const govdeler = []; const izle = (s, ad) => s.on("request", (r) => { if (/\/rpc\/stk2_ucret_oneri_onayla/.test(r.url())) govdeler.push({ ad, govde: r.postData() }); });
+
+// ════════ Y — YETKİSİZ ERİŞİM: sekme yetkiye göre; doğrudan çağrı sunucuda 42501; hiçbir şey yazılmaz ════════
+async function y() {
+  console.log("\n── Y — yetkisiz erişim (Okur, Tanimci, Gorucu)");
+  const o = await araOneri("ara-e7");
+  const govde = (ek = {}) => ({ p: { istek: `y-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, oneri_anahtari: o.oneri_anahtari, gorulen: o.icerik, gerekce: "yetki sınaması", ...ek } });
+  const t0 = await tanimSay();
+  for (const [ad, sekmeBek, listeBek] of [["Okur", false, "42501"], ["Tanimci", false, "42501"], ["Gorucu", true, "200"]]) {
+    const x = await ekranAc(DB, { kullanici: ad, adres: O.TEST_KOK + "test.html" }); const s = x.sayfa;
+    try {
+      await modulAc(s);
+      const sv = await sekmeVar(s, "ucret");
+      const l = await cagir(s, "stk2_ucret_tasima_onerileri", {});
+      const lk = l.durum === 200 ? "200" : (/42501/.test(l.govde) ? "42501" : String(l.durum));
+      const r = await cagir(s, "stk2_ucret_oneri_onayla", govde());
+      let ekran = "";
+      if (sv) {
+        await ucretSekme(s);
+        ekran = `satır ${await satir(s, o.oneri_anahtari).count()} · doğrula düğmesi ${await s.locator('[data-stk2="ucret-oneri-ac"]').count()} · panel ${await s.locator("[data-stk2-ucret-panel]").count()}`;
+      }
+      const yuk = l.durum === 200 ? JSON.parse(l.govde) : [];
+      ok(`Y-${ad} sekme ${sekmeBek ? "görünür" : "görünmez"}; liste ${listeBek === "200" ? "okunur (ücret görme yetkisi)" : "42501"}; doğrudan onay çağrısı 42501 (onay ucret.tanimla + ucret.gor ister); tanım yazılmadı${ad === "Gorucu" ? "; ekranda satır var ama «Doğrula» düğmesi ve panel YOK" : ""}`,
+        sv === sekmeBek && lk === listeBek && r.durum !== 200 && /42501/.test(r.govde) && (await tanimSay()) === t0
+        && (ad !== "Gorucu" || (/satır 1/.test(ekran) && /düğmesi 0/.test(ekran) && /panel 0/.test(ekran) && Array.isArray(yuk) && yuk.length > 0)),
+        `sekme ${sv} · liste ${lk} · onay ${r.durum} ${kisa(r.govde, 120)} · ${ekran}`);
+      ok(`Y-${ad}-h sayfa hatası yok`, x.hatalar.length === 0, x.hatalar.join(" | "));
+    } finally { await x.tarayici.close(); await x.k.kapat(); }
+  }
+}
+
+// ════════ G — GÜVENLİ AKIŞ: içerik sunucudan; düğme işaretler + gerekçe olmadan kapalı; tek onay = tek çağrı; görülen içerik aynen gider ════════
+async function g() {
+  console.log("\n── G — tek öneri doğrulama (Ucretci)");
+  const x = await ekranAc(DB, { kullanici: "Ucretci", adres: O.TEST_KOK + "test.html" }); const s = x.sayfa; izle(s, "uc1");
+  try {
+    await modulAc(s); await ucretSekme(s);
+    const o = await araOneri("ara-e1");
+    const onceki = govdeler.length;
+    const grupTek = await s.locator('[data-stk2-ucret-grup="tek_aday"]').getAttribute("data-stk2-ucret-grup-sayi");
+    const sunucuTek = (await q("select count(*)::int n from stk2_a4_ucret_onerileri() where sinif = 'tek_aday'"))[0].n;
+    ok("G1 sekme açıldı; öneriler sınıfa göre gruplu ve sayılı (tek aday sayısı sunucuyla aynı); kalıcı uyarı var; açılışta HİÇBİR onay çağrısı yok; toplu / çoklu seçim öğesi yok",
+      Number(grupTek) === sunucuTek && (await s.locator("[data-stk2-ucret-uyari]").count()) === 1 && govdeler.length === onceki
+      && (await s.locator('[data-stk2-ucret] input[type="checkbox"]').count()) === 0 && !/tümünü|hepsini/i.test(await s.locator("[data-stk2-ucret]").innerText()),
+      `tek ${grupTek}/${sunucuTek}`);
+    await panelAc(s, o.oneri_anahtari);
+    const ic = o.icerik;
+    const alanlar = { kaynak: await alan(s, "kaynak"), eski: await alan(s, "eski_deger"), hedef: await alan(s, "hedef"), ucret: await alan(s, "birim_ucret"), para: await alan(s, "para_birimi"),
+      kapsam: await alan(s, "kapsam"), gec: await alan(s, "gecerlilik"), urun: await alan(s, "urun") };
+    ok("G2 panel içeriği sunucunun öneri nesnesinden: eski kaynak (Tanımlar · ara proses ücreti), eski değer 3, hedef «Ara proses: E1 baskı · ara-e1», birim ücret 3 TRY, para birimi TRY, kapsam genel + kişiden bağımsız, geçerlilik sonraki teslimler",
+      /Tanımlar · ara proses ücreti/.test(alanlar.kaynak) && alanlar.eski === "3" && alanlar.hedef === `Ara proses: ${ic.proses_ad} · ara-e1` && /^3 TRY$/.test(alanlar.ucret)
+      && /^TRY/.test(alanlar.para) && /Genel/.test(alanlar.kapsam) && /kişiden bağımsız/.test(alanlar.kapsam) && /SONRAKİ teslimler/.test(alanlar.gec) && /genel tanım/.test(alanlar.urun),
+      JSON.stringify(alanlar));
+    const kapali = [await onayKapali(s)];
+    for (const k of ["tutar", "hedef", "kisi"]) { await s.locator(`[data-stk2-ucret-isaret="${k}"]`).check(); await bekle(s, 120); kapali.push(await onayKapali(s)); }
+    await s.locator("[data-stk2-ucret-gerekce]").fill("   "); await bekle(s, 200); kapali.push(await onayKapali(s));
+    await s.locator("[data-stk2-ucret-gerekce]").fill("ara proses ücreti tanımlarda doğrulandı"); await bekle(s, 200); kapali.push(await onayKapali(s));
+    ok("G3 onay düğmesi üç işaret ve gerekçe tamamlanana kadar kapalı (yalnız boşluk gerekçe sayılmaz); sonra açık", esit(kapali, [true, true, true, true, true, false]), JSON.stringify(kapali));
+    const t0 = await tanimSay(); const n0 = govdeler.length;
+    await onayla(s);
+    const gidenler = govdeler.slice(n0);
+    const p = gidenler.length ? JSON.parse(gidenler[0].govde).p : null;
+    const tn = p ? (await q("select kapsam, urun_id, adim_turu, proses_id, trim_scale(birim_ucret)::text b, para_birimi, gerekce, oneri_kaynak from stk2_ucret_tanim where istek = $1", [p.istek]))[0] : null;
+    ok("G4 tek tıklama = TEK onay çağrısı; gövde yalnız {istek, oneri_anahtari, gorulen, gerekce}; gorulen sunucunun içerik nesnesiyle BİREBİR aynı; tanım bir kez yazıldı (genel, ara-e1, 3, TRY, gerekçe aynen, kaynak izli); başarı iletisi; belirsiz kayıt temiz",
+      gidenler.length === 1 && p && esitJ(Object.keys(p).sort(), ["gerekce", "gorulen", "istek", "oneri_anahtari"]) && esitJ(p.gorulen, ic) && (await tanimSay()) === t0 + 1
+      && tn && tn.kapsam === "genel" && tn.urun_id === null && tn.adim_turu === "ara_proses" && tn.proses_id === "ara-e1" && tn.b === "3" && tn.para_birimi === "TRY"
+      && tn.gerekce === "ara proses ücreti tanımlarda doğrulandı" && /araProsesler\.ucret:ara-e1$/.test(tn.oneri_kaynak) && (await iletiTur(s)) === "ok" && !(await belirsizKayit(s)),
+      `${gidenler.length} çağrı · ${JSON.stringify(tn)} · ${await ileti(s)}`);
+    ok("G5 liste sunucudan yeniden okundu: öneri artık «tanım zaten var (aynı)» grubunda, «Doğrula» düğmesi yok; panel kapandı; sıradaki öneri kendiliğinden açılmadı / onaylanmadı",
+      (await satirSinif(s, o.oneri_anahtari)) === "tanim_var_ayni" && (await satir(s, o.oneri_anahtari).locator('[data-stk2="ucret-oneri-ac"]').count()) === 0
+      && (await s.locator("[data-stk2-ucret-panel]").count()) === 0 && govdeler.length === n0 + 1);
+    // Q3 — biçim farkı: ayrı ve açık doğrulama ister; gövdeye bicim_farki_onay: true eklenir; kaynak izine yazılır.
+    const ob = await oneri((z) => z.icerik.kaynak === "urun.proses_ucretleri" && z.icerik.urun_id === UI && z.icerik.kaynak_anahtar === " E1  Dikim ");
+    await panelAc(s, ob.oneri_anahtari);
+    const esl = await alan(s, "eslesme");
+    await doldur(s);
+    const kapaliB = await onayKapali(s);
+    await s.locator('[data-stk2-ucret-isaret="bicim"]').check(); await bekle(s, 200);
+    const acikB = !(await onayKapali(s));
+    const n1 = govdeler.length;
+    await onayla(s);
+    const pb = govdeler.length > n1 ? JSON.parse(govdeler[n1].govde).p : null;
+    const tb = pb ? (await q("select kapsam, urun_id, proses_id, trim_scale(birim_ucret)::text b, oneri_kaynak from stk2_ucret_tanim where istek = $1", [pb.istek]))[0] : null;
+    ok("G6 biçim farkıyla tek aday (Q3): sınıf tek_aday_bicim; panel eşlemeyi «biçim farkı» diye gösterir; üç işaret + gerekçe YETMEZ, biçim doğrulama işareti ayrıca gerekir; gövdede bicim_farki_onay: true + gorulen birebir; tanım ürüne özel (inc-bot, E1 dikim, 7) ve kaynak izi «[biçim farkı kullanıcıca doğrulandı]»",
+      ob.sinif === "tek_aday_bicim" && /biçim farkı/.test(esl) && kapaliB && acikB && pb && pb.bicim_farki_onay === true && esitJ(pb.gorulen, ob.icerik)
+      && tb && tb.kapsam === "urun" && tb.urun_id === UI && tb.proses_id === PRS && tb.b === "7" && /\[biçim farkı kullanıcıca doğrulandı\]$/.test(tb.oneri_kaynak) && (await iletiTur(s)) === "ok",
+      `${ob.sinif} · ${esl} · ${kapaliB}/${acikB} · ${JSON.stringify(tb)}`);
+    ok("G7 sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+  } finally { await x.tarayici.close(); await x.k.kapat(); }
+}
+const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// ════════ D — DEĞİŞMİŞ ÖNERİ: panel açıkken sunucuda değer / birim / ad değişir → M2422, yazılmaz, liste yenilenir, yeniden görmeden gönderilemez ════════
+async function d() {
+  console.log("\n── D — değişmiş öneri (Ucretci; değişiklik başka yerden)");
+  const x = await ekranAc(DB, { kullanici: "Ucretci", adres: O.TEST_KOK + "test.html" }); const s = x.sayfa; izle(s, "uc1-d");
+  try {
+    await modulAc(s); await ucretSekme(s);
+    // D1 değer: ara-e2 (genel) 4 → 4.5
+    let o = await araOneri("ara-e2");
+    await panelAc(s, o.oneri_anahtari); await doldur(s);
+    await q(`update tanimlar set veri = jsonb_set(veri, '{araProsesler}', (select jsonb_agg(case when a ->> 'id' = 'ara-e2' then jsonb_set(a, '{ucret}', '4.5') else a end)
+      from jsonb_array_elements(veri -> 'araProsesler') a)) where id = 'tekil'`);
+    let t0 = await tanimSay(); let n0 = govdeler.length;
+    await onayla(s);
+    let m = await ileti(s);
+    const yeni = await araOneri("ara-e2");
+    const hucre = kisa(await satir(s, yeni.oneri_anahtari).innerText(), 300);
+    ok("D1 panel açıkken eski değer 4 → 4,5 oldu: onay TEK çağrı, sunucu M2422 «ekrandaki öneri … aynı değil»; tanım YAZILMADI; liste yeniden okundu (satırda 4,5), panel kapandı, otomatik yeniden gönderim yok; belirsiz değil",
+      govdeler.length === n0 + 1 && (await iletiTur(s)) === "ret" && /M2422/.test(m) && (await tanimSay()) === t0 && /4,5/.test(hucre)
+      && (await s.locator("[data-stk2-ucret-panel]").count()) === 0 && !(await belirsizKayit(s)), `${m} · ${hucre}`);
+    // D2 ad: yeniden aç (4,5 görünür), işaretle; bu kez ara prosesin ADI değişir → M2422.
+    await panelAc(s, yeni.oneri_anahtari);
+    const g2 = await alan(s, "birim_ucret");
+    await doldur(s);
+    await q(`update tanimlar set veri = jsonb_set(veri, '{araProsesler}', (select jsonb_agg(case when a ->> 'id' = 'ara-e2' then jsonb_set(a, '{ad}', '"E1 nakış (yeni ad)"') else a end)
+      from jsonb_array_elements(veri -> 'araProsesler') a)) where id = 'tekil'`);
+    n0 = govdeler.length;
+    await onayla(s);
+    m = await ileti(s);
+    ok("D2 yeniden açılan panel güncel değeri gösterdi (4,5 TRY); bu kez hedef ara prosesin adı değişti → M2422, yazılmadı, liste yenilendi",
+      /^4,5 TRY$/.test(g2) && govdeler.length === n0 + 1 && /M2422/.test(m) && (await tanimSay()) === t0 && (await s.locator("[data-stk2-ucret-panel]").count()) === 0, `${g2} · ${m}`);
+    // D3 birim: ekr-bot'un ürüne özel ara-e2 önerisi (2,5) — ürünün birimi değişir → M2422.
+    o = await oneri((z) => z.icerik.kaynak === "urun.ek.araProsesUcretleri" && z.icerik.urun_id === UE && z.icerik.kaynak_anahtar === "ara-e2");
+    await panelAc(s, o.oneri_anahtari);
+    const urunAlan = await alan(s, "urun");
+    await doldur(s);
+    const birim0 = await d1("select birim from urunler where id = $1", [UE]);
+    await q("update urunler set birim = $2 where id = $1", [UE, birim0 === "paket" ? "çift" : "paket"]);
+    n0 = govdeler.length;
+    await onayla(s);
+    m = await ileti(s);
+    ok("D3 ürüne özel öneri: panel ürünü ad + kimlik + birimle gösterdi; panel açıkken ürünün birimi değişti → M2422, yazılmadı",
+      new RegExp(`· ${UE} · birim: ${birim0}$`).test(urunAlan) && govdeler.length === n0 + 1 && /M2422/.test(m) && (await tanimSay()) === t0, `${urunAlan} · ${m}`);
+    // D4 yeni içeriği görerek onay geçer (tek tanım).
+    const o4 = await araOneri("ara-e2");
+    await panelAc(s, o4.oneri_anahtari);
+    const h4 = await alan(s, "hedef");
+    await doldur(s);
+    n0 = govdeler.length;
+    await onayla(s);
+    const p4 = JSON.parse(govdeler[n0].govde).p;
+    ok("D4 güncel içerik (E1 nakış (yeni ad), 4,5) yeniden görülüp onaylandı: tek çağrı, gorulen güncel nesneyle aynı, tek tanım",
+      /E1 nakış \(yeni ad\)/.test(h4) && govdeler.length === n0 + 1 && esitJ(p4.gorulen, o4.icerik) && (await iletiTur(s)) === "ok" && (await tanimSay()) === t0 + 1
+      && (await tanimSay("proses_id = 'ara-e2' and kapsam = 'genel'")) === 1, h4);
+    ok("D5 sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+  } finally { await x.tarayici.close(); await x.k.kapat(); }
+}
+
+// ════════ B — YANIT KAYBI: istek ve yük önce saklanır; onaylar kilitlenir; «Sonucu doğrula» aynı istek + aynı yük; çift tanım yok ════════
+async function b() {
+  console.log("\n── B — yanıt kaybı ve yenileme (Ucretci)");
+  let kip = null; const giden = [];
+  const mudahale = async (s, k) => {
+    await s.route(/\/rest\/v1\/rpc\/stk2_ucret_oneri_onayla/, async (r) => {
+      giden.push(r.request().postData());
+      if (kip === "kayip") { await k.__yanitla(r.request()); return r.abort("connectionreset"); }
+      if (kip === "kes") return r.abort("connectionreset");
+      return r.fallback();
+    });
+  };
+  const x = await ekranAc(DB, { kullanici: "Ucretci", mudahale, adres: O.TEST_KOK + "test.html" }); const s = x.sayfa;
+  try {
+    await modulAc(s); await ucretSekme(s);
+    // B1 — sunucu işledi, yanıt kayboldu.
+    const o3 = await araOneri("ara-e3");
+    await panelAc(s, o3.oneri_anahtari); await doldur(s);
+    kip = "kayip"; giden.length = 0; const t0 = await tanimSay();
+    await onayla(s);
+    const b1 = await belirsizKayit(s);
+    const dugmeler = await s.locator('[data-stk2="ucret-oneri-ac"]').all();
+    const hepsiKapali = (await Promise.all(dugmeler.map((z) => z.isDisabled()))).every(Boolean);
+    ok("B1 yanıt kaybı (sunucu işledi): ileti «sonuç belirsiz»; istek + yük tarayıcıda saklı; sunucuda TEK tanım; bütün «Doğrula» düğmeleri ve onay düğmesi kilitli; belirsiz şeridi görünür",
+      (await iletiTur(s)) === "belirsiz" && b1 && b1.istek && giden.length >= 1 && giden.every((z) => z === b1.govde) && (await tanimSay()) === t0 + 1 && hepsiKapali && dugmeler.length > 0
+      && (await onayKapali(s)) && (await s.locator(`[data-stk2-ucret-belirsiz="${b1.istek}"]`).count()) === 1, `${await ileti(s)} · düğme ${dugmeler.length}`);
+    kip = null; const g1 = giden.length;
+    await yenile(s); await modulAc(s); await ucretSekme(s);
+    const b2 = await belirsizKayit(s);
+    const kilit2 = (await Promise.all((await s.locator('[data-stk2="ucret-oneri-ac"]').all()).map((z) => z.isDisabled()))).every(Boolean);
+    ok("B2 sayfa yenilendi: belirsiz kayıt ve şerit duruyor (aynı istek), onaylar hâlâ kilitli; açılışta kendiliğinden gönderim yok", b2 && b2.istek === b1.istek && kilit2
+      && (await s.locator(`[data-stk2-ucret-belirsiz="${b1.istek}"]`).count()) === 1 && giden.length === g1, `gönderim ${g1} → ${giden.length}`);
+    await coz(s);
+    const id1 = await d1("select id from stk2_ucret_tanim where istek = $1", [b1.istek]);
+    const m3 = await ileti(s);
+    ok("B3 «Sonucu doğrula» AYNI istek + AYNI gövdeyi gönderdi; sunucu ilk sonucu döndürdü (aynı tanım kimliği iletide); tanım sayısı değişmedi (tek tanım); belirsiz temizlendi; öneri «tanım var» grubunda",
+      giden.length > g1 && giden.every((z) => z === b1.govde) && (await iletiTur(s)) === "ok" && m3.includes(id1) && (await tanimSay()) === t0 + 1 && !(await belirsizKayit(s))
+      && (await satirSinif(s, o3.oneri_anahtari)) === "tanim_var_ayni", m3);
+    // B4 — istek ulaşmadı: hiçbir şey yazılmadı; doğrulama aynı istekle BİR KEZ yazar.
+    const o4 = await araOneri("ara-e4");
+    await panelAc(s, o4.oneri_anahtari); await doldur(s);
+    kip = "kes"; giden.length = 0; const t4 = await tanimSay();
+    await onayla(s);
+    const b4 = await belirsizKayit(s);
+    ok("B4 istek ulaşmadı: «sonuç belirsiz»; sunucuda bu istek kimliğiyle kayıt yok, tanım yazılmadı; onaylar kilitli",
+      (await iletiTur(s)) === "belirsiz" && b4 && (await istekVar(b4.istek)) === 0 && (await tanimSay()) === t4 && (await onayKapali(s)));
+    kip = null; const g4 = giden.length;
+    await coz(s);
+    ok("B5 «Sonucu doğrula» aynı istek + aynı gövdeyle BİR tanım yazdı; belirsiz temizlendi; ikinci doğrulama / yeni kimlikle gönderim olmadı",
+      giden.length > g4 && giden.every((z) => z === b4.govde) && (await iletiTur(s)) === "ok" && (await tanimSay()) === t4 + 1 && (await tanimSay(`istek = '${b4.istek}'`)) === 1 && !(await belirsizKayit(s)),
+      await ileti(s));
+    // B6 — istek ulaşmadı; sonuç kesinleşmeden BAŞKA bir kullanıcı aynı öneriyi onayladı → doğrulama M2422, çift tanım yok.
+    const o8 = await araOneri("ara-e8");
+    await panelAc(s, o8.oneri_anahtari); await doldur(s);
+    kip = "kes"; giden.length = 0;
+    await onayla(s);
+    const b6 = await belirsizKayit(s);
+    kip = null; const g6 = giden.length;
+    await q("select stk2_ucret_oneri_onayla($1::jsonb)", [JSON.stringify({ istek: `baska-${process.pid}`, oneri_anahtari: o8.oneri_anahtari, gorulen: o8.icerik, gerekce: "başka kullanıcı" })]);
+    const t6 = await tanimSay();
+    await coz(s);
+    const m6 = await ileti(s);
+    ok("B6 belirsiz onay çözülmeden başka kullanıcı aynı öneriyi onayladı: «Sonucu doğrula» (aynı istek + gövde) M2422 aldı, belirsiz KESİN sonuçla temizlendi; bu öneriden yalnız BİR tanım (diğerininki)",
+      b6 && giden.length > g6 && giden.every((z) => z === b6.govde) && (await iletiTur(s)) === "ret" && /M2422/.test(m6) && (await tanimSay()) === t6 && !(await belirsizKayit(s))
+      && (await tanimSay("proses_id = 'ara-e8'")) === 1 && (await tanimSay(`istek = '${b6.istek}'`)) === 0, m6);
+    // B7 — aynı gövde sonradan yeniden gelirse (ör. ikinci sekme) saklı sonuç; sayı değişmez.
+    const n7 = await tanimSay(); const r7 = await cagir(s, "stk2_ucret_oneri_onayla", b1.govde);
+    ok("B7 B1'in gövdesi yeniden gelirse (200) saklı sonuç döner; tanım sayısı değişmez", r7.durum === 200 && JSON.parse(r7.govde).id === id1 && (await tanimSay()) === n7, kisa(r7.govde, 120));
+    ok("B8 sayfa hatası yok", x.hatalar.length === 0, x.hatalar.join(" | "));
+  } finally { kip = null; await x.tarayici.close(); await x.k.kapat(); }
+}
+
+// ════════ İ — İKİ KULLANICI aynı öneriyi onaylar: biri yazar, diğeri açık ret (M2422) ve güncel durum; tek tanım ════════
+async function i() {
+  console.log("\n── İ — iki kullanıcı (Ucretci + Ucretcik)");
+  const x1 = await ekranAc(DB, { kullanici: "Ucretci", adres: O.TEST_KOK + "test.html" }); const s1 = x1.sayfa; izle(s1, "i1");
+  const x2 = await ekranAc(DB, { kullanici: "Ucretcik", adres: O.TEST_KOK + "test.html" }); const s2 = x2.sayfa; izle(s2, "i2");
+  try {
+    for (const s of [s1, s2]) { await modulAc(s); await ucretSekme(s); }
+    // İ1 sırayla.
+    const o5 = await araOneri("ara-e5");
+    for (const s of [s1, s2]) { await panelAc(s, o5.oneri_anahtari); await doldur(s); }
+    const t0 = await tanimSay();
+    await onayla(s1);
+    const ok1 = (await iletiTur(s1)) === "ok";
+    await onayla(s2);
+    const m2 = await ileti(s2);
+    ok("İ1 iki kullanıcı aynı öneriyi açtı; ilki onayladı (tanım yazıldı), ikincinin onayı M2422 açık ret (başka kullanıcı onaylamış olabilir); ikincinin listesi yenilendi (öneri «tanım var»); bu öneriden TEK tanım",
+      ok1 && (await iletiTur(s2)) === "ret" && /M2422/.test(m2) && (await tanimSay()) === t0 + 1 && (await tanimSay("proses_id = 'ara-e5'")) === 1
+      && (await satirSinif(s2, o5.oneri_anahtari)) === "tanim_var_ayni" && !(await belirsizKayit(s2)), m2);
+    // İ2 aynı anda (iki tıklama birlikte).
+    const o6 = await araOneri("ara-e6");
+    for (const s of [s1, s2]) { await panelAc(s, o6.oneri_anahtari); await doldur(s); }
+    const t2 = await tanimSay(); const n0 = govdeler.length;
+    await Promise.all([s1.locator('[data-stk2="ucret-onayla"]').click(), s2.locator('[data-stk2="ucret-onayla"]').click()]);
+    await sonucBekle(s1, ""); await sonucBekle(s2, "");
+    const turler = [await iletiTur(s1), await iletiTur(s2)].sort();
+    const retMetni = (await iletiTur(s1)) === "ret" ? await ileti(s1) : await ileti(s2);
+    ok("İ2 iki kullanıcı AYNI ANDA onayladı (iki çağrı): biri «ok», diğeri M2422; bu öneriden TEK tanım; iki ekranda da öneri «tanım var»",
+      govdeler.length === n0 + 2 && esit(turler, ["ok", "ret"]) && /M2422/.test(retMetni) && (await tanimSay()) === t2 + 1 && (await tanimSay("proses_id = 'ara-e6'")) === 1
+      && (await satirSinif(s1, o6.oneri_anahtari)) === "tanim_var_ayni" && (await satirSinif(s2, o6.oneri_anahtari)) === "tanim_var_ayni",
+      `${turler} · ${retMetni}`);
+    ok("İ3 iki sayfada hata yok", x1.hatalar.length === 0 && x2.hatalar.length === 0, `${x1.hatalar.join(" | ")} ${x2.hatalar.join(" | ")}`);
+  } finally { await x1.tarayici.close(); await x1.k.kapat(); await x2.tarayici.close(); await x2.k.kapat(); }
+}
+
+(async () => {
+  try {
+    await kur();
+    if (SECIM.includes("Y")) await y();
+    if (SECIM.includes("G")) await g();
+    if (SECIM.includes("D")) await d();
+    if (SECIM.includes("B")) await b();
+    if (SECIM.includes("I")) await i();
+    // Kapanış: öneri onayı eski kaynak alanları değiştirmedi; işçilik / cari / stok tablolarına yazmadı.
+    const ara = (await q("select veri -> 'araProsesler' a from tanimlar where id = 'tekil'"))[0].a.filter((z) => /^ara-e/.test(z.id)).map((z) => `${z.id}:${z.ucret}`).join(",");
+    const ui = (await q("select proses_ucretleri p from urunler where id = $1", [UI]))[0].p;
+    ok("SON eski kaynak alanlar yerinde (yalnız sınamanın kendi değişiklikleri: ara-e2 4,5); işçilik kaydı yazılmadı", /ara-e1:3,ara-e2:4.5,ara-e3:5/.test(ara) && esitJ(ui, { " E1  Dikim ": 7 })
+      && Number(await d1("select count(*)::int from stk2_iscilik_kayit")) === 0, `${ara} · ${JSON.stringify(ui)}`);
+  } catch (z) { kal++; kalanlar.push("ÇÖKME"); console.log("✗ ÇÖKME —", z && z.stack ? z.stack.split("\n").slice(0, 4).join(" | ") : z); }
+  finally { if (c) await c.end(); if (!process.env.A4E_TUT) M.dbSil(DB); }
+  console.log(`\nSONUÇ: ${gec} ✓ / ${kal} ✗${kalanlar.length ? " — " + kalanlar.join(", ") : ""}`);
+  process.exit(kal ? 1 : 0);
+})();

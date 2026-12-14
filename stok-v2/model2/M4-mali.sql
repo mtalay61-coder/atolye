@@ -24,11 +24,13 @@
 --   5. Cari ya da hakediş fişi YAZILMAZ (bu dilimde yok). Teslim / geri alma dönüşleri DEĞİŞMEZ (tutar taşımaz).
 --
 -- YETKİLER (K-A4-10; Tanımlar → kullanıcı → yetkiler.ucret.*; Yönetici rolü hepsine sahip — yetki_var_mi kuralı):
---   ucret.tanimla           ücretli tanım ekleme / değiştirme / kaldırma
+--   ucret.tanimla           ücretli tanım ekleme / değiştirme / kaldırma; eski ücret önerisinin onayı
 --   ucret.ucretsiz_dogrula  "ücretsiz" tanımı ve tanımsız teslimin ücretsiz doğrulanması
 --   ucret.tamamla           tanımsız teslime ücret yazılması; çakışmalı teslimde ücretli adayın seçilmesi
 --                           (çakışmada ücretsiz adayın seçilmesi ucret.ucretsiz_dogrula ister)
---   ucret.gor               ücret / tutar görme (tanım listesi, kayıtlardaki birim ücret ve tutar)
+--   ucret.gor               ücret / tutar görme (tanım listesi, kayıtlardaki birim ücret ve tutar, öneri listesi, geçmiş).
+--                           1-E turu kullanıcı kararları Q1 / Q2: öneri onayı ve tanım yazma / değiştirme / kaldırma (ücretli ve ücretsiz)
+--                           kendi yazma yetkisine EK olarak ucret.gor ister — "görmediğini onaylamasın / değiştirmesin".
 -- Yazma işlevlerinin dönüşü ve ret iletileri TUTAR TAŞIMAZ (görme yetkisini aşıp sızdırmasın).
 --
 -- ÖNCELİK (stk2_a4_ucret_bul; ilk bulunan karar verir — "ücretsiz" de bir karardır, aramayı bitirir):
@@ -48,7 +50,8 @@
 --
 -- ESKİ ÜCRETLER (4. tur): ad anahtarlı ücretler (urunler.proses_ucretleri, ek.araProsesUcretleri, tanimlar.araProsesler[].ucret) TAŞINMAZ:
 --      salt okur kimlikli ÖNERİ listesi (stk2_ucret_tasima_onerileri, ucret.gor) + her öneri için ayrı, gerekçeli, ekranda görülen değerleri
---      geri gönderen KULLANICI DOĞRULAMASI (stk2_ucret_oneri_onayla, ucret.tanimla). Toplu onay yok. "Tek aday" yalnız eşlemeyi kolaylaştırır;
+--      geri gönderen KULLANICI DOĞRULAMASI (stk2_ucret_oneri_onayla, ucret.tanimla + ucret.gor; 1-E turu: ekranda görülen İÇERİK nesnesinin
+--      tamamı geri gönderilir ve sunucuda bire bir karşılaştırılır; biçim farkıyla tek aday açık doğrulamayla onaylanabilir). Toplu onay yok. "Tek aday" yalnız eşlemeyi kolaylaştırır;
 --      tutarın ve geçerlilik kapsamının doğruluğunu kanıtlamaz — onu doğrulayan kullanıcıdır.
 --
 -- KAPSAM DIŞI (sonraki dilimler): cari / hakediş yazımı, geçmiş mali kayıtların iptal / düzeltme yolu (dilim 4), mevcut ücret kopyalarının
@@ -617,7 +620,7 @@ end $$;
 
 -- ÜCRET TANIMLA / DEĞİŞTİR. Yük: {istek, kapsam: genel|urun, urun_id?, adim_turu: proses|ara_proses, proses_id, cari_id?, durum: ucretli|ucretsiz,
 --   birim_ucret? (ücretli), onceki_id? (değiştirmede ZORUNLU: ekranın gördüğü geçerli tanım), gerekce? (değiştirmede ve ücretsizde zorunlu)}
--- Yetki: ücretli → ucret.tanimla; ücretsiz → ucret.ucretsiz_dogrula (açık "ücretsiz" kararı ayrı yetki; K-A4-10).
+-- Yetki: ücretli → ucret.tanimla; ücretsiz → ucret.ucretsiz_dogrula (açık "ücretsiz" kararı ayrı yetki; K-A4-10); her ikisinde EK olarak ucret.gor (Q2).
 -- Aynı anahtarda geçerli tanım varsa onceki_id onunla AYNI olmalı (bayat ekran değişiklik yazmasın, M2422); eski tanım aynı işlemde
 -- geçersiz kılınır, yenisi onceki_id ile bağlanır. Teslimde sabitlenmiş kayıtlar DEĞİŞMEZ (yeni ücret yalnız sonraki teslimlere).
 -- Dönüş: {id, istek} — birim ücret / tutar DÖNMEZ.
@@ -644,6 +647,9 @@ begin
   else
     perform public.stk2_yetki(array['ucret'], 'tanimla');
   end if;
+  -- Kullanıcı kararı Q2 (1-E turu): tanım yazma / değiştirme kendi yazma yetkisine EK olarak ücret görme ister — değiştirmek için mevcut
+  -- tanımı (onceki_id, değeri) görmek gerekir; görmediği ücreti yazan / değiştiren olmasın.
+  perform public.stk2_yetki(array['ucret'], 'gor');
   if v_kapsam is null or v_kapsam not in ('genel', 'urun') then raise exception 'Kapsam genel ya da urun olmalı' using errcode = 'M2420'; end if;
   if (v_kapsam = 'urun') <> (v_urun is not null) then
     raise exception 'Ürüne özel tanımda ürün zorunlu, genel tanımda ürün verilmez' using errcode = 'M2420';
@@ -710,7 +716,7 @@ begin
 end $$;
 
 -- ÜCRET TANIMINI KALDIR (geçersiz kıl). Yük: {istek, tanim_id, gerekce}. Yetki: tanımın türüne göre (ücretli → tanimla, ücretsiz →
--- ucretsiz_dogrula). Sabitlenmiş kayıtlar değişmez.
+-- ucretsiz_dogrula) + ucret.gor (Q2). Sabitlenmiş kayıtlar değişmez.
 create function public.stk2_ucret_tanim_kaldir(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -721,6 +727,7 @@ begin
   v_onceki := public.stk2_a4_istek(p, 'ucret_kaldir', array['tanim_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
   perform public.stk2_yetki(array['ucret'], 'tanimla');
+  perform public.stk2_yetki(array['ucret'], 'gor');   -- Q2: görmediği tanımı kaldıran olmasın
   select * into t from public.stk2_ucret_tanim where id = p ->> 'tanim_id' for update;
   if not found then raise exception 'Ücret tanımı bulunamadı: %', coalesce(p ->> 'tanim_id', '(boş)') using errcode = 'M2421'; end if;
   if t.durum = 'ucretsiz' then perform public.stk2_yetki(array['ucret'], 'ucretsiz_dogrula'); end if;
@@ -887,48 +894,63 @@ $$;
 -- ───────────────────────────── 5b. ESKİ ÜCRETLERDEN ÖNERİ + KULLANICI DOĞRULAMASI (taşıma YOK) ─────────────────────────────
 -- Kullanıcı (4. tur): "51 eşleme adayını henüz taşıma; kimlikli öneri ve kullanıcı doğrulaması yoluyla ele al." ve "'51 tek aday' eşlemeyi
 -- kolaylaştırır; ücret tutarlarının ve geçerlilik kapsamının doğru olduğunu tek başına kanıtlamaz."
--- Bu bölüm HİÇBİR ŞEYİ KENDİLİĞİNDEN YAZMAZ. Öneri listesi salt okurdur; her öneri ayrı bir istekle, ekranda görülen değerler (kapsam, ürün,
--- adım türü, proses kimliği, birim ücret) aynen geri gönderilerek ve gerekçeyle tek tek onaylanır. Toplu onay yolu YOK.
+-- 1-E turu (kullanıcı, 13 Aralık): "Öneri onayında kullanıcıya eski ücret, hedef ürün/proses, birim, para birimi ve kapsam açıkça gösterilsin.
+-- Onay anında bayatlık yeniden denetlensin." — "Üç doğrulama kutusu tek başına güvence değil; esas güvence görülen kaydın sunucuda aynı
+-- içerikle doğrulanması olsun." Bu yüzden her öneri bir İÇERİK nesnesi (icerik) taşır: ekran onu olduğu gibi gösterir ve onayda AYNEN geri
+-- gönderir (gorulen); sunucu öneriyi aynı kilit altında yeniden hesaplar, iki nesne bire bir aynı değilse (ad, birim, ücret, kapsam, hedef,
+-- sınıf, mevcut tanım — tek alan bile) yazmaz (M2422).
+-- Adlar (ürün adı / birimi, proses adı) BURADAN gelir — ekran ad için ürün / Tanımlar tablolarını indirmez (kullanıcı: "geniş mali tablolar
+-- indirilmesin; kimlik/ad bilgileri yetkili, sınırlı okuma yolundan gelsin"). Liste ucret.gor ister; yalnız önerideki kimliklerin adlarını verir.
+-- Bu bölüm HİÇBİR ŞEYİ KENDİLİĞİNDEN YAZMAZ. Öneri listesi salt okurdur; her öneri ayrı istekle, gerekçeyle, tek tek onaylanır. Toplu yol YOK.
 -- KAYNAKLAR (485'in ad / kimlik anahtarlı ücretleri; A4-0 S1 / S4a / S4c):
 --   urun.proses_ucretleri          { "<proses ADI>": ücret }        → ürüne özel, ana proses; anahtar ADDIR, kimliğe eşlenmesi gerekir
 --   urun.ek.araProsesUcretleri     { "<ara proses KİMLİĞİ>": ücret } → ürüne özel, ara proses
 --   tanimlar.araProsesler[].ucret  ara proses tanımının ücreti       → genel, ara proses
 --   Hiçbiri KİŞİ taşımaz: ara proses tanımının cariId'si ücreti değil işi yapanı belirler (K-A4-9); kişiye özel öneri yoktur.
--- SINIF (yalnız 'tek_aday' onaylanabilir):
+--   Hiçbiri PARA BİRİMİ taşımaz (485 bu ücretleri işçilik fişine TL tutar olarak yazar); yeni tanım TRY'dir ve içerikte açıkça yazılır.
+-- SINIF (onaylanabilir: 'tek_aday' ve — kullanıcı kararı Q3 — açık biçim doğrulamasıyla 'tek_aday_bicim'):
 --   tek_aday         anahtar tam bir kayda birebir düşer (proses adı tam eşit ve aynı adda ara proses yok / ara kimliği listede bir kez)
---   tek_aday_bicim   yalnız boşluk / büyük-küçük harf farkıyla tek proses — bu dilimde ONAYLANAMAZ (seçim 1: biçim eşlemesi ayrı karar ister)
---   belirsiz         birden çok aday (aynı adda iki proses, proses + ara proses, aynı kimlikte iki ara kaydı) ya da aynı hedefe iki öneri
+--   tek_aday_bicim   ad YALNIZ boşluk (baş / son / iç fazla boşluk) ve büyük-küçük harf farkıyla TEK prosese düşer, aynı biçimde ara proses
+--                    yok. Onay yükünde bicim_farki_onay: true ZORUNLU (sessiz eşleme yok). Not: lower() Türkçe I / ı ayrımını bilmez —
+--                    yalnız I↔ı farkı olan ad eşleşmez (adaysiz kalır; güvenli yön: yanlış eşleme yerine eşleme yok).
+--   belirsiz         birden çok aday (aynı adda / biçimde iki proses, proses + ara proses, aynı kimlikte iki ara kaydı) ya da aynı ürün +
+--                    hedefe iki öneri (ör. "Kesim" ve "kesim ") — DURUR, onaylanmaz
 --   adaysiz          aday yok (silinmiş / yeniden adlandırılmış)
 --   gecersiz_deger   ücret sayı değil ya da > 0 değil (485'te 0 ile tanımsız aynı sonucu verir — "ücretsiz" kararı DEĞİLDİR, önerilmez)
 --   tanim_var_ayni / tanim_var_farkli  hedef kapsamda geçerli tanım zaten var (onay yeni tanım yazmaz; değişiklik stk2_ucret_tanimla ile)
--- ÖNERİ ANAHTARI: md5(kaynak | ürün | kaynak anahtarı | ham değer | aday kimliği) — kaynak değer ya da aday değişince eski anahtar BAYAT olur.
+-- ÖNERİ ANAHTARI: md5(kaynak | ürün | kaynak anahtarı | ham değer | hedef kimliği) — kaynak değer ya da hedef değişince eski anahtar BAYAT olur.
+-- Ad / birim / sınıf / mevcut tanım değişikliği anahtarı değiştirmez ama içeriği değiştirir → onay yine M2422.
 create function public.stk2_a4_ucret_onerileri()
-  returns table (oneri_anahtari text, kaynak text, urun_id text, kaynak_anahtar text, deger jsonb, sinif text, onaylanabilir boolean,
-    kapsam text, adim_turu text, proses_id text, aday_kimlikler text, birim_ucret numeric, mevcut_tanim_id text)
+  returns table (oneri_anahtari text, kaynak text, urun_id text, kaynak_anahtar text, deger jsonb, sinif text, eslesme text, onaylanabilir boolean,
+    kapsam text, adim_turu text, proses_id text, aday_kimlikler text, birim_ucret numeric, mevcut_tanim_id text, mevcut_durum text,
+    mevcut_birim_ucret numeric, urun_ad text, urun_birim text, proses_ad text, para_birimi text, icerik jsonb)
 language sql stable security definer set search_path = public, pg_temp as $$
   with tn as (select coalesce((select veri from public.tanimlar where id = 'tekil'), '{}'::jsonb) as veri),
   dizi as (select coalesce(case when jsonb_typeof(veri -> 'prosesler') = 'array' then veri -> 'prosesler' end, '[]'::jsonb) as prs,
                   coalesce(case when jsonb_typeof(veri -> 'araProsesler') = 'array' then veri -> 'araProsesler' end, '[]'::jsonb) as ara from tn),
-  aday as (select p ->> 'id' as id, p ->> 'ad' as ad, 'proses'::text as tur from dizi, jsonb_array_elements(dizi.prs) p
-           union all select p ->> 'id', p ->> 'ad', 'ara_proses' from dizi, jsonb_array_elements(dizi.ara) p),
+  aday as (select x.id, x.ad, x.tur, lower(regexp_replace(btrim(coalesce(x.ad, '')), '\s+', ' ', 'g')) as nad from (
+             select p ->> 'id' as id, p ->> 'ad' as ad, 'proses'::text as tur from dizi, jsonb_array_elements(dizi.prs) p
+             union all select p ->> 'id', p ->> 'ad', 'ara_proses' from dizi, jsonb_array_elements(dizi.ara) p) x),
   ham as (
     select 'urun.proses_ucretleri'::text as kaynak, u.id as urun_id, k.key as anahtar, k.value as deger, 'urun'::text as kapsam, 'proses'::text as adim_turu,
       (select count(*) from aday a where a.tur = 'proses' and a.ad = k.key) as tam,
       (select count(*) from aday a where a.tur = 'ara_proses' and a.ad = k.key) as karsi,
-      (select count(*) from aday a where a.tur = 'proses' and lower(btrim(a.ad)) = lower(btrim(k.key))) as bicim,
-      (select string_agg(a.id, ',' order by a.id) from aday a where lower(btrim(a.ad)) = lower(btrim(k.key))) as adaylar,
-      (select min(a.id) from aday a where a.tur = 'proses' and a.ad = k.key) as hedef
+      (select count(*) from aday a where a.tur = 'proses' and a.nad = lower(regexp_replace(btrim(k.key), '\s+', ' ', 'g'))) as bicim,
+      (select count(*) from aday a where a.tur = 'ara_proses' and a.nad = lower(regexp_replace(btrim(k.key), '\s+', ' ', 'g'))) as karsi_bicim,
+      (select string_agg(a.id, ',' order by a.id) from aday a where a.nad = lower(regexp_replace(btrim(k.key), '\s+', ' ', 'g'))) as adaylar,
+      (select min(a.id) from aday a where a.tur = 'proses' and a.ad = k.key) as hedef,
+      (select min(a.id) from aday a where a.tur = 'proses' and a.nad = lower(regexp_replace(btrim(k.key), '\s+', ' ', 'g'))) as bicim_hedef
     from public.urunler u, jsonb_each(case when jsonb_typeof(u.proses_ucretleri) = 'object' then u.proses_ucretleri else '{}'::jsonb end) k
     union all
     select 'urun.ek.araProsesUcretleri', u.id, k.key, k.value, 'urun', 'ara_proses',
-      (select count(*) from aday a where a.tur = 'ara_proses' and a.id = k.key), 0, 0,
+      (select count(*) from aday a where a.tur = 'ara_proses' and a.id = k.key), 0, 0, 0,
       (select string_agg(a.id, ',' order by a.id) from aday a where a.tur = 'ara_proses' and a.id = k.key),
-      (select min(a.id) from aday a where a.tur = 'ara_proses' and a.id = k.key)
+      (select min(a.id) from aday a where a.tur = 'ara_proses' and a.id = k.key), null
     from public.urunler u, jsonb_each(case when jsonb_typeof(u.ek -> 'araProsesUcretleri') = 'object' then u.ek -> 'araProsesUcretleri' else '{}'::jsonb end) k
     union all
     select 'tanimlar.araProsesler.ucret', null, p ->> 'id', p -> 'ucret', 'genel', 'ara_proses',
-      (select count(*) from aday a where a.tur = 'ara_proses' and a.id = p ->> 'id'), 0, 0,
-      (select string_agg(a.id, ',' order by a.id) from aday a where a.tur = 'ara_proses' and a.id = p ->> 'id'), p ->> 'id'
+      (select count(*) from aday a where a.tur = 'ara_proses' and a.id = p ->> 'id'), 0, 0, 0,
+      (select string_agg(a.id, ',' order by a.id) from aday a where a.tur = 'ara_proses' and a.id = p ->> 'id'), p ->> 'id', null
     from dizi, jsonb_array_elements(dizi.ara) p
     where p ? 'ucret' and p -> 'ucret' <> 'null'::jsonb and coalesce(p ->> 'id', '') <> ''),
   s1 as (
@@ -937,59 +959,81 @@ language sql stable security definer set search_path = public, pg_temp as $$
       case when not (jsonb_typeof(h.deger) = 'number' and (h.deger #>> '{}')::numeric > 0) then 'gecersiz_deger'
            when h.tam = 1 and h.karsi = 0 then 'tek_aday'
            when h.tam + h.karsi >= 1 then 'belirsiz'
-           when h.bicim = 1 then 'tek_aday_bicim'
-           when h.bicim > 1 then 'belirsiz'
+           when h.bicim = 1 and h.karsi_bicim = 0 then 'tek_aday_bicim'
+           when h.bicim + h.karsi_bicim >= 1 then 'belirsiz'
            else 'adaysiz' end as ilk
     from ham h),
+  s1b as (select s1.*, case s1.ilk when 'tek_aday' then s1.hedef when 'tek_aday_bicim' then s1.bicim_hedef end as hdf from s1),
   s2 as (
-    select s1.*, t.id as tid, t.durum as tdurum, t.birim_ucret as tucret,
-      count(*) filter (where s1.ilk = 'tek_aday') over (partition by s1.kapsam, coalesce(s1.urun_id, ''), s1.adim_turu, s1.hedef) as ayni_hedef
-    from s1 left join public.stk2_ucret_tanim t on s1.ilk = 'tek_aday' and t.gecersiz_zamani is null and t.kapsam = s1.kapsam
-      and coalesce(t.urun_id, '') = coalesce(s1.urun_id, '') and t.adim_turu = s1.adim_turu and t.proses_id = s1.hedef and t.cari_id is null)
-  select md5(concat_ws('|', s2.kaynak, coalesce(s2.urun_id, ''), s2.anahtar, s2.deger::text, coalesce(case when s2.ilk = 'tek_aday' then s2.hedef end, ''))),
-    s2.kaynak, s2.urun_id, s2.anahtar, s2.deger,
-    case when s2.ilk <> 'tek_aday' then s2.ilk
-         when s2.ayni_hedef > 1 then 'belirsiz'
-         when s2.tid is not null then case when s2.tdurum = 'ucretli' and s2.tucret = s2.ucret then 'tanim_var_ayni' else 'tanim_var_farkli' end
-         else 'tek_aday' end,
-    s2.ilk = 'tek_aday' and s2.ayni_hedef = 1 and s2.tid is null,
-    s2.kapsam, s2.adim_turu, case when s2.ilk = 'tek_aday' then s2.hedef end, s2.adaylar, s2.ucret, s2.tid
-  from s2
-  order by s2.kaynak, s2.urun_id nulls first, s2.anahtar;
+    select s1b.*, t.id as tid, t.durum as tdurum, t.birim_ucret as tucret,
+      count(*) filter (where s1b.hdf is not null) over (partition by s1b.kapsam, coalesce(s1b.urun_id, ''), s1b.adim_turu, s1b.hdf) as ayni_hedef
+    from s1b left join public.stk2_ucret_tanim t on s1b.hdf is not null and t.gecersiz_zamani is null and t.kapsam = s1b.kapsam
+      and coalesce(t.urun_id, '') = coalesce(s1b.urun_id, '') and t.adim_turu = s1b.adim_turu and t.proses_id = s1b.hdf and t.cari_id is null),
+  s3 as (
+    select s2.*,
+      md5(concat_ws('|', s2.kaynak, coalesce(s2.urun_id, ''), s2.anahtar, s2.deger::text, coalesce(s2.hdf, ''))) as anahtar_md5,
+      case when s2.hdf is null then s2.ilk
+           when s2.ayni_hedef > 1 then 'belirsiz'
+           when s2.tid is not null then case when s2.tdurum = 'ucretli' and s2.tucret = s2.ucret then 'tanim_var_ayni' else 'tanim_var_farkli' end
+           else s2.ilk end as snf,
+      case s2.ilk when 'tek_aday' then 'tam' when 'tek_aday_bicim' then 'bicim' end as esl,
+      s2.hdf is not null and s2.ayni_hedef = 1 and s2.tid is null as onay,
+      (select u.ad from public.urunler u where u.id = s2.urun_id) as uad,
+      (select u.birim from public.urunler u where u.id = s2.urun_id) as ubirim,
+      (select min(a.ad) from aday a where a.id = s2.hdf and a.tur = s2.adim_turu) as pad
+    from s2)
+  select s3.anahtar_md5, s3.kaynak, s3.urun_id, s3.anahtar, s3.deger, s3.snf, s3.esl, s3.onay, s3.kapsam, s3.adim_turu, s3.hdf, s3.adaylar,
+    s3.ucret, s3.tid, s3.tdurum, s3.tucret, s3.uad, s3.ubirim, s3.pad, 'TRY'::text,
+    jsonb_build_object('oneri_anahtari', s3.anahtar_md5, 'sinif', s3.snf, 'eslesme', s3.esl, 'onaylanabilir', s3.onay,
+      'kaynak', s3.kaynak, 'kaynak_anahtar', s3.anahtar, 'eski_deger', s3.deger,
+      'kapsam', s3.kapsam, 'kisi', 'kisiden_bagimsiz', 'urun_id', s3.urun_id, 'urun_ad', s3.uad, 'urun_birim', s3.ubirim,
+      'adim_turu', s3.adim_turu, 'proses_id', s3.hdf, 'proses_ad', s3.pad, 'aday_kimlikler', s3.adaylar,
+      'birim_ucret', s3.ucret, 'para_birimi', 'TRY', 'gecerlilik', 'sonraki_teslimler',
+      'mevcut_tanim_id', s3.tid, 'mevcut_durum', s3.tdurum, 'mevcut_birim_ucret', s3.tucret)
+  from s3
+  order by s3.kaynak, s3.urun_id nulls first, s3.anahtar;
 $$;
 
--- Öneri listesi: yalnız ucret.gor (liste ücret taşır). Salt okur.
+-- Öneri listesi: yalnız ucret.gor (liste ücret ve ad taşır). Salt okur.
 create function public.stk2_ucret_tasima_onerileri()
-  returns table (oneri_anahtari text, kaynak text, urun_id text, kaynak_anahtar text, deger jsonb, sinif text, onaylanabilir boolean,
-    kapsam text, adim_turu text, proses_id text, aday_kimlikler text, birim_ucret numeric, mevcut_tanim_id text)
+  returns table (oneri_anahtari text, kaynak text, urun_id text, kaynak_anahtar text, deger jsonb, sinif text, eslesme text, onaylanabilir boolean,
+    kapsam text, adim_turu text, proses_id text, aday_kimlikler text, birim_ucret numeric, mevcut_tanim_id text, mevcut_durum text,
+    mevcut_birim_ucret numeric, urun_ad text, urun_birim text, proses_ad text, para_birimi text, icerik jsonb)
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public.stk2_yetki(array['ucret'], 'gor');
   return query select * from public.stk2_a4_ucret_onerileri();
 end $$;
 
--- TEK ÖNERİYİ ONAYLA. Yük: {istek, oneri_anahtari, kapsam, urun_id?, adim_turu, proses_id, birim_ucret, gerekce} — kapsam / ürün / adım türü /
--- proses kimliği / birim ücret EKRANDA GÖRÜLEN değerlerdir: sunucu öneriyi yeniden hesaplar, biri tutmazsa M2422 (bayat ya da yanlış ekran).
--- Yetki: ucret.tanimla. Öneri yoksa (kaynak değişti) M2422; onaylanamaz sınıf M2420 (tanım zaten varsa M2422); aynı anda yazılan tanım M2422.
--- Sonuç: ücretli tanım (kaynağı oneri_anahtari / oneri_kaynak ile izli). Dönüş {id, istek} — tutar taşımaz.
+-- TEK ÖNERİYİ ONAYLA. Yük: {istek, oneri_anahtari, gorulen, bicim_farki_onay?, gerekce}.
+--   gorulen: ekranın listeden aldığı ve kullanıcıya gösterdiği icerik nesnesi, DEĞİŞTİRİLMEDEN. Sunucu öneriyi danışma kilidi altında yeniden
+--            hesaplar; gorulen ile güncel icerik bire bir aynı değilse M2422 (bayat ekran: ad / birim / ücret / kapsam / hedef / mevcut tanım).
+--   bicim_farki_onay: yalnız 'bicim' eşlemesinde ve true olarak (kullanıcı kararı Q3: açık doğrulama; sessiz eşleme yok). Tam eşlemede gönderilmez.
+-- Yetki: ucret.tanimla + ucret.gor (kullanıcı kararı Q1: "görmediğini onaylamasın").
+-- Öneri yoksa (kaynak / hedef değişti) M2422; tanım zaten varsa M2422 (iki kullanıcı aynı öneriyi onaylarsa ikinci buraya düşer); onaylanamaz
+-- sınıf M2420; aynı anda yazılan tanım M2422 (tekil dizin). Aynı istek yeniden gelirse ilk sonuç döner (yanıt kaybı; çift tanım yok).
+-- Sonuç: ücretli, kişisiz tanım (kaynağı oneri_anahtari / oneri_kaynak ile izli). Dönüş {id, istek} — tutar taşımaz.
 create function public.stk2_ucret_oneri_onayla(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   v_onceki jsonb;
   o record;
   v_gerekce text;
-  v_ucret numeric;
+  v_bicim boolean;
   v_id text;
 begin
-  v_onceki := public.stk2_a4_istek(p, 'ucret_oneri_onay', array['oneri_anahtari', 'kapsam', 'urun_id', 'adim_turu', 'proses_id', 'birim_ucret', 'gerekce']);
+  v_onceki := public.stk2_a4_istek(p, 'ucret_oneri_onay', array['oneri_anahtari', 'gorulen', 'bicim_farki_onay', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
   perform public.stk2_yetki(array['ucret'], 'tanimla');
+  perform public.stk2_yetki(array['ucret'], 'gor');
   v_gerekce := public.stk2_a4_gerekce(p);
-  begin
-    v_ucret := (p ->> 'birim_ucret')::numeric;
-  exception when others then
-    raise exception 'Birim ücret sayı olmalı' using errcode = 'M2420';
-  end;
+  if jsonb_typeof(p -> 'gorulen') is distinct from 'object' then
+    raise exception 'Ekranda görülen öneri içeriği (gorulen) zorunlu — onay görülen kayıtla sunucuda karşılaştırılır; kayıt yapılmadı' using errcode = 'M2420';
+  end if;
+  if p ? 'bicim_farki_onay' and jsonb_typeof(p -> 'bicim_farki_onay') is distinct from 'boolean' then
+    raise exception 'bicim_farki_onay true / false olmalı' using errcode = 'M2420';
+  end if;
+  v_bicim := coalesce((p ->> 'bicim_farki_onay')::boolean, false);
   perform pg_advisory_xact_lock(hashtextextended('stk2a4:oneri', 0));
   select * into o from public.stk2_a4_ucret_onerileri() x where x.oneri_anahtari = p ->> 'oneri_anahtari';
   if not found then
@@ -997,22 +1041,29 @@ begin
       using errcode = 'M2422';
   end if;
   if o.sinif in ('tanim_var_ayni', 'tanim_var_farkli') then
-    raise exception 'Bu kapsamda geçerli ücret tanımı zaten var (%): öneri onaylanmaz; değişiklik ücret tanımı ekranından — kayıt yapılmadı', o.mevcut_tanim_id
-      using errcode = 'M2422';
+    raise exception 'Bu kapsamda geçerli ücret tanımı zaten var (%): öneri onaylanmaz (başka bir kullanıcı az önce onaylamış olabilir); değişiklik ücret tanımı ekranından — listeyi yenileyin; kayıt yapılmadı',
+      o.mevcut_tanim_id using errcode = 'M2422';
   end if;
   if not o.onaylanabilir then
     raise exception 'Öneri onaylanamaz (sınıf: %; adaylar: %) — yalnız tek adaylı ve geçerli değerli öneri onaylanır; kayıt yapılmadı',
       o.sinif, coalesce(o.aday_kimlikler, 'yok') using errcode = 'M2420';
   end if;
-  if (p ->> 'kapsam') is distinct from o.kapsam or nullif(btrim(coalesce(p ->> 'urun_id', '')), '') is distinct from o.urun_id
-     or (p ->> 'adim_turu') is distinct from o.adim_turu or (p ->> 'proses_id') is distinct from o.proses_id or v_ucret is distinct from o.birim_ucret then
-    raise exception 'Ekrandaki öneri sunucudakiyle aynı değil (kapsam / ürün / adım / proses / ücret) — listeyi yenileyin; kayıt yapılmadı' using errcode = 'M2422';
+  if (p -> 'gorulen') is distinct from o.icerik then
+    raise exception 'Ekrandaki öneri sunucudaki güncel içerikle aynı değil (ürün / proses adı, birim, kapsam, hedef ya da ücret değişmiş) — listeyi yenileyin, değeri yeniden görün; kayıt yapılmadı'
+      using errcode = 'M2422';
+  end if;
+  if o.eslesme = 'bicim' and not v_bicim then
+    raise exception 'Bu öneride eski ad hedef prosesle yalnız boşluk / büyük-küçük harf farkıyla eşleşti: biçim farkı açıkça doğrulanmadan onaylanmaz (bicim_farki_onay); kayıt yapılmadı'
+      using errcode = 'M2420';
+  end if;
+  if o.eslesme = 'tam' and v_bicim then
+    raise exception 'Biçim farkı onayı yalnız biçim eşlemesinde gönderilir (bu öneri tam eşleşme) — ekran hatası; kayıt yapılmadı' using errcode = 'M2420';
   end if;
   perform set_config('stk2.a4', '1', true);
   begin
     insert into public.stk2_ucret_tanim (istek, kapsam, urun_id, adim_turu, proses_id, cari_id, durum, birim_ucret, gerekce, oneri_anahtari, oneri_kaynak)
       values (btrim(p ->> 'istek'), o.kapsam, o.urun_id, o.adim_turu, o.proses_id, null, 'ucretli', o.birim_ucret, v_gerekce, o.oneri_anahtari,
-        o.kaynak || ':' || o.kaynak_anahtar)
+        o.kaynak || ':' || o.kaynak_anahtar || case when o.eslesme = 'bicim' then ' [biçim farkı kullanıcıca doğrulandı]' else '' end)
       returning id into v_id;
   exception when unique_violation then
     raise exception 'Bu kapsamda aynı anda başka bir ücret tanımı yazıldı — listeyi yenileyin; kayıt yapılmadı' using errcode = 'M2422';
@@ -1059,9 +1110,63 @@ begin
     order by k.olusturma, k.id;
 end $$;
 
+-- GEÇMİŞ (1-E turu; 230 S-1E-1). Kullanıcı: "Geçmiş okuma işlevi belge ve ücret görme yetkilerini denetlesin; doğrudan tablo okuması
+-- açılmasın." Tablolar kapalı kalır; geçmiş yalnız bu işlevle, tek belge için okunur:
+--   p_tur 'tanim'   p_kimlik = ücret tanımı kimliği → aynı anahtarın (kapsam, ürün, adım türü, proses, kişi) bütün tanımları: tanımlanma
+--                   (değer, gerekçe, öneriden mi) ve geçersiz kılınma (gerekçe) olayları, zaman sırasıyla.
+--   p_tur 'iscilik' p_kimlik = işçilik kaydı kimliği → stk2_iscilik_iz satırları (tamamlama, ücretsiz doğrulama, çakışma çözümü, iptal;
+--                   eski / yeni değer, gerekçe).
+-- Yetki (BENİM yorumum — "belge yetkisi" = o belge türünü okuma yetkisi): (1) belge: tanım belgesi ucret.gor ile okunur (stk2_ucret_tanimlari
+-- ile aynı); işçilik kaydı stk2_iscilik_kayitlari ile aynı kuralla (gor, tamamla ya da ucretsiz_dogrula); (2) ücret görme: geçmiş eski / yeni
+-- ücret taşıdığı için HER İKİ türde ucret.gor ayrıca şart. Yetki, belgenin varlığından ÖNCE denetlenir (yetkisiz kişi kimliğin var olup
+-- olmadığını öğrenmez). Yapan kişi kimliği DÖNMEZ (yalnız "ben miyim"; ad gösterimi kuralı dilim 6 / K-A4-5).
+create function public.stk2_ucret_gecmisi(p_tur text, p_kimlik text)
+  returns table (sira integer, zaman timestamptz, olay text, ilgili_kimlik text, durum text, eski_durum text, yeni_durum text,
+    birim_ucret numeric, para_birimi text, gerekce text, kaynak text, eski jsonb, yeni jsonb, yapan_ben boolean)
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  t public.stk2_ucret_tanim;
+begin
+  if p_tur is null or p_tur not in ('tanim', 'iscilik') then
+    raise exception 'Geçmiş türü tanim ya da iscilik olmalı' using errcode = 'M2420';
+  end if;
+  if p_tur = 'iscilik' and not (public.stk2_a4_izin('gor') or public.stk2_a4_izin('tamamla') or public.stk2_a4_izin('ucretsiz_dogrula')) then
+    raise exception 'Bu işlem için yetkiniz yok (gereken: ucret modülünde gor, tamamla ya da ucretsiz_dogrula)' using errcode = '42501';
+  end if;
+  perform public.stk2_yetki(array['ucret'], 'gor');
+  if p_tur = 'tanim' then
+    select * into t from public.stk2_ucret_tanim where id = p_kimlik;
+    if not found then raise exception 'Ücret tanımı bulunamadı: %', coalesce(p_kimlik, '(boş)') using errcode = 'M2421'; end if;
+    return query
+      with zincir as (select x.* from public.stk2_ucret_tanim x
+                      where x.kapsam = t.kapsam and coalesce(x.urun_id, '') = coalesce(t.urun_id, '') and x.adim_turu = t.adim_turu
+                        and x.proses_id = t.proses_id and coalesce(x.cari_id, '') = coalesce(t.cari_id, '')),
+      olaylar as (
+        select z.olusturma as zm, 'tanimlandi'::text as ol, z.id, z.durum, z.birim_ucret, z.para_birimi, z.gerekce,
+          coalesce(z.oneri_kaynak, case when z.onceki_id is not null then 'degisiklik:' || z.onceki_id else 'elle' end) as kyn,
+          z.olusturan = auth.uid() as ben, 0 as ek
+        from zincir z
+        union all
+        select z.gecersiz_zamani, 'gecersiz_kilindi', z.id, z.durum, z.birim_ucret, z.para_birimi, z.gecersiz_gerekce, null,
+          z.gecersiz_eden = auth.uid(), 1
+        from zincir z where z.gecersiz_zamani is not null)
+      select (row_number() over (order by o.zm, o.ek, o.id))::integer, o.zm, o.ol, o.id, o.durum, null::text, null::text, o.birim_ucret, o.para_birimi,
+        o.gerekce, o.kyn, null::jsonb, null::jsonb, coalesce(o.ben, false)
+      from olaylar o order by o.zm, o.ek, o.id;
+  else
+    if not exists (select 1 from public.stk2_iscilik_kayit where id = p_kimlik) then
+      raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p_kimlik, '(boş)') using errcode = 'M2421';
+    end if;
+    return query
+      select (row_number() over (order by i.zaman, i.id))::integer, i.zaman, i.olay, i.kayit_id, null::text, i.eski_durum, i.yeni_durum,
+        i.birim_ucret, 'TRY'::text, i.gerekce, null::text, i.eski, i.yeni, coalesce(i.yapan = auth.uid(), false)
+      from public.stk2_iscilik_iz i where i.kayit_id = p_kimlik order by i.zaman, i.id;
+  end if;
+end $$;
+
 -- ───────────────────────────── 7. ERİŞİM ─────────────────────────────
 -- Yeni tablolar ve görünüm uygulama rollerine KAPALI (RLS açık, politika yok, hak yok): ücret yalnız yukarıdaki işlevlerle, yetkiye göre.
--- İç işlevler (stk2_a4_*) açılmaz; yalnız 9 uç işlev authenticated'a açılır.
+-- İç işlevler (stk2_a4_*) açılmaz; yalnız 10 uç işlev authenticated'a açılır (1-E turu: + stk2_ucret_gecmisi).
 do $$
 declare
   t text;
@@ -1081,7 +1186,7 @@ begin
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_a4%' or p.proname in ('stk2_ucret_tanimla', 'stk2_ucret_tanim_kaldir',
              'stk2_iscilik_tamamla', 'stk2_iscilik_ucretsiz_dogrula', 'stk2_ucret_tanimlari', 'stk2_iscilik_kayitlari', 'stk2_ucret_tasima_onerileri',
-             'stk2_ucret_oneri_onayla', 'stk2_iscilik_cakisma_coz')) loop
+             'stk2_ucret_oneri_onayla', 'stk2_iscilik_cakisma_coz', 'stk2_ucret_gecmisi')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
@@ -1089,7 +1194,7 @@ begin
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_ucret_tanimla', 'stk2_ucret_tanim_kaldir', 'stk2_iscilik_tamamla',
                'stk2_iscilik_ucretsiz_dogrula', 'stk2_ucret_tanimlari', 'stk2_iscilik_kayitlari', 'stk2_ucret_tasima_onerileri', 'stk2_ucret_oneri_onayla',
-               'stk2_iscilik_cakisma_coz') loop
+               'stk2_iscilik_cakisma_coz', 'stk2_ucret_gecmisi') loop
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;
