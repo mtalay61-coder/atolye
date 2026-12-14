@@ -1,5 +1,13 @@
 # 234 — A4-3E: hakediş onay / red ekranları — kapsam ve kabul ölçütleri (1. sürüm, 14 Aralık 2026; YALNIZ BELGE)
 
+> **Durum (14 Aralık, 10. tur sonu):** ekranlar YERELDE uygulandı (istemci 1.744.919, dal `claude/model2-yerel`). Ölçüt karşılaştırması:
+> `stok-v2/model2/A4-3E-RAPOR.md` §3 — H3E-1…13 karşılandı; sınırlı / ölçülmeyen alt maddeler: H3E-2 listenin tamamı satır satır karşılaştırılmadı,
+> H3E-3 cari tarihi metni denetlenmedi, H3E-8 sekme kapatıp açma (yalnız yenileme), H3E-10 belirsiz kayıt yokken çevrimdışı Reddet ayrı ölçülmedi,
+> H3E-12 firma değişimi bu ekranda ölçülmedi. Kullanıcı kabulü BEKLENİYOR; canlı / main / yayın yok.
+> **10. tur (14 Aralık):** M4-3 sunucu kapsamı kullanıcı tarafından YEREL KABUL edildi (hakedişin tamamı / canlı değil). Bu belgedeki ekranlar
+> uygulanıyor (yerel); §4 açık noktası karara bağlandı: seçicide "— seçilmedi —" (kullanıcı: "Kaydedilmemiş ayarı 'Genel' gösterme; mevcut
+> geçerli ayarları değiştirme").
+>
 > **Durum:** yalnız belge. Ekran kodu YOK; 4. dilim, ücret taşıma, canlı SQL, `main`, `surum.json`, yayın YOK. Dilim 3 sunucusu yerelde
 > ölçüldü (`stok-v2/model2/A4-3-RAPOR.md`, dal `claude/model2-yerel`; 9. tur: `a4o-sinama.js` 85 ✓ / 0 ✗, iki şablon). Sunucu ölçümü bu
 > belgedeki ekran akışının çalıştığını GÖSTERMEZ; ekran kabulü ayrı ölçülecek (§9). Bu belge "hakediş tamamlandı" demez.
