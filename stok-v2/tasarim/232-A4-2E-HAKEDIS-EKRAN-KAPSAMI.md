@@ -256,3 +256,12 @@ Kodlu ret belirsiz kaydı temizler; kodsuz hata / zaman aşımı temizlemez.
 (sınıf tanımla/değiştir ekrandan, M2436 iletisi, çıkar → yeniden ekle, her yazma türünde yanıt kaybı, M2439 ekran iletisi) A4-2-RAPOR §00.5'te.
 Sunucu ölçümü (94/0) ile ekran ölçümü ayrı tutulur. A4'ün tamamı ve dilim 2 kabul edilmedi — son kabul kullanıcıda, ekran akışıyla birlikte.
 Dilim 3, ücret taşıma, canlı, main, yayın YOK.
+
+## 12. 5. tur (14 Aralık) — 4. turda ölçülmeyen ekran ölçütleri
+
+4. turdaki "ekrandan ölçülmeyenler" listesinin (A4-2-RAPOR §00.5) bu turda EKRANDAN ölçülenleri (`a4h-ekran.js` grup E, 16 ✓ / 0 ✗;
+tam koşu 57 ✓ / 0 ✗): sınıf tanımla / değiştir / kaldır ve bayat ekran M2434 (H2E-E1–E4) · adım katı olmayan miktar M2436 (E9) ·
+satır çıkar → yeniden ekle (E13–E14) · ikinci doğrulama M2439 (E5; form açıkken başka oturum doğruladı) · yanıt kaybı satır ekle (E10–E12)
+ve doğrulama (E6–E8): aynı kimlikle tek işlem; ayrıca yetkisi sonradan kaldırılan kullanıcının "Sonucu doğrula"sı kaydı silmez.
+Hâlâ ölçülmeyen: aday listesinde sayfalama / canlı hacim; yanıt kaybı çıkar / iptal / gözden geçir / sınıf tanımla için ayrıca koşulmadı
+(aynı ortak kanca; çıkarım). Açık iş listesi: A4-2-RAPOR §000.5.

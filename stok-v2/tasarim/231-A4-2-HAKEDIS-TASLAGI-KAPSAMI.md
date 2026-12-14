@@ -391,3 +391,20 @@ Uygulama ve ölçümler: `stok-v2/model2/A4-2-RAPOR.md` §00 (dal `claude/model2
 - Ekrandan ölçülmeyen 232 §9 ölçütleri A4-2-RAPOR §00.5'te listeli; kapanmış gösterilmez.
 
 Durum: dilim 2'nin son kabulü kullanıcıda (ekran akışıyla birlikte). Dilim 3, ücret taşıma (51 aday), canlı, main, yayın YOK.
+
+## 15. 5. tur (14 Aralık) — kabul öncesi: yetki sırası / sahiplik, eksik ekran ölçümleri, yerel kabul sunumu
+
+Kullanıcı (aynen): "2. dilimin ölçülen taslak akışı olumlu; tam yerel kabulden önce iki sınırlı işi kapatalım." · "Kayıtlı istek sonucu
+döndürülmeden önce güncel yetki, işlem türü ve gerekiyorsa sahiplik denetlensin." · "İlgili sınamalar geçince 2. dilimi yalnız hakediş
+taslağı sunucu ve ekran kapsamıyla yerel kabule sun. Sayfalama/canlı hacim sınırı açık kalsın." · "Bu kabul, hakedişin onaylanıp borca
+dönüşmesini henüz kapsamıyor."
+
+- **Sunucu (dal `claude/model2-yerel`):** dilim 1'in altı yazma ucunda yetki istek defterinden önce; `stk2_a4_istek` ve `stk2_a4h_istek`
+  başkasının isteğinde M2426; `stk2_hakedis_istek_sonuc` başkasının isteğini döndürmez. Önce 2/7 (eski paket, beklenen) → sonra 9/0 (a4 P);
+  a4 124/0 (M4-2 kurulu / değil); a4h 95/0 (iki şablon; H-P17 yeni).
+- **İstemci 1.744.916:** "Sonucu doğrula"da yetki / sahiplik reddi saklı kaydı silmez (işlem yapılmış olabilir).
+- **Ekran (grup E, 16 ölçüt):** sınıf tanımla / değiştir (bayat M2434) / kaldır; ikinci doğrulama M2439; adım reddi M2436; satır çıkar +
+  yeniden ekle; satır ekle ve doğrulamada yanıt kaybı → aynı kimlikle tek işlem (yetki kaldırılınca kayıt korunur); cari / mali tablolar
+  değişmedi. Tam ekran 57/0.
+- **Yerel kabule SUNULDU** (karar kullanıcıda): yalnız hakediş taslağı sunucu + ekran kapsamı. Açık: sayfalama / canlı hacim, 3. dilim
+  (onay → borç), ücret taşıma, gerekçeli doğrulama düzeltme yolu, diğer ekranların belirsiz kayıt deposu (A4-2-RAPOR §000.5).
