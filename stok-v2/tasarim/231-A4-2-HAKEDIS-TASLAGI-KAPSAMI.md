@@ -1,4 +1,10 @@
-# 231 — A4 dilim 2: hakediş taslağı — ayrıntılı kapsam ve kabul ölçütleri (1. sürüm, 14 Aralık 2026; YALNIZ BELGE, KOD YOK)
+# 231 — A4 dilim 2: hakediş taslağı — ayrıntılı kapsam ve kabul ölçütleri (2. sürüm, 14 Aralık 2026)
+
+> **2. sürüm (14 Aralık):** kullanıcı K-H1–K-H8 kararlarını verdi (§9a); Ö-1 ölçüldü (§9b: fason güvenilir, personel güvenilir DEĞİL →
+> personel kaydı nedenli ret, tahminle dahil edilmez; teslimde kimlikle sabitleme ÖNERİLDİ, uygulanmadı). Dilim 2'nin YALNIZ sunucu
+> uygulaması ve sınamaları yerelde yapıldı (§11; `claude/model2-yerel`, `stok-v2/model2/M4-2-hakedis-taslak.sql`, rapor
+> `stok-v2/model2/A4-2-RAPOR.md`). Ekran, dilim 3, ücret taşıma, canlı, main, yayın YOK. Dilim 2 kabul EDİLMEDİ — karar kullanıcıda.
+> 1. sürüm metni aşağıda değiştirilmeden duruyor; kararla farklılaşan yerler §9a'da.
 
 Kullanıcı (14 Aralık): "Ardından 2. dilim hakediş taslağının ayrıntılı kapsamını ve kabul ölçütlerini belge olarak hazırla, koduna başlama.
 51 ücret adayını taşıma; canlı, main ve yayın kapsam dışında."
@@ -231,7 +237,56 @@ sınaması Chromium. Her ret ad + kod taşır. Her sınamadan sonra `stk2_mali_d
 | K-H8 | Ekranda "bekleyenin tamamını al" kısayolu olsun mu? | Satır başına "tamamı" düğmesi evet; çalışan genelinde tek tıkla toplu alma hayır (toplu yazma ilkesi, 230 §1). |
 | Ö-1 | (Ölçüm, karar değil) Bölüme bağlı proses işçilik kayıtlarında nasıl ayırt edilir? | Kod turundan önce koddan / yerel veriden ölçülür; ayırt edilemiyorsa dilim 2 bunları DURDURUR (hakedişe alınmaz, nedenli ret) ve karar sorulur. |
 
+## 9a. Kullanıcı kararları (14 Aralık; aynen)
+
+| Karar | Yön (kullanıcı) | Önerimden farkı |
+|---|---|---|
+| K-H1 | Ayrı "Hakediş hazırla" yetkisi olsun. Hazırlama, muhasebe onayı veya ödeme yetkisi vermesin. | Yok — anahtar `hakedis.hazirla`; eşlikçiler (ücret görme + Üretim / Cari görüntüleme) önerideki gibi uygulandı. |
+| K-H2 | Başlangıç/bitiş tarihi seçilsin; haftalık/aylık hızlı seçim olsun. Dönem dışı kayıt açık seçim ve gerekçeyle alınabilsin, özette ayrı işaretlensin. | Gerekçe zorunluluğu eklendi. Hızlı seçim ekran turunda. |
+| K-H3 | Aynı kişi için birden fazla taslak olabilir. Taslaklara ayrılan ve kesin hakedişe giren toplam miktar, uygun teslim miktarını aşamasın. | Yok. |
+| K-H4 | Fiziksel silme yerine iptal durumu ve zorunlu gerekçe kullanılsın. Miktar serbest bırakılsın, geçmiş korunsun. | "Silindi" yerine "iptal" adı. |
+| K-H5 | Miktar, kaynak işçilik kaydının birim hassasiyetine uysun. Kuruş farkı son parçada kapansın; parçaların toplamı kaynak tutarı aşmasın. | "Aşmasın" açık ölçüt oldu (ara parça aşağı kesilir). |
+| K-H6 | Yalnız taslakta bulunan teslim geri alınırsa ilgili pay aynı işlemde taslaktan çıkarılsın; geçmiş saklansın ve taslak "değişti—yeniden kontrol gerekli" olsun. Kesinleşmiş hakediş için bu yol kullanılmasın; düzeltme 4. dilimde çözülsün. | Yok — (a). Taslak dışı başlıkta pay varsa geri alma durur (M2437). |
+| K-H7 | Ayrı belirsiz işlem kaydı olabilir; aynı kaydın ezilmesini önleme ve iki sekme yarışı ölçülsün. | İstemci tarafı ekran turunda ölçülecek; sunucu tarafı (ayrı istek defteri, sonuç sorgusu) yapıldı. |
+| K-H8 | Satır başına "Kalanın tamamını al" olsun; kaydetmeden önce seçilen miktar ve tutar özeti gösterilsin. | Özet için sunucuda salt okur önizleme (`stk2_hakedis_onizle`) eklendi; düğme ekran turunda. |
+
+Ek talimat (aynen): "Önce Ö-1'i ölç: maaşlı/bölüm personeli ile hakedişe tabi fason/parça başı ayrımı güvenilir değilse tahminle dahil
+etme. Ayrımın teslim anında kimlikle sabitlenmesini öner. Sonra bu kararlarla yalnız 2. dilimin sunucu uygulamasını ve sınamalarını yerelde
+yap. Taslak cari veya mali fiş oluşturmasın. Uygunluk, kısmi miktar, çift ayırma, eşzamanlılık, iptal ve yanıt kaybını sına. Ekranlara, 3.
+dilime, ücret taşımaya, canlıya, main'e ve yayına geçme."
+
+## 9b. Ö-1 ölçümü — sonuç
+
+- **Fason: güvenilir.** Rol İşi Ver anında cari kimliğiyle (`stk2_usta_fason`, geçmişli) belirlenir, işe ve teslimde işçilik kaydına
+  (`usta_rol`) sabitlenir.
+- **Personel: güvenilir DEĞİL.** Model 1 (`iscilikBolumu`) maaşlı bölümü bölümün personel listesi (kimlik ama sabitlenmemiş) ve bölüme
+  bağlı proses ADI ile ayırıyor; Model 2 işçilik kaydı ikisini de taşımıyor. Yerel tabanlarda bölüm / personel verisi yok; canlı dağılım
+  ölçülmedi (isteğe bağlı salt okur sayım: `stok-v2/model2/A4-2-O1-calisan-turu-sayim-salt-okur.sql`, yalnız sayı, kullanıcı çalıştırır).
+- **Uygulanan:** taslak yalnız `usta_rol = 'fason'` kayıtları alır; personel kaydı M2431 "çalışan türü belirsiz" ile reddedilir.
+- **Öneri (uygulanmadı):** kimlikli çalışan türü tablosu (parça başı / maaşlı bölüm, geçmişli), bölüm–proses bağı kimlikle, teslimde
+  kayda `hakedis_sinifi` sabitlenir; geçmiş sınıfsız kayıtlar tahminle değil açık eşlemeyle. Ayrıntı A4-2-RAPOR §1.
+
+## 11. Dilim 2 sunucu uygulaması (yerel) — kabul ölçütleriyle eşleşme
+
+Rapor: `stok-v2/model2/A4-2-RAPOR.md` (dal `claude/model2-yerel`). Sınama `test/model2/a4h-sinama.js`: den210_208 66/0, den210 66/0;
+dilim 1 sınaması M4-2 kuruluyken 115/0; kilitsiz bozma denemesi 5 ✗ (beklenen).
+
+| §5 ölçüt grubu | Karşılayan sınama | Not |
+|---|---|---|
+| Uygunluk H2-U1–U6 (ZORUNLU) | H-U2–U10 | Ek: Ö-1 personel reddi (H-U6). |
+| Miktar / çift hakediş / MB-3 | H-M1–M8, H-S1, H-E1, H-E8, H-D1 | |
+| Serbest bırakma | H-S1–S6 | |
+| Geri alma (K-H6) | H-G1–G6, H-E5, H-E6, H-D2 | Kesin hakediş yolu yalnız bozuk veriyle (D2). |
+| Eşzamanlılık | H-E1–E8 | Kilit beklemesi her yarışta ölçüldü. |
+| İstek / belirsiz sonuç (sunucu) | H-R1–R6, H-E4 | İstemci belirsiz kaydı ekran turunda. |
+| Gizlilik / yetki | H-K6, H-O1–O5 | |
+| Cari / mali fiş yok | H-C1 | 65 tablonun içerik özeti önce = sonra. |
+| Ekran ölçütleri (§6), H2-E* | — | YAPILMADI (kapsam dışı bu turda). |
+
 ## 10. Bu belgenin durumu
 
 1. sürüm: yalnız kapsam ve kabul ölçütleri. Kod, SQL, ekran YOK. Dilim 2'nin kodu K-H1–K-H8 kararları ve Ö-1 ölçümünden sonra, ayrı
 onayla başlar. 51 aday taşınmadı; canlı / `main` / yayın yok.
+
+2. sürüm: kararlar (§9a), Ö-1 sonucu (§9b), dilim 2 sunucu uygulaması yerelde (§11). Ekran, dilim 3, ücret taşıma, canlı, `main`, yayın
+YOK. Dilim 2 kabul edilmedi; personel (parça başı) hakedişi Ö-1 önerisine karar verilene dek kapalı.
