@@ -1,0 +1,15 @@
+# ÖNCE kanıtı (14 Aralık): 159-stk2-hakedis.jsx eski stk2HkDepo (Web Locks + localStorage). Komut: M2_SABLON=den210_208 node a4h-ekran.js S,K
+# K4: iki sekme aynı anda yanıt kaybı → iki sekme de gönderdi (A,B), sunucuda 2 yeni taslak (1 → 3); birinin belirsiz kaydı ötekininkini ezdi.
+# DÜZELTME NOTU (aynı gün): bu koşuda sınamanın KAPI_TAKLIT'i navigator.locks.request'e her çağrıda 3 bağımsız değişken geçiriyordu;
+# request(ad, geriÇağrı, undefined) TypeError verdi ve depo kilitsiz yola düştü. Yani bu çıktı 'kilit + localStorage' yolunun değil,
+# KİLİTSİZ yolun ölçümüdür. Kilit + localStorage yolunun da yetmediği ayrı deneyle ölçüldü: cikti/a4h-iki-sekme-depo-deneyi.txt (19/200).
+1
+rc=1
+✓ H2E-K1 gerçek düzen: A sekmesinde sonucu belirsiz taslak işlemi var; aynı tarayıcıda açılan B sekmesi «Uygulama başka bir sekmede açık» ekranında — uygulama başlamadı (menü 0), B'den hiçbir hakediş isteği gitmedi — kilit true menü 0 B istek 0
+✓ H2E-K2 A kapanınca B kendiliğinden açıldı; A'nın belirsiz kaydı B'de AYNEN (aynı kimlik + gövde) görünür ve B'nin yazmalarını kilitler; B'de «Sonucu doğrula» istek defterinden ok — B yazma isteği GÖNDERMEDİ, bu kimlikle TEK taslak; kayıt temizlendi — true 1 true · 1 · 
+✓ H2E-K3 iki sekme AYNI ANDA çalışıyor (kapı taklitli) ve aynı taslağın aynı sürümüne aynı anda ekledi: ikisi de gönderdi (2 istek), biri ok, diğeri M2434 «siz bakarken değişti» — tek satır (1 adet / 10), biri diğerinin satırını ezmedi; belirsiz kayıt yok — ok,ret · Kaydedilmedi — siz bakarken değişti (başka kullanıcı / sekme önce yazdı). Liste ve taslak sunucudan yeniden okundu; hiçbir şey kendiliğinden yeniden gönderilmed · [{"kayit_id":"isk-a08395ad3a7645c6b9c656e847880827","durum":"gecerli","m":"1","t":"10","son_parca":false,"sinirlandi":false}]
+✗ H2E-K4 iki sekmede AYNI ANDA yanıt kaybı (aynı belirsiz anahtarı): yalnız BİR istek kimliği gitti (ağ katmanının yeniden denemeleri aynı gövdeyi taşır) ve yalnız BİR sekmeden; saklı kayıt o isteğin kendisi (iki sekmede aynı kimlik + gövde — ezilmedi); öteki sekme «Gönderilmedi … sonucu belirsiz başka bir işlem var» dedi; iki sekmede de şerit aynı kimlikle; sunucuda 1 yeni taslak — diyalog yok · gönderim 8 (A,B) · ["belirsiz","belirsiz"] · 1,1 · 1 → 3
+✓ H2E-K5 AYRI ANAHTAR: taslak kaydı belirsizken sınıf ekranı yazabiliyordu; sınıf yazması da yanıt kaybına uğradı → sınıf anahtarında saklandı; taslak anahtarındaki kayıt iki sekmede de AYNEN (aynı kimlik + gövde) — biri ötekini ezmedi — true · {"r":"stk2_bolum_proses_kaldir","i":"hkbk-mxn7rmx5-jld6"} · hkt-mxn7rjub-3uy0
+✓ H2E-K6 çözüm: B sınıf kaydını doğruladı (aynı gövde doğrulamada BİR kez yeniden gönderildi, sunucu ilk sonucu döndürdü → bağ bir kez kaldırıldı), taslak kaydı bu arada aynen kaldı; A taslak kaydını istek defterinden doğruladı (TEK taslak); iki anahtar da boş; iki sekmede sayfa hatası yok — 1 · kaldır 5 · 
+SONUÇ: 14 ✓ / 1 ✗ — H2E-K4
+[exited with code 0]

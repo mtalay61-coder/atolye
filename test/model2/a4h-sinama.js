@@ -1021,6 +1021,25 @@ async function grupP() {
       && bozDen.some((x) => x.kural === "bağlam dışı maaşlı doğrulama izsiz" && x.kimlik === kY.kayit)
       && bozDen.some((x) => x.kural === "bağlam dışı izi ekle uyuşmuyor" && x.kimlik === kU1b.kayit),
       `${iz2.map(kodu).join(" ")} ${kodu(iz0)} | ${JSON.stringify(bozDen)}`);
+    // P16 — 4. tur ekran sınamasında (H2E-Y) bulunan açık: yazma uçları istek defterini yetkiden ÖNCE okuyordu; yetkisiz kullanıcı başkasının
+    // istek kimliğini aynı içerikle gönderince ilk sonucu 200 ile alıyordu. Düzeltme: önce yetki. İstek sonucu ucu yalnız taslak işlemlerini döndürür.
+    const pT = { istek: ist("hac"), personel_id: PER.u2, donem_bas: X.bugun, donem_bit: X.bugun };
+    const pS = { istek: ist("bpb"), bolum_id: "bol-s1", adim_turu: "proses", proses_id: "prs-a3-dikim" };
+    const iT = await fn(c, K.hz, "stk2_hakedis_taslak_ac", pT), iS = await fn(c, K.sy, "stk2_bolum_proses_bagla", pS);
+    const say0 = await deger(c, "select (select count(*) from stk2_hakedis)::text || '/' || (select count(*) from stk2_bolum_proses)::text");
+    const tekrarT = [await fn(c, K.sy, "stk2_hakedis_taslak_ac", pT), await fn(c, K.gor, "stk2_hakedis_taslak_ac", pT), await fn(c, K.hzY, "stk2_hakedis_taslak_ac", pT)];
+    const tekrarS = [await fn(c, K.hz, "stk2_bolum_proses_bagla", pS), await fn(c, K.gor, "stk2_bolum_proses_bagla", pS), await fn(c, K.syB, "stk2_bolum_proses_bagla", pS)];
+    const ayniYetki = await fn(c, K.hz2, "stk2_hakedis_taslak_ac", pT);
+    const sonucS = await oturumSql(c, K.hz, "select stk2_hakedis_istek_sonuc($1) r", [pS.istek]), sonucT = await oturumSql(c, K.hz, "select stk2_hakedis_istek_sonuc($1) r", [pT.istek]);
+    const say1 = await deger(c, "select (select count(*) from stk2_hakedis)::text || '/' || (select count(*) from stk2_bolum_proses)::text");
+    const sira = (await c.query(`select p.proname, strpos(pg_get_functiondef(p.oid), 'stk2_a4h_istek(p') i,
+        greatest(strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_yetki()'), strpos(pg_get_functiondef(p.oid), 'perform public.stk2_a4h_sinif_yetki()')) y
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.prokind = 'f' and p.proname like 'stk2%' and pg_get_functiondef(p.oid) like '%stk2_a4h_istek(p%'
+        and p.proname <> 'stk2_a4h_istek' order by 1`)).rows;
+    ok("H-P16 yetki istek defterinden ÖNCE: 10 yazma ucunun hepsinde yetki çağrısı defter okumasından önce; başkasının istek kimliğini aynı içerikle tekrarlayan yetkisiz kullanıcı (taslakta sınıf yöneticisi / ücret görücü / ücret görmeyen hazırlayıcı; sınıfta hazırlayıcı / ücret görücü / belgesiz sınıf yöneticisi) 42501 alır, sonuç dönmez; aynı yetkili ikinci hazırlayıcı ilk sonucu alır (yeni kayıt yok); istek sonucu ucu sınıf işlemini hazırlayıcıya döndürmez (null), taslak işlemini döndürür",
+      iT.ok && iS.ok && sira.length === 10 && sira.every((x) => x.y > 0 && x.y < x.i) && tekrarT.every((r) => kodu(r) === "42501") && tekrarS.every((r) => kodu(r) === "42501")
+      && ayniYetki.ok && ayniYetki.s.hakedis_id === iT.s.hakedis_id && say0 === say1 && sonucS.ok && sonucS.rows[0].r === null && sonucT.ok && sonucT.rows[0].r && sonucT.rows[0].r.islem === "hakedis_ac",
+      `${kodu(iT)} ${kodu(iS)} | sıra ${JSON.stringify(sira.filter((x) => !(x.y > 0 && x.y < x.i)).map((x) => x.proname))} (${sira.length}) | ${tekrarT.map(kodu).join(" ")} | ${tekrarS.map(kodu).join(" ")} | ${say0}→${say1}`);
     await son(X, "H-P15");
   } finally { await c2.end().catch(() => {}); await g.end().catch(() => {}); await c.end(); }
 }

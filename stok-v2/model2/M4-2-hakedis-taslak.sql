@@ -352,6 +352,8 @@ begin
   perform public.stk2_a4_iscilik_belge();
 end $$;
 
+-- İSTEK DEFTERİ. Her yazma ucu ÖNCE yetkiyi, SONRA bunu çağırır (4. tur düzeltmesi, ekran sınaması H2E-Y): önce defter okunuyordu — yetkisiz
+-- kullanıcı başkasının istek kimliğini aynı içerikle gönderince yazma olmadan ilk sonucu 200 ile alıyordu (sonuç sızıntısı, yanıltıcı başarı).
 create function public.stk2_a4h_istek(p jsonb, p_islem text, p_alanlar text[]) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -547,9 +549,9 @@ declare
   v_bit date;
   v_id text;
 begin
+  perform public.stk2_a4h_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'hakedis_ac', array['personel_id', 'donem_bas', 'donem_bit']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_yetki();
   v_kisi := public.stk2_a4h_metin(p, 'personel_id', 'Çalışan (personel_id)');
   begin
     v_bas := (p ->> 'donem_bas')::date;
@@ -588,9 +590,9 @@ declare
   ek public.stk2_iscilik_sinif;
   v_satir text;
 begin
+  perform public.stk2_a4h_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'hakedis_satir_ekle', array['hakedis_id', 'surum', 'kayit_id', 'miktar', 'donem_disi_gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_yetki();
   v_surum := public.stk2_a4h_surum(p);
   select * into k from public.stk2_iscilik_kayit where id = p ->> 'kayit_id' for update;
   if not found then raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p ->> 'kayit_id', '(boş)') using errcode = 'M2433'; end if;
@@ -652,9 +654,9 @@ declare
   h public.stk2_hakedis;
   s public.stk2_hakedis_satir;
 begin
+  perform public.stk2_a4h_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'hakedis_satir_cikar', array['hakedis_id', 'surum', 'satir_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_yetki();
   v_surum := public.stk2_a4h_surum(p);
   v_gerekce := public.stk2_a4h_metin(p, 'gerekce', 'Gerekçe');
   select kayit_id into v_kayit from public.stk2_hakedis_satir where id = p ->> 'satir_id' and hakedis_id = p ->> 'hakedis_id';
@@ -690,9 +692,9 @@ declare
   h public.stk2_hakedis;
   v_eski jsonb;
 begin
+  perform public.stk2_a4h_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'hakedis_iptal', array['hakedis_id', 'surum', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_yetki();
   v_surum := public.stk2_a4h_surum(p);
   v_gerekce := public.stk2_a4h_metin(p, 'gerekce', 'Gerekçe');
   perform 1 from public.stk2_iscilik_kayit k
@@ -723,9 +725,9 @@ declare
   v_surum int;
   h public.stk2_hakedis;
 begin
+  perform public.stk2_a4h_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'hakedis_gozden_gecir', array['hakedis_id', 'surum']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_yetki();
   v_surum := public.stk2_a4h_surum(p);
   select * into h from public.stk2_hakedis where id = p ->> 'hakedis_id' for update;
   if not found then raise exception 'Hakediş taslağı bulunamadı: %', coalesce(p ->> 'hakedis_id', '(boş)') using errcode = 'M2433'; end if;
@@ -894,7 +896,10 @@ create function public.stk2_hakedis_istek_sonuc(p_istek text) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public.stk2_a4h_yetki();
-  return (select jsonb_build_object('islem', i.islem, 'sonuc', i.sonuc) from public.stk2_hakedis_istek i where i.istek = btrim(coalesce(p_istek, '')));
+  -- Yalnız taslak işlemleri (hakedis_*): sınıf işlemlerinin sonucu hazırlayıcıya dönmez (iki yetki birbirini vermez; sınıf ekranı
+  -- "Sonucu doğrula"da aynı istek + gövdeyi yeniden gönderir, bu ucu kullanmaz). 4. tur ekran sınamasında bulundu (H2E-Y).
+  return (select jsonb_build_object('islem', i.islem, 'sonuc', i.sonuc) from public.stk2_hakedis_istek i
+           where i.istek = btrim(coalesce(p_istek, '')) and i.islem like 'hakedis\_%');
 end $$;
 
 -- ───────────────────────────── 5b. ÜCRETLENDİRME SINIFI, BÖLÜM–PROSES BAĞI, TESLİM EKİ (Ö-1 kararı + K-H5 2. tur) ─────────────────────────────
@@ -967,9 +972,9 @@ declare
   c public.stk2_calisan_sinif;
   v_id text;
 begin
+  perform public.stk2_a4h_sinif_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'calisan_sinif_tanimla', array['cari_id', 'sinif', 'bolum_id', 'onceki_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_sinif_yetki();
   v_cari := public.stk2_a4h_metin(p, 'cari_id', 'Çalışan (cari_id)');
   v_sinif := public.stk2_a4h_secim(p, 'sinif', array['fason', 'parca_basi', 'maasli_bolum'], 'Ücretlendirme sınıfı');
   if v_sinif is null then raise exception 'Ücretlendirme sınıfı zorunlu' using errcode = 'M2420'; end if;
@@ -1018,9 +1023,9 @@ declare
   v_gerekce text;
   c public.stk2_calisan_sinif;
 begin
+  perform public.stk2_a4h_sinif_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'calisan_sinif_kaldir', array['sinif_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_sinif_yetki();
   v_gerekce := public.stk2_a4h_metin(p, 'gerekce', 'Gerekçe');
   select * into c from public.stk2_calisan_sinif where id = p ->> 'sinif_id';
   if not found then raise exception 'Sınıf kaydı bulunamadı: %', coalesce(p ->> 'sinif_id', '(boş)') using errcode = 'M2433'; end if;
@@ -1046,9 +1051,9 @@ declare
   v_proses text;
   v_id text;
 begin
+  perform public.stk2_a4h_sinif_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'bolum_proses_bagla', array['bolum_id', 'adim_turu', 'proses_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_sinif_yetki();
   v_bolum := public.stk2_a4h_metin(p, 'bolum_id', 'Bölüm (bolum_id)');
   v_tur := public.stk2_a4h_secim(p, 'adim_turu', array['proses', 'ara_proses'], 'Adım türü');
   if v_tur is null then raise exception 'Adım türü zorunlu' using errcode = 'M2420'; end if;
@@ -1080,9 +1085,9 @@ declare
   v_gerekce text;
   b public.stk2_bolum_proses;
 begin
+  perform public.stk2_a4h_sinif_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'bolum_proses_kaldir', array['bag_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_sinif_yetki();
   v_gerekce := public.stk2_a4h_metin(p, 'gerekce', 'Gerekçe');
   select * into b from public.stk2_bolum_proses where id = p ->> 'bag_id';
   if not found then raise exception 'Bölüm–proses bağı bulunamadı: %', coalesce(p ->> 'bag_id', '(boş)') using errcode = 'M2433'; end if;
@@ -1119,10 +1124,10 @@ declare
   v_disi_gerekce text;
   v_baglam text[];
 begin
+  perform public.stk2_a4h_sinif_yetki();
   v_onceki := public.stk2_a4h_istek(p, 'iscilik_sinif_dogrula',
     array['kayit_id', 'sinif', 'bolum_id', 'birim_id', 'miktar_adim', 'gerekce', 'baglam_disi_bolum', 'baglam_disi_gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_a4h_sinif_yetki();
   v_gerekce := public.stk2_a4h_metin(p, 'gerekce', 'Gerekçe');
   v_sinif := public.stk2_a4h_secim(p, 'sinif', array['fason', 'parca_basi', 'maasli_bolum'], 'Ücretlendirme sınıfı');
   v_bolum := nullif(btrim(coalesce(p ->> 'bolum_id', '')), '');

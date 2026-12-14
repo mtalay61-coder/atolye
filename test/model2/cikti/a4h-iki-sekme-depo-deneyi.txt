@@ -1,0 +1,2 @@
+localStorage + Web Locks: 200 eşzamanlı denemenin 19'inde İKİ SEKME DE boş gördü ve yazdı; 181'inde tam bir sekme aldı
+IndexedDB + Web Locks: 200 eşzamanlı denemenin 0'inde İKİ SEKME DE boş gördü ve yazdı; 200'inde tam bir sekme aldı

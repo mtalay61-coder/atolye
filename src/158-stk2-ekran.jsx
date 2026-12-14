@@ -484,7 +484,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   // E2–E4: işçilik kaydı bir üretim belgesine ve bir kişiye bağlı — sekme Üretim + Cari görüntülemesini de ister (sunucu stk2_a4_iscilik_belge).
   const iscBelge = yetki("uretim", "goruntuleme") && yetki("cari", "goruntuleme");
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") ? [["hhazirla", "Hakediş taslağı"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") ? [["hsinif", "Ücretlendirme sınıfları"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -584,6 +584,10 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       {sekme === "iscilik" && a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) && (
         <Stk2IscilikKayitlari gorYetkili={yetki("ucret", "gor")} />
       )}
+      {/* A4-2E (159-stk2-hakedis): iki AYRI sekme, iki ayrı yetki. Taslak: hakedis.hazirla + ucret.gor + belge; sınıf: hakedis.sinif_yonet + belge.
+          Biri diğerini açmaz; ücret görme hiçbirini kendiliğinden vermez (sunucu da aynı — H-P1 / H-K*). */}
+      {sekme === "hhazirla" && a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") && <Stk2HakedisTaslak />}
+      {sekme === "hsinif" && a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") && <Stk2HakedisSiniflar tanimlar={tanimlar} />}
       {sekme === "fisler" && (
         <Stk2Fisler nedenler={nedenler} a2={a2} geriYetkili={geriYetkili} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}

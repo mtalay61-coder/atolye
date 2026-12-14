@@ -1,4 +1,4 @@
-# A4 dilim 2 — hakediş taslağı: sunucu uygulaması, 3. tur (14 Aralık 2026; YALNIZ YEREL)
+# A4 dilim 2 — hakediş taslağı: sunucu + ekranlar, 4. tur (14 Aralık 2026; YALNIZ YEREL)
 
 Kapsam belgesi: `stok-v2/tasarim/231-A4-2-HAKEDIS-TASLAGI-KAPSAMI.md` (dal `claude/485-gecis-plani`; 4. sürüm bu turda).
 Ekran kapsamı (YALNIZ BELGE, kod yok): `stok-v2/tasarim/232-A4-2E-HAKEDIS-EKRAN-KAPSAMI.md` (aynı dal, bu turda).
@@ -28,10 +28,114 @@ sınamalarını yerelde yap. Taslak cari veya mali fiş oluşturmasın." → 66/
   sınıflandırılmasın. Henüz ekran koduna, 3. dilime, canlıya, main'e veya yayına geçme."
 - "Yerel kabul için kalan sınırlar ve ekran akışı ayrı tutulmalı; A4'ün tamamı bitmiş sayılmamalı."
 
-**Durum:** sunucu paketi ve sınamaları YEREL. Ekran YOK, dilim 3 (onay / cari) YOK, ücret taşıma YOK, canlı SQL / main / surum.json /
-yayın YOK. Dilim 2 kabul edilmedi — karar kullanıcıda. 89/0 sunucu ölçümü ölçülen akışları destekler; parça başı hakedişin bütün
-kapsamının tamamlandığı anlamına gelmez, A4'ün tamamı bitmiş sayılmaz. **Yerel sunucu kabulü için kalan sınırlar (§6)** ile **ekran
-akışı (232, henüz kod yok)** ayrı tutulur.
+**4. tur talimatı (14 Aralık, kullanıcı):**
+- "Çoklu bölüm bağı ve parça başı çalışan kuralı uygun. Prosesin bir bölüme bağlı olması, açıkça parça başı tanımlanmış çalışanı maaşlıya
+  çevirmemeli. Parça başı çalışan, bağlı proseste de parça başı sayılsın; teslimde sabitlenen sınıf esas olsun."
+- "Doğrulama ekranı teslim anındaki sınıfı ve bölüm–proses bağlarını göstersin. Güncel bilgiler ayrı, yalnız bilgi amaçlı gösterilsin."
+- "Maaşlı doğrulamada bölüm normalde teslim anındaki iş bağlamından seçilsin. O bağlam eksik veya yanlışsa kayıt çıkmazda kalmasın: yalnız
+  sınıf yönetimi yetkisiyle, zorunlu gerekçe ve ayrı düzeltme iziyle farklı bölüm seçilebilsin. Eski anlık kayıt değiştirilmesin."
+- "Taslak ve sınıf yönetimi için ayrı belirsiz işlem anahtarları kullanılabilir. Gerçek iki sekmeyle aynı anda yazma sınansın; biri
+  diğerinin kaydını ezmesin."
+- "Önce gerekli sınırlı sunucu okuma/doğrulama eklerini ve ilgili sınamaları tamamla. Sonra 232 kapsamındaki ekranları yalnız yerelde uygula.
+  Hakediş hazırlama, sınıf yönetimi ve ücret görme yetkileri birbirini kendiliğinden vermesin."
+- "Ekran kabulünde kısmi pay, kuruş kalanı, teslim geri alınınca taslağın değişmesi, iptal, yetki, çevrimdışı ve iki sekme yarışını ölç.
+  Taslak hiçbir cari veya mali fiş oluşturmasın." "3. dilime, ücret taşımaya, canlıya, main'e ve yayına geçme." "89/0 sunucu sonucu olumlu;
+  2. dilimin son kabulü ekran akışıyla birlikte değerlendirilecek."
+
+**Durum:** sunucu paketi, ekranlar (istemci 1.744.915) ve sınamaları YEREL (dal `claude/model2-yerel`). Dilim 3 (onay / cari) YOK, ücret
+taşıma YOK, canlı SQL / main / surum.json / yayın YOK. **Dilim 2 kabul edilmedi — son kabul kullanıcıda, ekran akışıyla birlikte.**
+Ölçümler ölçülen akışları destekler; parça başı hakedişin bütün kapsamının tamamlandığı anlamına gelmez, A4'ün tamamı bitmiş sayılmaz.
+Ölçülmeyen ekran ölçütleri §00.5'te ayrıca listelendi.
+
+## 00. 4. tur — sunucu ekleri, bir güvenlik düzeltmesi, ekranlar
+
+### 00.1 Sunucu ekleri (commit `b560e806` + bu turdaki düzeltme)
+
+- **Parça başı kuralı:** 3. turdaki seçimim kullanıcı tarafından onaylandı; değişiklik yok. Ekran sınaması H2E-T0 bunu ekrandan da ölçer
+  (prosesi bölümlere bağlı olsa da parça başı çalışanın kaydı «Parça başı», alınabilir).
+- **Teslim anı ≠ bugün:** `stk2_iscilik_sinif_bekleyenler` artık teslimde sabitlenen `teslim_proses_bolumleri`, `teslim_calisan_sinif`,
+  `teslim_calisan_bolum_id` alanlarını; `bugunku_*` alanlarını ayrı ve yalnız bilgi olarak döndürür. Yeni okuma ucu
+  `stk2_iscilik_sinif_ayrinti(kayit)` (yalnız sınıf yöneticisi; `teslim` ve `bugun_bilgi` ayrı nesneler; tutar / ücret alanı YOK) (H-P12).
+- **Bağlam dışı bölüm (çıkmaz olmasın):** maaşlı doğrulamada bölüm teslim bağlamında olmalı; değilse yalnız `baglam_disi_bolum: true` +
+  ayrı zorunlu `baglam_disi_gerekce` ile kabul edilir ve ekleme-yalnız **`stk2_iscilik_sinif_istisna`** izine (bölüm, teslim bağlamının
+  kopyası, gerekçe, yapan, zaman) yazılır. Ekin teslim bağlamı DEĞİŞMEZ. İşaretsiz bağlam dışı → M2438 «iş bağlamında değil»; bağlamdaki
+  bölüme işaret / boş gerekçe / maaşlı olmayan sınıfta işaret → M2420 (H-P13). İz değişmez / silinmez (M2425); denetim izsiz bağlam dışı
+  doğrulamayı ve ekle uyuşmayan izi yakalar (H-P14). Yetki: `hakedis.sinif_yonet` (hazırlayıcı / ücret görücü 42501).
+- **Güvenlik düzeltmesi (bu turda bulundu — H2E-Y ekran sınaması):** M4-2'nin 10 yazma ucunun HEPSİ istek defterini (`stk2_a4h_istek`) yetki
+  denetiminden ÖNCE okuyordu. Sonuç: başkasının istek kimliğini aynı içerikle yeniden gönderen YETKİSİZ kullanıcı yazma olmadan ilk sonucu
+  200 ile alıyordu (sonuç sızıntısı + yanıltıcı "başarılı"). Ayrıca `stk2_hakedis_istek_sonuc` sınıf işlemlerinin sonucunu da hazırlayıcıya
+  döndürüyordu. Düzeltme: 10 uçta yetki çağrısı defter okumasının önüne alındı; `istek_sonuc` yalnız `hakedis_%` işlemlerini döndürür.
+  Yeni ölçüt **H-P16** (yetkisiz tekrarlar 42501, aynı yetkili ikinci kişi ilk sonucu alır, sayılar değişmez, `istek_sonuc` sınıf isteğinde
+  null; ayrıca pg_proc'ta 10 işlevin gövdesinde yetki konumu < defter konumu). **Önce kanıtı:** eski paketle (`b560e806`) H-P16 17/1, rc=1 —
+  yetkisiz tekrarlar «KABUL» (`test/model2/cikti/a4h-p16-once.txt`). Düzeltmeden sonra 94/0.
+  Not: dilim 1 (M4) uçlarında aynı sıra sorunu var mı bu turda incelenmedi — ayrı iş olarak işaretlendi (§6).
+
+### 00.2 Ekranlar (istemci 1.744.915, `src/159-stk2-hakedis.jsx`, 158 sekmeleri, 159-stk2-kabul yetki anahtarları)
+
+| Sekme | Yetki (gösterim; her kural sunucuda ayrıca) | İçerik |
+|---|---|---|
+| Hakediş taslağı | `hakedis.hazirla` + `ucret.gor` + Üretim / Cari görüntüleme | Çalışan + dönem; adaylar (miktar + birim, kaynak / ayrılmış / kalan tutar, bekleyen; alınamayan satır gizlenmez, nedeniyle); «Kalanın tamamı» (yalnız alanı doldurur, istek yok); önizleme (son parça, sınırlandı, kuruş kalanı); taslak aç / ekle / çıkar (gerekçe) / gözden geçirdim / iptal (gerekçe, onay); taslak ayrıntısı (etkin / çıkmış satırlar, «değişti» şeridi). Sınıf tanımlayamaz. |
+| Ücretlendirme sınıfları | `hakedis.sinif_yonet` + Üretim / Cari görüntüleme | Çalışan sınıfları (tanımla / değiştir / kaldır, geçmiş); bölüm–proses bağları (çoklu; bağla / kaldır); doğrulama bekleyenler. Kayıt paneli: **TESLİM ANI** kutusu (teslimde sabitlenen sınıf, çalışanın teslimdeki sınıf kaydı, prosesin teslimdeki bölümleri) ve ayrı **BUGÜN — YALNIZ BİLGİ** kutusu. Maaşlı doğrulamada bölüm seçenekleri normalde yalnız teslim bağlamı; «bağlam dışı» işaretlenince yalnız bağlam dışındakiler + ayrı zorunlu gerekçe; onay kutusu. Tutar / ₺ yok. |
+
+- Yetki düzenleyicisine iki anahtar eklendi. **Hiçbiri ötekini vermez** (sekme kapısı + sunucu): hazırla ≠ sınıf yönetimi ≠ ücret görme.
+- Kuruş nedeniyle 0,00 çıkan pay «0,00 ₺ — kuruş kalanı» yazar; «ücretsiz» etiketi / süzgeci yok.
+- **Belirsiz işlem iki ayrı anahtarda** (taslak / sınıf). Her yazmanın istek kimliği + gövdesi göndermeden önce saklanır; yanıt gelmezse
+  o grubun yazmaları kilitlenir; tek çıkış «Sonucu doğrula» (taslakta önce istek defteri, işlenmemişse AYNI istek + AYNI gövde; sınıfta
+  doğrudan aynı istek + gövde). Yeni kimlikle yeniden deneme yok. Çevrimdışıyken hiçbir yazma / doğrulama gönderilmez (v1.557 kilidi gevşetilmedi).
+- **İkinci bulgu (istemci, bu turda) — iki sekme:** belirsiz kaydı almak (oku → yoksa yaz) Web Locks altında localStorage ile yapılıyordu.
+  Chromium'da localStorage sekmeler (ayrı süreçler) arasında eşzamansız eşitlenir; kilit sırayı verse de ikinci sekme ilkinin yazdığını
+  göremeyebilir. Uygulamadan bağımsız deney (`test/model2/a4h-depo-deneyi.js` → `cikti/a4h-iki-sekme-depo-deneyi.txt`): kilit +
+  localStorage 200 eşzamanlı denemenin **19**'unda iki sekme de "boş" gördü; kilit + IndexedDB **0**. Düzeltme: kaydın asıl yeri IndexedDB
+  (işlem tamamlanmadan kilit bırakılmaz); localStorage yalnız ekranın okuduğu yansı; açılışta yansı asıl kayda eşitlenir; IndexedDB / kilit
+  yoksa eski yol. Normal kullanımda uygulama zaten tek sekmede çalışır (099 sekme kapısı, H2E-K1); bu, kapının ötesindeki ikinci savunmadır.
+  **Önce kanıtı hakkında dürüst not:** ilk K4 başarısızlığı (`cikti/a4h-ekran-k4-once.txt`, iki sekme de gönderdi, sunucuda 2 taslak)
+  sınamanın kendi kapı taklidindeki bir hatayla (kilit çağrısına 3 bağımsız değişken → TypeError → kilitsiz yol) oluştu; yani o çıktı
+  kilitsiz yolu ölçer. Kilit + localStorage yolunun yetmediğini kanıtlayan ölçüm yukarıdaki deneydir. Taklit düzeltildi; K4 yeni depoyla geçti.
+- **Ağ katmanının yeniden denemesi (bilgi):** uygulamanın ortak Supabase katmanı bağlantı hatasında isteği 3 kez yeniden dener (1.724.1).
+  Yanıt kaybında aynı gövde 4 kez gidebilir; hepsi aynı istek kimliğini taşır ve sunucu istek defteri tek kayıt yazar (H2E-C2, C6, K4 bunu
+  ölçer: gönderim sayısı > 1, sunucuda tek kayıt).
+
+### 00.3 Ekran sınaması `test/model2/a4h-ekran.js` (gerçek PG + Chromium) — **42 ✓ / 0 ✗**, rc=0 (`cikti/a4h-ekran.txt`)
+
+Kullanıcılar Yönetici değildir; her biri yalnız adı geçen yetkilerle: hazırla + ücret görme / yalnız hazırla / yalnız sınıf yönetimi /
+bütün ücret yetkileri (hakediş yok) / hazırla + sınıf + görme (iki sekme) / hazırla + görme (çevrimdışı).
+
+| Grup | Ölçülen |
+|---|---|
+| **Y — yetki** (Y1–Y6) | Yalnız hazırla: iki sekme de yok, taslak ve sınıf uçları 42501 (hazırla, ücret görmeyi de sınıf yönetimini de vermez). Yalnız sınıf: «Ücretlendirme sınıfları» var, taslak / adaylar 42501, ayrıntıda hiçbir düzeyde ücret alanı, ekranda ₺ yok. Bütün ücret yetkileri: hakediş ve sınıf uçlarının hepsi 42501. Hazırla + görme: sınıf uçları 42501. Doğrudan çağrılar hiçbir şey yazmadı (sayılar aynı). |
+| **S — sınıflar** (S1–S8) | Bekleyende çelişkili kayıt (maaşlı s1, proses yalnız s2'ye bağlı) nedeni ve teslim bağlamı «bol-s2»; parça başı ve fason teslimler listede yok. TESLİM ANI / BUGÜN kutuları ayrı. Ekrandan ikinci bağ (çoklu) → BUGÜN «bol-s1,bol-s2», TESLİM ANI hâlâ «bol-s2», ek veritabanında değişmedi. Bölüm seçenekleri normalde yalnız bağlam; bağlam dışı işaretiyle yalnız dışındakiler, ayrı gerekçe olmadan düğme kapalı; onay kutusu; doğrulama → ek maaşlı s1, teslim bağlamı DEĞİŞMEDİ, ayrı iz yazıldı. Doğrulanmış kayıt panelde «doğrulama beklemiyor» + iz. Yazmalar yalnız sınıf / bağ uçlarına. |
+| **T — taslak** (T0–T9) | Parça başı alınabilir, maaşlı «bu hakedişe girmez». Aday değerleri = uç (40 / 0 / 40 / 4); «Kalanın tamamı» istek göndermez. **Kısmi pay:** 1 adet → 10, kalan 40 → 30. **Son parça:** 3 adet → 30, Σ = 40 = kaynak. **Kuruş kalanı:** 0,0055 fikstüründe önizleme 0,00 «kuruş kalanı» + «kalanla sınırlandı», neden `kurus_kalan_sifir`, satır «0,00 ₺ — kuruş kalanı», hiçbir yerde «ücretsiz» yok, Σ 0,02 = kaynak. **Teslim geri alındı:** listede «değişti» işareti, ayrıntıda şerit, satır «Çıkmış satırlar»da `dustu`, toplam 30 → 10, aday listesinde yok; «Gözden geçirdim» işareti kaldırır. **İptal:** gerekçesiz düğme kapalı; iptal → pay serbest (Σ 10, aday yeniden alınabilir), iptal taslak salt okunur. Yazmalar yalnız 4 hakediş ucuna; **cari / mali tabloların içeriği değişmedi**. |
+| **C — çevrimdışı + yanıt kaybı** (C1–C7) | Çevrimdışı: kilit indi, «Taslak aç» kapalı, tetiklense de istek yok, belirsiz kaydı yok. Yanıt kaybı: belirsiz, gövde saklı, şerit, kilit, sunucuda 1 taslak. Belirsizken çevrimdışı: «Sonucu doğrula» kapalı. Yenileme: kayıt aynen, kendiliğinden gönderim yok. Doğrula: istek defterinden ok, yeniden gönderilmedi, tek taslak. Ulaşmadı: doğrulama AYNI istek + gövdeyle bir kez yazdı, tek taslak. |
+| **K — iki sekme** (K1–K6) | **K1–K2 gerçek düzen** (kapı taklidi yok): A'da belirsiz işlem varken B «Uygulama başka bir sekmede açık» ekranında, istek yok; A kapanınca B açılır, A'nın kaydını aynen görür, yazmaları kilitlenir, istek defterinden çözer. **K3–K6 kapı yalnız sınamada taklit edilerek** (yalnız 099'un "tek sekme" kilidi; hakediş deposunun kilitleri GERÇEK) iki sekme aynı anda: aynı taslağa eşzamanlı ekleme → biri ok, öteki M2434, tek satır; eşzamanlı yanıt kaybı → yalnız bir sekme / bir istek kimliği gitti, öteki «Gönderilmedi», kayıt ezilmedi, sunucuda 1 taslak; ayrı anahtar → sınıf yazması ayrı kayıtta, taslak kaydı aynen; ikisi de ayrı ayrı çözüldü. |
+| **SON** | Hakediş denetim görünümü 0 satır, A1–A3 denetimleri temiz, cari / mali tabloların (`car_`, `kas_`, `fis_`, `cek`, `muhasebe`, `odeme`, `tahsilat` önekli) sayı + içerik özeti başlangıçla AYNI. |
+
+Sınama yardımcısında bir değişiklik: `test/ortak.js` sayfayı `browser.newPage()` yerine açık bir bağlamda açar (davranış aynı; aynı bağlamda
+ikinci sekme açılabilsin diye). Bütün senaryolar `./test/kosu.sh` ile yeniden koşuldu (§00.4).
+
+### 00.4 Bu turdaki koşular
+
+| Koşu | Sonuç | Çıktı |
+|---|---|---|
+| a4h sunucu, den210_208 | **94 ✓ / 0 ✗**, rc=0 | `cikti/a4h-sinama.txt` |
+| a4h sunucu, den210 | **94 ✓ / 0 ✗**, rc=0 | `cikti/a4h-sinama-den210.txt` |
+| a4 (dilim 1), M4-2 kurulu | **115 ✓ / 0 ✗**, rc=0 | `cikti/a4-sinama-m42kurulu.txt` |
+| Bozma: satır ekleme (597) + doğrulama (1167) kayıt kilidi kaldırılmış, grup E | **4 ✓ / 5 ✗**, rc=1 — BEKLENEN (E1, E3, E6, E8, E9 — önceki turlarla aynı; temiz koşu DEĞİL, kilidin gerekliliğinin kanıtı) | `cikti/a4h-bozma-kilitsiz.txt` |
+| H-P16 önce (eski paket `b560e806`) | 17 ✓ / 1 ✗, rc=1 — BEKLENEN (açığın kanıtı) | `cikti/a4h-p16-once.txt` |
+| Ekran a4h-ekran (Y, S, T, C, K) | **42 ✓ / 0 ✗**, rc=0 | `cikti/a4h-ekran.txt` |
+| İki sekme depo deneyi (200 × 2) | localStorage 19 çift / IndexedDB 0 çift | `cikti/a4h-iki-sekme-depo-deneyi.txt` |
+| `./yap.sh` | rc=0, bütün denetimler temiz (ilk koşuda «`indexedDB` tanımsız» bulgusu → `window.indexedDB`) | — |
+| `./test/kosu.sh` (`KOSU_IS=4`, 1.744.915 derlemesi, `test/ortak.js` değişikliği dahil) | birim testleri temiz; 285 tarayıcı senaryosu AYNI, 0 FARKLI; "tarayıcı testleri temiz" | rc=0, `cikti/a4h-kosu-tam.txt` |
+
+### 00.5 232 §9 ölçütlerinden bu turda EKRANDAN ölçülmeyenler (sunucuda ölçülü olanlar dahil — kapanmış gösterilmez)
+
+- H2E-S1'in **sınıf tanımla / değiştir / kaldır ekrandan** ve bayat ekran M2434 iletisi: fikstürde sınıflar uçtan tanımlandı; ekran yolu
+  koşulmadı (sunucuda H-P3 / H-P9 ölçülü).
+- H2E-P2 **adım katı olmayan miktar** (M2436) ekran iletisi: koşulmadı (sunucuda H-M4).
+- H2E-T1 **satır çıkar (gerekçe) → yeniden ekle** ekrandan: koşulmadı (sunucuda H-Y2 / H-Y7). Çıkmış satır görünümü T6'da (geri alma ile) ölçüldü.
+- H2E-B1 **yanıt kaybı her yazma türünde**: yalnız taslak aç (C2, K4) ve bağ kaldır (K5) ölçüldü; ekle / çıkar / iptal / sınıf tanımla /
+  doğrula için ayrıca koşulmadı (aynı ortak kanca kullanılıyor; bu bir çıkarımdır, ölçüm değil).
+- H2E-S3 doğrulanmış kayda **ikinci doğrulama M2439 iletisi** ekrandan: panel artık doğrulama formu göstermiyor (S7); M2439 yalnız sunucuda.
+- Aday listesinde sayfalama / canlı hacim: ölçülmedi.
 
 ## 0. 3. turda değişenler (özet)
 
@@ -107,10 +211,12 @@ bunu sağlamasın").
 
 | Dosya | sha256 (ilk 16) | Not |
 |---|---|---|
-| `stok-v2/model2/M4-2-hakedis-taslak.sql` | `c41d1fa75c6f5bcb` | Tek işlem. Önkoşul: M4 kurulu, `urun_stok_ayar` / `birim` var, A1–A4 işlev parmak izi `8ecb384dd5231fd3850b8acb455aa541`, yeni nesneler yok. Kurulum sonrası parmak izi `7a8cf4d1c0c9ab31f7ad6281f2ddd910` (2. turdaki `3f03de16…` ve 1. turdaki `c6ac63dd…` artık geçersiz). |
-| `stok-v2/model2/M4-2-hakedis-taslak-geri-al.sql` | `3a47e822124f932e` (değişmedi) | Hakediş, sınıf, bağ ya da **teslim eki** satırı varsa hiçbir şey değiştirmeden durur (H-K7). İşlevler ad kalıbıyla düşürülür; sonunda parmak izi `8ecb384d…`'e dönmeli. M4-2 geri alınmadan M4 geri alınamaz (H-K5). **Teknik geri alma sınırı** (aşağıda). |
+| `stok-v2/model2/M4-2-hakedis-taslak.sql` | `dfbf265a67027b08` (4. tur) | Tek işlem. Önkoşul: M4 kurulu, `urun_stok_ayar` / `birim` var, A1–A4 işlev parmak izi `8ecb384dd5231fd3850b8acb455aa541`, yeni nesneler yok. Kurulum sonrası parmak izi **`4eaf30aedfcd4772b1af5f49a130f656`** (4. tur; 3. turdaki `7a8cf4d1…`, 2. turdaki `3f03de16…`, 1. turdaki `c6ac63dd…` ve `b560e806`'daki ara değer artık geçersiz). |
+| `stok-v2/model2/M4-2-hakedis-taslak-geri-al.sql` | `05469996168d8a23` (4. turda `stk2_iscilik_sinif_istisna`'yı da sayar / düşürür) | Hakediş, sınıf, bağ, bağlam dışı izi ya da **teslim eki** satırı varsa hiçbir şey değiştirmeden durur (H-K7). İşlevler ad kalıbıyla düşürülür; sonunda parmak izi `8ecb384d…`'e dönmeli. M4-2 geri alınmadan M4 geri alınamaz (H-K5). **Teknik geri alma sınırı** (aşağıda). |
 | `stok-v2/model2/A4-2-O1-calisan-turu-sayim-salt-okur.sql` | `10d704443ef5b188` | Ö-1 canlı sayımı (isteğe bağlı, değişmedi). Kullanıcı çalıştırır. |
-| `test/model2/a4h-sinama.js` | — | 89 ölçüt, 11 grup (3. turda yeni: H-P4b, H-P9b, H-Y6b; H-P3–P7 çoklu bağa göre yeniden yazıldı). `M42_YOL` ile başka paket (bozma) sınanabilir. |
+| `test/model2/a4h-ekran.js` | — | 4. tur: ekran sınaması, 42 ölçüt (Y, S, T, C, K + SON). |
+| `test/model2/a4h-depo-deneyi.js` | — | 4. tur: iki sekme depo deneyi (uygulamadan bağımsız). |
+| `test/model2/a4h-sinama.js` | — | 4. turda 94 ölçüt (H-P12–P16 eklendi). 3. turda 89 ölçüt, 11 grup (3. turda yeni: H-P4b, H-P9b, H-Y6b; H-P3–P7 çoklu bağa göre yeniden yazıldı). `M42_YOL` ile başka paket (bozma) sınanabilir. |
 | `test/model2/a4-sinama.js` | — | `A4_M42=1` ile fikstüre M4-2 de kurulur (dilim 1 regresyonu). Bu turda değişmedi. |
 
 M4-2 mevcut hiçbir işlevin gövdesini değiştirmez; `stk2_iscilik_kayit` üzerine iki tetikleyici ekler (iptal → taslaktan düşme; teslim eki).
@@ -202,9 +308,12 @@ taslak işlemleri boyunca değişmediğini gösteriyor.
 
 ## 6. Yerel sunucu kabulü için kalan sınırlar (ekran akışından AYRI)
 
-Ekran akışı 232'de belge olarak; kodu yok ve bu listeye dahil değil.
+(3. turda yazıldı; 4. turdaki değişiklikler işaretli.) Ekran akışı 4. turda uygulandı (§00); ölçülmeyen ekran ölçütleri §00.5.
 
-- Uçlar yalnız sunucuda sınandı (ekran yok — 232). Yetki düzenleyicisine (istemci) `hakedis.hazirla` / `hakedis.sinif_yonet` eklenmedi.
+- **4. tur — dilim 1 (M4) uçlarında yetki / istek defteri sırası** bu turda incelenmedi; M4-2'deki açığın aynısı orada da olabilir. Ayrı, dar bir inceleme gerekir (kullanıcı onayıyla).
+- **4. tur — belirsiz kayıt deposu:** IndexedDB düzeltmesi yalnız hakediş ekranlarında. Diğer yeni model ekranlarının (A1-E, A2-E, A3-E, E1) belirsiz kayıtları localStorage'da; uygulama tek sekmede çalıştığı için (099) pratikte aynı yarış oluşmaz, ama aynı sınıf zayıflık oralarda da var. Ölçülmedi, değiştirilmedi.
+
+- ~~Uçlar yalnız sunucuda sınandı; yetki düzenleyicisine anahtarlar eklenmedi.~~ 4. turda ekranlar ve iki anahtar eklendi (§00).
 - **Doğrulama düzeltme yolu yok** (tasarım notu §2). Yanlış doğrulanmış kayıt bugün yalnız M2439 ile korunur; düzeltilemez.
 - **Teknik geri alma sınırı** (§3): hareket sonrası geri alma durur; devre dışı bırakma yolu tasarlanmadı.
 - **Canlıda eski kayıtlar:** M4-2 kurulduğunda o ana kadarki bütün işçilik kayıtları (fason dahil) ekisizdir ve tek tek açık doğrulama
@@ -217,8 +326,8 @@ Ekran akışı 232'de belge olarak; kodu yok ve bu listeye dahil değil.
 - "Kesin" miktar her yerde 0 (dilim 3 yok); M2437 taslak dışı başlık dalı yalnız bozuk veriyle (D2) sınanıyor.
 - Benim seçimlerim: bekleyenler listesinde bugünkü değerlerin yalnız bilgi olarak gösterilmesi; **parça başı çalışanın bağlı proseste
   parça başı sayılması** (§0); sıfır tutar nedeni anahtarının adı (`kurus_kalan_sifir`); bağ değişikliğinin kaldır + bağla olması.
-- Maaşlı doğrulamada seçilen bölümün, kaydın iş bağlamında (`proses_bolumleri`) olması ŞART DEĞİL (doğrulayan kişi açıkça karar verir;
-  bağlam ekranda gösterilir). İstenirse sunucu kuralı olarak eklenebilir.
+- ~~Maaşlı doğrulamada seçilen bölümün iş bağlamında olması şart değil.~~ 4. turda kural: bağlamda olmalı; değilse yalnız bağlam dışı
+  işaret + ayrı gerekçe + ayrı iz (§00.1).
 
 ## Ek — Ö-1 ölçümü (1. tur; değişmedi)
 

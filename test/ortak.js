@@ -20,7 +20,9 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   const tarayici = await chromium.launch({ args: tarayiciArgs, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
     env: { ...process.env, LANG: process.env.LANG || "C.UTF-8", LC_ALL: process.env.LC_ALL || "C.UTF-8" } });
   // Geniş pencere: dar ekranda kenar çubuğu daralıyor ve sekme düğmeleri gizleniyor.
-  const sayfa = await tarayici.newPage({ viewport: { width: 1400, height: 950 } });
+  // Açık bağlam (14 Aralık, A4-2E iki sekme sınaması): browser.newPage() de kendi bağlamını açar, ama o bağlamda ikinci sayfaya izin
+  // vermez. Burada aynı tek bağlam açıkça açılır — davranış aynı; aynı tarayıcıda (aynı yerel depo, aynı Web Locks) ikinci sekme açılabilir.
+  const sayfa = await (await tarayici.newContext({ viewport: { width: 1400, height: 950 } })).newPage();
   // Senaryolar yalnız açıkça taklit ettikleri HTTP uçlarına erişir. Pop-up dahil gerçek Supabase/e-posta/ağ yazması yok.
   // Sayfa rotaları bağlam rotasından önce çalışır; onceRota'nın mock yanıtları korunur.
   await sayfa.context().route(/^https?:\/\//,(r)=>r.abort("blockedbyclient"));
