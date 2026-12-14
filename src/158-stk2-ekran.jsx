@@ -481,8 +481,10 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   if (durum && durum.kurulu === false) {
     return <div style={{ padding: 16 }} data-stk2-durum="kurulu-degil"><div style={stk2Kutu}>Yeni stok modeli bu veritabanında kurulu değil.</div></div>;
   }
+  // E2–E4: işçilik kaydı bir üretim belgesine ve bir kişiye bağlı — sekme Üretim + Cari görüntülemesini de ister (sunucu stk2_a4_iscilik_belge).
+  const iscBelge = yetki("uretim", "goruntuleme") && yetki("cari", "goruntuleme");
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -570,6 +572,17 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
           kendi anahtarında tutar (159 STK2_UCRET_BELIRSIZ_ANAHTAR); modülün stok belirsizliğinden bağımsızdır. */}
       {sekme === "ucret" && a3 && m4 && yetki("ucret", "gor") && (
         <Stk2UcretOnerileri gorYetkili={yetki("ucret", "gor")} tanimlaYetkili={yetki("ucret", "tanimla") && yetki("ucret", "gor")} />
+      )}
+      {/* A4-1E / E2–E4 (159-stk2-ucret-yonetim): her kural sunucuda ayrıca; buradaki kapılar yalnız gösterim. */}
+      {sekme === "utanimu" && a3 && m4 && yetki("ucret", "gor") && (
+        <Stk2UcretTanimlari urunler={urunler} tanimlar={tanimlar} tanimlaYetkili={yetki("ucret", "tanimla")} ucretsizYetkili={yetki("ucret", "ucretsiz_dogrula")}
+          cariGor={yetki("cari", "goruntuleme")} />
+      )}
+      {sekme === "uacik" && a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) && (
+        <Stk2UcretAcikTeslimler gorYetkili={yetki("ucret", "gor")} tamamlaYetkili={yetki("ucret", "tamamla")} ucretsizYetkili={yetki("ucret", "ucretsiz_dogrula")} />
+      )}
+      {sekme === "iscilik" && a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) && (
+        <Stk2IscilikKayitlari gorYetkili={yetki("ucret", "gor")} />
       )}
       {sekme === "fisler" && (
         <Stk2Fisler nedenler={nedenler} a2={a2} geriYetkili={geriYetkili} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />

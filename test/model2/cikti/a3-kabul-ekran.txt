@@ -1,25 +1,25 @@
 
 ── K1 — reçete doğrulama
-✓ K1 reçete doğrulama: emir önizlemesi önce «sorunlu», Üretime başlat kapalı; doğrulama ekranında 2. satırın prosesi BOŞ gelir, kimlikle seçilir; TEK stk2_recete_dogrula; durum «dogrulandi», 1 doğrulama kaydı — sorunlu · dogrulandi · «Ekran Bot» reçetesi doğrulandı (sürüm rdg-0160aca8877147f4918a5d48561f1826). Bu sürüm sonraki üretimlerde yeniden onay istemez.
+✓ K1 reçete doğrulama: emir önizlemesi önce «sorunlu», Üretime başlat kapalı; doğrulama ekranında 2. satırın prosesi BOŞ gelir, kimlikle seçilir; TEK stk2_recete_dogrula; durum «dogrulandi», 1 doğrulama kaydı — sorunlu · dogrulandi · «Ekran Bot» reçetesi doğrulandı (sürüm rdg-5d4847f0f606404f82f1a3e17ba08cd6). Bu sürüm sonraki üretimlerde yeniden onay istemez.
 
 ── K2 — Üretime başlat + ayır
-✓ K2 önizleme «hazir» (doğrulanmış sürüm); başlatma: AYR fişi, ayrılan kesim 30 / saya 4, stok değişmez (ayırma yalnız tahsis) — hazir · Üretim SNM-KB-1 yeni modelde başlatıldı: işlem uis-fb858b93c65449d19d3b666f32881cd3 · AYR fişi AYR-261214000003 · 2 ihtiyaç açıldı (reçete sürümü rdg-0160aca8877147f4918a5d48561f1826 sabitlendi). · 30/4
+✓ K2 önizleme «hazir» (doğrulanmış sürüm); başlatma: AYR fişi, ayrılan kesim 30 / saya 4, stok değişmez (ayırma yalnız tahsis) — hazir · Üretim SNM-KB-1 yeni modelde başlatıldı: işlem uis-9c72bde841684bcfa66ef8295837d191 · AYR fişi AYR-261214000003 · 2 ihtiyaç açıldı (reçete sürümü rdg-5d4847f0f606404f82f1a3e17ba08cd6 sabitlendi). · 30/4
 
 ── K3 — İşi Ver: kesim Bir 6 / İki 4, saya Bir 10
-✓ K3 üç İşi Ver (UST): kesim Bir 6 adet / 20, kesim İki 4 adet / 10, saya Bir 10 adet / 4; ayrılan 0'a iner, ustalarda 20 / 10 / 4; fazla yok (gerekçe istenmedi) — ok İş verildi: KB usta Bir · 1. KB kesim · 6 adet · işlem uis-7cbfb2b065ca48be8baa3fdf3152bd8c · UST fişi UST-261214000004. | ok İş verildi: KB usta İki · 1. KB kesim · 4 adet · işlem uis-d7cb6d20d4774a60865cd94ac9ad47ce · UST fişi UST-261214000005. | ok İş verildi: KB usta Bir · 2. KB saya · 10 adet · işlem uis-5e0b9e41fa2e460ba3c121992297525b · UST fişi UST-261214000006.
+✓ K3 üç İşi Ver (UST): kesim Bir 6 adet / 20, kesim İki 4 adet / 10, saya Bir 10 adet / 4; ayrılan 0'a iner, ustalarda 20 / 10 / 4; fazla yok (gerekçe istenmedi) — ok İş verildi: KB usta Bir · 1. KB kesim · 6 adet · işlem uis-21bdb25698a543a590977a4c4534a922 · UST fişi UST-261214000004. | ok İş verildi: KB usta İki · 1. KB kesim · 4 adet · işlem uis-dd8041981a9144ae9aff3bb71c876cbe · UST fişi UST-261214000005. | ok İş verildi: KB usta Bir · 2. KB saya · 10 adet · işlem uis-80c28afa17814cca8f03aae44e6cec8b · UST fişi UST-261214000006.
 
 ── K4 — kısmi teslim: kesim Bir 6
-✓ K4 kısmi teslim kesim Bir 6: tüketim önerisi 18 (6 × 3) alanı doldurur; TÜK fişi; Bir'de 20 − 18 = 2 kalır; üretim kapanmadı (aşama Tamamlandı / Eksikle kapandı değil) — 18 · Teslim alındı: KB usta Bir · 1. KB kesim · sağlam 6 · işlem uis-617c7c78559b4003adc61ea9f2b86d48 · bağlı belgeler TUK-261214000007. Kalan malzeme ustada kaldı. · {"asama":"KB kesim","s":false}
+✓ K4 kısmi teslim kesim Bir 6: tüketim önerisi 18 (6 × 3) alanı doldurur; TÜK fişi; Bir'de 20 − 18 = 2 kalır; üretim kapanmadı (aşama Tamamlandı / Eksikle kapandı değil) — 18 · Teslim alındı: KB usta Bir · 1. KB kesim · sağlam 6 · işlem uis-d0d5dfd5fc89496191232c1f24217dd1 · bağlı belgeler TUK-261214000007. Kalan malzeme ustada kaldı. · {"asama":"KB kesim","s":false}
 
 ── K5 — iade (Bir 1, serbest, geldi) + aktar (Bir 1 → İki)
-✓ K5 iade: İAD fişi, Depo A Siyah-40 +1, Bir 2 → 1; aktar: AKT fişi, Bir 1 → 0, İki 10 → 11 (depo değişmez) — ok · Aktarıldı: 1. KB kesim · KB usta Bir · iş 6 → 1. KB kesim · KB usta İki · belge AKT-261214000009 · işlem uis-5757c06423784640b6a87eec84e8551c.
+✓ K5 iade: İAD fişi, Depo A Siyah-40 +1, Bir 2 → 1; aktar: AKT fişi, Bir 1 → 0, İki 10 → 11 (depo değişmez) — ok · Aktarıldı: 1. KB kesim · KB usta Bir · iş 6 → 1. KB kesim · KB usta İki · belge AKT-261214000009 · işlem uis-7788014dab274cebba82dee58bbb3083.
 
 ── K6 — son teslim: kesim İki 4 (fiilî 11, gerekçeli), saya 10 + MAM 10
 ✓ K6a kesim İki 4: öneri 12, fiilî 11 gerekçeyle (öneri / fiilî / gerekçe ayrı kayıt); İki'de 0 kalır — 12 · {"o":"12","t":"11","g":"aktarılan dahil eldeki malzeme yetti"}
-✓ K6b son adım saya 10: tüketim önerisi 4; mamul varyantı kimlikle (Siyah-40), depo açıkça A; TÜK + MAM tek işlemde; Depo A Siyah-40 +10; saya ustada 0; üretim «Tamamlandı», stoğa eklendi — 4 · · ["TUK","MAM"] · {"asama":"Tamamlandı","s":true} · Teslim alındı: KB usta Bir · 2. KB saya · sağlam 10 · işlem uis-f21486baa4524f3e933a520c5bd554c4 · bağlı belgeler TUK-261214000011, MAM-261214000012.
+✓ K6b son adım saya 10: tüketim önerisi 4; mamul varyantı kimlikle (Siyah-40), depo açıkça A; TÜK + MAM tek işlemde; Depo A Siyah-40 +10; saya ustada 0; üretim «Tamamlandı», stoğa eklendi — 4 · · ["TUK","MAM"] · {"asama":"Tamamlandı","s":true} · Teslim alındı: KB usta Bir · 2. KB saya · sağlam 10 · işlem uis-09b94ddaf9a240f699de1e8892481561 · bağlı belgeler TUK-261214000011, MAM-261214000012.
 
 ── K7 — malzeme hesabını kapat (üretim)
-✓ K7 üretim düzeyinde kapat (ustalarda kalan 0, ayrılan 0 → sorun yok): kapanış işlemi yazıldı; durum ekranında üretim «tamamlandı», malzeme hesabı «kapali» ayrı —  · tamamlandi/kapali · Malzeme hesabı kapandı (üretim) · işlem uis-7fad2e43bf6049f999634d497d5fbd50. · fişler []
+✓ K7 üretim düzeyinde kapat (ustalarda kalan 0, ayrılan 0 → sorun yok): kapanış işlemi yazıldı; durum ekranında üretim «tamamlandı», malzeme hesabı «kapali» ayrı —  · tamamlandi/kapali · Malzeme hesabı kapandı (üretim) · işlem uis-e45fef0d6e204da0beb98d96920e838d. · fişler []
 ✓ K7b denetim temiz (A1/A2/A3)
 
 ── K8 — geri alma: en üstteki engelsiz satırdan başlayarak tamamı

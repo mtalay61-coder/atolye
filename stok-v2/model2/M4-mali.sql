@@ -494,6 +494,19 @@ language sql stable security definer set search_path = public, pg_temp as $$
      and (p_cari is null or public.stk2_a4_modul_gor('cari'))
 $$;
 
+-- İŞÇİLİK BELGESİ (E2–E4 turu; kullanıcı, 14 Aralık: "İşçilik listesinde ücret görme + Üretim ve Cari görüntüleme yetkilerini sunucuda birlikte
+-- denetle. Yetkisiz belge ve kişi bilgilerini de döndürme; yalnız tutarı gizlemekle yetinme."). İşçilik kaydı bir üretim belgesine (üretim, ürün,
+-- adım) ve bir kişiye (usta) bağlıdır: liste ve kayda dokunan yazmalar ikisini görme hakkını ister; eksikse 42501 ve HİÇ satır dönmez
+-- (tutarı boş, kimliği dolu satır döndürmek kimin hangi işi yaptığını yetkisize açardı). Yazmalara da uygulanması BENİM SEÇİMİM:
+-- göremediği kaydı tamamlayan / doğrulayan / çözen olmasın. Sıra: ücret yetkisi → belge → varlık.
+create function public.stk2_a4_iscilik_belge() returns void
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  if not (public.stk2_a4_modul_gor('uretim') and public.stk2_a4_modul_gor('cari')) then
+    raise exception 'İşçilik kayıtları için ilgili belgeleri görme yetkiniz yok (gereken: uretim görüntüleme ve cari görüntüleme)' using errcode = '42501';
+  end if;
+end $$;
+
 -- Ücret arama (öncelik yukarıda). Döner: tanım kimliği, durum, birim ücret, öncelik basamağı (1..4); bulunamazsa tek satır, tanım boş.
 -- SESSİZ SEÇİM YOK (kullanıcı, 4. ve 5. tur): ilk dolu basamakta birden fazla geçerli tanım varsa — tekil dizin (stk2_ucret_tanim_tek) bunu
 -- normalde engeller; dizin bozulmuş / kaldırılmış ya da veri elle bozulmuşsa — hangisinin alınacağı SEÇİLMEZ: durum 'cakisma', tanım ve
@@ -714,6 +727,9 @@ begin
       and t.proses_id = v_proses and coalesce(t.cari_id, '') = coalesce(v_cari, '')
     for update;
   if found then
+    -- E2–E4 turu: değiştirmek eskisini kaldırmaktır — eski tanımın türünün kaldırma yetkisi de gerekir (ücretsizi ücretliyle değiştiren
+    -- ucretsiz_dogrula, ücretliyi ücretsizle değiştiren tanimla ister). Yoksa kaldırma kuralı (stk2_ucret_tanim_kaldir) değiştirerek dolanılırdı.
+    perform public.stk2_yetki(array['ucret'], case when v_eski.durum = 'ucretsiz' then 'ucretsiz_dogrula' else 'tanimla' end);
     if nullif(p ->> 'onceki_id', '') is distinct from v_eski.id then
       raise exception 'Bu kapsamda geçerli ücret tanımı var (%): değiştirmek için ekranın gördüğü tanım (onceki_id) ve gerekçe gönderilir — kayıt yapılmadı',
         v_eski.id using errcode = 'M2422';
@@ -739,6 +755,9 @@ end $$;
 
 -- ÜCRET TANIMINI KALDIR (geçersiz kıl). Yük: {istek, tanim_id, gerekce}. Yetki: tanımın türüne göre (ücretli → tanimla, ücretsiz →
 -- ucretsiz_dogrula) + ucret.gor (Q2). Sabitlenmiş kayıtlar değişmez.
+-- E2 turu (14 Aralık): önceki gövde ücretsiz tanımda da ÖNCE ucret.tanimla istiyordu — 230 §3 tablosundan ("ücretsiz tanım yaz / kaldır =
+-- ucretsiz_dogrula + gor") dardı; yazma işlevi (stk2_ucret_tanimla) ile de tutarsızdı. Artık yetki tanım okunduktan sonra türüne göre denetlenir.
+-- Sıra: önce gor (görmeyen kimliğin varlığını öğrenmez; yetkisize 42501), sonra varlık, sonra türün yetkisi.
 create function public.stk2_ucret_tanim_kaldir(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -748,11 +767,13 @@ declare
 begin
   v_onceki := public.stk2_a4_istek(p, 'ucret_kaldir', array['tanim_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
-  perform public.stk2_yetki(array['ucret'], 'tanimla');
+  if not (public.stk2_a4_izin('tanimla') or public.stk2_a4_izin('ucretsiz_dogrula')) then
+    perform public.stk2_yetki(array['ucret'], 'tanimla');
+  end if;
   perform public.stk2_yetki(array['ucret'], 'gor');   -- Q2: görmediği tanımı kaldıran olmasın
   select * into t from public.stk2_ucret_tanim where id = p ->> 'tanim_id' for update;
   if not found then raise exception 'Ücret tanımı bulunamadı: %', coalesce(p ->> 'tanim_id', '(boş)') using errcode = 'M2421'; end if;
-  if t.durum = 'ucretsiz' then perform public.stk2_yetki(array['ucret'], 'ucretsiz_dogrula'); end if;
+  perform public.stk2_yetki(array['ucret'], case when t.durum = 'ucretsiz' then 'ucretsiz_dogrula' else 'tanimla' end);
   if t.gecersiz_zamani is not null then raise exception 'Ücret tanımı zaten geçersiz: %', t.id using errcode = 'M2421'; end if;
   v_gerekce := public.stk2_a4_gerekce(p);
   perform set_config('stk2.a4', '1', true);
@@ -773,6 +794,7 @@ begin
   v_onceki := public.stk2_a4_istek(p, 'iscilik_tamamla', array['kayit_id', 'birim_ucret', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
   perform public.stk2_yetki(array['ucret'], 'tamamla');
+  perform public.stk2_a4_iscilik_belge();
   v_gerekce := public.stk2_a4_gerekce(p);
   begin
     v_ucret := (p ->> 'birim_ucret')::numeric;
@@ -811,6 +833,7 @@ begin
   v_onceki := public.stk2_a4_istek(p, 'iscilik_ucretsiz', array['kayit_id', 'gerekce']);
   if v_onceki is not null then return v_onceki; end if;
   perform public.stk2_yetki(array['ucret'], 'ucretsiz_dogrula');
+  perform public.stk2_a4_iscilik_belge();
   v_gerekce := public.stk2_a4_gerekce(p);
   select * into k from public.stk2_iscilik_kayit where id = p ->> 'kayit_id' for update;
   if not found then raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p ->> 'kayit_id', '(boş)') using errcode = 'M2423'; end if;
@@ -861,6 +884,7 @@ begin
     perform public.stk2_yetki(array['ucret'], 'tamamla');
   end if;
   perform public.stk2_yetki(array['ucret'], 'gor');   -- görmediği adayı onaylamasın (kullanıcı, kabul turu)
+  perform public.stk2_a4_iscilik_belge();
   v_gerekce := public.stk2_a4_gerekce(p);
   select * into k from public.stk2_iscilik_kayit where id = p ->> 'kayit_id' for update;
   if not found then raise exception 'İşçilik kaydı bulunamadı: %', coalesce(p ->> 'kayit_id', '(boş)') using errcode = 'M2423'; end if;
@@ -1097,14 +1121,34 @@ end $$;
 -- Ücret tanımları: yalnız ucret.gor. p_gecmis = true geçersiz kılınmışları da (geçmiş) döndürür — 1-E kapanış turu: geçersiz kılınmış (geçmiş)
 -- satır yalnız o tanımın ilgili belgelerini görme hakkıyla döner (stk2_a4_tanim_belge_gor; geçmiş işleviyle AYNI kural — bu yol geçmiş
 -- işlevini dolanmasın). Geçerli tanımlar değişmedi (ucret.gor).
+-- AD YARDIMCISI (E2–E4 turu; S-1E-4 ilkesi): ekranlar ad için ürün / Tanımlar / cari tablolarını İNDİRMEZ — adlar yalnız listelenen satırların
+-- kimlikleri için, listenin kendi yetkisiyle döner. Ad YALNIZ gösterimdir; hiçbir karar adla verilmez. Kayıt yoksa null (ekran kimliği gösterir).
+create function public.stk2_a4_proses_ad(p_tur text, p_id text) returns text
+language sql stable security definer set search_path = public, pg_temp as $$
+  select min(x ->> 'ad') from public.tanimlar t,
+    jsonb_array_elements(case when jsonb_typeof(t.veri -> (case when p_tur = 'proses' then 'prosesler' else 'araProsesler' end)) = 'array'
+                              then t.veri -> (case when p_tur = 'proses' then 'prosesler' else 'araProsesler' end) else '[]'::jsonb end) x
+  where x ->> 'id' = p_id
+$$;
+
+-- E2–E4 turu: urun_ad / proses_ad / cari_ad eklendi (yalnız gösterim; S-1E-4). Her ad o belgenin görüntüleme yetkisiyle dolu döner
+-- (ürün → stok, proses → tanimlar, kişi → cari; BENİM SEÇİMİM, 230 §3a ile aynı modüller); yetki yoksa null ve ekran yalnız kimliği gösterir.
 create function public.stk2_ucret_tanimlari(p_gecmis boolean default false)
   returns table (id text, kapsam text, urun_id text, adim_turu text, proses_id text, cari_id text, durum text, birim_ucret numeric,
-    para_birimi text, onceki_id text, gerekce text, olusturma timestamptz, gecerli boolean, gecersiz_zamani timestamptz, gecersiz_gerekce text)
+    para_birimi text, onceki_id text, gerekce text, olusturma timestamptz, gecerli boolean, gecersiz_zamani timestamptz, gecersiz_gerekce text,
+    urun_ad text, proses_ad text, cari_ad text)
 language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  v_stok boolean := public.stk2_a4_modul_gor('stok');
+  v_tan boolean := public.stk2_a4_modul_gor('tanimlar');
+  v_cari boolean := public.stk2_a4_modul_gor('cari');
 begin
   perform public.stk2_yetki(array['ucret'], 'gor');
   return query select t.id, t.kapsam, t.urun_id, t.adim_turu, t.proses_id, t.cari_id, t.durum, t.birim_ucret, t.para_birimi, t.onceki_id,
-      t.gerekce, t.olusturma, t.gecersiz_zamani is null, t.gecersiz_zamani, t.gecersiz_gerekce
+      t.gerekce, t.olusturma, t.gecersiz_zamani is null, t.gecersiz_zamani, t.gecersiz_gerekce,
+      case when v_stok then (select u.ad from public.urunler u where u.id = t.urun_id) end,
+      case when v_tan then public.stk2_a4_proses_ad(t.adim_turu, t.proses_id) end,
+      case when v_cari then (select c.unvan from public.cariler c where c.id = t.cari_id) end
     from public.stk2_ucret_tanim t
     where t.gecersiz_zamani is null or (coalesce(p_gecmis, false) and public.stk2_a4_tanim_belge_gor(t.kapsam, t.cari_id))
     order by t.adim_turu, t.proses_id, t.kapsam, t.urun_id nulls first, t.cari_id nulls first, t.olusturma;
@@ -1117,7 +1161,8 @@ end $$;
 create function public.stk2_iscilik_kayitlari(p_durum text default null, p_uretim text default null, p_iptal boolean default false)
   returns table (id text, islem_id text, uretim_id text, urun_id text, adim_id text, adim_turu text, proses_id text, atama_id text,
     atama_tur text, telafi boolean, personel_id text, usta_rol text, adet numeric, durum text, kaynak text, tanim_id text, oncelik smallint,
-    birim_ucret numeric, tutar numeric, olusturma timestamptz, guncelleme timestamptz, iptal boolean, cakisma_tanimlar text[], cakisma_adaylar jsonb, hakedise_uygun boolean)
+    birim_ucret numeric, tutar numeric, olusturma timestamptz, guncelleme timestamptz, iptal boolean, cakisma_tanimlar text[], cakisma_adaylar jsonb, hakedise_uygun boolean,
+    siparis_no text, urun_ad text, proses_ad text, personel_ad text)
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   v_gor boolean := public.stk2_a4_izin('gor');
@@ -1125,11 +1170,14 @@ begin
   if not (v_gor or public.stk2_a4_izin('tamamla') or public.stk2_a4_izin('ucretsiz_dogrula')) then
     raise exception 'Bu işlem için yetkiniz yok (gereken: ucret modülünde gor, tamamla ya da ucretsiz_dogrula)' using errcode = '42501';
   end if;
+  perform public.stk2_a4_iscilik_belge();   -- E2–E4 turu: belge + kişi görme hakkı yoksa hiç satır yok
   return query select k.id, k.islem_id, k.uretim_id, k.urun_id, k.adim_id, k.adim_turu, k.proses_id, k.atama_id, k.atama_tur, k.telafi,
       k.personel_id, k.usta_rol, k.adet, k.durum, k.kaynak,
       case when v_gor then k.tanim_id end, case when v_gor then k.oncelik end,
       case when v_gor then k.birim_ucret end, case when v_gor then k.tutar end, k.olusturma, k.guncelleme, k.iptal,
-      case when v_gor then k.cakisma_tanimlar end, case when v_gor then k.cakisma_degerler end, (not k.iptal and k.durum = 'sabit')
+      case when v_gor then k.cakisma_tanimlar end, case when v_gor then k.cakisma_degerler end, (not k.iptal and k.durum = 'sabit'),
+      (select u.siparis_no from public.uretim u where u.id = k.uretim_id), (select u.ad from public.urunler u where u.id = k.urun_id),
+      public.stk2_a4_proses_ad(k.adim_turu, k.proses_id), (select c.unvan from public.cariler c where c.id = k.personel_id)
     from public.stk2_iscilik_kayit k
     where (p_durum is null or k.durum = p_durum) and (p_uretim is null or k.uretim_id = p_uretim) and (coalesce(p_iptal, false) or not k.iptal)
     order by k.olusturma, k.id;
@@ -1177,11 +1225,13 @@ begin
       olaylar as (
         select z.olusturma as zm, 'tanimlandi'::text as ol, z.id, z.durum, z.birim_ucret, z.para_birimi, z.gerekce,
           coalesce(z.oneri_kaynak, case when z.onceki_id is not null then 'degisiklik:' || z.onceki_id else 'elle' end) as kyn,
-          z.olusturan = auth.uid() as ben, 0 as ek
+          z.olusturan = auth.uid() as ben, 1 as ek
         from zincir z
         union all
+        -- E2–E4 turu: değiştirmede eskinin geçersiz kılınması ve yenisinin yazılması AYNI işlemde (aynı now()) olur; eşit zamanda
+        -- «geçersiz kılındı» önce gelir (önceki sıra yenisini eskinin geçersizliğinden önce gösteriyordu).
         select z.gecersiz_zamani, 'gecersiz_kilindi', z.id, z.durum, z.birim_ucret, z.para_birimi, z.gecersiz_gerekce, null,
-          z.gecersiz_eden = auth.uid(), 1
+          z.gecersiz_eden = auth.uid(), 0
         from zincir z where z.gecersiz_zamani is not null)
       select (row_number() over (order by o.zm, o.ek, o.id))::integer, o.zm, o.ol, o.id, o.durum, null::text, null::text, o.birim_ucret, o.para_birimi,
         o.gerekce, o.kyn, null::jsonb, null::jsonb, coalesce(o.ben, false)

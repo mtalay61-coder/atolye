@@ -45,17 +45,23 @@ const K4 = { tan: "m4tanim@atolye.local", ucz: "m4ucretsiz@atolye.local", tam: "
   // 1-E kapanış turu (kullanıcı: "Ücret görme tek başına bütün belgelerin geçmişini açmasın; ilgili belgeyi görme hakkı da aransın"):
   // geçmiş matrisi için görücü + modül görüntüleme bileşimleri. Ücret anahtarları aynı (yalnız gor), fark yalnız ilgili belge yetkisi.
   gTn: "m4gortan@atolye.local", gTs: "m4gortst@atolye.local", gTsc: "m4gortsc@atolye.local", gUc: "m4goruc@atolye.local", gU: "m4goru@atolye.local",
-  belge: "m4belge@atolye.local" };
+  belge: "m4belge@atolye.local",
+  // E2–E4 turu (kullanıcı: işçilik listesi ücret yetkisi + Üretim ve Cari görüntüleme birlikte): tamamlama yetkisi var, belge yetkisi YOK.
+  tamy: "m4tamyal@atolye.local" };
+// E2–E4 turu: işçilik kaydını okuyan / yazan ücret kullanıcıları ayrıca Üretim + Cari görüntüler (sunucu stk2_a4_iscilik_belge).
+const ISC = GOR_(["uretim", "cari"]);
+function GOR_(m) { return Object.fromEntries(m.map((x) => [x, { goruntuleme: true }])); }
 const GOR = (m) => Object.fromEntries(m.map((x) => [x, { goruntuleme: true }]));
 async function a4Kullanicilar(c) {
   const k = [
     { id: "m4-t", kullaniciAdi: "m4tanim", eposta: K4.tan, rol: "Personel", yetkiler: { ucret: { tanimla: true } } },
-    { id: "m4-z", kullaniciAdi: "m4ucretsiz", eposta: K4.ucz, rol: "Personel", yetkiler: { ucret: { ucretsiz_dogrula: true } } },
-    { id: "m4-m", kullaniciAdi: "m4tamamla", eposta: K4.tam, rol: "Personel", yetkiler: { ucret: { tamamla: true } } },
+    { id: "m4-z", kullaniciAdi: "m4ucretsiz", eposta: K4.ucz, rol: "Personel", yetkiler: { ucret: { ucretsiz_dogrula: true }, ...ISC } },
+    { id: "m4-m", kullaniciAdi: "m4tamamla", eposta: K4.tam, rol: "Personel", yetkiler: { ucret: { tamamla: true }, ...ISC } },
+    { id: "m4-my", kullaniciAdi: "m4tamyal", eposta: K4.tamy, rol: "Personel", yetkiler: { ucret: { tamamla: true } } },
     { id: "m4-g", kullaniciAdi: "m4gor", eposta: K4.gor, rol: "Personel", yetkiler: { ucret: { gor: true } } },
-    { id: "m4-mg", kullaniciAdi: "m4tamgor", eposta: K4.tamg, rol: "Personel", yetkiler: { ucret: { tamamla: true, gor: true } } },
-    { id: "m4-mg2", kullaniciAdi: "m4tamgor2", eposta: K4.tamg2, rol: "Personel", yetkiler: { ucret: { tamamla: true, gor: true } } },
-    { id: "m4-zg", kullaniciAdi: "m4uczgor", eposta: K4.uczg, rol: "Personel", yetkiler: { ucret: { ucretsiz_dogrula: true, gor: true } } },
+    { id: "m4-mg", kullaniciAdi: "m4tamgor", eposta: K4.tamg, rol: "Personel", yetkiler: { ucret: { tamamla: true, gor: true }, ...ISC } },
+    { id: "m4-mg2", kullaniciAdi: "m4tamgor2", eposta: K4.tamg2, rol: "Personel", yetkiler: { ucret: { tamamla: true, gor: true }, ...ISC } },
+    { id: "m4-zg", kullaniciAdi: "m4uczgor", eposta: K4.uczg, rol: "Personel", yetkiler: { ucret: { ucretsiz_dogrula: true, gor: true }, ...ISC } },
     // Tanımlayıcılar ayrıca Tanımlar + Stok görüntüler: N12 ürüne özel (öneriden doğan) tanımın geçmişini okur (1-E kapanış turu kuralı).
     { id: "m4-tg", kullaniciAdi: "m4tangor", eposta: K4.tang, rol: "Personel", yetkiler: { ucret: { tanimla: true, gor: true }, ...GOR(["tanimlar", "stok"]) } },
     { id: "m4-tg2", kullaniciAdi: "m4tangor2", eposta: K4.tang2, rol: "Personel", yetkiler: { ucret: { tanimla: true, gor: true }, ...GOR(["tanimlar", "stok"]) } },
@@ -431,15 +437,16 @@ async function grupY() {
     const gTan = await oturumSql(c, K4.gor, "select * from stk2_ucret_tanimlari()", [], { kesinlestir: false });
     const tTan = await oturumSql(c, K4.tam, "select * from stk2_ucret_tanimlari()", [], { kesinlestir: false });
     const nTan = await oturumSql(c, K4.tan, "select * from stk2_ucret_tanimlari()", [], { kesinlestir: false });
-    const gKay = await oturumSql(c, K4.gor, "select * from stk2_iscilik_kayitlari()", [], { kesinlestir: false });
+    const gKay = await oturumSql(c, K4.gUc, "select * from stk2_iscilik_kayitlari()", [], { kesinlestir: false });
+    const gKayB = await oturumSql(c, K4.gor, "select * from stk2_iscilik_kayitlari()", [], { kesinlestir: false });
     const tKay = await oturumSql(c, K4.tam, "select * from stk2_iscilik_kayitlari('tanimsiz')", [], { kesinlestir: false });
     const tKayH = await oturumSql(c, K4.tam, "select * from stk2_iscilik_kayitlari()", [], { kesinlestir: false });
     const uKay = await oturumSql(c, KUL.urt, "select * from stk2_iscilik_kayitlari()", [], { kesinlestir: false });
     const gTab = await oturumSql(c, K4.gor, "select * from stk2_iscilik_kayit", [], { kesinlestir: false });
-    ok("A4-Y8 okuma: ucret.gor tanımları ve kayıt tutarlarını görür; tamamlayıcı / tanımlayıcı tanım listesini göremez (42501); tamamlayıcı kayıt listesini görür ama birim ücret / tutar / tanım BOŞ; üretim yetkilisi 42501; görücü de tabloyu doğrudan okuyamaz (42501)",
+    ok("A4-Y8 okuma: ucret.gor tanımları görür; kayıt tutarlarını ucret.gor + Üretim + Cari görüntüleme ile görür (yalnız ucret.gor → 42501, E2–E4 turu); tamamlayıcı / tanımlayıcı tanım listesini göremez (42501); tamamlayıcı kayıt listesini görür ama birim ücret / tutar / tanım BOŞ; üretim yetkilisi 42501; görücü de tabloyu doğrudan okuyamaz (42501)",
       gTan.ok && gTan.rows.some((x) => Number(x.birim_ucret) === 17.5) && kodu(tTan) === "42501" && kodu(nTan) === "42501"
       && gKay.ok && gKay.rows.some((x) => Number(x.tutar) === 35) && tKay.ok && tKay.rows.length === 0 && tKayH.ok && tKayH.rows.length >= 3
-      && tKayH.rows.every((x) => x.birim_ucret === null && x.tutar === null && x.tanim_id === null) && kodu(uKay) === "42501" && kodu(gTab) === "42501",
+      && tKayH.rows.every((x) => x.birim_ucret === null && x.tutar === null && x.tanim_id === null) && kodu(uKay) === "42501" && kodu(gTab) === "42501" && kodu(gKayB) === "42501",
       `${kodu(gTan)} ${kodu(tTan)} ${kodu(nTan)} ${kodu(gKay)} tanımsız ${tKay.ok ? tKay.rows.length : kodu(tKay)} hepsi ${tKayH.ok ? tKayH.rows.length : ""} ${kodu(uKay)} ${kodu(gTab)}`);
     const yon = await oturumSql(c, KUL.yon, "select * from stk2_iscilik_kayitlari()", [], { kesinlestir: false });
     ok("A4-Y9 Yönetici rolü (yetki_var_mi kuralı) bütün ücret yetkilerine sahip: kayıtları tutarlarıyla okur", yon.ok && yon.rows.some((x) => Number(x.tutar) === 35), kodu(yon));
@@ -489,6 +496,52 @@ async function grupY() {
       Array.isArray(lG) && has(lG, r1ok.s.id) && !has(lG, tEsk) && !has(lG, tUrn) && has(lTn, tEsk) && !has(lTn, tUrn) && has(lTs, tEsk) && has(lTs, tUrn)
       && has(lYon, tEsk) && has(lYon, tUrn),
       `görücü ${Array.isArray(lG) ? lG.length : lG} · tanimlar ${Array.isArray(lTn) ? lTn.length : lTn} · +stok ${Array.isArray(lTs) ? lTs.length : lTs} · yön ${Array.isArray(lYon) ? lYon.length : lYon}`);
+    // E2–E4 turu: adlar listenin kendi yetkisiyle (S-1E-4; ekran ürün / Tanımlar / cari tablosu indirmez). Ad yalnız gösterim.
+    // Ad her biri ilgili modülün görüntülemesiyle dolar (proses → Tanımlar, ürün → Stok, kişi → Cari): gTsc üçünü de görür, yalnız görücü hiçbirini.
+    const adT = await oturumSql(c, K4.gTsc, "select id, proses_ad, urun_ad, cari_ad from stk2_ucret_tanimlari()", [], { kesinlestir: false });
+    const adG = await oturumSql(c, K4.gor, "select id, proses_ad, urun_ad, cari_ad from stk2_ucret_tanimlari()", [], { kesinlestir: false });
+    const adK = await oturumSql(c, K4.tam, "select proses_ad, personel_ad, siparis_no, urun_ad, birim_ucret, tutar from stk2_iscilik_kayitlari()", [], { kesinlestir: false });
+    const tKisAd = adT.ok && adT.rows.find((x) => x.id === tKis);
+    ok("A4-Y13 adlar listelerden: Tanımlar + Stok + Cari görüntüleyen görücü tanım listesinde proses adını ve kişiye özel tanımda kişi adını görür; yalnız görücüde adlar BOŞ (kimlikler durur); tamamlayıcının işçilik listesinde proses / usta / ürün adı dolu, ücret ve tutar yine BOŞ",
+      adT.ok && adT.rows.every((x) => x.proses_ad) && tKisAd && tKisAd.cari_ad && adG.ok && adG.rows.length > 0
+      && adG.rows.every((x) => x.proses_ad === null && x.urun_ad === null && x.cari_ad === null) && adK.ok && adK.rows.length > 0
+      && adK.rows.every((x) => x.proses_ad && x.personel_ad && x.urun_ad && x.birim_ucret === null && x.tutar === null),
+      `${kodu(adT)} ${tKisAd ? tKisAd.cari_ad ? "kişi adı var" : "kişi adı YOK" : "tKis yok"} · görücü ${kodu(adG)} ${adG.ok ? adG.rows.filter((x) => x.proses_ad || x.cari_ad || x.urun_ad).length + " adlı" : ""} · ${kodu(adK)} ${adK.ok ? adK.rows.length : ""}`);
+    // E2–E4 turu: kaldırma yetkisi tanımın türüne göre (230 §3: ücretli → tanimla + gor; ücretsiz → ucretsiz_dogrula + gor). Önceki gövde
+    // ücretsizde de tanimla istiyordu (dar). Ücretsiz ürüne özel kesim tanımı Yönetici ile kurulur.
+    const tUz = await tnY({ kapsam: "urun", urun_id: UE, proses_id: "prs-a3-kesim", durum: "ucretsiz", birim_ucret: null, gerekce: "kesim bu üründe ücretsiz" });
+    const kd = (e, id) => fn(c, e, "stk2_ucret_tanim_kaldir", { istek: ist("kld"), tanim_id: id, gerekce: "sınama: kaldırma yetkisi" });
+    const k1 = await kd(K4.uczg, tKis), k2 = await kd(K4.tang, tUz), k3 = await kd(K4.ucz, tUz), k4 = await kd(K4.uczg, tUz), k5 = await kd(K4.tang, tKis);
+    const gecerli = async (id) => (await deger(c, "select (gecersiz_zamani is null) from stk2_ucret_tanim where id = $1", [id]));
+    ok("A4-Y14 kaldırma yetkisi türe göre: ücretsiz doğrulayıcı (+gor) ücretliyi kaldıramaz 42501; tanımlayıcı (+gor) ücretsizi kaldıramaz 42501; görmesiz ücretsiz doğrulayıcı 42501; ücretsiz doğrulayıcı (+gor) ücretsizi kaldırır; tanımlayıcı (+gor) ücretliyi kaldırır",
+      kodu(k1) === "42501" && kodu(k2) === "42501" && kodu(k3) === "42501" && k4.ok && k5.ok && (await gecerli(tUz)) === false && (await gecerli(tKis)) === false,
+      [k1, k2, k3, k4, k5].map((x) => (x.ok ? "ok" : kodu(x))).join(" "));
+    // Kaldırma gerekçeli pasifleştirmedir: satır silinmez, gerekçe ve zaman yazılır; gerekçesiz kaldırma M2424.
+    const tUz2 = await tnY({ kapsam: "urun", urun_id: UE, proses_id: "prs-a3-kesim", durum: "ucretsiz", birim_ucret: null, gerekce: "yeniden ücretsiz" });
+    const k6 = await fn(c, K4.uczg, "stk2_ucret_tanim_kaldir", { istek: ist("kld"), tanim_id: tUz2, gerekce: "  " });
+    const pas = (await c.query("select gecersiz_zamani is not null p, gecersiz_gerekce g from stk2_ucret_tanim where id = $1", [tUz])).rows[0];
+    ok("A4-Y14b kaldırma = gerekçeli pasifleştirme: kaldırılan tanım satırı DURUR (silinmez), geçersiz zamanı + gerekçe yazılı; boş gerekçe M2424, tanım geçerli kalır",
+      pas && pas.p === true && /kaldırma yetkisi/.test(pas.g) && kodu(k6) === "M2424" && (await gecerli(tUz2)) === true, `${JSON.stringify(pas)} · ${kodu(k6)}`);
+    // E2–E4 turu: değiştirmek eskisini kaldırmaktır — eski tanımın türünün yetkisi de gerekir (kaldırma kuralı değiştirerek dolanılamaz).
+    const tUcr = await tnY({ proses_id: "prs-a3-kesim", cari_id: PER.u2, birim_ucret: 14 });
+    const d1 = await fn(c, K4.tang, "stk2_ucret_tanimla", UT({ kapsam: "urun", urun_id: UE, proses_id: "prs-a3-kesim", birim_ucret: 5, onceki_id: tUz2, gerekce: "ücretsizi ücretliyle değiştir" }));
+    const d2 = await fn(c, K4.uczg, "stk2_ucret_tanimla", UT({ proses_id: "prs-a3-kesim", cari_id: PER.u2, durum: "ucretsiz", birim_ucret: null, onceki_id: tUcr, gerekce: "ücretliyi ücretsizle değiştir" }));
+    const ara = [await gecerli(tUz2), await gecerli(tUcr)];
+    const d3 = await fn(c, K4.uczg, "stk2_ucret_tanimla", UT({ kapsam: "urun", urun_id: UE, proses_id: "prs-a3-kesim", durum: "ucretsiz", birim_ucret: null, onceki_id: tUz2, gerekce: "ücretsiz kalır, gerekçe yenilendi" }));
+    ok("A4-Y16 değiştirme = eskisini kaldırma: tanımlayıcı (+gor) ücretsiz tanımı ücretliyle değiştiremez 42501; ücretsiz doğrulayıcı (+gor) ücretli tanımı ücretsizle değiştiremez 42501 (ikisi de geçerli kalır); ücretsiz doğrulayıcı ücretsizi ücretsizle değiştirir",
+      kodu(d1) === "42501" && kodu(d2) === "42501" && ara[0] === true && ara[1] === true && d3.ok && (await gecerli(tUz2)) === false,
+      `${kodu(d1)} ${kodu(d2)} ${d3.ok ? "ok" : kodu(d3)}`);
+    // E2–E4 turu: işçilik listesi ve kayda dokunan yazma — ücret yetkisi + Üretim + Cari görüntüleme birlikte; eksikse HİÇ satır yok.
+    const L = async (e) => { const x = await oturumSql(c, e, "select * from stk2_iscilik_kayitlari()", [], { kesinlestir: false }); return x.ok ? x.rows : kodu(x); };
+    const [l1, l2, l3, l4, l5, l6] = [await L(K4.gor), await L(K4.gU), await L(K4.belge), await L(K4.tamy), await L(K4.gUc), await L(K4.tam)];
+    const iz0 = await deger(c, "select count(*)::int from stk2_iscilik_iz");
+    const yz = await fn(c, K4.tamy, "stk2_iscilik_tamamla", { istek: ist("tmy"), kayit_id: kid1, birim_ucret: 5, gerekce: "belge yetkisiz deneme" });
+    const yz2 = await fn(c, K4.tamy, "stk2_iscilik_tamamla", { istek: ist("tmy"), kayit_id: "isk-yok", birim_ucret: 5, gerekce: "olmayan kayıt" });
+    ok("A4-Y15 işçilik listesi belge kuralı: yalnız ücret görme 42501; ücret görme + Üretim 42501; bütün belgeler ama ücret yok 42501; tamamlama (belgesiz) 42501; ücret görme + Üretim + Cari → satırlar tutarlı; tamamlama + Üretim + Cari → satırlar, tutar / tanım / adaylar BOŞ; belgesiz tamamlayıcının yazması 42501 (olmayan kimlikte de 42501 — varlık sızmaz), iz değişmedi",
+      [l1, l2, l3, l4].every((x) => x === "42501") && Array.isArray(l5) && l5.some((x) => x.tutar !== null) && Array.isArray(l6) && l6.length > 0
+      && l6.every((x) => x.tutar === null && x.birim_ucret === null && x.tanim_id === null && x.cakisma_adaylar === null)
+      && kodu(yz) === "42501" && kodu(yz2) === "42501" && (await deger(c, "select count(*)::int from stk2_iscilik_iz")) === iz0,
+      `${[l1, l2, l3, l4].join(" ")} · gUc ${Array.isArray(l5) ? l5.length : l5} · tam ${Array.isArray(l6) ? l6.length : l6} · yazma ${kodu(yz)} ${kodu(yz2)}`);
   } finally { await c.end(); }
 }
 
@@ -787,7 +840,8 @@ async function grupS() {
     ok("A4-S5 kayıt 'cakismali': kaynak / tanım / birim ücret / tutar BOŞ, basamak dolu, iki aday kimliği ve TESLİM ANINDAKİ değerleri (ücretli 10, ücretsiz) kayıtta; hakedişe uygun DEĞİL",
       k1.durum === "cakismali" && k1.kaynak == null && k1.tanim_id == null && k1.b == null && k1.t == null && k1.oncelik != null && k1.n === "2" && esit(ct1, adaylar) && hu1 === false
       && esitJ(cd1, cdBek), `${JSON.stringify(k1)} ${JSON.stringify(ct1)} ${JSON.stringify(cd1)} hakediş ${hu1}`);
-    const lg = await oturumSql(c, K4.gor, "select id, durum, cakisma_tanimlar, cakisma_adaylar, hakedise_uygun, tutar from stk2_iscilik_kayitlari() where id = $1", [kid1], { kesinlestir: false });
+    // E2–E4 turu: işçilik listesi Üretim + Cari görüntülemesi de ister; görücü olarak gUc (gor + uretim + cari) okur.
+    const lg = await oturumSql(c, K4.gUc, "select id, durum, cakisma_tanimlar, cakisma_adaylar, hakedise_uygun, tutar from stk2_iscilik_kayitlari() where id = $1", [kid1], { kesinlestir: false });
     const lt = await oturumSql(c, K4.tam, "select id, durum, cakisma_tanimlar, cakisma_adaylar, hakedise_uygun from stk2_iscilik_kayitlari() where id = $1", [kid1], { kesinlestir: false });
     const lgr = lg.ok && lg.rows[0], ltr = lt.ok && lt.rows[0];
     ok("A4-S6 liste: görücü kaydı 'cakismali', aday kimlikleri ve teslim anındaki değerleriyle, hakedişe uygun değil (tutar boş) görür; tamamlayıcı (görme yetkisiz) durum + uygunluk görür, adayları / değerleri görmez",

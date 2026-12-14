@@ -426,3 +426,40 @@ a3-kabul 13/0; a1e (A3 kurulu) 53/0; a2e (A3 kurulu) 41/0. Birim: birim-a3r2 34 
    (üretim / cari görüntüleme) aranmaz. E3 / E4 bu işlevi okur.
 2. `stk2_ucret_tanim_kaldir` ücretsiz tanımda da `ucret.tanimla` ister (ayrıca `ucretsiz_dogrula` + `gor`). 230 §3 "ücretsiz tanım kaldır =
    `ucretsiz_dogrula` + `gor`" der; sunucu daha dar. E2 bu işlevi kullanır.
+
+## 11. E2–E4 turu — ücret tanımları, ücreti açık teslimler, işçilik kayıtları (14 Aralık 2026; YEREL, istemci 1.744.913)
+
+Kullanıcı (14 Aralık): işçilik listesinde ücret yetkisi + Üretim ve Cari görüntüleme sunucuda birlikte; yetkisiz belge / kişi bilgisi de
+dönmesin; ücretli tanımı kaldırmak `tanimla`, ücretsizi `ucretsiz_dogrula`, ikisinde `gor`; kaldırma gerekçeli pasifleştirme; sınırlı ad
+okuma yollarıyla E2–E4. 51 aday TAŞINMADI; dilim 2, canlı SQL, `main`, `surum.json`, yayın YOK. Bu tur **kabul kaydı değildir**.
+
+**Sunucu (`M4-mali.sql`, yalnız yerel PG):**
+- `stk2_a4_iscilik_belge()` (yeni): `uretim` + `cari` görüntüleme yoksa 42501. Çağıranlar: `stk2_iscilik_kayitlari` (satır HİÇ dönmez),
+  `stk2_iscilik_tamamla`, `stk2_iscilik_ucretsiz_dogrula`, `stk2_iscilik_cakisma_coz` (yazmalara uygulanması BENİM SEÇİMİM).
+- `stk2_ucret_tanim_kaldir`: yetki kaldırılan tanımın türüne göre (ücretli → `tanimla`, ücretsiz → `ucretsiz_dogrula`) + `gor`; satır
+  silinmez (`gecersiz_zamani`, `gecersiz_gerekce`, `gecersiz_eden`).
+- **Bulgu ve düzeltme:** `stk2_ucret_tanimla` değiştirme yolu yalnız YENİ tanımın türüne bakıyordu → kaldırma kuralı değiştirerek
+  dolanılabiliyordu. Artık eski tanımın türünün yetkisi de aranır (a4 Y16).
+- Adlar: `stk2_ucret_tanimlari` → `urun_ad` (stok), `proses_ad` (tanimlar; yeni `stk2_a4_proses_ad`), `cari_ad` (cari);
+  `stk2_iscilik_kayitlari` → `siparis_no`, `urun_ad`, `proses_ad`, `personel_ad` (işlev belge kuralıyla korunuyor). Yetki yoksa `null`.
+- `stk2_ucret_gecmisi('tanim')`: eşit zamanlı olaylarda "geçersiz kılındı" "tanımlandı"dan önce (değiştirme aynı işlemde olur).
+- Geri al: `M4-mali-geri-al.sql` iki yeni işlevi düşürür.
+
+**İstemci:** `src/159-stk2-ucret-yonetim.jsx` (E2 / E3 / E4 + geçmiş paneli + ortak belirsiz / çevrimdışı şeridi), `src/158-stk2-ekran.jsx`
+üç sekme. Ayrıntı ve 230 ile karşılaştırma: 230 §2 "E2–E4 uygulama notu", §6b.
+
+**Sınama sonuçları (sırayla):**
+- `a4-sinama.js` **113 ✓ / 0 ✗** (Y13 ad süzgeci, Y14 kaldırma yetkisi k1–k5, Y14b pasifleştirme, Y15 işçilik belge matrisi, Y16 değiştirme
+  açığı; S6 görücüsü belge yetkili kullanıcıya çevrildi — yeni kural yüzünden, beklenti gevşetilmedi).
+- `a4e2-ekran.js` (yeni) **36 ✓ / 0 ✗**: yetki Y1–Y6, tanım E1–E7 (geçmiş korunması E3 / E4 / E6), açık teslim T1–T6, yanıt kaybı B1–B6,
+  eşzamanlılık İ1–İ3, çevrimdışı C1–C6, SON. İlk koşu 31 / 5'ti: E5 beklentisi fikstürdeki ikinci tanımı (aynı anahtar) saymıyordu ve olay
+  sırası yanlıştı (sunucu sırası düzeltildi); B1 / B2 / B3 / B6 gönderim SAYISINI kesin bekliyordu — yazma katmanı ağ hatasında aynı gövdeyi
+  yeniden dener (E1'de de ölçülmüştü); beklenti "her gönderim aynı gövde + yenilemeden sonra artmadı + doğrulamadan sonra arttı" oldu.
+- Regresyon (14 Aralık, sırayla, den210_208; çıktılar `test/model2/cikti/`): `yap.sh` rc=0 (derleme OK, 1.744.913); a4 113/0; a3e2 37/0;
+  a4e1 40/0; a4e2 36/0; a3e6 28/0, a3e5 38/0, a3e4 34/0, a3-sinama 260/0/0⚠, recete 111/0, ycz 45/0, a3e3 43/0, a3e 33/0, a3r2 23/0,
+  a3r2-kutu 4/0, a3-kabul 13/0; a1e (A3 kurulu) 53/0, a2e (A3 kurulu) 41/0, a4e1 (den210) 40/0; `KOSU_IS=4 ./test/kosu.sh` **rc=0**,
+  285 senaryo / 285 AYNI, ATLANDI yok. (Koşu kaydındaki "hazır: …912" satırı betiğin eski kayıt dosyasını okumasından; gerçek yap.sh çıktısı
+  "hazır: atolye-erp-v1.744.913.html".)
+- sha256: `M4-mali.sql` 3575f3c72d23f2f4…, `M4-mali-geri-al.sql` 69d6edf7546a6d17…, `src/159-stk2-ucret-yonetim.jsx` e7f8ba138fec8c52…,
+  `atolye-erp-v1.744.913.html` (yerel, commit'lenmedi) 54eafc1f2259b858….
+- Durum: E2–E4 yerelde uygulandı ve ölçüldü; **kabul EDİLMEDİ** (karar kullanıcıda). 51 aday taşınmadı; dilim 2, canlı SQL, main, yayın YOK.
