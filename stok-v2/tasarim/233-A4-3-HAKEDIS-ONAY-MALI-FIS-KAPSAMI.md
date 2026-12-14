@@ -1,4 +1,4 @@
-# 233 — A4 dilim 3: hakediş onayı → mali fiş → cari kayıt — kapsam ve kabul ölçütleri (2. sürüm, 14 Aralık 2026 — K3 kararları işlendi)
+# 233 — A4 dilim 3: hakediş onayı → mali fiş → cari kayıt — kapsam ve kabul ölçütleri (3. sürüm, 14 Aralık 2026 — K3 ve KD-1–KD-4 kararları işlendi)
 
 **Belge; kod yok.** Bu turda 3. dilimin kodu, ücret taşıma, canlı SQL, `main`, `surum.json` ve yayın YOK.
 
@@ -104,8 +104,9 @@ Tek veritabanı işleminde, sırayla (biri düşerse HİÇBİRİ yazılmaz — A
    mali fiş satırları hakediş satırlarına (ve işçilik kayıtlarına) kimlikle bağlı. 229 A4-1'deki `bekliyor` / `reddedildi` durumları bu
    dilimde YAZILMAZ (onay aynı işlemde olduğu için mali fiş yalnız `kesin` doğar).
 6. `fis_tek_kes` (iç işlev; public `fis_kes` RPC'si istemci gibi çağrılmaz) sunucunun kurduğu yükle: tür `İşçilik`, cari satırı **bir tane**
-   (net tutar, `Alacak`), istek = olay anahtarı (§3.3). Numara / yuvarlama tek yerde kalır. **Önek, fiş başlığı defteri, satır defteri, KDV ve
-   ödeme şekli henüz KARARSIZ** (K3-6): bugünkü davranış §1a'da ölçüldü ve doğru kabul edilmedi; seçenekler A4-3-ON-RAPOR'da.
+   (net tutar, `Alacak`), istek = olay anahtarı (§3.3). Numara / yuvarlama tek yerde kalır. **Karar B (KD-1–KD-4, §7):** önek `İŞ`, tür
+   İşçilik; başlık = satır defteri = onay anında sunucunun Tanımlar'dan okuduğu `iscilikDefteri` (önizlemede gösterilir, sonra değişirse onay
+   «bayat»); KDV HESAPLANMAZ (`kdv_durumu = 'hesaplanmadi'`, oran yok — oran 0 ile aynı sayılmaz); ödeme şekli boş, kasa / banka / ödeme yok.
 7. Hakediş ↔ mali fiş ↔ `stk_fis` bağları yazılır; iz (`onay`) yazılır; istek defteri kapatılır.
 8. İşlem sonunda `stk2_mali_denetim_v` bu hakediş için 0 satır (sınamada ölçülür).
 
@@ -309,7 +310,12 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 | K3-3 | "Taslak değişirse yeniden gözden geçirme zorunlu olsun." | §3.4, H3-B3 |
 | K3-4 | "Red gerekçeli olsun; ayrılan miktarlar serbest bırakılsın, geçmiş korunsun. Yeni taslak açılabilsin." | §3.7, H3-R1, R2 |
 | K3-5 | "Cari kayıt tarihi onay günü olsun. Hakedişin kapsadığı çalışma dönemi ayrıca korunsun." | §3.10, H3-D1 |
-| K3-6 | "Mevcut İŞ fişinin defter/KDV davranışı önce ölçülsün; eski davranış otomatik olarak doğru kabul edilmesin." | §1a (ölçüm), §3.2 adım 6 — **öneri A4-3-ON-RAPOR'da, karar bekliyor** |
+| K3-6 | "Mevcut İŞ fişinin defter/KDV davranışı önce ölçülsün; eski davranış otomatik olarak doğru kabul edilmesin." | §1a (ölçüm), §3.2 adım 6 — karar B (aşağıda) |
+| B | "B yönü uygun: hakediş, ödeme veya fatura yerine geçen bir belge değil, ayrı bir işçilik tahakkuku olsun." | §3.2 adım 6 |
+| KD-1 | "Defteri sunucu Tanımlar'dan okusun. Onay önizlemesinde gösterilsin; onaya kadar ayar değişirse işlem "bayat" diye reddedilsin. Başlık ve cari satırı aynı defteri kullansın, kesinleşince değişmesin." | A4-3-RAPOR O-O4, O-B6–B8 |
+| KD-2 | "Fason faturası ayrı dilimde kalsın. Bu dilimde hakediş KDV hesaplamasın; sonradan fatura bağlandığında aynı işçilik bedeli ikinci kez borç yazılmasın. Fatura farkları ve vergiler ayrı ele alınsın. "KDV hesaplanmıyor" ile "KDV oranı sıfır" aynı sayılmasın." | O-O4, O-O9, O-O10, O-P2 (fatura bağlama ayrı dilim, ölçülmedi) |
+| KD-3 | "Ödeme şekli boş kalsın. Hakediş onayı kasa/banka hareketi veya ödeme oluşturmasın." | O-O2, O-O4, O-O9 |
+| KD-4 | "Eski teslim fişindeki defter ayrışması açık bulgu olarak kalsın; bu çalışmayı genişletme. Yeni hakediş yolunda ayrışma sunucuda engellensin." | O-O9, O-P3 (eski yol açık bulgu) |
 | K3-7 | "Ayrı "onaya sunuldu" durumu şart değil; gözden geçirilmiş ve onay bekleyen taslaklar onaylayanın listesinde bulunabilsin." | §5, H3-R3 |
 | 3.5 | "Kesin hakedişe bağlı teslimin geri alınmasını engelleme kuralı uygun: fiziksel/mali düzeltme yolu 4. dilimde ayrıca tamamlanmalı." | §3.5 |
 
@@ -335,7 +341,10 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 
 ## 9. Bu belgenin durumu
 
-2. sürüm, 14 Aralık 2026: K3-1–K3-5 ve K3-7 kararları işlendi; K3-6 için ölçüm yapıldı (§1a), öneri kullanıcıda. Kod yazılmadı.
+3. sürüm, 14 Aralık 2026: K3-6 için karar B ve KD-1–KD-4 işlendi. Ardından YALNIZ YEREL sunucu uygulaması yazıldı ve sınandı:
+`M4-3-hakedis-onay.sql` + geri al, `a4o-sinama.js` 74 ✓ / 0 ✗ (iki şablon) — ayrıntı ve ölçülmeyenler `stok-v2/model2/A4-3-RAPOR.md`
+(dal `claude/model2-yerel`). Ekran (A4-3E), ücret taşıma, canlı, main, yayın YOK.
+2. sürüm, 14 Aralık 2026: K3-1–K3-5 ve K3-7 kararları işlendi; K3-6 için ölçüm yapıldı (§1a).
 Kullanıcı: "Defter/KDV önerisi netleşince 3. dilimin yalnız yerel sunucu uygulamasına geçişi değerlendirelim." K3-6 kararı olmadan kod
 turuna geçilmez. Bu belge hakedişin onaylanıp borca dönüşmesinin
 **kapsamıdır**; kabul edilmiş ya da uygulanmış bir şey anlatmaz. "Hakediş tamamlandı" denmez: A6'daki kesinti / mahsup ve dilim 4–7c
