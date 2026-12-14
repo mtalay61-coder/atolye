@@ -1,4 +1,4 @@
-# 233 — A4 dilim 3: hakediş onayı → mali fiş → cari kayıt — kapsam ve kabul ölçütleri (1. sürüm, 14 Aralık 2026)
+# 233 — A4 dilim 3: hakediş onayı → mali fiş → cari kayıt — kapsam ve kabul ölçütleri (2. sürüm, 14 Aralık 2026 — K3 kararları işlendi)
 
 **Belge; kod yok.** Bu turda 3. dilimin kodu, ücret taşıma, canlı SQL, `main`, `surum.json` ve yayın YOK.
 
@@ -34,8 +34,17 @@ ekranların belirsiz işlem yolları açık listede.
 | Canlıda işçilik cari satırı | 0 (A4-0 S1–S5) | 229 §7 |
 | Para birimi | Ücret tanımı yalnız TRY | `M4-mali.sql` |
 
+### 1a. Ö-3a ölçümü (14 Aralık; ayrıntı `claude/model2-yerel` → `stok-v2/model2/A4-3-ON-RAPOR.md`, `test/model2/cikti/a4d3-o3a.txt`)
+- Bugün personel işçiliği cariye ayrı "İŞ" fişiyle DEĞİL, teslimin `ÜRT` fişinin cari ayağı olarak yazılır: başlık defteri koda gömülü
+  `Genel` (079:55), satır defteri Tanımlar `iscilikDefteri`; KDV yok; sunucu yolunda ödeme şekli boş, eski yolda `Nakit`.
+- "İŞ" önekli para fişini kuran ekran YOK; elle kurulan yük sunucuda kabul edilir (önek İŞ, aile para, başlık = satır defteri, `kdv` boş).
+  Satıra `kdvOrani` konursa aynen saklanır ama sunucu KDV hesaplamaz (oran var, KDV tutarı / matrah yok).
+- Eski davranışta doğru sayılamayacak üç nokta: başlık / satır defter ayrışması, tahakkukta `Nakit`, oran-var-tutar-yok KDV. Bu yüzden §3.2
+  adım 6'nın önek / defter / KDV / ödeme şekli kısmı K3-6 kararına bırakıldı (önerim: KDV'siz tahakkuk, tek defter = onay anında sunucunun
+  okuduğu `iscilikDefteri`, ödeme şekli boş; fasoncu KDV'li faturası A4-7 / A6).
+
 **Ölçülmemiş (kod turundan ÖNCE ölçülecek; tahmin edilmez):**
-- **Ö-3a** `fis_tek_kes`'in cari satırı biçimi (alacak yönünün işareti, `tur`, `tutar`, `ek` alanları) ve bugünkü İşçilik satırının (`İŞ` fişi)
+- **Ö-3a** (§1a'da ölçüldü — 14 Aralık) `fis_tek_kes`'in cari satırı biçimi (alacak yönünün işareti, `tur`, `tutar`, `ek` alanları) ve bugünkü İşçilik satırının (`İŞ` fişi)
   `car_hareket`'te tam olarak nasıl durduğu — `den210_208` tabanında, A4-0 Y3 yüküyle yazılıp okunarak.
 - **Ö-3b** `stk_fis_istek` tekil dizininin ve `fis_tek_kes` gövdesinin `den210_208`'de canlıyla aynı olduğu (A4-0 md5 ölçümü `fis_tek_kes` için
   "aynı" dedi; dizin ayrıca ölçülür).
@@ -72,15 +81,17 @@ sayfalama / canlı hacim sınırı; çoklu para birimi (yalnız TRY); dönem kil
 ## 3. Kurallar
 
 ### 3.1 Güncel muhasebe onayı yetkisi
-- Yeni anahtar (önerim, K3-1): `hakedis.onayla` — ekranda "Hakediş onayı (muhasebe)". Yetki düzenleyicisinde ayrı kutu; **hiçbir başka
-  yetkiyi vermez, başka yetki de bunu vermez** (hazırla ≠ sınıf yönetimi ≠ ücret görme ≠ onay; dilim 2 kalıbı).
+- **Karar K3-1:** ayrı anahtar `hakedis.onayla` — ekranda "Hakediş onayı (muhasebe)". Yetki düzenleyicisinde ayrı kutu; **hiçbir başka
+  yetkiyi vermez, başka yetki de bunu vermez** (hazırla ≠ sınıf yönetimi ≠ ücret görme ≠ onay; dilim 2 kalıbı). **Alış faturası onayını
+  (A4-7) VERMEZ**; o belge türü geldiğinde kendi anahtarını alır.
 - Onaylamak / reddetmek için gereken: `hakedis.onayla` + `ucret.gor` (onaylayan tutarı görmeden onaylamaz) + Üretim ve Cari görüntüleme
   (işçilik belge kuralı). Eksikse 42501, hiçbir şey yazılmaz.
 - **Güncel:** yetki her çağrıda Tanımlar'dan okunur; istemcinin oturum açılışındaki yetkisine güvenilmez. Denetim **istek defterinden ÖNCE**
   yapılır: yetkisi kaldırılmış kişi aynı istek kimliğiyle tekrar gönderse de ilk sonucu alamaz (42501), "Sonucu doğrula"da istemci kaydı
   korur ("Doğrulanamadı", 1.744.916 kalıbı). Sahiplik: onay isteği başka kullanıcıya aitse M2426, sonuç döndürülmez.
-- Kendi hazırladığı taslağı onaylama: 229 A4-2 kararı "izinli kişi kendi hazırladığını tek adımda kesinleştirir" — önerim bu kalsın, iz
-  hazırlayan = onaylayan olduğunu göstersin. Görev ayrılığı (hazırlayan onaylayamaz) istenirse kural tek satırdır; karar K3-2.
+- **Karar K3-2:** hazırlayan, onay yetkisi varsa kendi taslağını onaylayabilir. İki işlem de izde ayrı görünür: hazırlama / satır /
+  gözden geçirme olayları hazırlayanla, `onay` olayı onaylayanla (aynı kişi olabilir; iz bunu saklamaz, ekran "kendi taslağını onayladı" diye
+  gösterir). Onay yetkisi olmayan hazırlayıcı onaylayamaz (42501).
 
 ### 3.2 Onay — tek işlem
 Tek veritabanı işleminde, sırayla (biri düşerse HİÇBİRİ yazılmaz — A4-G4):
@@ -92,8 +103,9 @@ Tek veritabanı işleminde, sırayla (biri düşerse HİÇBİRİ yazılmaz — A
 5. Mali fiş (kesin) yazılır: tür `iscilik_hakedis`, kaynak = hakediş kimliği, cari = çalışanın cari kimliği, para birimi TRY, net tutar;
    mali fiş satırları hakediş satırlarına (ve işçilik kayıtlarına) kimlikle bağlı. 229 A4-1'deki `bekliyor` / `reddedildi` durumları bu
    dilimde YAZILMAZ (onay aynı işlemde olduğu için mali fiş yalnız `kesin` doğar).
-6. `fis_tek_kes` (iç işlev; public `fis_kes` RPC'si istemci gibi çağrılmaz) sunucunun kurduğu yükle: önek `İŞ`, tür `İşçilik`, cari satırı
-   **bir tane** (net tutar, alacak yönü Ö-3a'ya göre), istek = olay anahtarı (§3.3). Numara / defter / yuvarlama tek yerde kalır.
+6. `fis_tek_kes` (iç işlev; public `fis_kes` RPC'si istemci gibi çağrılmaz) sunucunun kurduğu yükle: tür `İşçilik`, cari satırı **bir tane**
+   (net tutar, `Alacak`), istek = olay anahtarı (§3.3). Numara / yuvarlama tek yerde kalır. **Önek, fiş başlığı defteri, satır defteri, KDV ve
+   ödeme şekli henüz KARARSIZ** (K3-6): bugünkü davranış §1a'da ölçüldü ve doğru kabul edilmedi; seçenekler A4-3-ON-RAPOR'da.
 7. Hakediş ↔ mali fiş ↔ `stk_fis` bağları yazılır; iz (`onay`) yazılır; istek defteri kapatılır.
 8. İşlem sonunda `stk2_mali_denetim_v` bu hakediş için 0 satır (sınamada ölçülür).
 
@@ -113,8 +125,8 @@ Onay ve red yükü: `{istek, hakedis_id, surum, gorulen: {satirlar: [[satir_id, 
 alındıktan sonra:
 - `surum` güncel sürüme eşit değilse **M2434** "siz bakarken değişti", hiçbir şey yazılmaz.
 - `degisti = true` ise (taslaktaki bir teslim geri alınmış) ret: önce "Gözden geçirdim" gerekir.
-- Son gözden geçirme taslağın güncel sürümünden önceyse (gözden geçirmeden sonra satır eklenmiş / çıkarılmışsa) ret: yeniden gözden geçirme
-  gerekir (önerim; K3-3).
+- **Karar K3-3:** son gözden geçirme taslağın güncel sürümünden önceyse (gözden geçirmeden sonra satır eklenmiş / çıkarılmış / iptal
+  edilmiş, ya da bir teslim geri alınmışsa) ret: yeniden gözden geçirme zorunludur.
 - `gorulen` satır kümesi ve tutarları sunucunun güncel hesabıyla birebir değilse ret (ekran eski içerikle onaylamaz).
 - Her etkin satırın kaydı kilit altında yeniden okunur: iptal edilmiş, `stk2_a4_hakedise_uygun` false, birim ücreti satırdakinden farklı ya da
   Σ pay > adet ise ret (ad + kod; tutar iletide yok).
@@ -144,14 +156,23 @@ Hepsinde hiçbir şey yazılmaz; ekran taslağı sunucudan yeniden okur, kendili
 
 ### 3.7 Red
 - Yalnız onay yetkilisi; zorunlu gerekçe; bayat kontrolü (§3.4'ün `surum` ve `degisti` kısmı).
-- Hakediş `reddedildi` (yeni durum); etkin paylar dilim 2'nin serbest bırakma yoluyla serbest; iz (`red`, kim, ne zaman, gerekçe).
-- Reddedilen taslak yeniden açılmaz (önerim, K3-4): hazırlayıcı yeni taslak açar. Cari / mali yazma yok.
+- **Karar K3-4:** red gerekçelidir (gerekçesiz ret). Hakediş `reddedildi` (yeni durum); etkin paylar dilim 2'nin serbest bırakma yoluyla
+  serbest (bekleyen miktara geri döner); geçmiş korunur: satırlar, paylar ve iz (`red`, kim, ne zaman, gerekçe) silinmez, değişmez.
+- Reddedilen hakediş yeniden açılmaz / onaylanmaz; aynı kayıtlar için **yeni taslak açılabilir**. Cari / mali yazma yok.
 
 ### 3.8 İstek defteri, belirsiz sonuç
 - Yeni işlemler: `hakedis_onayla`, `hakedis_reddet` (dilim 2 defteri; işlem türü denetimi: aynı istek başka işleme gelirse M2426 "farklı içerik").
 - Yanıt kaybında ekran "Sonucu doğrula" ile önce sonuç ucunu okur, işlenmemişse AYNI istek + AYNI gövdeyi gönderir; yeni kimlikle yeniden
   deneme yok. 42501 / sahiplik reddi doğrulamada kayıt silmez (1.744.916 kalıbı).
-- Belirsiz kayıt bugün kullanıcıya göre anahtarlanmıyor (A4-2-RAPOR §000.5 satır 6, açık iş); onay ekranı da aynı açık işe tabidir.
+- Belirsiz kayıt **firma + kullanıcı** kimliğine bağlıdır (1.744.917, yerel; `src/158-stk2-sahip.jsx`): başkasının kaydı gösterilmez ve
+  onun oturumuyla gönderilmez; sahibine dönülünce aynen durur; sahipsiz eski kayıt otomatik sahiplenilmez / silinmez. Onay ekranının yeni
+  anahtarı (`hakedis-onay`) aynı `stk2SahipliAnahtar` üzerinden kurulur (yeni anahtar, `STK2_BELIRSIZ_TABANLAR`'a eklenir).
+
+### 3.10 Cari kayıt tarihi ve çalışma dönemi (Karar K3-5)
+- Cari satırının `tarih` alanı **onay günü** (İstanbul saatine göre gün; `zaman` onay anı). Geçmiş tarihli cari satırı doğmaz.
+- Hakedişin kapsadığı çalışma dönemi (dilim 2 başlığındaki dönem başı / sonu) **ayrıca korunur**: kesin hakediş başlığında değişmez,
+  mali fişte (`donem_bas`, `donem_son`) ve cari satırının `ek`inde (`donemBas`, `donemSon`) yazılır; açıklamada da görünür. Dönem, tarih
+  alanının yerine geçmez.
 
 ### 3.9 Gizlilik
 - Yeni tablolar (mali fiş, mali fiş satırı, onay izi) `authenticated`'a toptan okunmaz, doğrudan yazma 42501, `using (true)` politikası yok.
@@ -181,7 +202,9 @@ Hepsinde hiçbir şey yazılmaz; ekran taslağı sunucudan yeniden okur, kendili
 
 ## 5. Ekran kapsamı (A4-3E; ayrıntısı kod turundan önce 232 kalıbında kısa ek)
 
-- "Hakediş onayı" sekmesi: yalnız `hakedis.onayla` + `ucret.gor` + Üretim / Cari görüntüleme. Onay bekleyen (gözden geçirilmiş) taslaklar;
+- "Hakediş onayı" sekmesi: yalnız `hakedis.onayla` + `ucret.gor` + Üretim / Cari görüntüleme. **Karar K3-7:** ayrı "onaya sunuldu"
+  durumu YOK; onaylayanın listesi gözden geçirilmiş ve güncel sürümü gözden geçirilmiş sürüme eşit taslakları "onay bekleyen" olarak
+  bulur (süzgeç; gözden geçirilmemiş / sonradan değişmiş taslaklar ayrı grupta, onay düğmesiz);
   ayrıntı (satırlar, kayıt bağı, birim ücret, tutar, toplam); "değişti" şeridi; "Onayla" (son bir onay penceresi: çalışan, dönem, net tutar,
   "carisine tek alacak satırı yazılacak"); "Reddet" (zorunlu gerekçe). Kesin hakediş: salt okur ayrıntı + bağlı fiş numarası.
 - Belirsiz işlem: ayrı anahtar (`hakedis-onay`), Web Locks + IndexedDB kalıbı; "Sonucu doğrula" önce sonuç ucu.
@@ -201,7 +224,7 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 **Onay ve tek işlem**
 | # | Ölçüt |
 |---|---|
-| H3-O1 | Yetkili onay: hakediş `kesin`; tam olarak 1 mali fiş (kesin), 1 `stk_fis` (`İŞ`, istek = olay anahtarı), 1 `car_hareket` (net tutar, çalışanın carisi). `maliOzet` farkı yalnız bu satırlar; başka hiçbir tablo değişmedi. |
+| H3-O1 | Yetkili onay: hakediş `kesin`; tam olarak 1 mali fiş (kesin), 1 `stk_fis` (önek / defter / KDV K3-6 kararına göre; istek = olay anahtarı), 1 `car_hareket` (net tutar, çalışanın carisi, tarih = onay günü, dönem `ek`te — K3-5). `maliOzet` farkı yalnız bu satırlar; başka hiçbir tablo değişmedi. |
 | H3-O2 | Net tutar = Σ satır tutarı = mali fiş tutarı = `stk_fis` tutarı = `car_hareket` tutarı (MB-4); kuruş / son parça örnekleri (dilim 2 fikstürü) dahil. |
 | H3-O3 | Onay işleminin her adımı ayrı ayrı bozulur (mali fiş yazımı, `fis_tek_kes`, cari satırı, bağ, iz — sınamada geçici hata enjeksiyonuyla): her durumda hakediş `taslak` kalır, mali fiş / `stk_fis` / `car_hareket` 0, paylar aynı (A4-G4). |
 | H3-O4 | İstemci yükünde tutar / cari / birim ücret alanı → tanınmayan alan reddi; hiçbir şey yazılmaz. |
@@ -226,7 +249,7 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 | H3-Y3 | Onay yetkisi istek sırasında geçerli, sonra kaldırıldı: aynı istek kimliğiyle tekrar / sonuç ucu → 42501 (sonuç dönmez); ekran "Doğrulanamadı", kayıt korunur, yeni kimlikle gönderilmez; yetki geri → aynı kimlikle ilk sonuç, toplam 1 / 1 / 1. |
 | H3-Y4 | Başkasının onay istek kimliğini bilen yetkili kullanıcı → M2426, sonuç dönmez, yeni kayıt yok. |
 | H3-Y5 | pg_proc taraması: onay / red işlevlerinde yetki denetimi istek defteri okumasından önce. |
-| H3-Y6 | Kendi hazırladığını onaylama: K3-2 kararına göre (izinliyse iz hazırlayan = onaylayan; yasaksa açık ret). |
+| H3-Y6 | K3-2: onay yetkili hazırlayıcı kendi taslağını onaylar; izde hazırlama olayları ve `onay` olayı ayrı satırlarda, ikisi de aynı kişiyle. Onay yetkisiz hazırlayıcı → 42501. |
 | H3-Y7 | Yetki düzenleyicisinde `hakedis.onayla` ayrı kutu; Yönetici olmayan kullanıcıya verilip alınabilir; başka yetki vermez. |
 
 **Bayat taslak**
@@ -234,7 +257,7 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 |---|---|
 | H3-B1 | Onay ekranı açıkken başka oturum satır ekledi / çıkardı → ekranın tek onay isteği M2434; hiçbir şey yazılmadı; ekran yeniden okudu, kendiliğinden göndermedi. |
 | H3-B2 | Taslaktaki teslim geri alındı (`degisti`) → onay ret; "Gözden geçirdim" sonrası onay ok. |
-| H3-B3 | Gözden geçirmeden sonra değişiklik → onay ret (K3-3). |
+| H3-B3 | K3-3: gözden geçirmeden sonra satır ekle / çıkar / iptal ya da teslim geri alma → onay ret; yeniden gözden geçirince ok. |
 | H3-B4 | `gorulen` satır / tutar uyuşmazlığı (ekranın eski içeriği) → ret. |
 | H3-B5 | Onaydan önce kayıt doğrudan bozulursa (sınamada yönetim bağlantısıyla: iptal, birim ücret farkı, Σ pay > adet) → ret, hiçbir şey yazılmaz. |
 
@@ -252,7 +275,9 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 | # | Ölçüt |
 |---|---|
 | H3-R1 | Yetkili red, gerekçeli → `reddedildi`, paylar serbest (bekleyen geri geldi), cari / mali 0; gerekçesiz → ret. |
-| H3-R2 | Reddedilen hakediş yeniden açılamaz / onaylanamaz (K3-4); yeni taslak aynı payları alabilir. |
+| H3-R2 | K3-4: reddedilen hakediş yeniden açılamaz / onaylanamaz; satırları, payları ve izi önce / sonra aynı (geçmiş korunur); yeni taslak aynı kayıtları alabilir. |
+| H3-R3 | K3-7: onaylayan listesinde gözden geçirilmiş + güncel taslak "onay bekleyen"de; gözden geçirilmemiş / sonradan değişmiş taslak orada onay düğmesiz. |
+| H3-D1 | K3-5: cari satırı tarihi onay günü (dönem sonu değil); dönem başı / sonu mali fişte ve cari satırının `ek`inde birebir. |
 
 **Eşzamanlılık**
 | # | Ölçüt |
@@ -275,10 +300,20 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 
 ---
 
-## 7. Kullanıcı kararı gereken sorular (kod turundan ÖNCE)
+## 7. Verilen kararlar (kullanıcı, 14 Aralık — aynen)
 
-| # | Soru | Önerim |
+| # | Karar | Yeri |
 |---|---|---|
+| K3-1 | "hakedis.onayla ayrı yetki olsun; alış faturası onayını vermesin." | §3.1, H3-Y1, Y7 |
+| K3-2 | "Hazırlayan, onay yetkisi varsa kendi taslağını onaylayabilsin; iki işlem de izde görünsün." | §3.1, H3-Y6 |
+| K3-3 | "Taslak değişirse yeniden gözden geçirme zorunlu olsun." | §3.4, H3-B3 |
+| K3-4 | "Red gerekçeli olsun; ayrılan miktarlar serbest bırakılsın, geçmiş korunsun. Yeni taslak açılabilsin." | §3.7, H3-R1, R2 |
+| K3-5 | "Cari kayıt tarihi onay günü olsun. Hakedişin kapsadığı çalışma dönemi ayrıca korunsun." | §3.10, H3-D1 |
+| K3-6 | "Mevcut İŞ fişinin defter/KDV davranışı önce ölçülsün; eski davranış otomatik olarak doğru kabul edilmesin." | §1a (ölçüm), §3.2 adım 6 — **öneri A4-3-ON-RAPOR'da, karar bekliyor** |
+| K3-7 | "Ayrı "onaya sunuldu" durumu şart değil; gözden geçirilmiş ve onay bekleyen taslaklar onaylayanın listesinde bulunabilsin." | §5, H3-R3 |
+| 3.5 | "Kesin hakedişe bağlı teslimin geri alınmasını engelleme kuralı uygun: fiziksel/mali düzeltme yolu 4. dilimde ayrıca tamamlanmalı." | §3.5 |
+
+---|---|---|
 | K3-1 | Yetki anahtarının adı ve yeri | `hakedis.onayla` ("Hakediş onayı (muhasebe)"). Alış faturası onayı (A4-7) gelince ayrı anahtar; tek "muhasebe onayı" anahtarı belge türlerini birbirine bağlar. |
 | K3-2 | Hazırlayan kendi taslağını onaylayabilir mi? | 229 A4-2 kararı gibi: evet, iz bunu gösterir. Görev ayrılığı isterseniz tek kural eklenir. |
 | K3-3 | Gözden geçirmeden sonra taslak değiştiyse onay için yeniden gözden geçirme şartı | Evet (onaylayan ile hazırlayan arasındaki "son hâl budur" sinyali). |
@@ -300,6 +335,8 @@ sınamada `maliOzet()` (dilim 2'deki; `car_`, `kas_`, `fis_`, `cek`, `muhasebe`,
 
 ## 9. Bu belgenin durumu
 
-1. sürüm, 14 Aralık 2026. Kod yazılmadı. §7 kararları alınmadan kod turuna geçilmez. Bu belge hakedişin onaylanıp borca dönüşmesinin
+2. sürüm, 14 Aralık 2026: K3-1–K3-5 ve K3-7 kararları işlendi; K3-6 için ölçüm yapıldı (§1a), öneri kullanıcıda. Kod yazılmadı.
+Kullanıcı: "Defter/KDV önerisi netleşince 3. dilimin yalnız yerel sunucu uygulamasına geçişi değerlendirelim." K3-6 kararı olmadan kod
+turuna geçilmez. Bu belge hakedişin onaylanıp borca dönüşmesinin
 **kapsamıdır**; kabul edilmiş ya da uygulanmış bir şey anlatmaz. "Hakediş tamamlandı" denmez: A6'daki kesinti / mahsup ve dilim 4–7c
 tamamlanmadan hakediş çekirdeği bile kapı U'yu geçmiş sayılmaz (229 §8).
