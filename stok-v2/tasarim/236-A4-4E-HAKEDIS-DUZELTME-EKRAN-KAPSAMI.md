@@ -5,7 +5,10 @@
 > `stok-v2/model2/A4-4-RAPOR.md` (a4d 91 ✓ / 0 ✗, iki şablon). Sunucu ölçümü bu belgedeki ekran akışının çalıştığını GÖSTERMEZ; ekran
 > kabulü ayrı ölçülecek (§9). 4. dilimin sunucu kapsamı kullanıcının yerel kabul kararına SUNULDU (A4-4-RAPOR §7); karar verilmeden ekran
 > turuna geçilmez. **14 Aralık: sunucu kapsamı YERELDE KABUL EDİLDİ; §8.1 liste ucu uygulandı (md5 `dccc56db…`, iz `08042739…`, a4d 95 / 0);
-> kullanıcı ekranların yalnız yerelde uygulanmasını istedi (yeni kapsam yok; canlı / main / yayın / ücret taşıma kapsam dışı).** **14 Aralık (devamı): ekranlar YEREL olarak UYGULANDI ve ölçüldü — istemci 1.744.921, `src/159-stk2-hakedis3-duzeltme.jsx`, `test/model2/a4d-ekran.js` 72 ✓ / 0 ✗ (model2 dalı `A4-4E-RAPOR.md`; ölçüt ölçüt karşılaştırma ve «ölçülmedi» maddeleri orada). Yerel kabul kaydı YOK.** Bu belge "mali düzeltme tamamlandı" ya da "hakediş tamamlandı" demez.
+> kullanıcı ekranların yalnız yerelde uygulanmasını istedi (yeni kapsam yok; canlı / main / yayın / ücret taşıma kapsam dışı).** **14 Aralık (devamı): ekranlar YEREL olarak UYGULANDI ve ölçüldü — istemci 1.744.921, `src/159-stk2-hakedis3-duzeltme.jsx`, `test/model2/a4d-ekran.js` 72 ✓ / 0 ✗ (model2 dalı `A4-4E-RAPOR.md`; ölçüt ölçüt karşılaştırma ve «ölçülmedi» maddeleri orada). Yerel kabul kaydı YOK.** **14 Aralık (15. tur): ölçülen kapsam YEREL KABUL KAYDINA alındı** (kullanıcı; A4-4E-RAPOR §5) — istemci
+> 1.744.922 (kesin belgede «Kesinleştirme anındaki bakiye» etiketi), hedefli kontroller (adım dışı miktar M2453, farklı birim, sekme kapatma, firma
+> değişimi, H4E-4 sayısal vakalar + cari kartı ekranı, yalnız talep yetkilisinin M2437 yolu, aynı istekle yeniden gönderimde güncel yetki / sahiplik)
+> a4d-ekran 101 ✓ / 0 ✗ (rapor §6). Canlı / main / yayın / ücret taşıma kapsam dışı. Bu belge "mali düzeltme tamamlandı" ya da "hakediş tamamlandı" demez.
 
 Kullanıcı (14 Aralık, aynen): "Geçerse 4. dilimin ölçülen sunucu kapsamını yerelde kabul kaydına sun ve düzeltme/talep ekranlarının kapsam
 belgesini hazırla. Henüz ekran koduna, ücret taşımaya, canlıya, main'e veya yayına geçme. … kalan hedef, mali düzeltmeyi kullanıcı
