@@ -5,6 +5,9 @@
 > 1-E: E1 ve E2–E4 ölçülen kapsamlarıyla yerelde kabul edildi (230 §6a, §6c). 51 aday taşınmadı.
 > **14 Aralık (2):** kullanıcı K-H1–K-H8'i verdi (K-H6 (a): A4-G2'nin TASLAK kısmı dilim 2'ye çekildi; kesin hakediş düzeltmesi dilim 4).
 > Dilim 2 sunucu uygulaması yerelde (231 §11, `A4-2-RAPOR.md`); Ö-1: personel kaydı taslağa alınmaz (çalışan türü belirsiz). Ekran / dilim 3 yok.
+> **14 Aralık (3):** 2. tur (231 §12): birim + miktar adımı teslimde sabit, TRY yuvarlama + kalanla sınırlama, kimlikli ücretlendirme
+> sınıfı ve bölüm–proses bağı; parça başı kayıt koşullarla alınır, maaşlı bölüm alınmaz, eski / belirsiz kayıt açık doğrulama ister.
+> Yerel, 86/0. Ekran / dilim 3 / canlı yok; dilim 2 kabul edilmedi.
 
 **7. sürüm (13 Aralık, kullanıcının kabul turu):** "A4/1 sunucu kapsamı kabul edilebilir noktada. Çakışmalı ücretin fiziksel teslimi
 durdurmaması ve hakedişi engellemesi doğru." Son ölçüm (eşzamanlı çözüm, A4-R1–R6) geçti → **A4/1'in SUNUCU kapsamı YEREL olarak KABUL

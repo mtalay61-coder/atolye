@@ -1,5 +1,11 @@
-# 231 — A4 dilim 2: hakediş taslağı — ayrıntılı kapsam ve kabul ölçütleri (2. sürüm, 14 Aralık 2026)
+# 231 — A4 dilim 2: hakediş taslağı — ayrıntılı kapsam ve kabul ölçütleri (3. sürüm, 14 Aralık 2026)
 
+> **3. sürüm (14 Aralık, 2. tur):** kullanıcı iki teknik seçimi düzeltti ve Ö-1 önerisini kabul etti (§12, aynen). Uygulandı (yerel):
+> birim + miktar adımı teslimde ürün stok ayarından işçilik kaydının ekine sabitlenir (hassasiyet artık kaydın sayısından çıkarılmaz);
+> ara parça TRY kuralıyla (2 ondalık, yarım yukarı) yuvarlanır, kalan kaynağı aşarsa kalanla sınırlanır, son parça kalanı alır;
+> kimlikli + geçmişli ücretlendirme sınıfı (fason / parça başı / maaşlı bölüm), kimlikli bölüm–proses bağı, sınıf teslimde sabit, eski
+> ve belirsiz kayıt açık doğrulama ister. Sınama 86/0 (iki taban). §9b'deki "personel her zaman ret" ve §11 sayıları bu sürümle değişti.
+>
 > **2. sürüm (14 Aralık):** kullanıcı K-H1–K-H8 kararlarını verdi (§9a); Ö-1 ölçüldü (§9b: fason güvenilir, personel güvenilir DEĞİL →
 > personel kaydı nedenli ret, tahminle dahil edilmez; teslimde kimlikle sabitleme ÖNERİLDİ, uygulanmadı). Dilim 2'nin YALNIZ sunucu
 > uygulaması ve sınamaları yerelde yapıldı (§11; `claude/model2-yerel`, `stok-v2/model2/M4-2-hakedis-taslak.sql`, rapor
@@ -290,3 +296,37 @@ onayla başlar. 51 aday taşınmadı; canlı / `main` / yayın yok.
 
 2. sürüm: kararlar (§9a), Ö-1 sonucu (§9b), dilim 2 sunucu uygulaması yerelde (§11). Ekran, dilim 3, ücret taşıma, canlı, `main`, yayın
 YOK. Dilim 2 kabul edilmedi; personel (parça başı) hakedişi Ö-1 önerisine karar verilene dek kapalı.
+
+3. sürüm: 2. tur düzeltmeleri ve Ö-1 uygulaması yerelde (§12). Ekran, dilim 3, ücret taşıma, canlı, `main`, yayın YOK. Dilim 2 kabul
+edilmedi. 86/0 ölçülen fason ve parça başı akışlarını destekler; parça başı hakedişin bütün kapsamının (ekran, canlıdaki eski kayıtların
+doğrulanması, bölüm verisinin elle tanımlanması) tamamlandığı anlamına gelmez.
+
+## 12. 2. tur (14 Aralık) — kullanıcı düzeltmesi ve Ö-1 kararı
+
+**Kullanıcı (aynen):** "Fason hakediş taslağının sunucu kapsamı olumlu; personeli tahminle dahil etmemek doğru. Ancak iki teknik seçim
+düzeltilmeli: Miktar hassasiyeti kaydın sayısından çıkarılmamalı. “10” yazılmış olması yalnız tam sayı kullanılabileceğini kanıtlamaz.
+Birim ve miktar adımı teslimde sabitlenmeli; taslak bunu kullanmalı. Ara tutarları sürekli aşağı kesmek yerine para biriminin
+belirlenmiş yuvarlama kuralı uygulanmalı. Son parça kalan kuruş farkını kapatmalı; satır çıkarma/iptal ve yeniden paylaştırmada toplam
+kaynak tutarı aşmamalı. … İstanbul saatine göre teslim günü uygundur. Ö-1 önerisini kabul ediyoruz: çalışan için kimlikli, geçmişli
+ücretlendirme sınıfı kur — fason / parça başı / maaşlı bölüm. Bölüm–proses bağı kimlikle tutulsun. Sınıf teslim anında işçilik kaydına
+sabitlensin; sonraki değişiklik geçmiş teslimi değiştirmesin. Fason ve parça başı kayıtlar uygunluk koşullarıyla hakedişe girebilsin;
+maaşlı bölüm kayıtları bu hakedişe girmesin. Eski personel kayıtlarını tahminle sınıflandırma; açık doğrulama gereksin. Önce bu sınırlı
+sunucu tamamlamasını ve sınamalarını raporla. Ekranlara, 3. dilime, ücret taşımaya, canlıya, main’e ve yayına geçme. 66/0, ölçülen fason
+akışını destekliyor; tüm parça başı hakediş kapsamının tamamlandığı anlamına gelmiyor."
+
+**K-H5 yeni hâli:** birim + miktar adımı teslimde `urun_stok_ayar`'dan (ana birim; `adim` ya da `10^-ondalik`) işçilik kaydının ekine
+(`stk2_iscilik_sinif`) yazılır, bir daha değişmez; taslak miktarı adımın tam katı olmalı (M2436). Ara parça = TRY kuralıyla
+(`round(·, 2)`, M4 kayıt tutarıyla aynı) yuvarlanmış (miktar × birim ücret), kalan kaynağı aşamaz (aşarsa kalanla sınırlanır,
+`sinirlandi`); tamamlayan parça kalanı alır. Σ ≤ kaynak her an; tamamlanınca eşit.
+
+**Ö-1 uygulaması:** `stk2_calisan_sinif` (cari kimliği → sınıf, maaşlı bölümde bölüm kimliği; geçmişli), `stk2_bolum_proses` (bölüm ↔
+proses kimliği; ad eşlemesi yok), teslim eki `stk2_iscilik_sinif` (sınıf + kaynak + belirsizlik nedeni + birim + adım). Teslimde kural:
+fason rolü → fason (çalışan başka sınıftaysa çelişki); personel rolü → çalışan sınıfı (yok → tanımsız; fason → çelişki; maaşlı → maaşlı;
+parça başı + proses bir bölüme bağlı → çelişki; parça başı → parça başı). Belirsiz ve eski (eki olmayan) kayıt yalnız
+`stk2_iscilik_sinif_dogrula` ile, gerekçeli, tek tek, bir kez. Yetki `hakedis.sinif_yonet` + Üretim / Cari görüntüleme (**benim
+seçimim**); hazırlama ile sınıf yönetimi birbirini vermez.
+
+**Sınama (yerel):** `test/model2/a4h-sinama.js` den210_208 **86/0**, den210 **86/0**; dilim 1 M4-2 kuruluyken 115/0; kilitsiz bozma 4 ✓ /
+5 ✗ (beklenen). Yeni gruplar: Y (yuvarlama, sınırlama, çıkar / iptal / yeniden paylaştırma Σ ≤ kaynak), P (sınıf, bağ, teslimde
+sabitlik, ürün ayarı sonradan değişince eski adım korunur, eski kayıt doğrulaması, eşzamanlı sınıf tanımı, doğrudan yazma). Ayrıntı ve
+açık kalanlar: `stok-v2/model2/A4-2-RAPOR.md` (§5, §6).
