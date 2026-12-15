@@ -3455,7 +3455,7 @@ function AtolyeUygulamasi() {
   // YEDEKLEME AYRI DOSYADA (19 Eylül, 2. madde): `093-yedekleme.jsx`. Bütün veriyi okuyup bütün
   // state'i yeniden yazan işler orada; App yalnız sonucu kullanıyor.
   const {
-    otomatikYedekAl, yedegiUygula, jsonDosyasindanGeriYukle, yedektenGeriYukle, yedekGorunurMu,
+    otomatikYedekAl, yedegiUygula, jsonDosyasindanGeriYukle, yedektenGeriYukle, yedekGorunurMu, sahipsizKurtarmaIslemi,
     verileriJsonYedekle, verileriExcelAktar,
   } = useYedekleme({
     loading,
@@ -3467,7 +3467,8 @@ function AtolyeUygulamasi() {
     teklifler, setTeklifler,
     // 1.744.927: günlük yedeğin sahibi — giriş ekranındayken yok (yedek alınmaz).
     yedekKullanici: girisGerekli ? (girisYapildi ? String(aktifKullanici.id) : null) : "girissiz",
-    // 1.744.928: sahipsiz (eski sürümden kalan) kurtarma kopyası yalnız Yönetici'ye; girişsiz kurulumda kullanıcı ayrımı yok (seçim).
+    // 1.744.929: YALNIZ sahipsiz kurtarma kopyasının açık kurtarma işlemi için (kopya Yönetici'ye kendiliğinden açılmaz); girişsiz kurulumda
+    // kullanıcı ayrımı yok (seçim).
     yedekYoneticiMi: girisGerekli ? !!(girisYapildi && aktifKullanici.rol === "Yönetici") : true,
   });
 
@@ -4899,7 +4900,7 @@ function AtolyeUygulamasi() {
   // Otomatik çıkışta soru sorulamaz: kopya cihazda kalır, yalnız sahibine görünür. Depo takılırsa (3 sn) aynı: kopya kalır, çıkış sürer.
   const kullaniciCikisYap = async (secenek) => {
     const otomatik = !!(secenek && secenek.otomatik);
-    const kimlik = { simdiki: kurtarmaSahipKimligi(aktifKullanici ? String(aktifKullanici.id) : null), yoneticiMi: !!(aktifKullanici && aktifKullanici.rol === "Yönetici") };
+    const kimlik = { simdiki: kurtarmaSahipKimligi(aktifKullanici ? String(aktifKullanici.id) : null) };
     const kurtarmaVar = await Promise.race([kurtarmaKopyasiVarMi(), new Promise((r) => setTimeout(() => r(false), 3000))]);
     if (kurtarmaVar) {
       if (otomatik) {
@@ -6324,7 +6325,7 @@ function AtolyeUygulamasi() {
                 const yoneticiVar = (tanimlar.kullanicilar || []).some((k) => k.rol === "Yönetici");
                 if (yoneticiVar && !kullaniciYetkisiVar("tanimlar", "duzenleme")) { showToast("Tanımlarda değişiklik yetkiniz yok"); return undefined; }
                 return saveTanimlar(sonraki);
-              }} showToast={showToast} onVeritabaniSifirla={veritabaniSifirla} supabaseBagli={supabaseAcikMi()} gocDurumu={gocDurumu} onSupabaseyeGoc={supabaseyeGoc} onDefterTopluOnar={defterTopluOnar} onHammaddeRenkAdDegistir={hammaddeRenkAdDegistir} onMamulRenkleriniKodla={mamulRenkleriniKodla} onOlcuAdDegistir={olcuAdDegistir} onOzelKodBirlestir={ozelKodAlanlariniBirlestirYaz} stok={stok} cariler={cariler} siparisler={siparisler} aktifKullanici={aktifKullanici} MODULLER={MODULLER} MODUL_ADLARI={MODUL_ADLARI} onJsonYedekle={verileriJsonYedekle} onJsonGeriYukle={jsonDosyasindanGeriYukle} onExcelAktar={verileriExcelAktar} sonYedekTarihi={sonYedekTarihi} onSimdiYedekle={() => otomatikYedekAl(false)} onYedektenGeriYukle={yedektenGeriYukle} yedekGorunurMu={yedekGorunurMu} cop={cop} onCopGeriYukle={coptanGeriYukle} onCopKaliciSil={coptanKaliciSil} onCopBosalt={copuBosalt} />
+              }} showToast={showToast} onVeritabaniSifirla={veritabaniSifirla} supabaseBagli={supabaseAcikMi()} gocDurumu={gocDurumu} onSupabaseyeGoc={supabaseyeGoc} onDefterTopluOnar={defterTopluOnar} onHammaddeRenkAdDegistir={hammaddeRenkAdDegistir} onMamulRenkleriniKodla={mamulRenkleriniKodla} onOlcuAdDegistir={olcuAdDegistir} onOzelKodBirlestir={ozelKodAlanlariniBirlestirYaz} stok={stok} cariler={cariler} siparisler={siparisler} aktifKullanici={aktifKullanici} MODULLER={MODULLER} MODUL_ADLARI={MODUL_ADLARI} onJsonYedekle={verileriJsonYedekle} onJsonGeriYukle={jsonDosyasindanGeriYukle} onExcelAktar={verileriExcelAktar} sonYedekTarihi={sonYedekTarihi} onSimdiYedekle={() => otomatikYedekAl(false)} onYedektenGeriYukle={yedektenGeriYukle} yedekGorunurMu={yedekGorunurMu} onSahipsizKurtarma={sahipsizKurtarmaIslemi} yedekYoneticiMi={girisGerekli ? !!(girisYapildi && aktifKullanici && aktifKullanici.rol === "Yönetici") : true} cop={cop} onCopGeriYukle={coptanGeriYukle} onCopKaliciSil={coptanKaliciSil} onCopBosalt={copuBosalt} />
           </GizliModul>
           {tab === "modelhane" && (
             <ModelhaneModule

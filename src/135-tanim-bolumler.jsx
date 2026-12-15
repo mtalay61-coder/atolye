@@ -377,14 +377,20 @@ function DepolamaDurumuBolumu({ stok, cariler, tanimlar }) {
   );
 }
 
-function OtomatikYedekBolumu({ sonYedekTarihi, onSimdiYedekle, onGeriYukle, gorunurMu }) {
+function OtomatikYedekBolumu({ sonYedekTarihi, onSimdiYedekle, onGeriYukle, gorunurMu, onSahipsizKurtarma, yoneticiMi }) {
   const [yedekler, setYedekler] = useState(null); // null = henüz listelenmedi
+  // 1.744.929: cihazda sahibi bilinmeyen kurtarma kopyası var mı (İÇERİK değil, yalnız varlığı — Yönetici'ye açık kurtarma işlemi düğmesi için).
+  const [sahipsizKopya, setSahipsizKopya] = useState(false);
   const [yukleniyor, setYukleniyor] = useState(false);
   const [secili, setSecili] = useState("");
   const [onayAsamasi, setOnayAsamasi] = useState(0);
 
   async function yedekleriListele() {
     setYukleniyor(true);
+    // Kurtarma kopyası süzgeci son DENETİME bakar (049): listelemeden hemen önce yeniden denetlenir (başka sekme / bayat önbellek).
+    let denetim = null;
+    try { if (typeof kurtarmaDurumunuDenetle === "function") denetim = await kurtarmaDurumunuDenetle(); } catch (e) { denetim = null; }
+    setSahipsizKopya(!!(denetim && denetim.sinif === "sahipsiz"));
     try {
       const r = await window.storage.list("yedek:", true);
       const liste = (r && r.keys ? r.keys : [])
@@ -440,6 +446,15 @@ function OtomatikYedekBolumu({ sonYedekTarihi, onSimdiYedekle, onGeriYukle, goru
         mevcut görseller olduğu gibi korunur.
       </div>
 
+      {yedekler !== null && sahipsizKopya && yoneticiMi && typeof onSahipsizKurtarma === "function" && (
+        <div data-sahipsiz-kurtarma="1" style={{ marginTop: 10, fontSize: 11, color: "var(--erp-warn)", display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span>Cihazda sahibi bilinmeyen eski bir geri yükleme öncesi kopya var — içeriği kapalı.</span>
+          <button className="btn-ghost" style={{ padding: "5px 10px", fontSize: 11, borderColor: "#9C3D3D", color: "#9C3D3D" }}
+            onClick={async () => { await onSahipsizKurtarma(); yedekleriListele(); }}>
+            <AlertTriangle size={12} /> Açık kurtarma işlemi…
+          </button>
+        </div>
+      )}
       {yedekler !== null && (
         <div style={{ marginTop: 10 }}>
           {yedekler.length === 0 ? (

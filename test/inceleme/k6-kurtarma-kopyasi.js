@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// K6 — GERİ YÜKLEME ÖNCESİ KURTARMA KOPYASI + GÜNLÜK YEDEK TEMİZLİĞİ, GERÇEK TARAYICI DEPOSUYLA (049 + 093 + 100 + 032, 1.744.928; YALNIZ YEREL).
+// K6 — GERİ YÜKLEME ÖNCESİ KURTARMA KOPYASI + GÜNLÜK YEDEK TEMİZLİĞİ, GERÇEK TARAYICI DEPOSUYLA (049 + 093 + 100 + 032, 1.744.928 → 929; YALNIZ YEREL).
+// 929 ekleri: H (sahipsiz eski kopya: yalnız açık kurtarma işlemi), Ç (çelişki: gösterme/gönderme/silme yok), A (gerçek IndexedDB'de
+// kopya + asıl kayıt aynı işlem: put/delete bozulunca yarım hâl yok). Asıl durum kaydı IndexedDB `kurtarmaKopyasi:durum`, ls yalnız ayna.
 // Kullanıcı (16 Aralık): "Son olarak yalnız şu ölçümleri tamamla: * Gerçek tarayıcı deposuyla firma değişimi. * Üç saniyelik temizlik süresi
 // aşılırsa yeni kullanıcıya eski içerik gösterilmemesi. * Kurtarma kopyası temizlenirken bekleyen yazma ve belirsiz işlemlerin korunması."
 // DÜZEN: TEK TARAYICI = TEK CİHAZ. Sahte bellek deposu YOK: depo-koprusu.js (yayındaki IndexedDB köprüsü) sayfaya aynen konur; tohum
@@ -64,12 +66,38 @@ const not = (s) => console.log(s);
   const tohum = tohumKur();
   const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, yuklemeyiBekle: false,
     onceRota: async (s) => {
+      // YÜKLEME İZİ (929, V-1/V-2 teşhisi; tohumdan ÖNCE): her sayfa yüklemesinde localStorage'ın o anki hâli — anahtar sayısı, tohum
+      // işareti, bekleyen anahtarları. İşaret yoksa tohum yeniden yazılır (V-2'de görülen 9 `atolye:` kaydı tam tohumun anahtarlarıdır).
+      await s.addInitScript(() => { try {
+        const ls = Object.keys(localStorage); const l = JSON.parse(sessionStorage.getItem("__k6_kopru") || "[]");
+        l.push(`${new Date().toISOString().slice(11, 23)} YÜKLEME ls=${ls.length} işaret=${ls.includes("__k6_tohumlandi")} firma=${ls.includes("firma:secim")} bekleyen=[${ls.filter((k) => /^bekleyen:(yazma|kayitlar|sahip)/.test(k)).map((k) => k.split("@")[0]).join(",")}] ss=${sessionStorage.length}`);
+        sessionStorage.setItem("__k6_kopru", JSON.stringify(l.slice(-40)));
+        window.addEventListener("pagehide", () => { try { const m = JSON.parse(sessionStorage.getItem("__k6_kopru") || "[]"); m.push(`${new Date().toISOString().slice(11, 23)} AYRILIŞ ls=${localStorage.length} işaret=${!!localStorage.getItem("__k6_tohumlandi")}`); sessionStorage.setItem("__k6_kopru", JSON.stringify(m.slice(-40))); } catch (e) { /* */ } });
+      } catch (e) { /* */ } });
       // Tohum bir kez, köprünün göç kaynağına (localStorage `atolye:`). Sonra köprü + takılma kancası.
       await s.addInitScript((t) => {
         if (localStorage.getItem("__k6_tohumlandi")) return;
         Object.entries(t).forEach(([a, v]) => localStorage.setItem("atolye:" + a, v));
         localStorage.setItem("__k6_tohumlandi", "1");
       }, tohum);
+      // KÖPRÜ İZİ (929, V-2 teşhisi): köprünün IndexedDB açılışı (hata / blocked / upgrade / başarı + depo adları / kapanma /
+      // versionchange) ve köprü uyarıları sessionStorage'a yazılır (yenilemede kalır). Köprüden ÖNCE kurulur: köprü yüklenirken açar.
+      // Sınamanın kendi `idb()` okuması sürümsüz açar → izlenmez.
+      await s.addInitScript(() => {
+        const yaz = (t) => { try { const l = JSON.parse(sessionStorage.getItem("__k6_kopru") || "[]"); l.push(`${new Date().toISOString().slice(11, 23)} ${t}`); sessionStorage.setItem("__k6_kopru", JSON.stringify(l.slice(-40))); } catch (e) { /* */ } };
+        const w0 = console.warn.bind(console);
+        console.warn = (...a) => { const t = a.map(String).join(" "); if (/IndexedDB|Depo göçü/.test(t)) yaz("UYARI " + t.slice(0, 200)); return w0(...a); };
+        const o0 = indexedDB.open.bind(indexedDB);
+        indexedDB.open = (ad, sr) => { const q = sr === undefined ? o0(ad) : o0(ad, sr);
+          if (String(ad).startsWith("atolye-depo") && sr !== undefined) {
+            q.addEventListener("error", () => yaz(`AÇILIŞ-HATA ${ad} ${q.error && q.error.name}: ${q.error && q.error.message}`));
+            q.addEventListener("blocked", () => yaz(`AÇILIŞ-BLOCKED ${ad}`));
+            q.addEventListener("upgradeneeded", (e) => yaz(`UPGRADE ${ad} ${e.oldVersion}->${e.newVersion}`));
+            q.addEventListener("success", () => { const db = q.result; yaz(`AÇILDI ${ad} v${db.version} depolar=[${[...db.objectStoreNames].join(",")}]`);
+              db.addEventListener("close", () => yaz(`KAPANDI ${ad}`)); db.addEventListener("versionchange", () => yaz(`VERSIONCHANGE ${ad}`)); });
+          }
+          return q; };
+      });
       await s.addInitScript(KOPRU);
       if (process.env.K6_IZ) await s.addInitScript(() => {
         // İZ (yalnız K6_IZ): bekleyen:/kurtarmaKopyasi: anahtarlarındaki her değişiklik sessionStorage'a (yenilemede kalır).
@@ -90,6 +118,9 @@ const not = (s) => console.log(s);
         o.get = (a, ...r) => (kip() === "hepsi" && String(a).startsWith("yedek:") ? asili() : g(a, ...r));
         o.list = (on, ...r) => (kip() === "hepsi" && String(on || "").startsWith("yedek:") ? asili() : l(on, ...r));
         o.delete = (a, ...r) => ((kip() === "hepsi" || kip() === "sil") && String(a).startsWith("yedek:") ? asili() : d(a, ...r));
+        // 929: kurtarma denetimi topluOku, yazma/silme topluYaz ile gider — aynı takılma kuralı onlara da uygulanır.
+        if (o.topluOku) { const to = o.topluOku.bind(o); o.topluOku = (q = {}) => (kip() === "hepsi" && [...(q.deger || []), ...(q.varlik || [])].some((a) => /^(yedek:|kurtarmaKopyasi:)/.test(a)) ? asili() : to(q)); }
+        if (o.topluYaz) { const ty = o.topluYaz.bind(o); o.topluYaz = (y = {}, sl = []) => ((kip() === "hepsi" || kip() === "sil") && [...Object.keys(y), ...sl].some((a) => String(a).startsWith("yedek:")) ? asili() : ty(y, sl)); }
       });
       await s.route("**/auth/v1/**", (r) => {
         if (!/token/.test(r.request().url())) return r.fulfill({ status: 204, body: "" });
@@ -100,10 +131,17 @@ const not = (s) => console.log(s);
         : yazmaDusur ? r.abort("internetdisconnected") : r.fulfill({ status: 200, contentType: "application/json", body: "[]" })));
     } });
   const hatalar = []; sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
+  // Köprü geri düşüşü (IndexedDB açılamadı → localStorage) sessiz kalmasın: uyarı yakalanır, sınama sonunda ayrı denetlenir.
+  const kopruDusus = []; sayfa.on("console", (m) => { const t = m.text(); if (/IndexedDB kullanılamıyor/.test(t)) kopruDusus.push(t.slice(0, 200)); if (process.env.K6_HIZLI && (m.type() === "warning" || m.type() === "error")) konsol.push(`${m.type()}: ${t.slice(0, 160)}`); });
+  const konsol = [];
   // Diyaloglar: kurtarma soruları `politika` ile yanıtlanır; diğerleri kabul.
-  const sorular = []; let politika = () => true;
-  sayfa.on("dialog", async (d) => { const m = d.message(); const kurtarma = /kurtarma kopyas/i.test(m); sorular.push({ kurtarma, m: m.slice(0, 90) });
-    try { if (!kurtarma || politika(m)) await d.accept(); else await d.dismiss(); } catch (e) { /* */ } });
+  // 929: `prompt` diyalogları `istemler` kuyruğundan yanıtlanır (null → İPTAL); kuyruk boşsa İPTAL.
+  const sorular = []; let politika = () => true; const istemler = [];
+  sayfa.on("dialog", async (d) => { const m = d.message(); const kurtarma = /kurtarma kopyas/i.test(m); sorular.push({ kurtarma, tur: d.type(), m: m.slice(0, 90) });
+    try {
+      if (d.type() === "prompt") { const c = istemler.length ? istemler.shift() : null; if (c === null) await d.dismiss(); else await d.accept(c); return; }
+      if (!kurtarma || politika(m)) await d.accept(); else await d.dismiss();
+    } catch (e) { /* */ } });
   const indirmeler = [];
   sayfa.on("download", async (dl) => { const ad = dl.suggestedFilename(); const yol = path.join(INDIR, ad); try { await dl.saveAs(yol); } catch (e) { /* */ } indirmeler.push({ ad, yol }); });
 
@@ -117,7 +155,11 @@ const not = (s) => console.log(s);
   }), vt);
   const ls = () => sayfa.evaluate(() => Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)])));
   const gunlukler = (d) => Object.keys(d).filter((k) => /^yedek:\d{4}-\d{2}-\d{2}$/.test(k)).sort();
-  const durum = async () => { const l = await ls(); const a = Object.keys(l).find((k) => k.startsWith("kurtarmaKopyasi:durum@")); return a ? JSON.parse(l[a]) : null; };
+  // 929: ASIL durum kaydı kopyayla aynı IndexedDB deposunda (`kurtarmaKopyasi:durum`); localStorage'daki yalnız AYNA.
+  const DURUM = "kurtarmaKopyasi:durum";
+  const durum = async (vt = "atolye-depo") => { const x = (await idb(vt))[DURUM]; return x ? JSON.parse(x) : null; };
+  const ayna = async () => { const l = await ls(); const a = Object.keys(l).find((k) => k.startsWith("kurtarmaKopyasi:durum@")); return a ? JSON.parse(l[a]) : null; };
+  const kimlik = (x) => (x ? [x.kullanici, x.asama, x.indirildi, x.dosya, x.ozet] : null);
   // KORUNANLAR (ölçüm c): yedek: anahtarları ve yedek/kurtarma etiketleri dışındaki her şey — bekleyen demeti, parklar, stk2 belirsiz,
   // veri anahtarları. Firma değişiminde FIRMAYA_OZEL anahtarlar saklama kutusuna taşınır: içerik kutuda aranır.
   const korunanOzeti = async (vt = "atolye-depo") => {
@@ -137,9 +179,36 @@ const not = (s) => console.log(s);
   // test.html yenilemeden sonra uygulamayı kendiliğinden başlatmaz (k5 `basla` ile aynı).
   const basla = async () => { await sayfa.waitForTimeout(800); await sayfa.evaluate(() => { if (window.__App && !document.querySelector("[data-nav]") && !document.querySelector('input[type="password"]')) {
     const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); } }).catch(() => {}); };
+  // V-2 (929 koşularında görüldü, nedeni BİLİNMİYOR): `atolye:<anahtar>` kayıtları yeniden beliriyor. İlk yorum "köprü localStorage'a
+  // düştü" idi — YANLIŞ: köprü izi her açılışta IndexedDB'nin açıldığını, uyarı olmadığını gösterdi ve beliren 9 anahtar tohumun 9 anahtarı.
+  // Yani o yüklemede localStorage'da tohum işareti yoktu (depo boşalmış/eksilmiş olabilir; V-1 ile aynı olay olabilir — kanıtlanmadı).
+  // ("Girişsiz, boş açılış" ayrı şeydi: H/Ç/A'ya taşınan boş-bulut kurgusu — H başındaki nota bak.) Ürün kodu değiştirilmedi; olay
+  // kaydedilir (sonda ayrı denetim: olmamalı) ve düzenek, belirmiş `atolye:` kayıtlarını silip yeniden yükleyerek sonraki ölçümü sürdürür.
+  const yerelKipOlaylari = [];
+  const yerelKipAnahtarlari = async () => Object.keys(await ls()).filter((a) => a.startsWith("atolye:") && a !== "atolye:oturum");
+  // Köprü kipi doğrudan: göç işareti yalnız IndexedDB'de durur; köprü yerel kipteyse topluOku onu localStorage'da arar → null.
+  // (Yalnız `atolye:` kaydı aramak yetmedi: yerel kipte uygulama hiçbir şey yazmadan boş açılabiliyor — 929 t1 H.)
+  const kopruKipi = () => sayfa.evaluate(async () => { try { const r = await window.storage.topluOku({ deger: ["__goc_tamam"] }); return r.deger.__goc_tamam ? "idb" : "yerel"; } catch (e) { return "hata " + e.message; } }).catch((e) => "değerlendirilemedi");
+  const kopruIzi = () => sayfa.evaluate(() => JSON.parse(sessionStorage.getItem("__k6_kopru") || "[]")).catch(() => []);
+  const yerelKipDenetle = async (yer) => {
+    const a = await yerelKipAnahtarlari(); const kip = await kopruKipi(); if (!a.length && kip === "idb") return;
+    yerelKipOlaylari.push({ yer, kip, anahtar: a.length });
+    not(`     ⚠ [V-2 · TOHUM YENİDEN YAZILDI / KÖPRÜ · ${yer}] kip ${kip} · localStorage'da ${a.length} atolye: kaydı ${JSON.stringify(a.slice(0, 12))}; uygulama ekranı ${JSON.stringify((await sayfa.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 80))}`);
+    not(`       köprü izi (son 10): ${JSON.stringify((await kopruIzi()).slice(-10))}`);
+    for (let i = 0; i < 3; i++) {
+      await sayfa.evaluate(() => Object.keys(localStorage).filter((x) => x.startsWith("atolye:") && x !== "atolye:oturum").forEach((x) => localStorage.removeItem(x)));
+      await sayfa.reload(); await sayfa.waitForTimeout(1500); await basla(); await bekle(async () => (await menuVar()) || (await sifreGorunur()), 20000);
+      await sayfa.waitForTimeout(1500); if (!(await yerelKipAnahtarlari()).length && (await kopruKipi()) === "idb") return;
+      not(`       yeniden yükleme ${i + 1} sonrası hâlâ: kip ${await kopruKipi()} · iz ${JSON.stringify((await kopruIzi()).slice(-4))}`);
+    }
+  };
   const gir = async (k) => {
     await basla();
-    if ((await bekle(sifreGorunur, 20000)) < 0) { await basla(); if ((await bekle(sifreGorunur, 10000)) < 0) return "giriş ekranı yok"; }
+    await sayfa.waitForTimeout(1500); await yerelKipDenetle(`giriş öncesi ${k.kullaniciAdi}`);
+    if ((await bekle(sifreGorunur, 20000)) < 0) { await basla(); if ((await bekle(sifreGorunur, 10000)) < 0) {
+      not(`     [giriş ekranı yok] köprü kipi ${await kopruKipi()} · iz ${JSON.stringify((await kopruIzi()).slice(-6))} · IndexedDB tanımlar ${await idb("atolye-depo").then((x) => { try { const t = JSON.parse(x["tanimlar:data"] || "null"); return t ? `girisAktifMi=${t.girisAktifMi} kullanıcı=${(t.kullanicilar || []).length}` : "YOK"; } catch (e) { return "okunamadı"; } })} · bulut okuması ${getAc ? "boş liste döner" : "düşer"}`);
+      not(`     [giriş ekranı yok] menü ${await menuVar()} · ekran: ${JSON.stringify((await sayfa.evaluate(() => document.body.innerText).catch(() => "?")).slice(0, 300))} · hatalar ${JSON.stringify(hatalar.slice(-3))}`);
+      return "giriş ekranı yok"; } }
     await sayfa.locator("[data-giris-ekrani] input").first().fill(k.kullaniciAdi);
     await sayfa.locator('[data-giris-ekrani] input[type="password"]').first().fill("yerel-sinama");
     await sayfa.evaluate(() => { const b = [...document.querySelectorAll("[data-giris-ekrani] button")].find((x) => /Giriş Yap/.test(x.textContent)); if (b) b.click(); });
@@ -179,12 +248,15 @@ const not = (s) => console.log(s);
     await sayfa.waitForTimeout(4000);
   };
   const bugun = () => sayfa.evaluate(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
-  const yenile = async () => { await sayfa.reload(); await sayfa.waitForTimeout(1500); await basla(); };
+  // Yenileme sonrası uygulama açılana (menü ya da giriş ekranı) kadar beklenir: hemen ardından gelen `gir` → `basla` yükleme sürerken
+  // ikinci bir kök kurarsa React "removeChild" hatasıyla bozulur (929 H bölümünde görüldü — düzenek hatası, ürün değil).
+  const yenile = async () => { await sayfa.reload(); await sayfa.waitForTimeout(1500); await basla(); await bekle(async () => (await menuVar()) || (await sifreGorunur()), 20000); };
   // Çıkış: giriş ekranı + (bekleyen/gizlilik varsa) temizlik bitince ya da 3 sn sonra yenileme. Yenileme beklenir, uygulama başlatılır.
   const cikisVeYenileme = async () => { const t0 = Date.now(); const yuk = sayfa.waitForEvent("load", { timeout: 15000 }).then(() => Date.now() - t0, () => -1);
     await cikisTikla(); const g = await bekle(sifreGorunur, 15000); const y = await yuk; await basla();
     // `cikti`: giriş ekranı göründü mü (yenilemeden önce ya da — yenileme hızlıysa — yeniden başlatmadan sonra).
     const cikti = g >= 0 || (await bekle(sifreGorunur, 15000)) >= 0;
+    if (!cikti) not(`     [çıkış olmadı] giriş ${g} ms · yenileme ${y} ms · sorular ${JSON.stringify(sorular.slice(-4))} · ls ${JSON.stringify(Object.keys(await ls()).filter((k) => /oturum|bekleyen:sahip/.test(k)))} · köprü ${await kopruKipi()} · ekran ${JSON.stringify((await sayfa.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 260))} · hatalar ${JSON.stringify(hatalar.slice(-3))}`);
     return { giris: g, yenileme: y, cikti }; };
   const tabanAd = (k) => k.replace(/@park:.*$/, "");
 
@@ -193,25 +265,34 @@ const not = (s) => console.log(s);
   // ---------- Y ----------
   not("■ Y · g7yon (Yönetici) — günlük yedek gerçek IndexedDB'de");
   k_("Y yüklendi", await gir(K.yon), "hazir");
-  let d = await idb("atolye-depo");
+  let d = await idb("atolye-depo"); let du = null; let sec = null;
   const BUGUN = await bugun();
   not(`     localStorage'da kalan atolye: anahtarları: ${JSON.stringify(Object.keys(await ls()).filter((k) => k.startsWith("atolye:")))}`);
   k_("Y köprü gerçek: tohum IndexedDB'ye taşındı (göç işareti + stok + tanımlar), localStorage'da atolye:stok:items kalmadı",
     [!!d.__goc_tamam, !!d["stok:items"], !!d["tanimlar:data"], "atolye:stok:items" in (await ls())], [true, true, true, false]);
   k_("Y olumlu denetim: bugünün günlük yedeği IndexedDB'de ve işaretli fiyat taşıyor", [!!d[`yedek:${BUGUN}`], isaretli(d[`yedek:${BUGUN}`])], [true, true]);
 
+  let teshis = async () => {};
+  // K6_HIZLI (yalnız hata ayıklama): R1…S atlanır, Y'den sonra çıkılıp doğrudan H'ye geçilir.
+  if (process.env.K6_HIZLI) { getAc = true; yazmaDusur = false;
+    teshis = async (ad) => not(`     [teşhis ${ad}] konsol ${JSON.stringify(konsol.splice(0))} · idb ${await idb("atolye-depo").then((x) => Object.keys(x).length + " anahtar, göç " + !!x.__goc_tamam + ", stok " + !!x["stok:items"]).catch((e) => "HATA " + e)} · düşüş ${JSON.stringify(kopruDusus)} menü ${await menuVar()} şifre ${await sifreGorunur()} · köprü ${await sayfa.evaluate(() => !!(window.storage && window.storage.topluYaz)).catch(() => "?")} · ekran ${JSON.stringify((await sayfa.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 120))} · ls ${JSON.stringify(Object.keys(await ls()).filter((k) => !/^bekleyen|^gunluk/.test(k)))}`);
+    await teshis("çıkış öncesi");
+    const r = await cikisVeYenileme(); not(`     çıkış: ${JSON.stringify(r)}`); await teshis("çıkış sonrası");
+    await sayfa.waitForTimeout(5000); await teshis("5 sn sonra");
+    if (process.env.K6_TESHIS) { await yenile(); await teshis("yenile sonrası"); await sayfa.waitForTimeout(5000); await teshis("yenile+5sn"); await tarayici.close(); process.exit(0); }
+  } else {
   // ---------- R1 ----------
   not("\n■ R1 · Geri yükle — kurtarma dosyası indirildi, doğrulama İPTAL");
   politika = () => false; sorular.length = 0;
-  let sec = await panelAc();
+  sec = await panelAc();
   k_("R1 panel bugünün yedeğini listeliyor", (sec || []).includes(BUGUN), true);
   const c0 = await korunanOzeti();
   await geriYukle(BUGUN);
   d = await idb("atolye-depo");
   k_("R1 indirme oldu, doğrulama sorusu soruldu (sorumluluk metni dahil)",
     [indirmeler.length, sorular.filter((s) => s.kurtarma).length], [1, 1]);
-  k_("R1 geri yükleme DURDU: kopya yazılmadı, durum etiketi yok, ekranda durdu iletisi",
-    [KOPYA in d, await durum(), await sayfa.evaluate(() => document.body.innerText.includes("Geri yükleme durduruldu"))], [false, null, true]);
+  k_("R1 geri yükleme DURDU: kopya yazılmadı, asıl durum kaydı ve ayna yok, ekranda durdu iletisi",
+    [KOPYA in d, await durum(), await ayna(), await sayfa.evaluate(() => document.body.innerText.includes("Geri yükleme durduruldu"))], [false, null, null, true]);
   k_("R1 [c] korunanlar aynı", await korunanOzeti(), c0);
 
   // ---------- R2 ----------
@@ -219,7 +300,7 @@ const not = (s) => console.log(s);
   politika = () => true; sorular.length = 0;
   await geriYukle(BUGUN);
   d = await idb("atolye-depo");
-  let du = await durum();
+  du = await durum();
   const dosya = indirmeler[indirmeler.length - 1];
   const icerik = dosya && fs.existsSync(dosya.yol) ? fs.readFileSync(dosya.yol, "utf8") : "";
   const ozet = crypto.createHash("sha256").update(icerik, "utf8").digest("hex").slice(0, 12);
@@ -227,6 +308,8 @@ const not = (s) => console.log(s);
     [KOPYA in d, du && du.asama, du && du.indirildi, du && du.kullanici], [true, "belirsiz", true, K.yon.eposta]);
   k_("R2 indirilen dosya: ad durumdakiyle aynı, özet durumdakiyle aynı, içinde işaretli fiyat, cihazdaki kopyayla birebir",
     [dosya && dosya.ad === (du && du.dosya), ozet === (du && du.ozet), isaretli(icerik), icerik === d[KOPYA]], [true, true, true, true]);
+  k_("R2 asıl kayıt (IndexedDB, kopyayla aynı depo) ile localStorage aynası aynı kimliği taşıyor; asılda firma alanı var",
+    [JSON.stringify(kimlik(du)) === JSON.stringify(kimlik(await ayna())), !!(du && du.firma)], [true, true]);
   const c1 = await korunanOzeti();
   k_("R2 gönderilemeyen geri yükleme yazmaları bekleyen defterde (ölçüm c'nin konusu var)", Object.keys(c1.ls["bekleyen:yazma"] || {}).length > 0, true);
 
@@ -253,7 +336,7 @@ const not = (s) => console.log(s);
   d = await idb("atolye-depo");
   k_("T temizlik BİTMEDİ: eski günlük yedekler + bugünkü + kurtarma kopyası IndexedDB'de duruyor; yedek sahip etiketi kaldırılmış",
     [gunlukler(d).length >= 3, KOPYA in d, Object.keys(await ls()).some((k) => k.startsWith("gunlukYedek:sahip@"))], [true, true, false]);
-  k_("T [c] korunanlar aynı", await korunanOzeti(), c1);
+  if (!k_("T [c] korunanlar aynı", await korunanOzeti(), c1)) not(`     [V-1 izi] ${JSON.stringify((await kopruIzi()).slice(-14))}`);
   // Yeni kullanıcı girerken depo SİLMEDE takılı kalır: açılış temizliği listeyi alır ama silemez (etiket de yazılmaz).
   await sayfa.evaluate(() => localStorage.setItem("__k6_asili", "sil"));
   k_("T g7hic yüklendi", await gir(K.hic), "hazir");
@@ -297,7 +380,7 @@ const not = (s) => console.log(s);
   const y2c = await cikisVeYenileme(); const y2g = y2c.cikti ? 0 : -1;
   d = await idb("atolye-depo");
   k_("Y2 soru soruldu (silme onayı) → TAMAM → kopya ve durum silindi, çıkış yapıldı",
-    [sorular.filter((s) => s.kurtarma).length, KOPYA in d, await durum(), y2g >= 0], [1, false, null, true]);
+    [sorular.filter((s) => s.kurtarma).length, KOPYA in d, await durum(), await ayna(), y2g >= 0], [1, false, null, null, true]);
   const cY2s = await korunanOzeti();
   k_("Y2 [c] bekleyen/stk2 + veri anahtarları kurtarma temizliğinde değişmedi (yalnız yedek:/etiketler değişebilir)",
     { ls: Object.keys(cY2s.ls).filter((k) => /^stk2:/.test(k)), veri: [...new Set(cY2s.idbVeri.map(tabanAd))].sort() }, { ls: Object.keys(cY2.ls).filter((k) => /^stk2:/.test(k)), veri: [...new Set(cY2.idbVeri.map(tabanAd))].sort() });
@@ -319,13 +402,157 @@ const not = (s) => console.log(s);
   sorular.length = 0;
   const sc = await cikisVeYenileme(); const sg = sc.cikti ? 0 : -1;
   d = await idb("atolye-depo");
-  k_("S soru YOK, kopya + durum silindi, çıkış yapıldı", [sorular.filter((s) => s.kurtarma).length, KOPYA in d, await durum(), sg >= 0], [0, false, null, true]);
+  k_("S soru YOK, kopya + durum silindi, çıkış yapıldı", [sorular.filter((s) => s.kurtarma).length, KOPYA in d, await durum(), await ayna(), sg >= 0], [0, false, null, null, true]);
   const cSs = await korunanOzeti();
   k_("S [c] stk2:belirsiz ve veri anahtarları aynı", { b: cSs.ls["stk2:belirsiz"], v: [...new Set(cSs.idbVeri.map(tabanAd))].sort() }, { b: cS.ls["stk2:belirsiz"], v: [...new Set(cS.idbVeri.map(tabanAd))].sort() });
+
+
+  }
+
+  // ---------- H · SAHİPSİZ ESKİ KOPYA (929) ----------
+  // Kullanıcı (16 Aralık): "Sahibi bilinmeyen eski kopya, sırf Yönetici olduğu için otomatik açılmasın. Açık bir kurtarma işlemiyle
+  // firma/kaynak doğrulaması, uyarı ve gerekçe gereksin. Normal kullanıcı geçişinde içerik kapalı kalsın."
+  // Kurulum giriş ekranındayken: eski sürüm biçimi — kopya VAR, asıl kayıt YOK, ayna YOK, kopyada firma alanı YOK.
+  not("\n■ H · Sahipsiz eski kopya — Yönetici'ye kendiliğinden açılmıyor; yalnız açık kurtarma işlemi");
+  // DÜZENEK (929, seçim): H/Ç/A bulut okuması gerektirmez. S'nin `getAc` (her GET → boş liste) kurgusu açık kalırsa sahte bulut
+  // BOŞ tanımlar döndürür; uygulama bellekteki tanımları onunla değiştirip (girisAktifMi yok) çıkıştan sonra GİRİŞSİZ açılıyordu
+  // (929 t1/t2/t5/t6: "giriş ekranı yok", IndexedDB'deki tanımlar sağlam, köprü IndexedDB'de). Gerçek bulut boş tanım döndürmez;
+  // bu bir ürün bulgusu sayılmadı. Okumalar Y–T'deki gibi düşer (yerel kopya), yazmalar 200.
+  getAc = false; yazmaDusur = false;
+  const SAHIPSIZ = JSON.stringify({ olusturulmaTarihi: "2026-11-30T10:00:00.000Z", surum: 3, stok: [{ id: "k6-eski", kod: "ESKI-1", ad: "Eski", satisFiyati: 7891.23 }], cariler: [], siparisler: [], uretim: [], tanimlar: {} });
+  const sahneKur = (o) => sayfa.evaluate(async ({ k, dk, o }) => {
+    const f = window.__erp._yerelFirma(); const yaz = {}; const sil = [];
+    if (o.kopya !== undefined) { if (o.kopya === null) sil.push(k); else yaz[k] = o.kopya; }
+    if (o.asil !== undefined) { if (o.asil === null) sil.push(dk); else yaz[dk] = JSON.stringify(o.asil); }
+    await window.storage.topluYaz(yaz, sil);
+    if (o.ayna !== undefined) { if (o.ayna === null) localStorage.removeItem(dk + "@" + f); else localStorage.setItem(dk + "@" + f, JSON.stringify(o.ayna)); }
+    return f;
+  }, { k: KOPYA, dk: DURUM, o });
+  const sinif = () => sayfa.evaluate(async () => (await window.__erp.kurtarmaDurumunuDenetle()).sinif);
+  const stokMetni = async () => (await idb("atolye-depo"))["stok:items"];
+  const sahipsizIslem = async (istek) => {
+    istemler.length = 0; istemler.push(...istek); sorular.length = 0;
+    const b = sayfa.locator("[data-sahipsiz-kurtarma] button"); if (!(await b.count())) return "düğme yok";
+    await b.first().click(); await sayfa.waitForTimeout(3500); return "tıklandı";
+  };
+  await teshis("sahne öncesi");
+  const FIRMA = await sahneKur({ kopya: SAHIPSIZ, asil: null, ayna: null });
+  await teshis("sahne sonrası");
+  await yenile();
+  await teshis("H yenile sonrası");
+  k_("H g7yon yüklendi", await gir(K.yon), "hazir");
+  d = await idb("atolye-depo");
+  k_("H denetim 'sahipsiz' (kopya var, asıl ve ayna yok); kopya cihazda", [await sinif(), KOPYA in d, DURUM in d, await ayna()], ["sahipsiz", true, false, null]);
+  sec = await panelAc();
+  const hEkran = await sayfa.evaluate(() => ({ uyari: !!document.querySelector("[data-sahipsiz-kurtarma]"), metin: document.body.innerText.includes("Son geri yükleme öncesi hâl") }));
+  k_("H Yönetici (yon) panelinde kopya LİSTEDE YOK, seçenek metni yok; yalnız 'içeriği kapalı' uyarısı + açık işlem düğmesi",
+    [sec !== null, (sec || []).includes("geri-yukleme-oncesi"), hEkran.metin, hEkran.uyari], [true, false, false, true]);
+  const stok0 = await stokMetni(); const cH = await korunanOzeti(); const ind0 = indirmeler.length;
+  // H1 uyarıda İPTAL
+  politika = (m) => !/SAHİBİ BİLİNMEYEN/.test(m);
+  await sahipsizIslem([]);
+  d = await idb("atolye-depo");
+  k_("H1 uyarı soruldu → İPTAL: istem sorulmadı, indirme yok, kopya aynı, veri aynı",
+    [sorular.filter((x) => /SAHİBİ BİLİNMEYEN/.test(x.m)).length, sorular.filter((x) => x.tur === "prompt").length, indirmeler.length - ind0, d[KOPYA] === SAHIPSIZ, d["stok:items"] === stok0], [1, 0, 0, true, true]);
+  politika = () => true;
+  // H2 yanlış firma
+  await sahipsizIslem(["baska-firma", "kopyayı açma gerekçesi yeterince uzun"]);
+  d = await idb("atolye-depo");
+  k_("H2 yanlış firma kimliği → açılmadı: iki istem soruldu, indirme yok, 'Firma doğrulaması tutmadı', kopya + veri aynı, asıl kayıt yazılmadı",
+    [sorular.filter((x) => x.tur === "prompt").length, indirmeler.length - ind0, await sayfa.evaluate(() => document.body.innerText.includes("Firma doğrulaması tutmadı")), d[KOPYA] === SAHIPSIZ, d["stok:items"] === stok0, DURUM in d],
+    [2, 0, true, true, true, false]);
+  // H3 doğru firma, kısa gerekçe
+  await sahipsizIslem([FIRMA, "kısa"]);
+  d = await idb("atolye-depo");
+  k_("H3 doğru firma + kısa gerekçe → açılmadı (gerekçe ≥15), indirme yok, kopya + veri aynı",
+    [indirmeler.length - ind0, await sayfa.evaluate(() => document.body.innerText.includes("Gerekçe en az 15")), d[KOPYA] === SAHIPSIZ, d["stok:items"] === stok0], [0, true, true, true]);
+  // H4 firma isteminde İPTAL
+  await sahipsizIslem([null]);
+  d = await idb("atolye-depo");
+  k_("H4 firma isteminde İPTAL → hiçbir şey değişmedi", [indirmeler.length - ind0, d[KOPYA] === SAHIPSIZ, d["stok:items"] === stok0], [0, true, true]);
+  // H5 tam doğrulama → normal geri yükleme yoluna girer (kapılar dahil); kurtarma dosyası indirilir, doğrulama İPTAL → durur.
+  politika = (m) => /SAHİBİ BİLİNMEYEN/.test(m);
+  await sahipsizIslem([FIRMA, "K6 sınaması: eski kopyanın açık kurtarma yolu ölçümü"]);
+  d = await idb("atolye-depo");
+  k_("H5 doğru firma + gerekçe → geri yükleme yoluna girdi (o anki verinin kurtarma dosyası indirildi); doğrulama İPTAL → durdu: sahipsiz kopya aynen yerinde, asıl kayıt yok, veri aynı",
+    [indirmeler.length - ind0, await sayfa.evaluate(() => document.body.innerText.includes("Geri yükleme durduruldu")), d[KOPYA] === SAHIPSIZ, DURUM in d, d["stok:items"] === stok0],
+    [1, true, true, false, true]);
+  k_("H [c] korunanlar aynı", await korunanOzeti(), cH);
+  // H6 çıkış: sahipsiz kopya için soru yok, silinmez.
+  politika = () => true; sorular.length = 0;
+  const hc1 = await cikisVeYenileme();
+  d = await idb("atolye-depo");
+  k_("H6 yon çıkışı: kurtarma sorusu YOK, sahipsiz kopya SİLİNMEDİ (silme yolu yok — açık sınır)", [hc1.cikti, sorular.filter((x) => x.kurtarma).length, d[KOPYA] === SAHIPSIZ], [true, 0, true]);
+  k_("H g7hic yüklendi", await gir(K.hic), "hazir");
+  sec = await panelAc();
+  k_("H hic (ikinci Yönetici) panelinde de kopya listede yok, seçenek metni yok",
+    [(sec || []).includes("geri-yukleme-oncesi"), await sayfa.evaluate(() => document.body.innerText.includes("Son geri yükleme öncesi hâl"))], [false, false]);
+  sorular.length = 0;
+  const hc2 = await cikisVeYenileme();
+  d = await idb("atolye-depo");
+  k_("H hic çıkışı: soru yok, kopya yerinde", [hc2.cikti, sorular.filter((x) => x.kurtarma).length, d[KOPYA] === SAHIPSIZ], [true, 0, true]);
+
+  // ---------- Ç · ÇELİŞKİ (929) ----------
+  // "İki depodaki kayıt çelişirse güvenli tarafta kal: gösterme, gönderme, silme."
+  not("\n■ Ç · İki kayıt çelişiyor → gösterme, gönderme, silme");
+  const yonDurum = { firma: FIRMA, kullanici: K.yon.eposta, asama: "sonuclandi", indirildi: true, dosya: "k6.json", ozet: "k6", zaman: new Date().toISOString() };
+  const CKOPYA = JSON.stringify({ stok: [{ satisFiyati: 7891.23 }], firma: FIRMA });
+  const cSahne = [
+    ["Ç1 ayna var (sahibi yon), asıl YOK", { kopya: CKOPYA, asil: null, ayna: yonDurum }],
+    ["Ç2 asıl sahibi hic, ayna sahibi yon", { kopya: CKOPYA, asil: { ...yonDurum, kullanici: K.hic.eposta }, ayna: yonDurum }],
+    ["Ç3 asıl başka firmaya ait", { kopya: CKOPYA, asil: { ...yonDurum, firma: "baska" }, ayna: { ...yonDurum, firma: "baska" } }],
+  ];
+  for (const [ad, sahne] of cSahne) {
+    await sahneKur(sahne); await yenile();
+    k_(`${ad}: yon yüklendi`, await gir(K.yon), "hazir");
+    const sn = await sinif(); sec = await panelAc();
+    const yon0 = await durum(); const ay0 = await ayna();
+    sorular.length = 0; const ind1 = indirmeler.length;
+    const cc = await cikisVeYenileme();
+    d = await idb("atolye-depo");
+    k_(`${ad}: sınıf 'celiski', yon panelinde listede YOK, çıkışta soru/indirme YOK, kopya + iki kayıt AYNEN yerinde`,
+      [sn, (sec || []).includes("geri-yukleme-oncesi"), cc.cikti, sorular.filter((x) => x.kurtarma).length, indirmeler.length - ind1, d[KOPYA] === CKOPYA, JSON.stringify(await durum()) === JSON.stringify(yon0), JSON.stringify(await ayna()) === JSON.stringify(ay0)],
+      ["celiski", false, true, 0, 0, true, true, true]);
+  }
+
+  // ---------- A · ATOMİKLİK, GERÇEK IndexedDB (929) ----------
+  // "Kopya ile sahiplik/durum bilgisi mümkünse aynı IndexedDB işleminde saklansın." Asıl kaydın put/delete'i tarayıcı düzeyinde
+  // bozulur (IDBObjectStore.prototype, yalnız bu anahtar): işlem geri alınmalı, kopya tek başına kalmamalı/gitmemeli.
+  not("\n■ A · Aynı işlem: asıl kayıt yazılamazsa/silinemezse kopya da değişmez");
+  await sahneKur({ kopya: null, asil: null, ayna: null }); await yenile();
+  k_("A yon yüklendi", await gir(K.yon), "hazir");
+  const bozuk = (yontem) => sayfa.evaluate(({ y, dk }) => { const P = IDBObjectStore.prototype; const o = P[y]; window.__k6_bozuk = o;
+    P[y] = function (...a) { if ((y === "put" ? a[1] : a[0]) === dk) throw new DOMException("k6 bozuk", "DataError"); return o.apply(this, a); }; }, { y: yontem, dk: DURUM });
+  const onar = (yontem) => sayfa.evaluate((y) => { if (window.__k6_bozuk) IDBObjectStore.prototype[y] = window.__k6_bozuk; window.__k6_bozuk = null; }, yontem);
+  sec = await panelAc();
+  const tarihli = (sec || []).find((x) => /^\d{4}-/.test(x));
+  const stokA = await stokMetni(); const indA = indirmeler.length;
+  await bozuk("put"); politika = () => true;
+  if (tarihli) await geriYukle(tarihli);
+  await onar("put");
+  d = await idb("atolye-depo");
+  k_("A1 asıl kaydın put'u bozuk → geri yükleme DURDU ('cihaza yazılamadı'): kopya YOK, asıl YOK, ayna YOK, veri aynı (indirme olmuştu)",
+    [!!tarihli, indirmeler.length - indA, await sayfa.evaluate(() => document.body.innerText.includes("kurtarma kopyası cihaza yazılamadı")), KOPYA in d, DURUM in d, await ayna(), d["stok:items"] === stokA],
+    [true, 1, true, false, false, null, true]);
+  // A2 silme: normal geri yükleme → sonuclandi; asıl kaydın delete'i bozuk → çıkış (sessiz silme yolu) → ikisi birlikte YERİNDE.
+  getAc = true; yazmaDusur = false;
+  if (tarihli) await geriYukle(tarihli);
+  du = await durum();
+  k_("A2 hazırlık: kopya + asıl (sonuclandi)", [KOPYA in (await idb("atolye-depo")), du && du.asama], [true, "sonuclandi"]);
+  await bozuk("delete"); sorular.length = 0;
+  const ac = await cikisVeYenileme();
+  await onar("delete").catch(() => {});   // çıkış sayfayı yenilediyse yama zaten yok
+  d = await idb("atolye-depo");
+  k_("A2 asıl kaydın delete'i bozuk → çıkış yapıldı, ama YARIM SİLME YOK: kopya ve asıl kayıt birlikte yerinde",
+    [ac.cikti, KOPYA in d, DURUM in d], [true, true, true]);
+  // Temizlik (sınama düzeneği): F'ye temiz başlansın. Girişten önce "boş bulut" kurgusu kapanır (H başındaki nota bak), girişten sonra açılır.
+  getAc = false;
+  await sahneKur({ kopya: null, asil: null, ayna: null }); await yenile();
 
   // ---------- F ----------
   not("\n■ F · [ölçüm a] Gerçek depoyla firma değişimi (sonuclandi kopya)");
   k_("F g7yon yüklendi", await gir(K.yon), "hazir");
+  getAc = true;
   sec = await panelAc();
   // S çıkışında yon'un günlük yedekleri (gizlilik) silindi; bu açılışta yenisi henüz yoksa kullanıcı yolu: "Şimdi yedekle".
   if (!(sec || []).some((x) => /^\d{4}-/.test(x))) {
@@ -358,7 +585,7 @@ const not = (s) => console.log(s);
   not(`     eski firma IndexedDB yedek anahtarları: ${JSON.stringify(Object.keys(eski).filter((k) => k.startsWith("yedek:")))}`);
   k_("F yenilendi, demo seçili", JSON.parse(lsSonra["firma:secim"] || "{}").demo === true, true);
   k_("F eski firmanın IndexedDB'sinde (atolye-depo) günlük yedek ve kurtarma kopyası YOK; kurtarma durum etiketi yok",
-    [Object.keys(eski).filter((k) => k.startsWith("yedek:")), Object.keys(lsSonra).filter((k) => k.startsWith("kurtarmaKopyasi:durum@"))], [[], []]);
+    [Object.keys(eski).filter((k) => k.startsWith("yedek:") || k.startsWith("kurtarmaKopyasi:")), Object.keys(lsSonra).filter((k) => k.startsWith("kurtarmaKopyasi:durum@"))], [[], []]);
   const kutu = Object.keys(lsSonra).filter((k) => k.startsWith("firma:sakli:"));
   const kutuMetni = kutu.map((k) => lsSonra[k]).join("\n");
   k_("F [c] bekleyen kayıt (siparis:data) ve stk2:belirsiz korunuyor (yerinde ya da firma saklama kutusunda)",
@@ -373,23 +600,25 @@ const not = (s) => console.log(s);
   await sayfa.waitForEvent("load", { timeout: 15000 }).catch(() => {}); await basla(); await sayfa.waitForTimeout(2500);
   const fAna = JSON.parse((await ls())["firma:secim"] || "{}");
   k_("F2 ana firmaya dönüldü", fAna.kod, "nds");
-  await sayfa.evaluate(async (k) => {
-    await window.storage.set(k, '{"stok":[{"satisFiyati":7891.23}]}', true);
-    const a = Object.keys(localStorage).find((x) => x.startsWith("gunlukYedek:sahip@")) || "";
-    const firma = a ? a.slice("gunlukYedek:sahip@".length) : "";
-    localStorage.setItem("kurtarmaKopyasi:durum@" + firma, JSON.stringify({ firma, kullanici: "g7yon@atolye.local", asama: "belirsiz", indirildi: true, dosya: "x.json", ozet: "x", zaman: new Date().toISOString() }));
+  // 929: uygulamanın yazdığı biçim — kopya + ASIL kayıt tek işlemde (topluYaz), sonra ayna.
+  await sayfa.evaluate(async ({ k, dk }) => {
+    const firma = window.__erp._yerelFirma();
+    const du = JSON.stringify({ firma, kullanici: "g7yon@atolye.local", asama: "belirsiz", indirildi: true, dosya: "x.json", ozet: "x", zaman: new Date().toISOString() });
+    await window.storage.topluYaz({ [k]: '{"stok":[{"satisFiyati":7891.23}],"firma":"' + firma + '"}', [dk]: du }, []);
+    localStorage.setItem("kurtarmaKopyasi:durum@" + firma, du);
     return firma;
-  }, KOPYA);
+  }, { k: KOPYA, dk: DURUM });
   let l2 = await ls();
   const durumAnah = Object.keys(l2).filter((k) => k.startsWith("kurtarmaKopyasi:durum@"));
   not(`     durum etiketi: ${JSON.stringify(durumAnah)} · gunlukYedek etiketi ${JSON.stringify(Object.keys(l2).filter((k) => k.startsWith("gunlukYedek:sahip@")))}`);
   await sayfa.evaluate(() => { window.__erp.firmaDegistirVeYenile(window.__erp.DEMO_FIRMA); });
   await sayfa.waitForEvent("load", { timeout: 15000 }).catch(() => {}); await basla(); await sayfa.waitForTimeout(2500);
   const eski2 = await idb("atolye-depo"); l2 = await ls();
-  k_("F2 belirsiz kopya eski firmanın deposunda KALDI, durum etiketi duruyor (gizli: yalnız sahibine)",
-    [KOPYA in eski2, durumAnah.every((k) => k in l2)], [true, true]);
+  k_("F2 belirsiz kopya + asıl kayıt eski firmanın deposunda KALDI, ayna duruyor (gizli: yalnız sahibine)",
+    [KOPYA in eski2, DURUM in eski2, durumAnah.length === 1 && durumAnah.every((k) => k in l2)], [true, true, true]);
 
   k_("sayfa hatası yok", hatalar, []);
+  k_("V-2 yok: köprü hiç localStorage'a düşmedi (konsol uyarısı) ve tohum hiçbir yüklemede yeniden yazılmadı (atolye: kayıtları belirmedi)", { uyari: kopruDusus, olay: yerelKipOlaylari }, { uyari: [], olay: [] });
   await tarayici.close();
   not(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);
   process.exit(kalan ? 1 : 0);

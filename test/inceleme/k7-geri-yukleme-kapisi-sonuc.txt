@@ -1,0 +1,51 @@
+
+════ KİP GERCEK · veritabanı k7_3607_gercek (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+■ Y · g7yon (Yönetici, fiyat görür)
+  ✓ [Y yüklendi] "hazir"
+  ✓ [Y Yönetici oturumunda gizlilik etkin DEĞİL (sunucu gizli alan bildirmedi)] false
+     Y1 Yönetici + temiz JSON yedeği: sorular ["confirm:Yedek: 1 ürün · 0 cari · 0 sipariş · 0 ü"]
+  ✓ [Y1 Yönetici + temiz JSON yedeği] {"kr165":false,"fisDefteri":true,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+     Y2 Yönetici + gizli işaretli JSON yedeği → KR165, indirme yok: sorular ["confirm:Yedek: 1 ürün · 0 cari · 0 sipariş · 0 ü"]
+  ✓ [Y2 Yönetici + gizli işaretli JSON yedeği → KR165, indirme yok] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+  ✓ [Y3 hazırlık: yenilendi, denetim 'sahipsiz'] ["hazir","sahipsiz"]
+     Y3 Yönetici + sahipsiz kopya (gizli işaretli), firma + gerekçe doğru → KR165, indirme yok: sorular ["confirm:SAHİBİ BİLİNMEYEN KURTARMA KOPYASI\n\nBu c","prompt:Firma doğrulaması: bu cihazdaki firma de","prompt:Gerekçe (en az 15 karakter) — neden bu k"]
+  ✓ [Y3 Yönetici + sahipsiz kopya (gizli işaretli), firma + gerekçe doğru → KR165, indirme yok] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+■ H · g7hic (fiyat görmez → maskeli oturum)
+  ✓ [H Yönetici çıktı] "giris"
+  ✓ [H yüklendi] "hazir"
+  ✓ [H maskeli oturumda gizlilik ETKİN (sunucu gizli alan bildirdi)] true
+     H1 maskeli + temiz JSON yedeği → KR165, indirme yok: sorular ["confirm:Yedek: 1 ürün · 0 cari · 0 sipariş · 0 ü"]
+  ✓ [H1 maskeli + temiz JSON yedeği → KR165, indirme yok] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+     H2 GERCEK kipte Y1 indirme yapmaz (fiş defteri kapısı) — H2 DUZENEK kipinde
+     H3 maskeli + paneldeki günlük yedek → KR165, indirme yok: sorular []
+  ✓ [H3 maskeli + paneldeki günlük yedek → KR165, indirme yok] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+  ✓ [H4 sahipsiz kopya: maskeli kullanıcıda açık işlem düğmesi YOK, 'Son geri yükleme öncesi hâl' YOK] [false,false]
+  ✓ [sayfa hatası yok] []
+
+════ KİP DUZENEK · veritabanı k7_3607_duzenek (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+■ Y · g7yon (Yönetici, fiyat görür)
+  ✓ [Y yüklendi] "hazir"
+  ✓ [Y Yönetici oturumunda gizlilik etkin DEĞİL (sunucu gizli alan bildirmedi)] false
+     Y1 Yönetici + temiz JSON yedeği: sorular ["confirm:Yedek: 1 ürün · 0 cari · 0 sipariş · 0 ü","confirm:Geri yükleme (JSON yedeği (DUZENEK-temiz"]
+  ✓ [Y1 Yönetici + temiz JSON yedeği] {"kr165":false,"fisDefteri":false,"durduruldu":true,"ayarBilinmiyor":false,"indirme":1,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+     Y2 Yönetici + gizli işaretli JSON yedeği → KR165, indirme yok: sorular ["confirm:Yedek: 1 ürün · 0 cari · 0 sipariş · 0 ü"]
+  ✓ [Y2 Yönetici + gizli işaretli JSON yedeği → KR165, indirme yok] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+  ✓ [Y3 hazırlık: yenilendi, denetim 'sahipsiz'] ["hazir","sahipsiz"]
+     Y3 Yönetici + sahipsiz kopya (gizli işaretli), firma + gerekçe doğru → KR165, indirme yok: sorular ["confirm:SAHİBİ BİLİNMEYEN KURTARMA KOPYASI\n\nBu c","prompt:Firma doğrulaması: bu cihazdaki firma de","prompt:Gerekçe (en az 15 karakter) — neden bu k"]
+  ✓ [Y3 Yönetici + sahipsiz kopya (gizli işaretli), firma + gerekçe doğru → KR165, indirme yok] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+     Y4 olumlu denetim: sahipsiz kopya (temiz) + doğru firma + gerekçe → yol açık (kurtarma dosyası indirildi), doğrulama İPTAL → durdu: sorular ["confirm:SAHİBİ BİLİNMEYEN KURTARMA KOPYASI\n\nBu c","prompt:Firma doğrulaması: bu cihazdaki firma de","prompt:Gerekçe (en az 15 karakter) — neden bu k","confirm:Geri yükleme (sahibi bilinmeyen kurtarma"]
+  ✓ [Y4 olumlu denetim: sahipsiz kopya (temiz) + doğru firma + gerekçe → yol açık (kurtarma dosyası indirildi), doğrulama İPTAL → durdu] {"kr165":false,"fisDefteri":false,"durduruldu":true,"ayarBilinmiyor":false,"indirme":1,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+■ H · g7hic (fiyat görmez → maskeli oturum)
+  ✓ [H Yönetici çıktı] "giris"
+  ✓ [H yüklendi] "hazir"
+  ✓ [H maskeli oturumda gizlilik ETKİN (sunucu gizli alan bildirdi)] true
+     H1 maskeli + temiz JSON yedeği → KR165, indirme yok: sorular ["confirm:Yedek: 1 ürün · 0 cari · 0 sipariş · 0 ü"]
+  ✓ [H1 maskeli + temiz JSON yedeği → KR165, indirme yok] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+     H2 maskeli + Yönetici'nin İNDİRDİĞİ kurtarma dosyası (tam fiyatlı) → KR165, indirme yok (indirme yolu açmadı): sorular ["confirm:Yedek: 3 ürün · 2 cari · 1 sipariş · 0 ü"]
+  ✓ [H2 maskeli + Yönetici'nin İNDİRDİĞİ kurtarma dosyası (tam fiyatlı) → KR165, indirme yok (indirme yolu açmadı)] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+     H3 maskeli + paneldeki günlük yedek → KR165, indirme yok: sorular []
+  ✓ [H3 maskeli + paneldeki günlük yedek → KR165, indirme yok] {"kr165":true,"fisDefteri":false,"durduruldu":false,"ayarBilinmiyor":false,"indirme":0,"sunucuAyni":true,"kopyaYazildi":false,"asilYazildi":false,"stokFiyatAyni":true}
+  ✓ [H4 sahipsiz kopya: maskeli kullanıcıda açık işlem düğmesi YOK, 'Son geri yükleme öncesi hâl' YOK] [false,false]
+  ✓ [sayfa hatası yok] []
+
+SONUÇ: 28 geçti, 0 kaldı

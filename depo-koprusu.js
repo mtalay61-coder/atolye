@@ -91,7 +91,9 @@
       try { t = vt.transaction(DEPO, mod); } catch (e) { ret(e); return; }
       const d = t.objectStore(DEPO);
       let sonuc;
-      try { isYap(d, (v) => { sonuc = v; }); } catch (e) { ret(e); return; }
+      // İş eşzamanlı hata verirse işlem AÇIKÇA iptal edilir: aksi hâlde o ana dek kuyruğa giren yazmalar işlenip kalıcı olurdu
+      // (topluYaz'ın "ya hepsi ya hiçbiri" güvencesi bunu gerektirir — 1.744.929).
+      try { isYap(d, (v) => { sonuc = v; }); } catch (e) { try { t.abort(); } catch (x) { /* zaten bitti */ } ret(e); return; }
       t.oncomplete = () => coz(sonuc);
       t.onerror = () => ret(t.error);
       t.onabort = () => ret(t.error);
@@ -170,6 +172,41 @@
         }
       }
       return { keys: [...hepsi], prefix: onEk, shared: true };
+    },
+    // TEK İŞLEMDE BİRLİKTE (1.744.929, kurtarma kopyası — 049): birlikte anlamlı kayıtlar (kopya + sahiplik/durum) TEK IndexedDB
+    // işleminde yazılır/silinir: ya hepsi ya hiçbiri (işlem yarıda kalırsa tarayıcı tümünü geri alır). localStorage'a düşülmüşse
+    // (IndexedDB yok) eşzamanlı ardışık yazılır — o kipte bölünmezlik GARANTİ DEĞİL (sayfa iki setItem arasında ölemez ama kota hatası
+    // ilkini yazıp ikincide düşebilir; hata yukarı çıkar). Değerler `set` gibi metin.
+    async topluYaz(yazilacak = {}, silinecek = []) {
+      const idbVar = await hazir;
+      if (idbVar) {
+        await islem("readwrite", (d) => {
+          for (const [a, v] of Object.entries(yazilacak)) d.put(String(v), a);
+          for (const a of silinecek) d.delete(a);
+        });
+      } else {
+        for (const [a, v] of Object.entries(yazilacak)) yerel.yaz(a, v);
+        for (const a of silinecek) yerel.sil(a);
+      }
+      // Yarım göçten localStorage'da kalmış eski kopyalar bir sonraki okumada geri gelmesin (`delete` ile aynı gerekçe).
+      if (idbVar) for (const a of silinecek) yerel.sil(a);
+      return { ok: true };
+    },
+    // Tek okuma işleminde: `deger` anahtarlarının değeri (yoksa null), `varlik` anahtarlarının yalnız var/yok bilgisi (büyük kopyayı
+    // okumadan — IDBObjectStore.count). Hata (depo okunamadı) yukarı çıkar: çağıran "bilinmiyor" sayar, "yok" saymaz.
+    async topluOku({ deger = [], varlik = [] } = {}) {
+      const idbVar = await hazir;
+      const sonuc = { deger: {}, varlik: {} };
+      if (idbVar) {
+        await islem("readonly", (d) => {
+          for (const a of deger) { const r = d.get(a); r.onsuccess = () => { sonuc.deger[a] = r.result === undefined ? null : String(r.result); }; }
+          for (const a of varlik) { const r = d.count(a); r.onsuccess = () => { sonuc.varlik[a] = r.result > 0; }; }
+        });
+      }
+      // Yarım göç: IndexedDB'de bulunmayan kayıt localStorage'da olabilir (get ile aynı kural).
+      for (const a of deger) if (sonuc.deger[a] === undefined || sonuc.deger[a] === null) sonuc.deger[a] = yerel.oku(a);
+      for (const a of varlik) if (!sonuc.varlik[a]) sonuc.varlik[a] = yerel.oku(a) !== null;
+      return sonuc;
     },
   };
 })();
