@@ -280,3 +280,17 @@ Kalan açıklar (yeni kapsam değil; ilgili dilimin tasarımında kesinleşir):
   alma hariç; 5-K12 yalnız hakediş için (fatura / makbuz ölçülmedi, dilim 8 şartı).
 - 15 Aralık kararları (kısmen faturalanmış sevk; onay bekleyen fatura) için altyapı var, akış ve ekran dilim 8'de tasarlanacak (rapor §6).
 
+### 8b. Kabul öncesi hedefli tamamlama ve YEREL KABUL (15 Aralık, 4. tur)
+
+- Kullanıcı teknik seçimleri onayladı: geri alma koruması stok satırında merkezi; birlikte bağ işlemi yürüten yetkili kullanıcıya ait
+  (başka yetkilinin mevcut irsaliyeyi sonradan faturalaması serbest — 5-D-1'de ölçülü); M2513; satış iadesi bu dilimde yeterli,
+  **alış iadesi sonraki kapsam** (dilim 8 / A5).
+- Hedefli eksikler (rapor §9): eşzamanlı iki geri alma (5-C-1…6, 40P01 = 0 / 12); yetersiz stok (M2060), durdurulmuş yazma (M2002),
+  kapalı dönem (M2071, bekleyen bağ çözülmeden), pasif cari (stok fişi işlem içinde yazıldıktan sonra mali ret) — hepsinde bütün tablolar
+  aynı. **Pasif varyant: sunucu reddetmiyor (bulgu 5-R-4; A1 `stk2_fis_yaz` kuralı yok, model 1 KR074 "girişe kapalı"); ölçülemedi,
+  düzeltilmedi, karar bekliyor.**
+- Regresyon M4-5 kuruluyken: a1 184/0/2⚠, a2 (R hariç) 79/0, a4o 85/0 (ilk koşuda O-B8 bir kez düştü, yeniden üretilemedi, neden
+  belirlenmedi), a3 260/0, a4d 95/0; altyapı sınaması iki şablonda 115 ✓ / 0 ✗ / 1 ⚠.
+- **Dilim 5'in ortak sunucu altyapısı YEREL KABUL** (kullanıcının koşullu kararı). Gerçek fatura yazıcısının kapıyı kullanması (5-K1),
+  kur / defter ve yeni fatura / makbuzun cari kartı-ekstre-bakiyeye bir kez yansıması (5-K12) **dilim 8 / A5'in zorunlu kabul şartları**
+  olarak kalır. Canlı / main / yayın / ücret taşıma yok.
