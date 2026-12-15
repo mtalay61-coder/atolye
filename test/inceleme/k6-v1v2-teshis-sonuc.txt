@@ -1,0 +1,75 @@
+# k6 V-1/V-2 teşhisi — sonuç özeti (16 Aralık; yerel; yollar/kişisel bilgi yok)
+# yukleme_ilk > 1 → o koşuda sessionStorage boş gelen yükleme var (ilk değer 1 olağan).
+
+## Yeni düzenek, file://
+a1: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a2: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a3: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a4: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a5: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a6: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 697, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a7: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 695, "yukleme_ilk": 2, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a8: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 695, "yukleme_ilk": 2, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a9: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a10: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 697, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a11: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 697, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a12: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a13: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a14: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a15: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a16: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a17: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+a18: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 695, "yukleme_ilk": 2, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+
+## Eski düzenek + iz, file://
+e1: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+e2: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+e3: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+e4: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+e5: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+e6: SONUÇ: DURDU | iz {"olay": 202, "yukleme_ilk": 2, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"tur": "SS-SIFIRLANDI", "ayrinti": "sıra no 112 → 1"}
+f1: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+f2: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+f3: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+f4: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+f5: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+f6: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+
+## Negatif kontroller
+neg-ls: SONUÇ: DURDU (11 geçti, 0 kaldı) | iz {"olay": 114, "yukleme_ilk": 1, "kayip_ls": 1, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"tur": "KAYIP-LS"}
+neg-idb: SONUÇ: DURDU (11 geçti, 0 kaldı) | iz {"olay": 114, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 1, "ls_clear": 0, "idb_deldb": 0} | neden {"tur": "KAYIP-IDB"}
+neg-ssls: SONUÇ: DURDU (11 geçti, 0 kaldı) | iz {"olay": 113, "yukleme_ilk": 2, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"tur": "KAYIP-LS", "ayrinti": "sessionStorage sıfırlanan yüklemede Node aynasıyla"}
+hneg-ls: SONUÇ: DURDU (11 geçti, 0 kaldı) | iz {"olay": 114, "yukleme_ilk": 1, "kayip_ls": 1, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"tur": "KAYIP-LS"}
+hneg-ssls: SONUÇ: DURDU (11 geçti, 0 kaldı) | iz {"olay": 113, "yukleme_ilk": 2, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"tur": "KAYIP-LS", "ayrinti": "sessionStorage sıfırlanan yüklemede Node aynasıyla"}
+
+## Yeni düzenek, https test kökeni
+h0: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hy1: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hy2: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hy3: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hy4: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hy5: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hy6: SONUÇ: 68 geçti, 0 kaldı | iz {"olay": 696, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+
+## Eski düzenek + iz, https test kökeni (K6_KOKEN=https)
+hg1: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hg2: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hg3: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hg4: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hg5: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+hg6: SONUÇ: 67 geçti, 0 kaldı | iz {"olay": 693, "yukleme_ilk": 1, "kayip_ls": 0, "kayip_idb": 0, "ls_clear": 0, "idb_deldb": 0} | neden {"adim": "F2"}
+
+## Uygulamasız / ürün kodsuz gezinme denemeleri (son satırlar)
+m2-1.txt: {"kip": "izli", "n": 40, "gecis": 160, "ssKayip": 3, "lsKayip": 0}
+m2-2.txt: {"kip": "izli", "n": 40, "gecis": 160, "ssKayip": 7, "lsKayip": 0}
+m2-3.txt: {"kip": "izli", "n": 40, "gecis": 160, "ssKayip": 7, "lsKayip": 0}
+m3-ls-file.txt: {"ilk": "ls", "proto": "file", "n": 40, "gecis": 40, "lsKayip": 7, "ssKayip": 0}
+m3-ls-http.txt: {"ilk": "ls", "proto": "http", "n": 40, "gecis": 40, "lsKayip": 0, "ssKayip": 0}
+m3-ss-file.txt: {"ilk": "ss", "proto": "file", "n": 40, "gecis": 40, "lsKayip": 0, "ssKayip": 6}
+m3-yok-file.txt: {"ilk": "yok", "proto": "file", "n": 40, "gecis": 40, "lsKayip": 0, "ssKayip": 0}
+v-bek-1.txt: {"kip": "izli", "hedef": "test", "bekle": 500, "n": 40, "gecis": 160, "ssKayip": 3, "lsKayip": 0}
+v-bek-2.txt: {"kip": "izli", "hedef": "test", "bekle": 500, "n": 40, "gecis": 160, "ssKayip": 7, "lsKayip": 0}
+v-bos2-1.txt: {"kip": "izli", "hedef": "bos2", "bekle": 0, "n": 40, "gecis": 160, "ssKayip": 3, "lsKayip": 0}
+v-bos2-2.txt: {"kip": "izli", "hedef": "bos2", "bekle": 0, "n": 40, "gecis": 160, "ssKayip": 4, "lsKayip": 0}
+y-bos2-1.txt: {"kip": "yalin", "hedef": "bos2", "bekle": 0, "n": 40, "gecis": 160, "ssKayip": 0, "lsKayip": 5}
+y-bos2-2.txt: {"kip": "yalin", "hedef": "bos2", "bekle": 0, "n": 40, "gecis": 160, "ssKayip": 0, "lsKayip": 8}

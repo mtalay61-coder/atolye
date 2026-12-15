@@ -12,7 +12,7 @@ const { chromium } = require("playwright");
 // `adres`: uygulamayı file:// yerine bu http(s) adresinden aç — çağıran `onceRota` ile o adresi
 // test.html'e yönlendirir (sürüm dosyası gibi göreli okumalar yalnız http'de çalışıyor).
 const TEST_KOK = "https://atolye-test.invalid/";
-async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayiciArgs = [], adres = null, cevrimdisiKilidi = false, yuklemeyiBekle = true, tanimBasliklariKapali = false, receteOnayKapisi = false, firmaSecili = true, kurulumSihirbazi = false, stkAyar = null, stkAyarHata = false, tanimTazelemeKapisi = false, teslimKapisi = false } = {}) {
+async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayiciArgs = [], adres = null, cevrimdisiKilidi = false, yuklemeyiBekle = true, tanimBasliklariKapali = false, receteOnayKapisi = false, firmaSecili = true, kurulumSihirbazi = false, stkAyar = null, stkAyarHata = false, tanimTazelemeKapisi = false, teslimKapisi = false, ilkKanca = null } = {}) {
   // UTF-8 YEREL AYAR (7 Kasım): bu konteynerde LANG boş; Chromium o zaman Türkçe harfli indirme adını ("SAT-1 - Müşteri B.html")
   // reddedip dosyayı "download" adıyla indiriyor — uygulama doğru adı veriyor, ortam bozuyordu (tedarik-girisleri farkı).
   // TARAYICI YOLU (17 Kasım): Playwright sürümüyle eşleşen tarayıcı kurulu değilse (konteyner imajı güncellenince) PW_CHROMIUM ile
@@ -26,6 +26,9 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
   // Senaryolar yalnız açıkça taklit ettikleri HTTP uçlarına erişir. Pop-up dahil gerçek Supabase/e-posta/ağ yazması yok.
   // Sayfa rotaları bağlam rotasından önce çalışır; onceRota'nın mock yanıtları korunur.
   await sayfa.context().route(/^https?:\/\//,(r)=>r.abort("blockedbyclient"));
+  // İLK KANCA (16 Aralık, k6 V-1/V-2 teşhisi): öteki bütün başlangıç betiklerinden ÖNCE çalışır — depo izi ilk yazmayı da görsün,
+  // tohum boş bir sayfada bir kez kurulabilsin. Verilmezse davranış aynı.
+  if (ilkKanca) await ilkKanca(sayfa);
 
   if (hataYaz) {
     sayfa.on("pageerror", (e) => console.log("  [sayfa hatası]", e.message.split("\n")[0]));

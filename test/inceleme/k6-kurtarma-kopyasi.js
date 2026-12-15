@@ -24,7 +24,13 @@
 //   F   [ölçüm a] Geri yükle (yazma açık) → sonuclandi; `stk2:belirsiz` + bekleyen kaydı bırakılır; firma değişimi (demo) → yenilendi; eski
 //       firmanın IndexedDB'sinde (`atolye-depo`) günlük yedek ve kurtarma kopyası YOK; bekleyen/belirsiz kayıtlar firma saklama kutusunda.
 //   F2  Aynı firma değişimi, kopya BELİRSİZ → eski firmanın deposunda kopya KALDI (sessiz silme yok), durum etiketi duruyor.
-// Kullanım: cd test && node derle.js && node paket-test.js && K6_INDIR=<boş dizin> node inceleme/k6-kurtarma-kopyasi.js
+// V-1/V-2 TEŞHİS DÜZENİ (16 Aralık): tohum BİR KEZ, uygulama yüklenmeden önce aynı kökendeki boş bir sayfada localStorage'a yazılır (köken: https test kökeni; aşağıda KÖKEN);
+// sonraki yüklemelerde KENDİLİĞİNDEN YENİDEN TOHUMLAMA YOK (önceki düzenekte işaret yoksa tohum yeniden yazılıyordu — uygulamanın
+// değişikliğiyle düzeneğinkini karıştırıyordu). Bütün localStorage / IndexedDB yazma-silmeleri `k6-iz.js` ile kimlikleriyle izlenir;
+// her yüklemede depo beklenenle karşılaştırılır. İLK KAYIPTA (olaysız kaybolan anahtar, localStorage temizlenmesi, veritabanı silinmesi,
+// sessionStorage boş gelen yüklemede Node aynasının gördüğü kayıp) ya da İLK BAŞARISIZ DENETİMDE koşu DURUR; depo (localStorage + sessionStorage + bütün IndexedDB) ve izler
+// K6_KANIT dizinine dökülür. (Bağlam bellek içi: dosyaya dökmek deponun korunmasıdır — kalıcı profile geçmek koşulları değiştirirdi.)
+// Kullanım: cd test && node derle.js && node paket-test.js && K6_INDIR=<boş dizin> K6_KANIT=<boş dizin> node inceleme/k6-kurtarma-kopyasi.js
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -33,6 +39,13 @@ const O = require("../ortak.js");
 const { TOHUM } = require("../tohum.js");
 
 const INDIR = process.env.K6_INDIR;
+const KANIT = process.env.K6_KANIT;
+if (!KANIT) { console.error("K6_KANIT verilmeli (iz + kayıpta depo dökümü için boş dizin)"); process.exit(2); }
+const { izKur } = require("./k6-iz.js");
+let iz = null; let sayfaRef = null;
+// DUR: ilk kayıpta / ilk başarısız denetimde akış atılan bu hatayla kesilir; yakalayıcı kanıtı alır (arada sınama adımı çalışmaz).
+class Dur extends Error {}
+const durDenetle = () => { if (iz && iz.durum.kayip) throw new Dur(`KAYIP: ${iz.durum.kayip.tur}`); };
 if (!INDIR) { console.error("K6_INDIR verilmeli (indirilen kurtarma dosyaları için boş dizin)"); process.exit(2); }
 fs.mkdirSync(INDIR, { recursive: true });
 const KOPRU = fs.readFileSync(path.join(__dirname, "..", "..", "depo-koprusu.js"), "utf8");
@@ -53,10 +66,19 @@ function tohumKur() {
   return t;
 }
 
+// KÖKEN (16 Aralık, V-1/V-2 kök nedeni): varsayılan https test kökeni (ortak TEST_KOK, k5 ile aynı). file:// kökeninde Chromium +
+// Playwright başlangıç betiği gezinmeden sonra belge başında İLK erişilen depoyu (localStorage ya da sessionStorage) bazen BOŞ görür ve
+// boş kalır (ürün kodu olmadan yeniden üretildi: min3 file:// %15–18, http 0; ortak.js 17 Kasım notu aynı olgu). `K6_KOKEN=file`
+// eski (hatalı) düzeni yeniden üretmek içindir — önce/sonra kanıtı.
+const KOKEN_FILE = process.env.K6_KOKEN === "file"; const KOK = "https://atolye-test.invalid/";
+const KOK_ORIGIN = KOKEN_FILE ? "file://" : KOK.replace(/\/$/, "");
 let gecen = 0, kalan = 0;
 const k_ = (ad, g, b) => { const ok = JSON.stringify(g) === JSON.stringify(b); if (ok) gecen += 1; else kalan += 1;
-  console.log(`  ${ok ? "✓" : "✗"} [${ad}] ${JSON.stringify(g)}${ok ? "" : ` · beklenen ${JSON.stringify(b)}`}`); return ok; };
-const not = (s) => console.log(s);
+  console.log(`  ${ok ? "✓" : "✗"} [${ad}] ${JSON.stringify(g)}${ok ? "" : ` · beklenen ${JSON.stringify(b)}`}`);
+  if (!ok) throw new Dur(`DENETİM: ${ad}`);
+  durDenetle(); return ok; };
+// Bölüm başlığı (■) iz adımını da belirler: her olay hangi adımda olduğunu taşır.
+const not = (s) => { console.log(s); durDenetle(); const m = /^\n?■ (\S+)/.exec(s); if (m && iz) return iz.adim(m[1]); };
 
 (async () => {
   let yazmaDusur = true;
@@ -64,22 +86,19 @@ const not = (s) => console.log(s);
   // doğru olarak "belirsiz" sayar (S/F'nin ölçtüğü "sonuçlandı" yolu oluşamaz). Bu düzenek kurgusudur, ürün kuralı değil.
   let getAc = false;
   const tohum = tohumKur();
-  const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, yuklemeyiBekle: false,
+  const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, yuklemeyiBekle: false, adres: KOKEN_FILE ? null : KOK + "test.html",
+    ilkKanca: async (s) => {
+      sayfaRef = s;
+      iz = await izKur(s, { kanitDizini: KANIT });
+      // TOHUM BİR KEZ: uygulama sayfasıyla aynı kökendeki boş sayfada. Köprü bu
+      // sayfada yüklü değil (göç yapılmaz); uygulama sayfası ilk açılışta göçü gerçek yoluyla yapar.
+      const bos = path.join(KANIT, "k6-bos.html"); fs.writeFileSync(bos, "<!doctype html><title>k6</title>");
+      if (KOKEN_FILE) await s.goto("file://" + bos);
+      else { await s.route(KOK + "k6-bos.html", (r) => r.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: "<!doctype html><title>k6</title>" }));
+        await s.goto(KOK + "k6-bos.html"); }
+      await s.evaluate((t) => { Object.entries(t).forEach(([a, v]) => localStorage.setItem("atolye:" + a, v)); localStorage.setItem("__k6_tohumlandi", "1"); }, tohum);
+    },
     onceRota: async (s) => {
-      // YÜKLEME İZİ (929, V-1/V-2 teşhisi; tohumdan ÖNCE): her sayfa yüklemesinde localStorage'ın o anki hâli — anahtar sayısı, tohum
-      // işareti, bekleyen anahtarları. İşaret yoksa tohum yeniden yazılır (V-2'de görülen 9 `atolye:` kaydı tam tohumun anahtarlarıdır).
-      await s.addInitScript(() => { try {
-        const ls = Object.keys(localStorage); const l = JSON.parse(sessionStorage.getItem("__k6_kopru") || "[]");
-        l.push(`${new Date().toISOString().slice(11, 23)} YÜKLEME ls=${ls.length} işaret=${ls.includes("__k6_tohumlandi")} firma=${ls.includes("firma:secim")} bekleyen=[${ls.filter((k) => /^bekleyen:(yazma|kayitlar|sahip)/.test(k)).map((k) => k.split("@")[0]).join(",")}] ss=${sessionStorage.length}`);
-        sessionStorage.setItem("__k6_kopru", JSON.stringify(l.slice(-40)));
-        window.addEventListener("pagehide", () => { try { const m = JSON.parse(sessionStorage.getItem("__k6_kopru") || "[]"); m.push(`${new Date().toISOString().slice(11, 23)} AYRILIŞ ls=${localStorage.length} işaret=${!!localStorage.getItem("__k6_tohumlandi")}`); sessionStorage.setItem("__k6_kopru", JSON.stringify(m.slice(-40))); } catch (e) { /* */ } });
-      } catch (e) { /* */ } });
-      // Tohum bir kez, köprünün göç kaynağına (localStorage `atolye:`). Sonra köprü + takılma kancası.
-      await s.addInitScript((t) => {
-        if (localStorage.getItem("__k6_tohumlandi")) return;
-        Object.entries(t).forEach(([a, v]) => localStorage.setItem("atolye:" + a, v));
-        localStorage.setItem("__k6_tohumlandi", "1");
-      }, tohum);
       // KÖPRÜ İZİ (929, V-2 teşhisi): köprünün IndexedDB açılışı (hata / blocked / upgrade / başarı + depo adları / kapanma /
       // versionchange) ve köprü uyarıları sessionStorage'a yazılır (yenilemede kalır). Köprüden ÖNCE kurulur: köprü yüklenirken açar.
       // Sınamanın kendi `idb()` okuması sürümsüz açar → izlenmez.
@@ -99,17 +118,6 @@ const not = (s) => console.log(s);
           return q; };
       });
       await s.addInitScript(KOPRU);
-      if (process.env.K6_IZ) await s.addInitScript(() => {
-        // İZ (yalnız K6_IZ): bekleyen:/kurtarmaKopyasi: anahtarlarındaki her değişiklik sessionStorage'a (yenilemede kalır).
-        const P = Storage.prototype; const set0 = P.setItem, rem0 = P.removeItem, clr0 = P.clear;
-        const yaz = (t) => { try { const l = JSON.parse(sessionStorage.getItem("__k6_iz") || "[]"); l.push(`${Date.now() % 1e6} ${t}`); set0.call(sessionStorage, "__k6_iz", JSON.stringify(l.slice(-80))); } catch (e) { /* */ } };
-        const yigin = () => new Error("iz").stack.split("\n").slice(2, 5).map((x) => x.trim().replace(/\(.*\//, "(")).join(" < ");
-        const ilgili = (a) => /^(bekleyen:|kurtarmaKopyasi:)/.test(String(a));
-        P.setItem = function (a, v) { if (this === localStorage && ilgili(a)) yaz(`SET ${a} ${String(v).length}`); return set0.call(this, a, v); };
-        P.removeItem = function (a) { if (this === localStorage && ilgili(a)) yaz(`DEL ${a} ← ${yigin()}`); return rem0.call(this, a); };
-        P.clear = function () { if (this === localStorage) yaz(`CLEAR ← ${yigin()}`); return clr0.call(this); };
-        yaz(`YUKLEME ${location.href.slice(-30)} ls=${Object.keys(localStorage).filter(ilgili).join(",")}`);
-      });
       await s.addInitScript(() => {
         // TAKILMA (ölçüm b): `__k6_asili` = "hepsi" → `yedek:` anahtarlarında get / list("yedek:") / delete hiç dönmez; "sil" → yalnız delete.
         const o = window.storage; const g = o.get.bind(o), l = o.list.bind(o), d = o.delete.bind(o);
@@ -131,6 +139,10 @@ const not = (s) => console.log(s);
         : yazmaDusur ? r.abort("internetdisconnected") : r.fulfill({ status: 200, contentType: "application/json", body: "[]" })));
     } });
   const hatalar = []; sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
+  // Sayfa/süreç olayları da iza (V-1/V-2 tarayıcı katmanında mı? — renderer çökmesi, sayfa kapanması, tarayıcı bağlantısı).
+  sayfa.on("crash", () => { console.log(`     ⚠ [SAYFA ÇÖKTÜ] adım ${iz && iz.adimAdi()}`); if (iz) iz.olaylar.push({ tur: "SAYFA-COKTU", t: Date.now(), seq: -1, adim: iz.adimAdi() }); });
+  sayfa.on("close", () => { if (iz) iz.olaylar.push({ tur: "SAYFA-KAPANDI", t: Date.now(), seq: -1, adim: iz.adimAdi() }); });
+  tarayici.on("disconnected", () => console.log("     ⚠ [TARAYICI BAĞLANTISI KOPTU]"));
   // Köprü geri düşüşü (IndexedDB açılamadı → localStorage) sessiz kalmasın: uyarı yakalanır, sınama sonunda ayrı denetlenir.
   const kopruDusus = []; sayfa.on("console", (m) => { const t = m.text(); if (/IndexedDB kullanılamıyor/.test(t)) kopruDusus.push(t.slice(0, 200)); if (process.env.K6_HIZLI && (m.type() === "warning" || m.type() === "error")) konsol.push(`${m.type()}: ${t.slice(0, 160)}`); });
   const konsol = [];
@@ -175,7 +187,7 @@ const not = (s) => console.log(s);
   };
   const sifreGorunur = () => sayfa.evaluate(() => [...document.querySelectorAll('input[type="password"]')].some((x) => x.offsetParent !== null)).catch(() => false);
   const menuVar = () => sayfa.evaluate(() => document.querySelectorAll("[data-nav]").length > 0 && !document.body.innerText.includes("Yükleniyor")).catch(() => false);
-  const bekle = async (kosul, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await kosul()) return Date.now() - t0; await sayfa.waitForTimeout(150); } return -1; };
+  const bekle = async (kosul, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { durDenetle(); if (await kosul()) return Date.now() - t0; await sayfa.waitForTimeout(150); } return -1; };
   // test.html yenilemeden sonra uygulamayı kendiliğinden başlatmaz (k5 `basla` ile aynı).
   const basla = async () => { await sayfa.waitForTimeout(800); await sayfa.evaluate(() => { if (window.__App && !document.querySelector("[data-nav]") && !document.querySelector('input[type="password"]')) {
     const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); } }).catch(() => {}); };
@@ -193,14 +205,10 @@ const not = (s) => console.log(s);
   const yerelKipDenetle = async (yer) => {
     const a = await yerelKipAnahtarlari(); const kip = await kopruKipi(); if (!a.length && kip === "idb") return;
     yerelKipOlaylari.push({ yer, kip, anahtar: a.length });
-    not(`     ⚠ [V-2 · TOHUM YENİDEN YAZILDI / KÖPRÜ · ${yer}] kip ${kip} · localStorage'da ${a.length} atolye: kaydı ${JSON.stringify(a.slice(0, 12))}; uygulama ekranı ${JSON.stringify((await sayfa.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 80))}`);
+    not(`     ⚠ [V-2 · atolye: KAYDI BELİRDİ / KÖPRÜ KİPİ · ${yer}] kip ${kip} · localStorage'da ${a.length} atolye: kaydı ${JSON.stringify(a.slice(0, 12))}; uygulama ekranı ${JSON.stringify((await sayfa.evaluate(() => document.body.innerText).catch(() => "")).slice(0, 80))}`);
     not(`       köprü izi (son 10): ${JSON.stringify((await kopruIzi()).slice(-10))}`);
-    for (let i = 0; i < 3; i++) {
-      await sayfa.evaluate(() => Object.keys(localStorage).filter((x) => x.startsWith("atolye:") && x !== "atolye:oturum").forEach((x) => localStorage.removeItem(x)));
-      await sayfa.reload(); await sayfa.waitForTimeout(1500); await basla(); await bekle(async () => (await menuVar()) || (await sifreGorunur()), 20000);
-      await sayfa.waitForTimeout(1500); if (!(await yerelKipAnahtarlari()).length && (await kopruKipi()) === "idb") return;
-      not(`       yeniden yükleme ${i + 1} sonrası hâlâ: kip ${await kopruKipi()} · iz ${JSON.stringify((await kopruIzi()).slice(-4))}`);
-    }
+    // 16 Aralık: düzenek ARTIK ONARMAZ (kayıtları silip yeniden yüklemek kanıtın üstünü örterdi) — koşu durur, depo dökülür.
+    throw new Dur(`V-2 belirtisi: ${yer} · kip ${kip} · ${a.length} atolye: kaydı`);
   };
   const gir = async (k) => {
     await basla();
@@ -312,6 +320,19 @@ const not = (s) => console.log(s);
     [JSON.stringify(kimlik(du)) === JSON.stringify(kimlik(await ayna())), !!(du && du.firma)], [true, true]);
   const c1 = await korunanOzeti();
   k_("R2 gönderilemeyen geri yükleme yazmaları bekleyen defterde (ölçüm c'nin konusu var)", Object.keys(c1.ls["bekleyen:yazma"] || {}).length > 0, true);
+  // NEGATİF KONTROL (yalnız K6_SINAMA_KAYIP; dedektörün kendisinin sınaması): sayfanın JS'ini atlayarak (CDP, tarayıcı tarafı) bir
+  // kayıt silinir ve sayfa yenilenir. İz bunu "olaysız kayıp" olarak yakalayıp koşuyu DURDURMALI. ls → `bekleyen:yazma`; idb → kopya.
+  if (process.env.K6_SINAMA_KAYIP) {
+    const cdp = await sayfa.context().newCDPSession(sayfa);
+    // ssls: sessionStorage da (sayfa içi beklenen hâl) silinir → kaybı yalnız Node aynası görebilir (ss sıfırlanması kör noktasının sınaması).
+    if (process.env.K6_SINAMA_KAYIP === "ls" || process.env.K6_SINAMA_KAYIP === "ssls") {
+      if (process.env.K6_SINAMA_KAYIP === "ssls") await cdp.send("DOMStorage.clear", { storageId: { securityOrigin: KOK_ORIGIN, isLocalStorage: false } });
+      await cdp.send("DOMStorage.removeDOMStorageItem", { storageId: { securityOrigin: KOK_ORIGIN, isLocalStorage: true }, key: "bekleyen:yazma" }); }
+    else { const { storageKey } = await cdp.send("Storage.getStorageKeyForFrame", { frameId: sayfa.mainFrame()._guid ? (await cdp.send("Page.getFrameTree")).frameTree.frame.id : "" });
+      await cdp.send("IndexedDB.deleteObjectStoreEntries", { storageKey, databaseName: "atolye-depo", objectStoreName: "kv", keyRange: { lower: { type: "string", string: KOPYA }, upper: { type: "string", string: KOPYA }, lowerOpen: false, upperOpen: false } }); }
+    not(`     [NEGATİF KONTROL] CDP ile silindi (${process.env.K6_SINAMA_KAYIP}); ls'de bekleyen:yazma ${"bekleyen:yazma" in (await ls())}, idb'de kopya ${KOPYA in (await idb("atolye-depo"))}`);
+    await yenile(); await sayfa.waitForTimeout(3000);
+  }
 
   // ---------- L1 ----------
   not("\n■ L1 · Etkileşimli çıkış, belirsiz kopya → soru → İPTAL");
@@ -342,7 +363,6 @@ const not = (s) => console.log(s);
   k_("T g7hic yüklendi", await gir(K.hic), "hazir");
   sec = await panelAc();
   d = await idb("atolye-depo");
-  if (process.env.K6_IZ) not(`     IZ: ${await sayfa.evaluate(() => sessionStorage.getItem("__k6_iz"))}`);
   not(`     hic paneli: ${JSON.stringify(sec)} · IndexedDB günlük: ${JSON.stringify(gunlukler(d))} · kopya ${KOPYA in d}`);
   k_("T hic panelinde yon'un eski günleri, bugünkü yedeği ve 'Son geri yükleme öncesi hâl' YOK (cihazda hâlâ duruyorlar)",
     [sec !== null, (sec || []).filter((x) => ESKI.includes("yedek:" + x) || x === BUGUN || x === "geri-yukleme-oncesi"), gunlukler(d).length >= 3, KOPYA in d],
@@ -618,8 +638,30 @@ const not = (s) => console.log(s);
     [KOPYA in eski2, DURUM in eski2, durumAnah.length === 1 && durumAnah.every((k) => k in l2)], [true, true, true]);
 
   k_("sayfa hatası yok", hatalar, []);
-  k_("V-2 yok: köprü hiç localStorage'a düşmedi (konsol uyarısı) ve tohum hiçbir yüklemede yeniden yazılmadı (atolye: kayıtları belirmedi)", { uyari: kopruDusus, olay: yerelKipOlaylari }, { uyari: [], olay: [] });
+  k_("V-2 yok: köprü hiç localStorage'a düşmedi (konsol uyarısı), atolye: kayıtları hiçbir yüklemede belirmedi", { uyari: kopruDusus, olay: yerelKipOlaylari }, { uyari: [], olay: [] });
+  // İz özeti (kayıpsız koşuda da): açıklanamayan olay türleri + yükleme sayısı; kimlik çizelgesi ve iz dosyaya.
+  await iz.halkaTopla();
+  const tur = (t) => iz.olaylar.filter((o) => o.tur === t).length;
+  // sessionStorage sıfırlanması DÜZENEK olayıdır (16 Aralık: uygulamasız düzenekte de ölçüldü); kayıp sayılmaz, ayrı yazılır.
+  // O yüklemelerde localStorage karşılaştırmasını Node aynası yapar (kayıp görülürse yukarıdaki KAYIP-LS ile durur).
+  not(`     DÜZENEK OLAYI — sessionStorage boş bulunan yükleme: ${iz.durum.ssSifir.length}${iz.durum.ssSifir.length ? " " + JSON.stringify(iz.durum.ssSifir.map((x) => ({ adim: x.adim, onceki: x.onceki, ls: x.ls }))) : ""}`);
+  k_("İZ: açıklanamayan kayıp yok (KAYIP-LS / KAYIP-IDB / LS-CLEAR / IDB-DELETEDB; ss sıfırlanan yüklemede Node aynasıyla)",
+    { ls: tur("KAYIP-LS"), idb: tur("KAYIP-IDB"), clear: tur("LS-CLEAR"), deldb: tur("IDB-DELETEDB"), kayip: iz.durum.kayip }, { ls: 0, idb: 0, clear: 0, deldb: 0, kayip: null });
+  not(`     iz: ${iz.olaylar.length} olay, ${tur("YUKLEME") + tur("EKLENME-LS") + tur("YUKLEME-ILK")} yükleme (${tur("EKLENME-LS")} yüklemede beklenmeyen EKLENME), IndexedDB yükleme karşılaştırması ${tur("IDB-YUKLEME")}`);
+  await iz.kanitAl("koşu bitti (kayıp yok)");
   await tarayici.close();
   not(`\nSONUÇ: ${gecen} geçti, ${kalan} kaldı`);
   process.exit(kalan ? 1 : 0);
-})().catch((e) => { console.error(e); process.exit(2); });
+})().catch(async (e) => {
+  if (e instanceof Dur || (iz && iz.durum.kayip)) {
+    console.log(`\n■ DURDU · ${e.message} · adım ${iz ? iz.adimAdi() : "?"}`);
+    if (iz && iz.durum.kayip) console.log(`     kayıp olayı: ${JSON.stringify(iz.durum.kayip).slice(0, 1500)}`);
+    try { await iz.kanitAl(e.message); console.log(`     depo + iz dökümü: <kanıt>/ (neden.json, depo-*.json, iz.jsonl, kimlik-cizelgesi.txt, ekran.*)`); } catch (x) { console.log("     kanıt alınamadı: " + x.message); }
+    const kr = iz ? iz.kimlikRaporu() : { satir: [], son: [] };
+    console.log("     kimlik çizelgesi (son 25):\n       " + kr.satir.slice(-25).join("\n       "));
+    console.log("     kimliklerin son yeri:\n       " + kr.son.join("\n       "));
+    console.log(`\nSONUÇ: DURDU (${gecen} geçti, ${kalan} kaldı)`);
+    process.exit(3);
+  }
+  console.error(e); process.exit(2);
+});
