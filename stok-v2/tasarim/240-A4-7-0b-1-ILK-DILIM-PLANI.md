@@ -552,8 +552,8 @@ belirsiz işlemler temizliğe girmez, sahiplerine bağlı kalır.
   bulunmaz → yine temizlenir). 032 firma değişimi: eski firmanın deposundaki günlük yedekler yenilemeden önce silinir (aynı bekleme).
 - DOKUNULMAYAN: bekleyen demeti (`bekleyen:*`, `tanimlar:bekleyen-taban*`, `fis:dogrulanacak`), parklar, stk2 belirsiz işlemler, veri
   anahtarları. **`yedek:geri-yukleme-oncesi`** (geri yüklemeden hemen önceki kurtarma kopyası) temizliğe GİRMEZ — seçim (veri koruma:
-  geri yükleme bulutu değiştirdiği için yeniden üretilemeyebilir); Yönetici geri yükleme yaptıysa kart fiyatıyla cihazda kalır. AÇIK MADDE
-  (k5'te ölçüldü, 8 tohum; karar kullanıcıda).
+  geri yükleme bulutu değiştirdiği için yeniden üretilemeyebilir); Yönetici geri yükleme yaptıysa kart fiyatıyla cihazda kalır. 1.744.928'de
+  ayrı kurala bağlandı (indirme + doğrulama, sahibine gizli, sonuçlanınca temizlik) — bkz. §16; yol AÇIK KABUL SINIRI olarak kalır.
 
 ### 15.2 Ölçüm (yalnız yerel PG, şablon den210_m70a + M7-0b1, bayrak yalnız sınama kopyasında açık)
 - `test/birim-gunluk-yedek.js` (kosu.sh'a eklendi): karar 8, sahip hesabı 2, sahte pencerede uygulama 9 — tümü geçti. Liste alınamazsa
@@ -581,7 +581,76 @@ yedekler, o cihazda yeni sürüm ilk açıldığında (etiket yok → temizle) s
 ### 15.4 Söylenebilen / söylenemeyen (§14.7'nin güncellemesi)
 Söylenebilen (yalnız yerel, bayrak sınama kopyasında açık): stok kartı fiyatı ve §14'te sayılan kopyaları + günlük cihaz yedekleri,
 ölçülen yollarda yetkisiz kullanıcıya verilmedi / cihazda bırakılmadı; bekleyen yazmalar sahibine bağlı korundu. Söylenemeyen: sipariş /
-fiş fiyatları ve işlem belgeleri (Y7), maaş (B6), maliyet / türetilmiş tutarlar AÇIK; `yedek:geri-yukleme-oncesi` açık madde; §14.5
+fiş fiyatları ve işlem belgeleri (Y7), maaş (B6), maliyet / türetilmiş tutarlar AÇIK; `yedek:geri-yukleme-oncesi` §16'daki kurala bağlandı ama AÇIK KABUL SINIRI (PG / bayrak açık geri yükleme ölçülmedi); §14.5
 Supabase önkoşulları (PostgREST sütun hakları, Realtime, Auth) ÖLÇÜLMEDİ; dışarı indirilmiş dosyalar kapsam dışı. Kart fiyatı ve
 kapsanan kopyaların yerel gizlilik dilimi kabule SUNULDU — kabul kullanıcıda; canlı bayrak, main, yayın, sürüm kapısı ayrı onay.
 
+## 16. Geri yükleme öncesi kurtarma kopyası (16 Aralık, istemci 1.744.928; YALNIZ YEREL)
+
+Kullanıcı kararı (16 Aralık): `yedek:geri-yukleme-oncesi` düz metin hâlinde başka kullanıcıya bırakılmaz. Kurtarma ihtiyacı için kopya
+korunur, ama ortak cihazda korumasız bırakılmaz. Geri yüklemeden önce Yönetici kopyayı dosya olarak indirir ve indirmeyi doğrular; işlem
+sürerken kopya korunur; işlem sonuçlandıktan sonra çıkış / kullanıcı / firma değişiminde cihazdaki kopya temizlenir. Güvenceye alınmamış
+ya da sonucu belirsiz kopya sessizce silinmez; gerekirse akış durur; gizli veri sonraki oturuma açılmaz.
+
+### 16.1 Uygulama
+- 093 geri yükleme: önce mevcut hâlin kopyası `atolye-kurtarma-<zaman>.json` olarak İNDİRİLİR, ardından kullanıcıya dosya adı, boyut ve
+  içerik özeti (SHA-256 ilk 12 hane) gösterilip kaydettiği SORULUR. İptal → geri yükleme DURUR, cihaza kopya yazılmaz, hiçbir şey değişmez
+  (günlüğe "kurtarma kopyası doğrulanmadı"). SINIR: tarayıcı dosyanın diske yazıldığını sayfaya bildirmez; doğrulama kullanıcının açık
+  onayıdır (seçim — başka güvenilir yol yok).
+- Onaydan sonra kopya cihaza yazılır (IndexedDB, firma deposu; bilerek buluta gitmez) ve durum etiketi
+  `kurtarmaKopyasi:durum@<firma>` = {firma, kullanıcı, aşama, indirildi, dosya, özet, zaman} yazılır. Aşama `islemde` → sonunda
+  `sonuclandi`; yazmaların ortasında hata ya da gönderilemeyen yazma kaldıysa `belirsiz`. Açılışta `islemde` kalmış durum → `belirsiz`
+  (sayfa işlem sırasında kapanmış).
+- Görünürlük (049 `kurtarmaKopyasiGorunurMu`): panel listesi ve geri yükleme yalnız SAHİBİNE. Sahip kimliği oturum e-postası / stk2
+  kullanıcısı (`kurtarmaSahipKimligi`). Etiketsiz (eski sürümden kalan) kopya yalnız Yönetici'ye ve yalnız onarım denetimi depoyu okuyup
+  ikinci kaydın da olmadığını gördükten sonra (seçim).
+- Karar (049 `kurtarmaKarari`): `sonuclandi` + indirildi → sessiz SİL; sahibi + etkileşimli çıkış → SOR (indirilmemişse önce indirtip
+  doğrulatır; indirilmişse silme onayı ister; İPTAL → çıkış YAPILMAZ, kopya ve oturum yerinde); diğer her durum (belirsiz, sahibi değil,
+  otomatik çıkış, firma değişimi yenilemesi) → SAKLA (silinmez, etiket korunur, kopya sahibine gizli kalır). Silme en çok 3 sn beklenir;
+  silinemezse etiket kalır.
+- Depo okunamadığında (`kurtarmaKopyasiDurumu` = bilinmiyor) kopyaya ve etikete DOKUNULMAZ. Önceki yol `get` hatasını "kopya yok"
+  sayıp etiketi siliyordu → kopya sahipsiz, yani her Yönetici'ye görünür kalıyordu (k6 5. koşu, zamanlamaya bağlı). Artık yalnız
+  başarılı listede bulunmayan kopya "yok"tur.
+- İkinci kayıt: durum etiketi IndexedDB'de de (`kurtarmaKopyasi:durum`) tutulur; localStorage etiketi kaybolursa `kurtarmaDurumunuOnar`
+  geri koyar. Neden: k6 7. koşuda çıkış yenilemesinden hemen sonra localStorage'da durum etiketi VE bekleyen demeti birlikte yoktu;
+  uygulama kodunda bunları silen yol bulunamadı. NEDEN ÖLÇÜLMEDİ (olasılık: Chromium file:// localStorage'ının yenileme anında
+  kalıcılığı; kanıt yok). İlk düzeltmeden sonra ikinci kayıttan önce 6 koşuda (9–14) ve ikinci kayıttan sonra 3 koşuda (15–17, iz açık) yinelenmedi; bu,
+  nedenin giderildiği anlamına gelmez.
+- 100 çıkış: kopya denetimi ≤3 sn + günlük yedek temizliği ≤3 sn (ikisi ayrı yarış). 032 firma değişimi: kurtarma kararı (etkileşimsiz)
+  günlük temizlikle aynı 3 sn yarışına eklendi.
+- DOKUNULMAYAN: bekleyen demeti, parklar, `stk2:belirsiz`, veri anahtarları — kurtarma temizliği yalnız `yedek:geri-yukleme-oncesi` ve
+  kendi etiketlerini değiştirir.
+
+### 16.2 İndirilen dosyanın sorumluluğu (AYRI)
+İndirilen kurtarma dosyası TAM veri (kart fiyatı dahil) içerir. Güvenli saklanması kullanıcının ayrı sorumluluğudur ve doğrulama
+penceresinde bu açıkça yazılır. Cihazdaki otomatik temizlik bu dosyaya ULAŞMAZ: silemez, geri alamaz, geri çağıramaz. Bu bölümdeki
+"temizlendi" ifadeleri yalnız uygulamanın cihaz deposunu anlatır.
+
+### 16.3 Ölçüm (gerçek tarayıcı deposu — Chromium, IndexedDB `atolye-depo`; PG'siz yerel tohum düzeneği)
+- `test/birim-kurtarma-kopyasi.js` (kosu.sh'a eklendi): 58 geçti, 0 kaldı (karar, görünürlük, depo okunamıyor, ikinci kayıt / onarım).
+- `test/inceleme/k6-kurtarma-kopyasi.js` → `k6-kurtarma-kopyasi-sonuc.txt`: son kodla üç ardışık koşu, her biri **42 geçti, 0 kaldı**.
+  - R1 doğrulama İPTAL → geri yükleme durdu, kopya yazılmadı. R2 yazma düşüyor → `belirsiz`, indirilen dosya cihazdakiyle birebir
+    (ad, özet, içerik). L1 belirsiz kopyada etkileşimli çıkış → soru → İPTAL → çıkış yapılmadı.
+  - **(a) Firma değişimi, gerçek depo:** `sonuclandi` kopya + günlük yedek → yenileme 252 / 266 / 294 ms; eski firmanın IndexedDB'sinde
+    günlük yedek ve kurtarma kopyası yok, etiket yok; bekleyen kayıt ve `stk2:belirsiz` korundu. F2: kopya `belirsiz` iken firma
+    değişimi → kopya ve etiket KALDI (sessiz silme yok).
+  - **(b) 3 sn aşıldığında:** depo silmeleri takılı; çıkış → giriş ekranı 3060 / 3066 / 3069 ms, yenileme 6311 / 6334 / 6282 ms. Temizlik
+    BİTMEDİ (eski günler, bugünkü yedek, kurtarma kopyası cihazda). Yeni kullanıcı (yetkisiz) panelde bunların HİÇBİRİNİ görmedi,
+    ekranda kurtarma seçeneği yoktu; takılma kalkınca açılış temizliği eski günleri sildi; belirsiz kurtarma kopyası silinmedi, sahibi
+    aynı, yeni kullanıcıya görünmedi.
+  - **(c) Bekleyen / belirsiz korunuyor:** her adımda bekleyen defter, sahip etiketi, park, `stk2:belirsiz` ve veri anahtarları önce /
+    sonra karşılaştırıldı — aynı. Sahibi dönünce (Y2) kopyayı gördü; çıkışta soru → TAMAM → silindi. S: yazma açık geri yükleme →
+    `sonuclandi` → çıkışta soru yok, kopya sessizce silindi, `stk2:belirsiz` aynı.
+  - Düzenek kurulumu (seçim): S ve F adımlarında okumalar açık (GET 200 []); okumalar kesikken demet hiç boşalamaz ve ürün doğru olarak
+    `belirsiz` işaretler — bu bir ürün davranışı değil, düzeneğin hazırlığıdır.
+- Yeniden: `k5-gunluk-yedek` 26/0; `k3-ciktilar` 27/0/0 açık bulgu; birim-gunluk-yedek 19/0, birim-bekleyen-sahip 43/0.
+- İlgili senaryolar (altın karşılaştırması): otomatik-cikis, firma-secimi, demo-firma, bekleyen-birak, oturum, oturum-dustu, json-yedek
+  AYNI; yazma-kapisi ilk koşuda FARKLI (yalnız iki anahtarın sırası: `fisdefter:data` ↔ `stok:items`), tek başına tekrarda AYNI. Tam
+  `kosu.sh` KOŞULMADI (kullanıcı: yalnız ilgili sınamalar).
+- ÖLÇÜLMEDİ: PG + bayrak açık sınama kopyasında geri yükleme (k6 PG'siz yerel tohum düzeneğinde); otomatik çıkış yalnız birimde
+  (etkileşimsiz → sakla); k6 7. koşudaki etiket / demet kayboluşunun nedeni; Safari / Firefox / mobil tarayıcı depoları.
+
+### 16.4 Durum
+Bu özel yol yerelde uygulandı ve ölçüldü, ama **AÇIK KABUL SINIRI** olarak kalır (kullanıcı kararı): neden bilinmeyen etiket kaybı, PG /
+bayrak açık geri yükleme ölçümü ve indirilen dosyanın cihaz dışı sorumluluğu çözülmüş sayılmaz. Canlı, main, yayın, sürüm kapısı kapsam
+dışı.
