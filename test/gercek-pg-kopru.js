@@ -158,6 +158,7 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
     } finally { c.release(); }
   }
 
+  const ayar = { okumaSuzgeci: null };
   async function yanitla(istek) {
     const u = new URL(istek.url());
     const m = istek.method();
@@ -214,7 +215,9 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
           const r = await c.query(sql, deg);
           let toplam = "*";
           if (/count=exact/.test(prefer)) toplam = (await c.query(`select count(*)::int as n from public.${kimlik(tablo)}${where}`, deg)).rows[0].n;
-          const satir = r.rows[0].r;
+          // OKUMA MASKESİ TAKLİDİ (15 Aralık, 7-0a sınaması g70b): `ayar.okumaSuzgeci(eposta, tablo, satirlar)` verilirse GET yanıtı ondan
+          // geçer — mali görünürlüğü daraltılmış (7-0b) bir sunucunun yanıtı taklit edilir. Yalnız sınama açar; varsayılan kapalı (null).
+          const satir = ayar.okumaSuzgeci ? ayar.okumaSuzgeci(eposta || null, tablo, r.rows[0].r) : r.rows[0].r;
           const bas = Number(offset || 0);
           return { durum: 200, govde: m === "HEAD" ? undefined : satir, ek: { "content-range": `${satir.length ? `${bas}-${bas + satir.length - 1}` : "*"}/${toplam}` } };
         }
@@ -276,7 +279,7 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
   }
   // test kendi doğrulamasını aynı veritabanında yapar (rol: postgres — tetikleyici / RLS'siz okuma)
   const sorgu = async (sql, deg) => (await havuz.query(sql, deg)).rows;
-  return { bagla, sorgu, gunluk, __yanitla: yanitla, kapat: () => havuz.end() };
+  return { bagla, sorgu, gunluk, ayar, __yanitla: yanitla, kapat: () => havuz.end() };
 }
 
 module.exports = { kopruKur };

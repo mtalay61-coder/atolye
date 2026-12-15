@@ -28,6 +28,9 @@ function semaDisiAlanlar(kayit, bilinenler) {
   const ek = {};
   Object.keys(kayit || {}).forEach((k) => {
     if (bilinenler.has(k)) return;
+    // GİZLİ ALAN LİSTESİ YAZMAYA GİRMEZ (v1.744.923, 7-0a K-10 — 036): sunucunun okuma yanıtında verdiği liste yalnız bu istemcinin
+    // bilgisidir; `ek`e düşseydi buluta yazılır ve sunucu ona yetki beyanı gibi bakabilirdi.
+    if (k === "gizliAlanlar") return;
     const v = kayit[k];
     if (v === undefined || typeof v === "function") return;
     ek[k] = v;
@@ -257,7 +260,9 @@ const TABLO_SEMA = {
         // DİKKAT: uygulamadaki alan adı `birimFiyat`, `fiyat` değil. İlk sürümde yanlış alan
         // yazıldığı için fiyatlar hep 0 gidiyordu ve geri okunduğunda `birimFiyat` tanımsız
         // kalıp sipariş kartını çökertiyordu.
-        karsilanan: k.karsilanan || 0, fiyat: k.birimFiyat || 0, para_birimi: k.paraBirimi || "TRY",
+        // KORUNAN MALİ ALAN (v1.744.923, 7-0a — 036 `korunanAltSutun`): kalemde fiyat yoksa (okunmadı / gizli) sütun HİÇ çıkmaz — eskiden
+        // `|| 0` ile 0 gidiyor, buluttaki fiyat siliniyordu. Bütün yazma yolları (REST, alt_yaz, fis_kes, plan, teslim) bu satırı kullanır.
+        karsilanan: k.karsilanan || 0, ...korunanAltSutun(k, "birimFiyat", "fiyat", k.birimFiyat || 0), para_birimi: k.paraBirimi || "TRY",
         birim: k.birim || null, planlama: k.planlama || null, ambalaj: k.ambalaj || null,
         rezervasyonlar: k.rezervasyonlar || [], sira: i,
         ...semaDisiAlanlar(k, SIPARIS_KALEM_SUTUNLARI),
@@ -294,7 +299,8 @@ const TABLO_SEMA = {
               tamamlandi_mi: !!a.tamamlandiMi, tamamlanma_tarihi: a.tamamlanmaTarihi || null,
               sonuc: a.sonuc || null, tamir_mi: !!a.tamirMi,
               tamir_kaynak_proses: a.tamirKaynakProses || null, tamir_sebep: a.tamirSebep || null,
-              tamir_ucret: a.tamirUcret || 0, tamir_hammaddeler: a.tamirHammaddeler || [],
+              // Tamir ücreti de korunan mali alan (7-0a, kalem fiyatıyla aynı kural): kayıtta yoksa / gizliyse sütun çıkmaz.
+              ...korunanAltSutun(a, "tamirUcret", "tamir_ucret", a.tamirUcret || 0), tamir_hammaddeler: a.tamirHammaddeler || [],
               // Parça barkodu: "1001-1", "1001-2". Atölyede okutulan kod bu.
               barkod: a.barkod || null,
               ...semaDisiAlanlar(a, ATAMA_SUTUNLARI),

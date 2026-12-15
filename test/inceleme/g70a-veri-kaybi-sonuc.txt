@@ -65,3 +65,24 @@ TB | tanimlar | stokcu | tam | personel adı | yazıldı | true | -
 TB | tanimlar | stokcu | eksik | personel adı | yazıldı | true | -
 TB | tanimlar | stokcu | null | personel adı | yazıldı | true | -
 # özet: 54 senaryo, mali değer kaybı olan 7
+#
+# ===== YENİDEN KOŞU 2026-12-15 (7-0a uygulandıktan sonra, yeni istemci 1.744.923) =====
+# den210 (M7-0a YOK): özet: 54 senaryo, mali değer kaybı olan 9
+#   N urunler fiyatli eksik: ek.araProsesUcretleri →null
+#   N urunler fiyatli null: alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+#   N urunler stokcu eksik: ek.araProsesUcretleri →null
+#   P urunler fiyatli eksik: ek.araProsesUcretleri →null
+#   B urunler fiyatli eksik: ek.araProsesUcretleri →null
+#   B urunler fiyatli null: alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+#   B urunler stokcu eksik: ek.araProsesUcretleri →null
+#   N cariler fiyatli eksik: ek.fiyatGrubuId FG-G70→null
+#   N cariler fiyatli null: fiyat_grubu FG-G70→null; ek.fiyatGrubuId FG-G70→null
+# den210 + M7-0a (geçici şablon den210_m70a): özet: 54 senaryo, mali değer kaybı olan 3
+#   N urunler fiyatli null: alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+#   B urunler fiyatli null: alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+#   N cariler fiyatli null: fiyat_grubu FG-G70→null; ek.fiyatGrubuId FG-G70→null
+# Yorum: ilk ölçümdeki (eski istemci) 7 kaybın "eksik" biçimdekileri M7-0a ile 0. Kalan 3 satır "null" biçimi = kayıtta gizli listesi
+#   OLMADAN açık null → K-2/K-10 kararına göre açık temizleme (yetkili kullanıcı; g70b Y satırlarıyla aynı anlam). Kayıp sayılmadı.
+#   7-0b kuralı: maskeleme ASLA çıplak null vermez; ya anahtarı siler ya gizliAlanlar listesi ekler (g70b gizliNull biçimi: kayıp 0).
+#   M7-0a yokken yeni istemci: kolonlar korunur (gönderilmez), ek anahtarları korunamaz (PATCH tüm ek'i yazar) → M7-0a ön koşul.
+#   Stokçu "eksik/null" biçiminde artık yazabiliyor (K-13); ilk ölçümde KR040 ile duruyordu.

@@ -35,6 +35,9 @@ let altAsili = false;   // stok_hareketleri POST'u asılı kalır (sunucuya ula�
 let altDusur = 0;   // sıradaki N stok_hareketleri POST'u düşer
 const yanit = (j) => ({ ok: true, status: 200, headers: { get: () => null }, json: async () => j, text: async () => JSON.stringify(j) });
 global.fetch = async (url, sec = {}) => {
+  // M7-0a (7-0a yazma koruması) bu sahte sunucuda KURULU DEĞİL — bugünkü canlı gibi işlev yok → 404 PGRST202; istemci bir kez dener,
+  // sonra eski PATCH / POST yoluna düşer. Deneme isteği sayılmaz (sınamaların istek sayımları bugünkü yolu ölçer).
+  if (String(url).includes("/rpc/korumali_yaz")) return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({ code: "PGRST202" }), text: async () => '{"code":"PGRST202","message":"Could not find the function public.korumali_yaz"}' };
   const yol = decodeURIComponent(String(url).replace(/^.*\/rest\/v1\//, ""));
   const yontem = sec.method || "GET";
   const govde = sec.body ? JSON.parse(sec.body) : null;

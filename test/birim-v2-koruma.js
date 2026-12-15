@@ -9,6 +9,9 @@ global.window.__supabaseYenidenDenemeMs = [];
 const istekler = [];
 let fisYanit = null;
 global.fetch = async (url, sec = {}) => {
+  // M7-0a (7-0a yazma koruması) bu sahte sunucuda KURULU DEĞİL — bugünkü canlı gibi işlev yok → 404 PGRST202; istemci bir kez dener,
+  // sonra eski PATCH / POST yoluna düşer. Deneme isteği sayılmaz (sınamaların istek sayımları bugünkü yolu ölçer).
+  if (String(url).includes("/rpc/korumali_yaz")) return { ok: false, status: 404, headers: { get: () => null }, json: async () => ({ code: "PGRST202" }), text: async () => '{"code":"PGRST202","message":"Could not find the function public.korumali_yaz"}' };
   const yol = String(url).replace(/^.*\/rest\/v1\//, "");
   istekler.push({ yontem: sec.method || "GET", yol });
   const json = yol.startsWith("rpc/fis_yaz") ? fisYanit : (sec.method === "PATCH" ? [{ id: "x" }] : (yol.startsWith("rpc/") ? {} : []));

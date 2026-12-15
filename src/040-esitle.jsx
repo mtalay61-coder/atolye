@@ -81,8 +81,23 @@ function postParcalari(satirlar, enFazlaSatir = POST_PARCA_BOYU, enFazlaBayt = P
   if (parca.length) parcalar.push(parca);
   return parcalar;
 }
-async function supabasePostParcali(yol, satirlar) {
-  for (const parca of postParcalari(satirlariEsitle(satirlar))) {
+// KORUNAN SÜTUN NULL'LA TAMAMLANMAZ (v1.744.923, 7-0a — 036): `satirlariEsitle` pakette olan anahtarı öteki satırlara null olarak
+// ekliyor; korunan mali sütunu (fiyat, tamir ücreti…) gönderilmeyen satıra null eklenirse upsert o değeri SİLERDİ. `korunanlar`
+// verilirse satırlar önce "hangi korunan sütunu taşıyor" imzasına göre gruplanır, eşitleme grup içinde yapılır. Korunan sütunu
+// olmayan tablolarda (korunanlar boş) davranış ve istek sayısı DEĞİŞMEDİ.
+function korunanImzayaGorePaketle(satirlar, korunanlar) {
+  if (!korunanlar || !korunanlar.length) return [satirlar || []];
+  const gruplar = new Map();
+  (satirlar || []).forEach((r) => {
+    const imza = korunanlar.map((k) => (r && r[k] !== undefined ? "1" : "0")).join("");
+    if (!gruplar.has(imza)) gruplar.set(imza, []);
+    gruplar.get(imza).push(r);
+  });
+  return [...gruplar.values()];
+}
+async function supabasePostParcali(yol, satirlar, korunanlar) {
+  const parcalar = korunanImzayaGorePaketle(satirlar, korunanlar).flatMap((g) => postParcalari(satirlariEsitle(g)));
+  for (const parca of parcalar) {
     await supabaseIstek(yol, {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
@@ -339,16 +354,73 @@ async function _anaKayitlariYaz(y) {
     else yeniler.push(k);
   });
 
+  // 7-0a YAZMA KORUMASI (v1.744.923 — 036): korunan mali alan kayıtta yoksa / gizliyse satırdan çıkar (`suzulmusSatir`). Korunan alanı
+  // olan ana tablolar (urunler, cariler, uretim) sunucuda kurulu ise `korumali_yaz` ile gider: yalnız gönderilen sütun ve `ek`te yalnız
+  // gönderilen anahtar yazılır, silinecek `ek` anahtarı açıkça listelenir (036 `korumaliYazOgesi`). İşlev yoksa (PGRST202) oturum boyunca
+  // eski PATCH / POST yolu — süzülmüş satırla (gönderilmeyen sütuna PATCH dokunmaz).
+  const suzulmusSatir = (k) => korunanAlanlariSuz(tablo, k, sema.satir(k)).satir;
+  const oncekiSatir = (k) => {
+    const d = y.bellekYedegi && y.bellekYedegi[tablo] ? y.bellekYedegi[tablo].get(k.id) : undefined;
+    if (d === undefined) return null;
+    try { return sema.satir(JSON.parse(d)); } catch (e) { return null; }
+  };
+  const korumaliYol = () => KORUMALI_YAZ_TABLOLARI.has(tablo) && !surumDesteklenmiyor && _korumaliYazVar !== false;
+  const korumaliYazCagir = async (ogeler) => {
+    try {
+      const r = await supabaseIstek("rpc/korumali_yaz", { method: "POST", body: JSON.stringify({ p_tablo: tablo, p_satirlar: ogeler }) });
+      _korumaliYazVar = true;
+      return Array.isArray(r) ? r : [];
+    } catch (e) {
+      if (_korumaliYazVar !== true && korumaliYazIslevYokMu(e)) {
+        _korumaliYazVar = false;
+        gunlukYaz(`Korumalı yazma işlevi sunucuda yok (M7-0a kurulmamış): ${tablo} eski yoldan yazılıyor`, "veri", { tablo });
+        return null;   // çağıran eski yola düşer
+      }
+      throw e;
+    }
+  };
+  const eskiYolDenetle = (k) => {
+    if (eskiYolKorunanEkKaybiVarMi(tablo, k)) {
+      const e = new Error(`${tablo} ${k.id}: sunucu bu kaydın mali alanlarını gizli bildirdi ama korumalı yazma işlevi yok — eski yol gizli `
+        + `alanları silebilirdi; kayıt gönderilmedi, bekliyor.`);
+      e.kod = "KR164";
+      throw e;
+    }
+  };
+
   if (yeniler.length > 0) {
     // Yeni kayıt da ön kaydındaki yazım kimliğini taşır (v1.744.172, D1; 025 `bekleyenSurumleriUygula`): POST işlenip sayfa kapandıysa
     // açılıştaki yeniden gönderim kendi kaydımızı kimlikten tanır.
-    await supabasePostParcali(tablo, yeniler.map((k) => {
-      if (surumDesteklenmiyor) return sema.satir(k);
-      const g = { ...sema.satir(k), surum: 1 };
+    const yeniKimlik = (k) => {
       const on = YAZIM_KIMLIGI_TABLOLARI.has(tablo) ? yazimKaydiAl(tablo, k.id) : null;
-      if (on && on.yeni && on.yz) g.ek = { ...(g.ek || {}), [YAZIM_KIMLIK_ALANI]: on.yz };
-      return g;
-    }));
+      return on && on.yeni && on.yz ? on.yz : null;
+    };
+    let yazildi = false;
+    if (korumaliYol()) {
+      // Sürümü bilinmeyen kayıt: koşulsuz "varsa güncelle, yoksa ekle" (sunucu önce günceller; var olan satırda gönderilmeyen sütun kalır).
+      const ogeler = yeniler.map((k) => korumaliYazOgesi(tablo, k, sema.satir(k), oncekiSatir(k), null, yeniKimlik(k)));
+      yazildi = true;
+      for (const parca of postParcalari(ogeler)) {
+        const r = await korumaliYazCagir(parca);
+        if (r === null) { yazildi = false; break; }
+        // Koşulsuz öğede işlev her satır için kimlik döndürür (güncelledi ya da ekledi) ya da hata verir; eksik yanıt "yazıldı" SAYILMAZ
+        // (sessiz başarı olurdu) — hata atılır, kayıt bekleyen defterde kalır (Jut, v1.556).
+        if (r.length !== parca.length) {
+          throw new Error(`${tablo}: korumalı yazma ${parca.length} satırdan ${r.length} tanesini doğruladı — yazma doğrulanamadı, kayıt bekliyor`);
+        }
+      }
+    }
+    if (!yazildi) {
+      yeniler.forEach(eskiYolDenetle);
+      const korunan = YAZMA_KORUNAN_ALANLAR[tablo];
+      await supabasePostParcali(tablo, yeniler.map((k) => {
+        if (surumDesteklenmiyor) return suzulmusSatir(k);
+        const g = { ...suzulmusSatir(k), surum: 1 };
+        const yz = yeniKimlik(k);
+        if (yz) g.ek = { ...(g.ek || {}), [YAZIM_KIMLIK_ALANI]: yz };
+        return g;
+      }), korunan ? Object.keys(korunan.kolon || {}) : null);
+    }
     if (!surumDesteklenmiyor) yeniler.forEach((k) => surumMap.set(k.id, 1));
   }
 
@@ -363,7 +435,7 @@ async function _anaKayitlariYaz(y) {
       // bekleyen defter) ÖNCEKİ kimlik kullanılır — kendi yazmamız ancak öyle tanınır. Kimlik istekten ÖNCE kalıcı depoya yazılır.
       // ÖN KAYIT (v1.744.172, D1): kimlik + beklenen sürüm + gönderilecek içeriğin özü zarf ağa çıkmadan yazıldı (`_yazmaOnKaydi`); burada
       // yalnız okunur. Ön kayıt yoksa (sürüm sonradan geldi) aynı kural burada uygulanır.
-      const govdeTaban = sema.satir(k);
+      const govdeTaban = suzulmusSatir(k);
       const oz = yazimOzu(govdeTaban);
       const onceki = yazimKaydiAl(tablo, k.id);
       // Yeni kaydın ön kaydı "beklenen 0" taşır (POST sürüm 1 yazar; açılışta sürüm 0 konur — 025 `bekleyenSurumleriUygula`): o da aynı denemedir.
@@ -375,9 +447,15 @@ async function _anaKayitlariYaz(y) {
       // Öz: bu kimlikle sunucuya İLK giden içerik (D2) — aynı kimliğin yeniden kullanımında değiştirilmez; sunucuda hangisi varsa o.
       const gidenOz = ayniDeneme ? onceki.oz : oz;
       if (!ayniDeneme) yazimKaydiYaz(tablo, k.id, { beklenen, yz, oz: gidenOz, zaman: Date.now() });
-      const patchGonder = (kosul, kimlik) => {
+      const patchGonder = async (kosul, kimlik) => {
         const govde = { ...govdeTaban, surum: kosul + 1 };
         if (YAZIM_KIMLIGI_TABLOLARI.has(tablo)) govde.ek = { ...(govde.ek || {}), [YAZIM_KIMLIK_ALANI]: kimlik };
+        // Sürüm koşullu korumalı yazma: dönen kimlik listesi PATCH'in `select=id` yanıtıyla aynı anlamda (boş = koşul tutmadı).
+        if (korumaliYol()) {
+          const donen = await korumaliYazCagir([korumaliYazOgesi(tablo, k, sema.satir(k), oncekiSatir(k), kosul, YAZIM_KIMLIGI_TABLOLARI.has(tablo) ? kimlik : null)]);
+          if (donen !== null) return { donen, govde };
+        }
+        eskiYolDenetle(k);
         return supabaseIstek(`${tablo}?id=eq.${pgKimlik(k.id)}&surum=eq.${kosul}&select=id`,
           { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(govde) })
           .then((donen) => ({ donen, govde }));
@@ -506,7 +584,8 @@ async function _altKayitlariRestYaz(y) {
     );
     if (cYaz.length > 0) {
       const yol = cocuk.cakisma ? `${cocuk.tablo}?on_conflict=${cocuk.cakisma}` : cocuk.tablo;
-      await supabasePostParcali(yol, cYaz);
+      const korunan = YAZMA_KORUNAN_ALANLAR[`${y.tablo}::${cocuk.tablo}`];
+      await supabasePostParcali(yol, cYaz, korunan ? Object.keys(korunan.kolon || {}) : null);
     }
     // Silinen alt kayıtlar (kalem çıkarıldı, hareket geri alındı, renk/beden kaldırıldı)
     // veritabanından da düşer. Bileşik anahtarlı tablolarda `id` sütunu olmadığı için silme
@@ -568,10 +647,10 @@ function _yazmaOnKaydi(y) {
     if (surumMap.has(k.id)) {
       const beklenen = surumMap.get(k.id);
       if (onceki && Number(onceki.beklenen) === Number(beklenen) && onceki.yz && onceki.oz) return;   // aynı deneme: kimlik ve öz korunur
-      yazimKaydiYaz(tablo, k.id, { beklenen, yz: yazimKimligiUret(), oz: yazimOzu(sema.satir(k)), zaman: Date.now() });
+      yazimKaydiYaz(tablo, k.id, { beklenen, yz: yazimKimligiUret(), oz: yazimOzu(korunanAlanlariSuz(tablo, k, sema.satir(k)).satir), zaman: Date.now() });
     } else if (kimlikli) {
       if (onceki && onceki.yeni && onceki.yz && onceki.oz) return;
-      yazimKaydiYaz(tablo, k.id, { beklenen: 0, yeni: true, yz: yazimKimligiUret(), oz: yazimOzu(sema.satir(k)), zaman: Date.now() });
+      yazimKaydiYaz(tablo, k.id, { beklenen: 0, yeni: true, yz: yazimKimligiUret(), oz: yazimOzu(korunanAlanlariSuz(tablo, k, sema.satir(k)).satir), zaman: Date.now() });
     }
   });
 }
