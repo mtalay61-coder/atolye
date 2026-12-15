@@ -164,6 +164,8 @@ function hazirla() {
     if (A3 && process.env.M4_EK) for (const f of process.env.M4_EK.split(" ").filter(Boolean)) psql(KURULU, ["-f", f]);
     YALIN = yeniDb("yalin", TABAN); psql(YALIN, ["-f", M1]); // A1'in kendi tablolarındaki tetikleyicilerin A2'siz hâli (Ö-7d karşılaştırması)
   }
+  // 7-0b-1 paketli regresyon (ortak.js m7Kur): M7_EK=1 ise M7-0b1 EN SON kurulur, M7_BAYRAK=1 ise bayrak açılır.
+  { const M7_NOT = O.m7Kur(KURULU); if (M7_NOT) yaz(`#${M7_NOT}`); }
 }
 async function grupA0() {
   yaz("\n── A0 — yerel taban ve araçlar");
@@ -190,7 +192,7 @@ async function grupA0() {
   ok("Ö-7a mevcut tabloların sütunları kurulumdan sonra aynı", sut(TABAN) === sut(KURULU));
   const eklenen = t1.filter((x) => !t0.includes(x)), silinen = t0.filter((x) => !t1.includes(x));
   const A1_MEVCUT_TET = ["car_hareket", "siparis_kalemleri", "stk_fis", "stk_hareket", "stok_rezervasyonlari"].map((t) => `${t}.aa_stk2_eski_yol_koru:O:stk2_eski_yol_koru`);
-  const bekTet = [...A1_MEVCUT_TET, ...(A2 ? A2_MEVCUT_TET : []), ...(A3 ? A3_MEVCUT_TET : []), ...A4_MEVCUT_TET].sort();
+  const bekTet = [...A1_MEVCUT_TET, ...(A2 ? A2_MEVCUT_TET : []), ...(A3 ? A3_MEVCUT_TET : []), ...A4_MEVCUT_TET, ...(process.env.M7_EK ? O.M7_TETIK : [])].sort();
   ok(A2 ? (A3 ? `Ö-7b${EK} mevcut tablolara tam olarak beş A1 yol koruma + iki A2 + üç A3 tetikleyicisi (uretim / uretim_atamalari eski yol koruması, urunler reçete kimlik koruması)${A4_VAR ? ` + ${A4_MEVCUT_TET.length} A4 tetikleyicisi (car_hareket / stk_fis mali iz korumaları${A4.mali ? ", uretim mali koruma" : ""})` : ""}; hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi` : "Ö-7b [A2 kurulu] mevcut tablolara tam olarak beş A1 yol koruma + iki A2 tetikleyicisi eklendi (kalem eşleme silme koruması, üretim rezervasyon bağı); hepsi etkin (O), beklenen işleve bağlı; mevcut tetikleyici silinmedi")
       : "Ö-7b [yalnız A1] mevcut tablolara tam olarak beş yol koruma tetikleyicisi eklendi (stk_fis, stk_hareket, stok_rezervasyonlari, car_hareket, siparis_kalemleri); hepsi etkin (O), stk2_eski_yol_koru'ya bağlı; mevcut tetikleyici silinmedi",
     silinen.length === 0 && esit(eklenen.sort(), bekTet), `eklenen ${eklenen.join(", ")}${silinen.length ? " · SİLİNEN " + silinen.join(", ") : ""}`);
@@ -1107,7 +1109,8 @@ async function grupY2() {
       kisa((r3.hata || "kabul edildi!").split("\n").find((l) => /ERROR|HATA/.test(l)) || r3.hata, 200));
     // A4 kuruluysa önce A4 paketleri KURULUŞUN TERS sırasıyla geri alınır (M4-4 → M4-3 → M4-2 → M4); her geri alma dosyası kendi
     // önkoşul / parmak izi denetimini yapar, biri düşerse sonrakiler denenmez.
-    let r3a = { ok: true };
+    // M7_EK: M7-0b1 en son kurulduğu için ilk o geri alınır (ortak.js m7GeriAl; kayıt tabloları sınama kopyasında elle düşürülür).
+    let r3a = O.m7GeriAl(b);
     for (const f of [...M4_DOSYALAR].reverse()) { if (!r3a.ok) break; const r_ = psqlDene(b, ["-f", f.replace(/\.sql$/, "-geri-al.sql")]); r3a = r_.ok ? r_ : { ok: false, hata: path.basename(f) + " geri al başarısız: " + r_.hata }; }
     const r3g = !r3a.ok ? r3a : A3 ? psqlDene(b, ["-f", M3G]) : { ok: true };
     const r4 = r3g.ok ? psqlDene(b, ["-c", "set stk2.geri_al_onay = 'VERILER-SILINSIN'", "-f", M2G]) : { ok: false, hata: (r3a.ok ? "A3 geri al başarısız: " : "") + r3g.hata };

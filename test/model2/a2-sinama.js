@@ -162,6 +162,8 @@ function hazirla() {
   if (process.env.M3_EK) psql(KURULU, ["-f", process.env.M3_EK]);
   // A4 regresyonu: M4_EK (boşlukla ayrılmış dosya listesi) M3_EK'in üstüne kurulur.
   if (process.env.M3_EK && process.env.M4_EK) for (const f of process.env.M4_EK.split(" ").filter(Boolean)) psql(KURULU, ["-f", f]);
+  // 7-0b-1 paketli regresyon (ortak.js m7Kur): M7_EK=1 ise M7-0b1 EN SON kurulur, M7_BAYRAK=1 ise bayrak açılır.
+  { const M7_NOT = O.m7Kur(KURULU); if (M7_NOT) yaz(`#${M7_NOT}`); }
 }
 
 // ════════════════ Ş — şema ve kurulum ════════════════

@@ -223,7 +223,8 @@ async function grupK() {
     psql(A3.FIKS, ["-c", IZ_SQL(true)]).trim() === M44_IZ, psql(A3.FIKS, ["-c", IZ_SQL(true)]).trim());
   const s0 = semaOzet(M44DB).ozet;
   const bos = A3.yeniDb("k2", A3.FIKS);
-  const g = psqlDene(bos, ["-f", M45G]);
+  const g7 = O.m7GeriAl(bos); // M7_EK: M7-0b1 M4-5'ten SONRA kurulduğu için önce o geri alınır
+  const g = g7.ok ? psqlDene(bos, ["-f", M45G]) : g7;
   ok("5-K-2a boş kopyada geri al: şema dökümü M4-5 öncesiyle birebir (sahiplik / yetki dahil), parmak izi M4-4", g.ok && semaOzet(bos).ozet === s0
     && psql(bos, ["-c", IZ_SQL(false)]).trim() === M44_IZ, `${g.ok ? "" : kisa(g.hata)} ${s0.slice(0, 10)} / ${semaOzet(bos).ozet.slice(0, 10)}`);
   const t2 = psqlDene(bos, ["-f", M45]);
@@ -1033,11 +1034,13 @@ if (require.main === module) (async () => {
   const bas = Date.now();
   yaz(`A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıcısı yok; sınama yazıcıları yalnız bu dosyada) — gruplar ${SECIM.join(",")} (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5; şablon ${process.env.M2_SABLON || "den210"})`);
   try {
-    await A3.hazirla();
+    await A3.hazirla({ m7Ertele: true });
     for (const f of [A4D.M42, A4D.M43, A4D.M44]) psql(A3.FIKS, ["-f", f]);
     M44DB = A3.yeniDb("m44", A3.FIKS);
     psql(A3.FIKS, ["-f", M45]);
     FXD = A3.FX;
+    // 7-0b-1 paketli regresyon (ortak.js m7Kur): M7_EK=1 ise M7-0b1 EN SON kurulur, M7_BAYRAK=1 ise bayrak açılır.
+    { const n = O.m7Kur(A3.FIKS); if (n) yaz(`#${n}`); }
     const G = { K: grupK, A: grupA, S: grupS, Y: grupY, T: grupT, E: grupE, B: grupB, D: grupD, G: grupG, M: grupM, H: grupH, C: grupC, R: grupR, P: grupP, U: grupU };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {

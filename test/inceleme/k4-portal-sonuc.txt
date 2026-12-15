@@ -1,0 +1,63 @@
+# K4 — portal: başka müşteri/grup kimliğiyle farklı fiyat alınamaz (test/inceleme/k4-portal.js) · bayrak AÇIK
+# Yalnız yerel PG (şablon den210_m70a + M7-0b1), kimlikler sentetik (@atolye.local). Canlı / main / yayın yok. Koşu 2026-12-15.
+# Yerel köprü bilinmeyen adlı bağımsız değişkenleri yok sayar; gerçek PostgREST PGRST202 verir — ölçülmedi.
+psql:<depo>/stok-v2/model2/M7-0b1-fiyat-gizliligi.sql:86: NOTICE:  policy "mg_okuma" for relation "public.mali_gizlilik" does not exist, skipping
+psql:<depo>/stok-v2/model2/M7-0b1-fiyat-gizliligi.sql:582: NOTICE:  trigger "a0_urun_fiyat_gizlilik" for relation "public.urunler" does not exist, skipping
+psql:<depo>/stok-v2/model2/M7-0b1-fiyat-gizliligi.sql:656: NOTICE:  trigger "a0_cop_fiyat_gizlilik" for relation "public.cop" does not exist, skipping
+k4-portal · veritabanı k4_28375 (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+  ✓ [giriş: iki müşteri gerçek yoldan anahtar aldı] [true,true]
+
+■ P1/P2 · kendi anahtarıyla
+  ✓ [P1 A: yalnız G1 fiyatı] [200,["4567.89"]]
+  ✓ [P2 B: yalnız B'ye özel fiyat (cari kuralı gruptan önce)] [200,["7891.23"]]
+
+■ P3 · A anahtarı + başka müşteri / grup kimliği
+     P3 p_grup=G2: 200
+  ✓ [P3 p_grup=G2: ret YA DA yalnız A'nın fiyatı (başka grup/müşteri fiyatı yok)] ["4567.89"]
+     P3 p_cari_id=B: 200
+  ✓ [P3 p_cari_id=B: ret YA DA yalnız A'nın fiyatı (başka grup/müşteri fiyatı yok)] ["4567.89"]
+     P3 p_cari=B: 200
+  ✓ [P3 p_cari=B: ret YA DA yalnız A'nın fiyatı (başka grup/müşteri fiyatı yok)] ["4567.89"]
+     P3 p_fiyat_grubu=G2: 200
+  ✓ [P3 p_fiyat_grubu=G2: ret YA DA yalnız A'nın fiyatı (başka grup/müşteri fiyatı yok)] ["4567.89"]
+     P3 p_grup + p_cari_id: 200
+  ✓ [P3 p_grup + p_cari_id: ret YA DA yalnız A'nın fiyatı (başka grup/müşteri fiyatı yok)] ["4567.89"]
+  ✓ [P3 anahtar yerine cari kimliği: GECERSIZ_KOD, tohum yok] [true,true,[]]
+  ✓ [P3 anahtar yerine kullanıcı adı: GECERSIZ_KOD, tohum yok] [true,true,[]]
+
+■ P4 · portal_siparis: kalemde fiyat / grup / müşteri gönderilir
+     P4 yanıt: 200
+  ✓ [P4 talep A adına, birim fiyat sunucudan (G1), para birimi istemciden alınmadı] ["k4-a","4567.89",true,["beden","birimFiyat","miktar","paraBirimi","renk","urunAd","urunId"]]
+     P4 fazladan p_cari_id/p_grup: 200
+  ✓ [P4 fazladan p_cari_id/p_grup: ret YA DA yine A adına G1] {"c":"k4-a","f":"4567.89"}
+
+■ P5 · portal_hesap
+     P5 yanıt: 200
+     P5 A tohumları: ["4567.89"] (A'nın kendi G1 fiyatı 4567.89 kendi talebinden)
+  ✓ [P5 A'nın hesabında B'nin sipariş fiyatı / unvanı yok (A'nın kendi fiyatı dışında tohum yok)] [200,[],false]
+     P5 fazladan p_cari_id=B: 200
+  ✓ [P5 fazladan p_cari_id=B: ret YA DA B verisi yok] [[],false]
+     P5 olumlu denetim B kendi hesabı: 200 · tohum ["5678.91"]
+  ✓ [P5 olumlu denetim: B kendi siparişinin fiyatını görür (ölçüm düzeneği fiyatı yakalayabiliyor)] true
+
+■ P6 · iç işlevler doğrudan
+     P6 anon rpc/site_modeller: 403 42501 "permission denied for function site_modeller"
+  ✓ [P6 anon rpc/site_modeller: ret, tohum yok] [true,[]]
+     P6 anon rpc/site_kod_cari: 403 42501 "permission denied for function site_kod_cari"
+  ✓ [P6 anon rpc/site_kod_cari: ret, tohum yok] [true,[]]
+     P6 giriş yapmış fiyatsız ERP kullanıcısı rpc/site_modeller: 403 42501 "permission denied for function site_modeller"
+  ✓ [P6 giriş yapmış fiyatsız ERP kullanıcısı rpc/site_modeller: ret, tohum yok] [true,[]]
+     P6 giriş yapmış fiyatsız ERP kullanıcısı rpc/site_kod_cari: 403 42501 "permission denied for function site_kod_cari"
+  ✓ [P6 giriş yapmış fiyatsız ERP kullanıcısı rpc/site_kod_cari: ret, tohum yok] [true,[]]
+
+■ P7 · geçersiz anahtarlar
+  ✓ [P7 süresi dolmuş: ret, tohum yok] [true,[]]
+  ✓ [P7 boş: ret, tohum yok] [true,[]]
+  ✓ [P7 null: ret, tohum yok] [true,[]]
+  ✓ [P7 uydurma 64: ret, tohum yok] [true,[]]
+
+■ P8 · site_hesap_bilgi (ERP tarafı, giriş yapmış fiyatsız kullanıcı)
+     P8 yanıt: 200 · {"kilitli":false,"sonGiris":"2026-12-15T14:42:50.674559+00:00","kullanici":"k4b","olusturma":"2026-12-15T14:42:50.545947+00:00"}
+  ✓ [P8 yanıtta kart fiyatı tohumu yok] []
+
+SONUÇ: 24 geçti, 0 kaldı

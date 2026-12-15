@@ -391,6 +391,7 @@ useEffect(() => {
     if (onarimSuruyorRef.current) return;
     const liste = anaSatirOnarimlariOku();
     if (!liste.length || !supabaseAcikMi() || !fisKesYolu()) return;
+    if (bekleyenGonderimKapaliMi()) return;   // 1.744.926 (049): başka kullanıcının onarım defteri bu oturumla yazılmaz
     if (bekleyenKayitlariOku().uretim || ucustakiTablolar().uretim || bekleyenYazmalariOku()["uretim:siparisler"]) return;
     onarimSuruyorRef.current = true;
     try {
@@ -452,6 +453,7 @@ useEffect(() => {
     if (rezCozumSuruyorRef.current) return;
     const liste = rezTuketimOnarimlariOku();
     if (!liste.length || !supabaseAcikMi() || !fisKesYolu()) return;
+    if (bekleyenGonderimKapaliMi()) return;   // 1.744.926 (049): başka kullanıcının tüketim defteri bu oturumla yazılmaz
     if (bekleyenKayitlariOku().stok_rezervasyonlari || ucustakiTablolar().stok_rezervasyonlari || bekleyenYazmalariOku()["stokrez:data"]) return;
     rezCozumSuruyorRef.current = true;
     try {

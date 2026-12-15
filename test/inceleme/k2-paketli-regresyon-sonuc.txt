@@ -1,0 +1,59 @@
+# K2 — paketli regresyon: model 2 sınama takımları M7-0a + M7-0b1 kurulu şablonda, bayrak AÇIK (16 Aralık, yalnız yerel PG).
+# Tam çıktılar <calisma>/m7reg-kahin3/ (commit edilmedi; boyut). Aşağıda her takımın başlığı, ⚠ SINIR satırları ve SONUÇ satırı.
+# ⚠ satırları önceden kayıtlı güvence sınırlarıdır (S-3, REZ, A2-R5); bu turda değişmedi, geçti sayılmaz.
+
+== a1
+A0 + A1 kabul sınaması · şablon den210_m70a · M1 c14c16343dc7 · geri al 5cf66eaa9a50 · EK M2-ayirma.sql d823ce5cf62e · 2026-12-15T13:56:59.177Z
+# [M7-0b1 kurulu, bayrak AÇIK]
+⚠ S-3 SINIR — ürünsüz para satırı, 'bağımsız ürünsüz alış / satış' ile eski yolda ayırt edilemez → D1'de geçer. 'Bağlı stok satırı zorunlu' kuralı ve mali yazıcıların kapıyı çağırması A4'te; S-3 TAMAMLANMADI
+⚠ REZ SINIR — A1 katmanı: uretim.rezervasyon_siparis_id A1 korumasında değil (stk_hareket.rezervasyon_siparis_id stk_hareket koruması altında); D1'de eski sipariş iptali (fis_bag_coz) rezervasyonlu alış kalemine dokunacağı için bütünüyle reddedilir · A2 kurulu: üretim bağını A2'nin ayrı tetikleyicisi kapatır — ölçümü a2-sinama A2-R1 (M2130); BU sınama o tetikleyiciyi ölçmez
+SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 28 sn
+SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 28 sn
+rc=0
+
+== a2
+A2 sınaması — şablon den210_m70a, gruplar A,Y,T,G,K,I,V · A3 (M3) de kurulu
+# [M7-0b1 kurulu, bayrak AÇIK]
+SONUÇ: 79 ✓ / 0 ✗ / 0 ⚠ (21 sn)
+SONUÇ: 79 ✓ / 0 ✗ / 0 ⚠ (21 sn)
+rc=0
+
+== a2R
+A2 sınaması — şablon den210_m70a, gruplar R · A3 (M3) de kurulu
+# [M7-0b1 kurulu, bayrak AÇIK]
+⚠ A2-R5 SINIR — GÜVENCE SINIRI — uygulama rolleri (anon / authenticated / service_role) engelleniyor (T10c, T11e); veritabanı yönetici erişimi (tablo sahibi, SQL düzenleyicisi) bu korumanın dışında: tetikleyiciyi kapatıp tanımı ya da geçmişi doğrudan değiştirebilir. Bu bir sınamayla kapatılamaz; geçilmiş ölçüt değildir. Kabul satırı ve tartım kart değerlerini KOPYA olarak sakladığı için kart değişikliği geçmiş kabulü bozmaz (T7)
+SONUÇ: 9 ✓ / 0 ✗ / 1 ⚠ (5 sn)
+SONUÇ: 9 ✓ / 0 ✗ / 1 ⚠ (5 sn)
+rc=0
+
+== a3
+A3 sınaması — şablon den210_m70a, gruplar S,A,B,F,E,G,T,U,R,Z,H,D,C,P,Q,L,W,X,N,V,J,I,Y,K
+# [M7-0b1 kurulu, bayrak AÇIK]
+SONUÇ: 260 ✓ / 0 ✗ / 0 ⚠ (48 sn)
+SONUÇ: 260 ✓ / 0 ✗ / 0 ⚠ (48 sn)
+rc=0
+
+== a4h
+A4 dilim 2 (hakediş taslağı) sınaması — gruplar K,U,M,S,R,E,G,O,D,Y,P (A3 fikstürü + M4 + M4-2)
+# [M7-0b1 kurulu, bayrak AÇIK]
+SONUÇ: 95 ✓ / 0 ✗ (17 sn)
+rc=0
+
+== a4o
+A4 dilim 3 (hakediş onayı + işçilik tahakkuku) sınaması — gruplar K,O,T,Y,B,G,R,E,D,P (A3 fikstürü + M4 + M4-2 + M4-3; şablon den210_m70a)
+# [M7-0b1 kurulu, bayrak AÇIK]
+SONUÇ: 85 ✓ / 0 ✗ (43 sn)
+rc=0
+
+== a4d
+A4 dilim 4 (hakediş düzeltme + teslim geri alma grubu + iptal talebi) sınaması — gruplar K,Y,S,D,M,G,T,I,E,B (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4; şablon den210_m70a)
+# [M7-0b1 kurulu, bayrak AÇIK]
+SONUÇ: 95 ✓ / 0 ✗ (37 sn)
+rc=0
+
+== a4s3
+A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıcısı yok; sınama yazıcıları yalnız bu dosyada) — gruplar K,A,S,Y,T,E,B,D,G,M,H,C,R,P,U (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5; şablon den210_m70a)
+# [M7-0b1 kurulu, bayrak AÇIK]
+SONUÇ (altyapı sınaması): 141 ✓ / 0 ✗ / 0 ⚠ (29 sn)
+SONUÇ (altyapı sınaması): 141 ✓ / 0 ✗ / 0 ⚠ (29 sn)
+rc=0

@@ -27,7 +27,22 @@ async function calistir() {
     await sayfa.getByRole("button", { name: "Giriş Yap" }).click();
     await sayfa.waitForTimeout(1500);
   };
+  // 1.744.926 (049 / 100 `kullaniciCikisYap`): çıkışta cihazda gönderilmemiş kayıt varsa sayfa YENİDEN YÜKLENİR (bellekteki gönderilmemiş
+  // değişiklik sonraki kullanıcıya taşınmasın). Bu düzenekte sunucu yazmaları gitmediği için açılışta bekleyen kayıt oluşur → otomatik
+  // çıkış yenilemeye gider. Test sayfası yenilemeden sonra kendini çizmez (senaryo-yenileme-ekran ile aynı); yenileme olduysa elle kurulur.
+  // Altın (16 Aralık): yenilemeden sonra `anahtarSilindi` false — çıkış anahtarı yenilemeden ÖNCE siler (izle doğrulandı), yeni açılışın
+  // otomatik çıkış efekti onu yeniden yazar; taze açılışta yazma 1.744.925'te de var (ölçüldü), 926'dan gelmiyor.
+  let yenilendi = false;
+  sayfa.on("framenavigated", (f) => { if (f === sayfa.mainFrame()) yenilendi = true; });
   await girisYap();
+  if (yenilendi) {
+    await sayfa.waitForLoadState("load");
+    await sayfa.evaluate(() => {
+      const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok"));
+      kok.render(window.__React.createElement(window.__App));
+    });
+    await sayfa.waitForTimeout(2300);
+  }
   const eskiEtkinlik = await sayfa.evaluate(() => ({
     girisEkrani: !![...document.querySelectorAll('input[type="password"]')].find((x) => x.getBoundingClientRect().width > 0),
     toast: (document.querySelector("[data-toast]") || {}).textContent || "",

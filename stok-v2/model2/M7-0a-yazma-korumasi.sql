@@ -98,6 +98,7 @@ declare
   v_cakisma boolean;
   v_k text;
   v_su jsonb; v_ye jsonb; v_es jsonb;
+  v_kanca jsonb;         -- M7-0b1 fiyat gizliliği kancası (aşağıda)
 begin
   -- Yalnız 7-0a'nın korunan alanlarını taşıyan model 1 ana tabloları. Başka tablo bu yoldan yazılmaz (genel bir "her tabloya yaz" kapısı
   -- açılmasın); öteki tablolar bugünkü PATCH / POST yolunda kalır.
@@ -137,6 +138,18 @@ begin
 
     -- Satır kilitlenip okunur (her iki dal): koşul / alan karşılaştırması ile güncelleme arasında başka yazma giremez.
     execute format('select to_jsonb(t) from public.%I t where t.id::text = $1 for update', p_tablo) into v_eski using v_id;
+    -- FİYAT GİZLİLİĞİ KANCASI (16 Aralık, 7-0b-1 K2 — test/inceleme/g7b3 "eşitlik kâhini"): M7-0b1 kuruluysa satır, karşılaştırmadan
+    -- ÖNCE çağıranın görme iznine göre denetlenir ve güncel hâl MASKELİ alınır. Neden: aşağıdaki alan düzeyi kural (güncel = beklenen ise
+    -- yaz, değilse çakışma) ve tetikleyicinin "değer değişti mi" denetimi gizli değeri kullanıyordu; fiyatsız kullanıcı doğru ve yanlış
+    -- tahminle iki farklı yanıt alıp gizli fiyatı doğrulayabiliyordu. Kanca gizli alanı ANAN isteği değere bakmadan reddeder (KR167),
+    -- sıfır / boş gizli tekil alanı yok sayar, karşılaştırmayı görünen hâlle yaptırır. M7-0b1 yoksa (yalnız 7-0a) hiçbir şey değişmez.
+    if to_regprocedure('public.mg__korumali_on(text, jsonb, jsonb)') is not null then
+      execute 'select public.mg__korumali_on($1, $2, $3)' into v_kanca using p_tablo, v_satir, v_eski;
+      v_satir := v_kanca -> 'satir';
+      v_eski := case when jsonb_typeof(v_kanca -> 'eski') = 'object' then v_kanca -> 'eski' end;
+      v_alanlar := v_satir -> 'alanlar';
+      select array_agg(k order by k) into v_kolonlar from jsonb_object_keys(v_alanlar) k where k <> 'id';
+    end if;
 
     if v_kosul is not null then
       -- SÜRÜM KOŞULLU GÜNCELLEME (PATCH `id=eq.X&surum=eq.N` karşılığı). Koşul tutmazsa (ya da satır yoksa) UPDATE HİÇ ÇALIŞTIRILMAZ

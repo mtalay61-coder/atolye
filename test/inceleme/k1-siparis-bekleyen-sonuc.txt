@@ -1,0 +1,55 @@
+# K1 — başkasının bekleyen yazması (test/inceleme/k1-siparis-bekleyen.js) · istemci 1.744.926 (SONRA)
+# Yalnız yerel PG (şablon den210_m70a + M7-0b1), kimlikler sentetik (@atolye.local). Canlı / main / yayın yok. Koşu 2026-12-15.
+k1-siparis-bekleyen · veritabanı k1s_26551 (şablon den210_m70a; M7-0b1 KURULMADI — mali olmayan yol)
+
+■ A · g7sip girer, sipariş notu düzeltmesi gönderilemiyor
+  ✓ [A yüklendi] "hazir"
+  ✓ [A düzeltme bırakıldıktan sonra yüklendi] "hazir"
+     A ölçülen: düşürülen gönderim denemesi 8
+  ✓ [A defterde siparis:data bekliyor, etiket g7sip, sunucu değişmedi] [true,["g7sip@atolye.local"],"<boş>"]
+
+■ B · Çıkış → g7hic (sipariş yazma yetkisi VAR)
+  ✓ [B çıkış → giriş ekranı] "giris"
+  ✓ [B yüklendi] "hazir"
+  ✓ [B g7sip'in düzeltmesi hic jetonuyla GÖNDERİLMEDİ] 0
+  ✓ [B sunucu değişmedi] "<boş>"
+  ✓ [B demet g7sip adına park; canlı defterde siparis:data yok] [["g7sip@atolye.local"],false,true]
+  ✓ [B düzeltme ekranda / açık depoda / localStorage'da (park ve günlük yedek hariç) yok] [false,false]
+     B AÇIK MADDE (bekleyen yazma yolu değil): düzeltme günlük cihaz yedeğinde ["yedek:2026-12-15"] — yedek g7sip oturumunda alındı; Tanımlar › Yedek & Bulut'tan elle geri yükleme yolu ÖLÇÜLMEDİ
+
+■ C · hic çıkar → g7sip döner
+  ✓ [C çıkış → giriş ekranı] "giris"
+  ✓ [C yüklendi] "hazir"
+     C ölçülen: gönderen oturum(lar) ["g7sip@atolye.local"] · yeniden bağlama 0
+     C park dökümü: [{"k":"g7hic@atolye.local#1797345513686","icerik":["cari:data","tanimlar:data"],"defter":{"bekleyen:yazma":"{\"cari:data\":{\"tablo\":\"cariler\",\"hata\":\"Bu değişiklik için yetkiniz yok: cari kartı (İnceleme Müşteri: ek) (gereken: cari: düzenleme). Hiçbir şey kaydedilmedi. ","bekleyen:kayitlar":"{\"cariler\":{\"ana\":{\"inc-musteri\":\"yaz\",\"ekr-musteri\":\"yaz\"},\"cocuk\":{}}}","bekleyen:ucusta":"{\"cariler\":1797345500670}","bekleyen:yazim":"{\"cariler\":{\"inc-musteri\":{\"beklenen\":1,\"yz\":\"yz-mxot3pew-1r02hq1q\",\"oz\":\"50.1o3akyv.1gysjm9\",\"zaman\":1797345497192},\"ekr-musteri\":{\"beklenen\":1,\"yz\":\"yz-mxot3p","tanimlar:bekleyen-taban":"{\"renkler\":[{\"ad\":\"Siyah\",\"id\":\"r-siyah\",\"barkodKodu\":\"11\"},{\"ad\":\"Vizon Yılan\",\"id\":\"r-vizon\",\"barkodKodu\":\"12\"}],\"bedenler\":[{\"ad\":\"40\",\"id\":\"b-40\",\"tip\":\"Bed"}}]
+  ✓ [C g7sip'in parkı geri kondu] 0
+  ✓ [C yazma YALNIZ g7sip jetonuyla gitti] [true,true]
+  ✓ [C sunucuda not = düzeltme 1; defter boş] ["K1 siparişçi bekleyen düzeltme 1",false]
+
+■ R · güncel yetki: g7sip yeni düzeltme bırakır, yetkisi kalkar, döner
+  ✓ [R düzeltme 2 bırakıldı] "hazir"
+  ✓ [R önkoşul: defterde, etiket g7sip, sunucuda hâlâ düzeltme 1] [true,["g7sip@atolye.local"],"K1 siparişçi bekleyen düzeltme 1"]
+  ✓ [R çıkış] "giris"
+  ✓ [R hic yüklendi] "hazir"
+  ✓ [R hic oturumunda gönderilmedi; g7sip adına park] [0,["g7sip@atolye.local"]]
+  ✓ [R hic çıkış] "giris"
+  ✓ [R g7sip (yetkisiz) yüklendi] "hazir"
+     R ölçülen: deneme sayısı 1, gönderen ["g7sip@atolye.local"] · defter {"inceleme":false,"hata":"Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo siparisle"}
+  ✓ [R denendiyse YALNIZ g7sip jetonuyla] true
+  ✓ [R sunucu REDDETTİ: not hâlâ düzeltme 1] "K1 siparişçi bekleyen düzeltme 1"
+  ✓ [R kayıp yok: düzeltme 2 defterde / parkta / yerel kopyada duruyor] true
+
+■ S · sahipsiz eski kayıt
+  ✓ [S çıkış] "giris"
+  ✓ [S etiketsiz demet bırakıldı (giriş ekranı)] "giris"
+  ✓ [S oturumsuz açılış: 'sahipsiz' adına park, canlı defter boş] [["sahipsiz"],false]
+  ✓ [S hic yüklendi] "hazir"
+  ✓ [S hic: gönderilmedi, sahiplenilmedi, ekranda yok] [0,["sahipsiz"],false,false]
+  ✓ [S hic çıkış] "giris"
+  ✓ [S g7sip yüklendi] "hazir"
+  ✓ [S g7sip: gönderilmedi, geri konmadı, park duruyor] [0,["sahipsiz"],false,true]
+     S ölçülen: hic'in kendi parkı 1 (g7sip oturumundaki cari yazma isteği: 0 — kaynağı ayrıştırılmadı)
+  ✓ [S sunucu değişmedi (düzeltme 1)] "K1 siparişçi bekleyen düzeltme 1"
+  ✓ [sayfa hatası yok] []
+
+SONUÇ: 34 geçti, 0 kaldı

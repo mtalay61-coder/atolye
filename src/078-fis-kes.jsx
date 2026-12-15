@@ -504,6 +504,7 @@ async function fisSonucunuDogrula(yuk, rezSecenek, hata) {
 let _fisDogrulamaSuruyor = false;
 async function belirsizFisleriDenetle(bildir) {
   if (_fisDogrulamaSuruyor || !supabaseAcikMi()) return;
+  if (bekleyenGonderimKapaliMi()) return;   // 1.744.926 (049): defter bu oturum kullanıcısının değilse doğrulanmaz, bildirilmez
   const liste = fisDogrulamalariOku();
   if (!liste.length) return;
   _fisDogrulamaSuruyor = true;

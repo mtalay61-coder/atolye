@@ -18,7 +18,12 @@
 //      kayıt uzlaştırılarak gider: bu cihazın "Yerel Mor"u + başka cihazın "Lacivert"i ve "Siyah Süet"i.
 //   C) Gönderim sırasında çıkış: tanım okuması asılıyken yeniden gönderim başlar, kullanıcı çıkar, okuma döner → POST YOK,
 //      kayıt defterde kalır.
-const { uygulamaAc } = require("./ortak.js");
+// ALTIN 1.744.926 (bekleyen demet sahipliği, 049) — bilinçli farklar: (1) `parkta` alanları eklendi (B ve C'de boş: demet sahibi
+//   Mahmut, oturumsuz açılışta BEKLETİLİR, park edilmez). (2) bGiris.sira ["GET","POST"] (önce ["GET","GET"]): girişte gönderimi artık
+//   sahiplik efekti (100) başlatır — yine ÖNCE sunucu okunur, giden renkler aynı. (3) C: çıkışta demet dolu → sayfa yeniden yüklenir
+//   (`yenidenYuklendi`); yeni açılış oturumsuz olduğundan defter B'deki oturumsuz açılışla aynı kalemleri tutar (cari/stok dahil),
+//   sunucuya POST yine YOK.
+const { uygulamaAc, bekleyenSahipEtiketi } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 const { bulutGirisRotasi, girisYap } = require("./giris-yardimci.js");
 
@@ -124,10 +129,15 @@ async function calistir() {
   const bRota = async (s) => {
     await bulutGirisRotasi(s);
     await B.kur(s);
-    await s.addInitScript((taban) => {
+    // 1.744.926 (049): sabahki kayıt Mahmut'un oturumunda düştü → demet etiketi Mahmut (e-posta: sınama jetonu JWT değil). Tohum YALNIZ
+    // BİR KEZ: giriş / çıkışta sayfa yeniden yüklenir (park / geri koyma), her yüklemede yeniden tohumlanırsa ölçüm bozulurdu.
+    await s.addInitScript(([taban, sahip]) => {
+      if (localStorage.getItem("test:b-tohum")) return;
+      localStorage.setItem("test:b-tohum", "1");
       localStorage.setItem("bekleyen:yazma", JSON.stringify({ "tanimlar:data": { tablo: "tanimlar", zaman: "2026-11-11T08:00:00.000Z", deneme: 1, hata: "ağ" } }));
       localStorage.setItem("tanimlar:bekleyen-taban", JSON.stringify(taban));
-    }, tanB);
+      localStorage.setItem(sahip.anahtar, sahip.deger);
+    }, [tanB, bekleyenSahipEtiketi("mahmut@atolye.local")]);
   };
   ({ tarayici, sayfa } = await uygulamaAc(tB, { hataYaz: false, onceRota: bRota, tanimTazelemeKapisi: true }));
   sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
@@ -137,6 +147,8 @@ async function calistir() {
     tanimYazmasi: B.D.sira.filter((x) => x !== "GET" && x !== "GET✗"),
     digerYazma: B.D.digerYazma.filter((y) => !/^rpc\/site_/.test(y)),   // salt-okur site işlevleri muaf
     defterde: await sayfa.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("bekleyen:yazma") || "{}"))),
+    // 1.744.926: oturumsuz açılışta Mahmut'un demeti onun adına park edilir (silinmez, bu oturumla gönderilmez)
+    parkta: await sayfa.evaluate(() => Object.keys(localStorage).filter((a) => a.startsWith("bekleyen:park@")).map((a) => a.replace(/#\d+$/, "#…"))),
   };
   B.D.sira.length = 0;
   await girisYap(sayfa, "mahmut", "gizli");
@@ -159,15 +171,26 @@ async function calistir() {
   await sayfa.evaluate(() => window.dispatchEvent(new Event("online")));   // bekleyen kayıtlar yeniden gönderilir
   await sayfa.waitForTimeout(700);
   const okumaAsili = !!B.D.birak;
-  await sayfa.evaluate(() => { const b = document.querySelector('[title="Çıkış Yap"]'); if (b) b.click(); });
+  await sayfa.evaluate(() => { window.__cOncesi = true; const b = document.querySelector('[title="Çıkış Yap"]'); if (b) b.click(); });
   await sayfa.waitForTimeout(400);
   B.D.mod = "ok"; if (B.D.birak) B.D.birak();
   await sayfa.waitForTimeout(1500);
+  // 1.744.926 (049): çıkışta gönderilmemiş kayıt varsa sayfa yeniden yüklenir (bellekteki değişiklik sonraki kullanıcıya kalmasın) —
+  // giriş ekranı yeniden açılışın ardından gelir. Sınama düzeneği uygulamayı goto'dan sonra ELLE bağlar (ortak.js); yeni belgede
+  // (işaret yok) aynı biçimde yeniden bağlanır, yükleme bitene kadar beklenir (en çok 15 sn).
+  const cYenilendi = await sayfa.evaluate(() => !window.__cOncesi).catch(() => true);
+  if (cYenilendi) {
+    await sayfa.waitForFunction(() => !!window.__App && !!document.getElementById("kok"), null, { timeout: 15000 }).catch(() => {});
+    await sayfa.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); });
+  }
+  await sayfa.waitForSelector("[data-giris-ekrani]", { timeout: 15000 }).catch(() => {});
   const cCikis = {
     okumaAsiliydi: okumaAsili,
+    yenidenYuklendi: cYenilendi,
     cikistaGirisEkrani: await sayfa.evaluate(() => !!document.querySelector("[data-giris-ekrani]")),
     postYok: B.D.postlar.length === postOnce,
     defterde: await sayfa.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("bekleyen:yazma") || "{}"))),
+    parkta: await sayfa.evaluate(() => Object.keys(localStorage).filter((a) => a.startsWith("bekleyen:park@")).map((a) => a.replace(/#\d+$/, "#…"))),
   };
   await tarayici.close();
   return { aAcilis, aBaglanti, aUzun, aKilit, bKapali, bGiris, cDefter, cCikis, hatalar };

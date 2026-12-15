@@ -39,12 +39,13 @@
       "cari:data",
       "stok:items",
       "fisdefter:data"
-    ]
+    ],
+    "parkta": []
   },
   "bGiris": {
     "sira": [
       "GET",
-      "GET"
+      "POST"
     ],
     "gidenRenkler": [
       "Lacivert",
@@ -63,12 +64,16 @@
   ],
   "cCikis": {
     "okumaAsiliydi": true,
+    "yenidenYuklendi": true,
     "cikistaGirisEkrani": true,
     "postYok": true,
     "defterde": [
       "fisdefter:data",
-      "tanimlar:data"
-    ]
+      "tanimlar:data",
+      "cari:data",
+      "stok:items"
+    ],
+    "parkta": []
   },
   "hatalar": []
 }

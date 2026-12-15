@@ -14,6 +14,7 @@ drop trigger if exists a0_urun_fiyat_gizlilik on public.urunler;
 drop trigger if exists a0_cop_fiyat_gizlilik on public.cop;
 drop function if exists public.a0_urun_fiyat_gizlilik();
 drop function if exists public.a0_cop_fiyat_gizlilik();
+drop function if exists public.mg__korumali_on(text, jsonb, jsonb);   -- M7-0a korumali_yaz kancayı yalnız varsa çağırır
 drop function if exists public.mg__son_arsiv(text);
 drop function if exists public.gunluk_oku(int);
 drop function if exists public.mg_gunluk_metni(text, boolean, boolean);
@@ -25,6 +26,7 @@ drop function if exists public.mali_gizlilik_gecmisi();
 drop function if exists public.mali_gizlilik_ayarla(text, boolean);
 drop function if exists public.mg__haklari_uygula(boolean);
 drop function if exists public.mg_dizi_koru(jsonb, jsonb, boolean, text, text);
+drop function if exists public.mg_cop_veri_maskele(jsonb, boolean, boolean);
 drop function if exists public.mg_urun_maskele(jsonb, boolean, boolean, text);
 drop function if exists public.mg__ek_fiyat_dizileri();
 drop function if exists public.mg_kume(jsonb);

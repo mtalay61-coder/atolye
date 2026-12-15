@@ -60,10 +60,15 @@ function _gormeDaraldiMi(eski, yeni) {
   if (yeni === "?") return eski !== "?";
   return [...String(eski || "")].some((h) => h !== "?" && !String(yeni).includes(h));
 }
-// SAF KARAR (birim sınaması): eski etiket, şimdiki etiket, bekleyen defterler → her mali anahtar için "tut" | "sil" | "park".
+// SAF KARAR (birim sınaması): eski etiket, şimdiki etiket, bekleyen defterler → her mali anahtar için "tut" | "sil" | "maskele".
+//   Bu karar GENEL SAHİPLİKTEN (aşağıda `bekleyenSahiplikUygula`) SONRA verilir: başka kullanıcının bekleyeni o noktada zaten park
+//   edilmiştir; canlı defterde kalan bekleyen ŞİMDİKİ kullanıcınındır.
 //   eski yok + maskeli → sahibi bilinmeyen kopya: bir kez temizlik (240 §9.1 "bayrak ilk etkinleştiğinde her cihazda bir kez").
 //   aynı kullanıcı + görme daralmadı → tut.
-//   aksi (kullanıcı değişti / görme daraldı) ve maskeli yol görüldü → bekleyen varsa park, yoksa sil.
+//   aksi (kullanıcı değişti / görme daraldı) ve maskeli yol görüldü → bekleyen yoksa sil (buluttan maskeli okunur); bekleyen VARSA
+//   "maskele": kopya silinmez (gönderilmemiş değişiklik onda), açılışta belleğe alınırken şimdiki görmeye göre maskelenir (090
+//   `yerelKazansin` → `yerelUrunMaskele`). Maskelenen alan kayıtta YOKTUR ve `gizliAlanlar`dadır → yazma katmanı onu göndermez (036
+//   `korunanGonderilmezMi`); sunucu gizli değeri eskisinden korur (M7-0b1 tetikleyicisi). Sahip GÜNCEL yetkisiyle uzlaşır.
 function yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme) {
   const sonuc = {};
   const maskeli = !!((eski && eski.maskeli) || (yeni && yeni.maskeli));
@@ -71,77 +76,277 @@ function yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme) {
   for (const [anahtar, tablo] of Object.entries(MALI_YEREL_ANAHTARLAR)) {
     if (!maskeli || !degisti) { sonuc[anahtar] = "tut"; continue; }
     const bekliyor = !!((bekleyenYazma || {})[anahtar] || (bekleyenKayit || {})[tablo] || ((inceleme || {})[tablo] && Object.keys(inceleme[tablo]).length));
-    sonuc[anahtar] = bekliyor ? "park" : "sil";
+    sonuc[anahtar] = bekliyor ? "maskele" : "sil";
   }
   return sonuc;
 }
-function _parkAnahtari(sahip) { return `${YEREL_PARK_TABAN}@${sahip.firma}/${sahip.kullanici}`; }
-function _parkDepoAnahtari(anahtar, sahip) { return `${anahtar}@park:${sahip.kullanici}`; }
-
-// Kararı uygular. `eski` (park edilecek verinin sahibi) — eski etiket yoksa sahip bilinmez: bekleyen varsa "sahipsiz" adına park edilir
-// (otomatik sahiplenilmez, gönderilmez; 158 kural 4 ile aynı). Dönüş: { silinen: [...], parklanan: [...], geriKonan: [...] }.
-async function yerelMaliSahiplikUygula(yeni, secenek = {}) {
+// Mali önbellek kararını uygular (bulut okunduktan sonra; görme özeti Tanımlar'dan). "sil" → yeniden okunabilir kopya silinir;
+// "maskele" → kopya durur, 090 belleğe alırken maskeler. Etiketin görme özeti ve "maskeli" işareti güncellenir.
+async function yerelMaliSahiplikUygula(yeni) {
   const eski = yerelSahipOku();
-  const rapor = { silinen: [], parklanan: [], geriKonan: [], baskaSahipParki: 0 };
+  const rapor = { silinen: [], maskelenecek: [] };
   let bekleyenYazma = {}; let bekleyenKayit = {}; let inceleme = {};
   try { bekleyenYazma = bekleyenYazmalariOku(); } catch (e) { /* */ }
   try { bekleyenKayit = bekleyenKayitlariOku(); } catch (e) { /* */ }
   try { inceleme = incelemeOku(); } catch (e) { /* */ }
   const karar = yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme);
-  const eskiSahip = eski || { firma: yeni.firma, kullanici: "sahipsiz" };
   for (const [anahtar, k] of Object.entries(karar)) {
-    const tablo = MALI_YEREL_ANAHTARLAR[anahtar];
-    if (k === "sil") {
-      try { await window.storage.delete(anahtar); rapor.silinen.push(anahtar); } catch (e) { /* yoksa zaten silinmiş */ }
-    } else if (k === "park") {
-      // İçerik önce (depo), defter sonra (localStorage): yarıda kesilirse içerik iki yerde olur, defter yerinde kalır → hiçbir şey kaybolmaz.
-      let deger = null;
-      try { const r = await window.storage.get(anahtar, true); deger = r ? r.value : null; } catch (e) { deger = null; }
-      if (deger != null) await window.storage.set(_parkDepoAnahtari(anahtar, eskiSahip), deger);
-      const park = (() => { try { return JSON.parse(window.localStorage.getItem(_parkAnahtari(eskiSahip)) || "{}") || {}; } catch (e) { return {}; } })();
-      park[anahtar] = { yazma: bekleyenYazma[anahtar] || null, kayit: bekleyenKayit[tablo] || null,
-        inceleme: (inceleme[tablo] || null), icerik: deger != null, zaman: new Date().toISOString() };
-      window.localStorage.setItem(_parkAnahtari(eskiSahip), JSON.stringify(park));
-      // Canlı defterden çıkar (park kopyası yazıldıktan SONRA).
-      if (bekleyenYazma[anahtar]) bekleyenYazmaSil(anahtar);
-      if (bekleyenKayit[tablo]) { const d = bekleyenKayitlariOku(); delete d[tablo]; bekleyenKayitlariYaz(d); }
-      if (inceleme[tablo]) { try { const d = incelemeOku(); delete d[tablo]; window.localStorage.setItem(INCELEME_ANAHTAR, JSON.stringify(d)); } catch (e) { /* */ } }
-      try { await window.storage.delete(anahtar); } catch (e) { /* */ }
-      rapor.parklanan.push(anahtar);
-    }
+    if (k === "sil") { try { await window.storage.delete(anahtar); rapor.silinen.push(anahtar); } catch (e) { /* yoksa zaten silinmiş */ } }
+    else if (k === "maskele") rapor.maskelenecek.push(anahtar);
   }
-  // Bu kullanıcının parkı varsa ve canlı defterde aynı anahtar için bekleyen YOKSA geri konur (yoksa ikisi çakışırdı: park beklemede kalır).
-  try {
-    const benim = _parkAnahtari(yeni);
-    const park = JSON.parse(window.localStorage.getItem(benim) || "null");
-    if (park && typeof park === "object") {
-      const kalan = {};
-      const by = bekleyenYazmalariOku(); const bk = bekleyenKayitlariOku();
-      for (const [anahtar, p] of Object.entries(park)) {
-        const tablo = MALI_YEREL_ANAHTARLAR[anahtar];
-        if (by[anahtar] || bk[tablo]) { kalan[anahtar] = p; continue; }
-        if (p.icerik) {
-          const r = await window.storage.get(_parkDepoAnahtari(anahtar, yeni), true);
-          await window.storage.set(anahtar, r ? r.value : null);
-        }
-        if (p.kayit) { const d = bekleyenKayitlariOku(); d[tablo] = p.kayit; bekleyenKayitlariYaz(d); }
-        if (p.inceleme) { try { const d = incelemeOku(); d[tablo] = p.inceleme; window.localStorage.setItem(INCELEME_ANAHTAR, JSON.stringify(d)); } catch (e) { /* */ } }
-        if (p.yazma) { const d = bekleyenYazmalariOku(); d[anahtar] = p.yazma; window.localStorage.setItem(BEKLEYEN_ANAHTAR, JSON.stringify(d)); }
-        if (p.icerik) { try { await window.storage.delete(_parkDepoAnahtari(anahtar, yeni)); } catch (e) { /* */ } }
-        rapor.geriKonan.push(anahtar);
-      }
-      if (Object.keys(kalan).length) window.localStorage.setItem(benim, JSON.stringify(kalan));
-      else window.localStorage.removeItem(benim);
-    }
-  } catch (e) { /* geri koyma başarısızsa park yerinde kalır — kayıp yok */ }
-  // Başka sahiplerin parkları: YALNIZ SAYI (içerik ayrıştırılmaz).
-  try {
-    const on = `${YEREL_PARK_TABAN}@${yeni.firma}/`;
-    rapor.baskaSahipParki = Object.keys(window.localStorage).filter((a) => a.startsWith(on) && a !== _parkAnahtari(yeni)).length;
-  } catch (e) { /* */ }
-  if (secenek.etiketYaz !== false) yerelSahipYaz({ ...yeni, maskeli: !!((eski && eski.maskeli) || yeni.maskeli) });
+  yerelSahipYaz({ ...yeni, maskeli: !!((eski && eski.maskeli) || yeni.maskeli) });
   return rapor;
 }
+
+// ═════════════ BEKLEYEN YAZMANIN SAHİBİ — BÜTÜN TABLOLAR (1.744.926, 16 Aralık; yalnız yerel dal) ═════════════
+// SORUN (kullanıcı, 16 Aralık: "başka kullanıcının bekleyen yazmasının yeni oturumla gönderilmesi, işlem yetkisi ve izinin yanlış kişiye
+// bağlanması"): 925'te sahiplik yalnız mali iki anahtar (`stok:items`, `cop:data`) içindi ve yalnız maskeli yol görüldüyse çalışıyordu.
+// Ölçüm (test/inceleme/k1-bekleyen-sahip, ÖNCE = 925): A'nın gönderilemeyen mali olmayan değişikliği, aynı cihazda B girince B'nin
+// jetonuyla sunucuya gidiyor.
+//
+// KURAL (kullanıcı kararı, 16 Aralık — aynen yönler):
+//  · Başkasının MALİ OLMAYAN yazması da yeni oturumla otomatik GÖNDERİLMEZ. Sahibine bağlı korunur ("park").
+//  · Sahibi geri gelince kendi oturumuyla, GÜNCEL yetkisiyle gönderilir: park geri konur, sayfa yeniden açılır, olağan bekleyen yazma yolu
+//    (Jut, v1.556) gönderir; sunucu o anki yetkiye göre kabul / ret verir (ret → inceleme defteri, silinmez).
+//  · Sahipsiz eski kayıt OTOMATİK SAHİPLENİLMEZ: etiket yokken bulunan bekleyen "sahipsiz" adına park edilir, kimse adına gönderilmez,
+//    içeriği gösterilmez; yalnız SAYISI söylenir ("Yönetici ile ele alınmalıdır" — 158 stk2 belirsiz sahiplik emsali).
+//  · Hiçbir yol defter girdisini SİLMEZ (Jut korunur). Park sırası: içerik kopyası → park kaydı → canlı defter → canlı içerik (aşağıda).
+//    Yarıda kesilirse kayıt iki yerde olur; hiçbir yerde olmaması mümkün değildir.
+//  · İÇERİK ÖNCE KOPYALANIR, SONRA CANLI KOPYA KALDIRILIR — TANIMLAR HARİÇ. Sıra: içerik kopyası → park kaydı → canlı defter → canlı içerik.
+//    TANIMLAR canlıda KALIR (16 Aralık ölçümü, senaryo-yazma-kapisi B): canlı Tanımlar kopyası kaldırıldığında girişli firmada oturumsuz
+//    açılış Tanımlar'ı bulamadı, varsayılanla (giriş kapalı) açıldı ve sunucuya oturumsuz yazdı.
+//    Öteki tablolar (sipariş, üretim, cari, ürün, çöp…) KALDIRILIR (16 Aralık ölçümü, test/inceleme/k1-siparis-bekleyen B/S): ilk sürüm
+//    hepsini yerinde bırakıyor, "bulut okununca kopya bulut hâliyle yenilenir" diye varsayıyordu — ölçümde açılış okuması sipariş kopyasını
+//    YAZMADI; g7sip'in gönderilmemiş notu hic oturumunda canlı `siparis:data`da kaldı (sahipsiz demette de aynı). Bulut okunamayan bir
+//    açılışta o kopya ekrana gelir, hic'in sonraki yazması onu kendi jetonuyla gönderebilirdi (yol ölçülmedi; kapı kapatıldı). Kaldırılan
+//    kopya yeniden okunabilir önbellektir: defteri park edildiği için zaten "yerel kazanır" yoluna girmezdi; sahibin içeriği parktadır,
+//    geri konunca canlıya yazılır. SINIR: Tanımlar'daki başka kullanıcının gönderilmemiş tanım değişikliği canlı kopyada kalır (ölçülmedi).
+//
+// KAPSAM — canlı "bekleyen demeti" (localStorage, firmaya özel; 032 `FIRMAYA_OZEL_ANAHTARLAR` ile aynı aile):
+//   tablo düzeyi bekleyen yazma, kayıt düzeyi defter, kalıcı ret (inceleme), uçuş işareti, yazım kayıtları, ana satır onarım listesi,
+//   rezervasyon tüketim defteri, Tanımlar bekleyen tabanı (+ kayıp işareti), sonucu belirsiz fişlerin doğrulama defteri.
+//   İÇERİK: bu defterlerin işaret ettiği tabloların yerel kopyası (`window.storage`) — gönderilmemiş değişiklik ondadır.
+//   DIŞI: `tanim:silinenler` (cihazın Tanımlar silme belleği: bekleyen yazma değil, birleştirmenin "bu cihazda silindi" bilgisi; taşınırsa
+//   silinmiş tanım geri gelebilirdi), stk2 belirsiz işlemleri (zaten 158 sahip kovasında).
+// SAHİP = firma deposu + oturum kullanıcısı (158 `stk2OturumKullanicisi`: jetonun `sub`u, yoksa e-posta; jeton yoksa "oturumsuz").
+// Etiket (`bekleyen:sahip@<firma>`) CANLI demetin sahibidir: canlı demet boşken her açılış / girişte şimdiki kullanıcıya yazılır; oturum içinde
+// oluşan bekleyen girdi kendiliğinden o kullanıcınındır. MALİ ÖNBELLEK ETİKETİNDEN (`yerel:sahip@<firma>`, yukarıda) AYRIDIR: ikisi aynı
+// etiket olsaydı demet kararı kullanıcıyı yeni kişiye yazınca mali karar "aynı kullanıcı" görür, önceki kullanıcının fiyatlı kopyasını
+// TUTARDI (16 Aralık tasarım incelemesinde bulundu; birim sınaması "mali etiket demetten etkilenmez").
+// DEMO firma (034) bu kuralın DIŞINDADIR: demo buluta hiçbir şey göndermez (032), yanlış kişi adına gönderim yoktur.
+// BİLİNEN SINIR (önceden var, kapsam dışı): `bekleyen:inceleme`, `fis:dogrulanacak`, `tanimlar:bekleyen-taban-kayip` 032 firma saklama
+// kutusunda değil; gerçek firma değişiminden sonra kalırlarsa yeni firmada etiketsizdirler → "sahipsiz" park edilir (silinmez, gönderilmez).
+// SINIR (tasarım): giriş sistemi kapalı firmada herkes "oturumsuz" — tek sahip, ayrım yoktur (158 ile aynı sınır).
+// GEÇİŞ ETKİSİ (yayın koşulu; kapsam dışı ama KAYITLI, 240 §14): bu sürümden önce oluşmuş bekleyen girdinin etiketi yoktur → ilk açılışta
+// "sahipsiz" park edilir ve gönderilmez. Yayından önce cihazlarda bekleyen kalmamalı ya da ayrı karar verilmeli.
+const BEKLEYEN_DEMET_ANAHTARLARI = [
+  "bekleyen:yazma", "bekleyen:kayitlar", "bekleyen:inceleme", "bekleyen:ucusta", "bekleyen:yazim", "bekleyen:anaSatirOnarim",
+  "bekleyen:rezTuketim", "tanimlar:bekleyen-taban", "tanimlar:bekleyen-taban-kayip", "fis:dogrulanacak",
+];
+// Kayıt düzeyi defterlerin tablo adı → yerel içerik anahtarı (090 `KAYIT_DEFTERI_ANAHTARI` ile aynı).
+const BEKLEYEN_TABLO_ANAHTARI = { urunler: "stok:items", siparisler: "siparis:data", uretim: "uretim:siparisler", cariler: "cari:data",
+  cop: "cop:data", onaylar: "onaylar:data", stok_rezervasyonlari: "stokrez:data" };
+const SAHIPSIZ = "sahipsiz";
+const BEKLEYEN_SAHIP_TABAN = "bekleyen:sahip";
+function bekleyenSahipAnahtari() { return `${BEKLEYEN_SAHIP_TABAN}@${_yerelFirma()}`; }
+function bekleyenSahipOku() {
+  try { const v = JSON.parse(window.localStorage.getItem(bekleyenSahipAnahtari()) || "null"); return v && typeof v === "object" ? v : null; } catch (e) { return null; }
+}
+
+function _lsOku(a) { try { return window.localStorage.getItem(a); } catch (e) { return null; } }
+// Değer "boş" mu: yok / "" / "null" / "{}" / "[]" — ya da yalnız boş alt nesneler. Anlamlı bekleyen taşımaz.
+function _demetDegeriDoluMu(ham) {
+  if (ham == null) return false;
+  const t = String(ham).trim();
+  if (t === "" || t === "null" || t === "{}" || t === "[]") return false;
+  try {
+    const v = JSON.parse(t);
+    if (v == null || v === false) return false;
+    if (Array.isArray(v)) return v.length > 0;
+    if (typeof v === "object") {
+      return Object.values(v).some((x) => x != null && !(Array.isArray(x) && !x.length) && !(typeof x === "object" && !Array.isArray(x) && !Object.keys(x).length));
+    }
+    return true;
+  } catch (e) { return true; }   // ayrıştırılamayan değer "dolu" sayılır: temkinli yön (silinmez, sahibine bağlanır)
+}
+// Saf: localStorage anlık görüntüsünden (anahtar → ham) canlı demetin dolu anahtarları.
+function bekleyenDemetDoluAnahtarlar(goruntu) {
+  return BEKLEYEN_DEMET_ANAHTARLARI.filter((a) => _demetDegeriDoluMu((goruntu || {})[a]));
+}
+// Saf: demetin işaret ettiği içerik anahtarları (window.storage). Defter ayrıştırılamazsa ondan içerik çıkarılmaz (defter yine taşınır).
+function bekleyenDemetIcerikAnahtarlari(goruntu) {
+  const k = new Set();
+  const js = (a) => { try { return JSON.parse((goruntu || {})[a] || "null"); } catch (e) { return null; } };
+  const yazma = js("bekleyen:yazma");
+  if (yazma && typeof yazma === "object" && !Array.isArray(yazma)) Object.keys(yazma).forEach((a) => k.add(a));
+  [js("bekleyen:kayitlar"), js("bekleyen:inceleme"), js("bekleyen:ucusta")].forEach((d) => {
+    if (d && typeof d === "object" && !Array.isArray(d)) Object.keys(d).forEach((t) => { if (BEKLEYEN_TABLO_ANAHTARI[t]) k.add(BEKLEYEN_TABLO_ANAHTARI[t]); });
+  });
+  if (_demetDegeriDoluMu((goruntu || {})["tanimlar:bekleyen-taban"])) k.add("tanimlar:data");
+  return [...k].sort();
+}
+// Saf karar: { park: sahip | null, geriKoy: bool, onay: bool, etiket: kullanici }.
+//   canlı dolu + etiket YOK (ya da başka firma / boş kullanıcı) → "sahipsiz" adına park (otomatik sahiplenilmez).
+//   canlı dolu + etiket şimdiki kullanıcı → park yok, onay (sahibi burada; gönderim olağan yoldan).
+//   canlı dolu + şimdiki "oturumsuz", etiket gerçek kullanıcı → BEKLET: park yok, ONAY YOK (gönderim kapalı), etiket korunur. Girişli
+//     firmada çıkıştan / jeton düşmesinden sonraki açılış budur; park edilseydi canlı içerik (ör. Tanımlar: "giriş gerekli") yerinde kalır,
+//     oturumsuz otomatik yazma onu YENİ demet olarak kuyruğa koyar ve sonra girenin jetonuyla giderdi (16 Aralık ölçümü). Sahibi girerse
+//     kendi jetonuyla gönderir; başkası girerse o an park edilir.
+//   canlı dolu + etiket "oturumsuz", şimdiki gerçek kullanıcı → SAHİPLENİR (seçim): etiket ancak demet BOŞKEN oturumsuz yazılır, demek ki
+//     içindekiler oturum açılmadan cihazın kendi otomatik işleri (göç, tamamlama — v1.744.16 "giriş → gönderilir"); başkasının gönderilmemiş
+//     değişikliği yoktur (o, kendi etiketiyle beklerdi).
+//   canlı dolu + etiket başka gerçek kullanıcı → o kullanıcı adına park.
+//   canlı boşsa (ya da park edildiyse) şimdiki kullanıcının parkı geri konabilir.
+function bekleyenSahiplikKarari(eski, simdiki, canliDolu) {
+  const eskiGecerli = !!eski && eski.firma === simdiki.firma && !!eski.kullanici;
+  const k = simdiki.kullanici;
+  if (!canliDolu) return { park: null, geriKoy: k !== SAHIPSIZ, onay: true, etiket: k };
+  if (!eskiGecerli) return { park: SAHIPSIZ, geriKoy: k !== SAHIPSIZ, onay: true, etiket: k };
+  if (eski.kullanici === k) return { park: null, geriKoy: false, onay: true, etiket: k };
+  if (k === "oturumsuz") return { park: null, geriKoy: false, onay: false, etiket: eski.kullanici };
+  if (eski.kullanici === "oturumsuz") return { park: null, geriKoy: false, onay: true, etiket: k };
+  return { park: eski.kullanici, geriKoy: true, onay: true, etiket: k };
+}
+function _demetParkOnEki(firma, kullanici) { return `${YEREL_PARK_TABAN}@${firma}/${kullanici}#`; }
+function _parkIcerikAnahtari(anahtar, kullanici, damga) { return `${anahtar}@park:${kullanici}#${damga}`; }
+function _parkAnahtarlari(on) {
+  try { return Object.keys(window.localStorage).filter((a) => a.startsWith(on)).sort(); } catch (e) { return []; }
+}
+
+// Bu açılışta / girişte sahiplik hangi kullanıcı için uygulandı. Gönderim kapısı (100 `bekleyenleriYenidenGonder`) buna bakar: uygulanmadıysa
+// ya da oturum kullanıcısı o andan beri değiştiyse defter GÖNDERİLMEZ. Giriş sayfa yenilemeden olur; kapı, giriş denetimi (100) çalışana
+// kadar önceki kullanıcının demetinin yeni jetonla gitmesini engeller.
+let _bekleyenSahipOnayi = null;
+function bekleyenSahipligiOnayliMi() {
+  if (!_bekleyenSahipOnayi) return false;
+  let kullanici = "oturumsuz";
+  try { kullanici = stk2OturumKullanicisi() || "oturumsuz"; } catch (e) { /* */ }
+  return _bekleyenSahipOnayi.firma === _yerelFirma() && _bekleyenSahipOnayi.kullanici === kullanici;
+}
+// Kendiliğinden gönderen / bildiren her tur (100 yeniden gönderim, 079 ana satır ve rezervasyon onarımı, 078 belirsiz fiş doğrulaması)
+// bunu sorar: sahiplik bu oturum kullanıcısı için uygulanmadıysa defter içeriği GÖNDERİLMEZ ve BİLDİRİLMEZ (başkasının fişi gösterilmez).
+// Sahiplik mekanizması hiç başlamadıysa (birim sınaması, Supabase'siz yerel kip — o kipte zaten gönderim yok) kapalı sayılmaz.
+let _bekleyenSahiplikBasladi = false;
+function bekleyenGonderimKapaliMi() { return _bekleyenSahiplikBasladi && !bekleyenSahipligiOnayliMi(); }
+function bekleyenDemetiDoluMu() {
+  const g = {}; BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { g[a] = _lsOku(a); });
+  return bekleyenDemetDoluAnahtarlar(g).length > 0;
+}
+
+// Uygular. `simdiki` = { firma, kullanici } (yerelSahipSimdiki'nin ilk iki alanı yeter; görme özeti burada kullanılmaz). Dönüş:
+//   { parklanan: sahip | null, geriKonan: bool, digerParkSayisi, sahipsizParkSayisi, beklemede: bool (oturumsuz — gönderim kapalı) }.
+// Hata (depo dolu vb.) yukarı çıkar: onay VERİLMEZ, gönderim kapalı kalır (temkinli yön; defterler yerinde).
+//
+// `secenek.yenidenYuklenecek` (100 giriş denetimi): demet değiştiyse (park / geri koyma) ONAY VERİLMEZ, kapı sayfa yenilenene kadar kapalı
+// kalır. Neden (o4 bayrak kapalı C, izli üç koşuda üçü de): girişte geri konan Yönetici düzeltmesi depoya yazıldıktan sonra, yenilemeden
+// önceki kısa aralıkta bir gönderim turu (100 `bekleyenleriYenidenGonder` — yazma oturumu geçişi / dakikalık / "online") BELLEKTEKİ eski
+// stok hâlini (geri konan içerik belleğe hiç yüklenmedi) `tabloYaz` ile hem yerele hem buluta yazdı; buluttan fark çıkmayınca defter
+// silindi — düzeltme gönderilmeden kayboldu. Açılış yolunda (090) bellek bu çağrıdan SONRA kurulduğu için onay hemen verilebilir.
+async function bekleyenSahiplikUygula(simdiki, secenek) {
+  const rapor = { parklanan: null, geriKonan: false, digerParkSayisi: 0, sahipsizParkSayisi: 0, beklemede: false };
+  _bekleyenSahipOnayi = null;
+  _bekleyenSahiplikBasladi = true;
+  if (simdiki.firma === "demo") { _bekleyenSahipOnayi = { firma: simdiki.firma, kullanici: simdiki.kullanici }; return rapor; }
+  const eski = bekleyenSahipOku();
+  const goruntu = {}; BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { goruntu[a] = _lsOku(a); });
+  const dolu = bekleyenDemetDoluAnahtarlar(goruntu);
+  const karar = bekleyenSahiplikKarari(eski, simdiki, dolu.length > 0);
+  if (karar.park) {
+    const damga = `${Date.now()}`;
+    const icerik = bekleyenDemetIcerikAnahtarlari(goruntu);
+    const kopyalanan = [];
+    for (const a of icerik) {
+      let deger = null;
+      try { const r = await window.storage.get(a, true); deger = r ? r.value : null; } catch (e) { deger = null; }
+      if (deger != null) { await window.storage.set(_parkIcerikAnahtari(a, karar.park, damga), deger); kopyalanan.push(a); }
+    }
+    const defter = {};
+    BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { if (goruntu[a] != null) defter[a] = goruntu[a]; });
+    window.localStorage.setItem(`${_demetParkOnEki(simdiki.firma, karar.park)}${damga}`,
+      JSON.stringify({ surum: 2, zaman: new Date().toISOString(), defter, icerik: kopyalanan }));
+    BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { try { window.localStorage.removeItem(a); } catch (e) { /* */ } });
+    // Canlı içerik (Tanımlar hariç — yukarıdaki not): yalnız parka KOPYALANMIŞ olanlar kaldırılır; kopyalanamayan (okunamayan) dokunulmaz.
+    for (const a of kopyalanan) {
+      if (a === "tanimlar:data") continue;
+      try { await window.storage.delete(a); } catch (e) { /* kaldırılamazsa önbellek olarak kalır — içerik parkta da var */ }
+    }
+    try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti({}); } catch (e) { /* */ }
+    rapor.parklanan = karar.park;
+  }
+  // Canlı demet artık boş: kendi parkı varsa EN ESKİSİ geri konur (birden çoksa biri; ötekiler sonraki açılışta, bu demet gönderilince).
+  if (karar.geriKoy && (karar.park || !dolu.length)) {
+    const parklar = _parkAnahtarlari(_demetParkOnEki(simdiki.firma, simdiki.kullanici));
+    if (parklar.length) {
+      const pa = parklar[0];
+      const damga = pa.slice(pa.lastIndexOf("#") + 1);
+      const p = JSON.parse(window.localStorage.getItem(pa) || "null");
+      if (p && typeof p === "object") {
+        for (const a of (p.icerik || [])) {
+          const r = await window.storage.get(_parkIcerikAnahtari(a, simdiki.kullanici, damga), true);
+          if (r && r.value != null) await window.storage.set(a, r.value);
+        }
+        Object.entries(p.defter || {}).forEach(([a, v]) => { if (BEKLEYEN_DEMET_ANAHTARLARI.includes(a) && v != null) window.localStorage.setItem(a, v); });
+        window.localStorage.removeItem(pa);
+        for (const a of (p.icerik || [])) { try { await window.storage.delete(_parkIcerikAnahtari(a, simdiki.kullanici, damga)); } catch (e) { /* */ } }
+        try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti(bekleyenYazmalariOku()); } catch (e) { /* */ }
+        rapor.geriKonan = true;
+      }
+    }
+  }
+  // Başka sahiplerin parkları: YALNIZ SAYI (içerik ayrıştırılmaz, gösterilmez).
+  try {
+    const on = `${YEREL_PARK_TABAN}@${simdiki.firma}/`;
+    const kendi = _demetParkOnEki(simdiki.firma, simdiki.kullanici);
+    const diger = Object.keys(window.localStorage).filter((a) => a.startsWith(on) && !a.startsWith(kendi));
+    rapor.digerParkSayisi = diger.length;
+    // "oturumsuz" adına park (oturum açılmadan oluşmuş demet; girişli firmada kişiye bağlanamaz) de sahibi belirlenemeyen sayılır.
+    rapor.sahipsizParkSayisi = diger.filter((a) => a.startsWith(_demetParkOnEki(simdiki.firma, SAHIPSIZ)) || a.startsWith(_demetParkOnEki(simdiki.firma, "oturumsuz"))).length;
+  } catch (e) { /* */ }
+  // Demet etiketi: yazılamazsa hata yukarı çıkar → onay yok, gönderim kapalı (temkinli yön).
+  window.localStorage.setItem(bekleyenSahipAnahtari(), JSON.stringify({ firma: simdiki.firma, kullanici: karar.etiket, zaman: new Date().toISOString() }));
+  rapor.beklemede = !karar.onay;
+  if (secenek && secenek.yenidenYuklenecek && (rapor.parklanan || rapor.geriKonan)) return rapor;   // onaysız: yenilemeyi bekler (yukarıdaki not)
+  if (karar.onay) _bekleyenSahipOnayi = { firma: simdiki.firma, kullanici: simdiki.kullanici };
+  return rapor;
+}
+// Başka sahip parkı bildirimi (açılış / giriş): içerik yok, yalnız sayı ve ne yapılacağı.
+function bekleyenParkBildirimi(r) {
+  if (!r || !r.digerParkSayisi) return "";
+  const sahipsiz = r.sahipsizParkSayisi;
+  const sahipli = r.digerParkSayisi - sahipsiz;
+  return [
+    sahipli ? `Bu cihazda başka kullanıcıya ait ${sahipli} gönderilmemiş kayıt demeti korunuyor; içeriği gösterilmez, bu oturumla gönderilmez — sahibi bu cihazda girince kendi yetkisiyle gönderilir.` : "",
+    sahipsiz ? `Bu cihazda sahibi belirlenemeyen ${sahipsiz} gönderilmemiş kayıt demeti var; kimse adına gönderilmez — Yönetici ile ele alınmalıdır.` : "",
+  ].filter(Boolean).join(" ");
+}
+
+// Yerel ürün kopyasını şimdiki görmeye göre maskeler — sunucudaki `mg_urun_maskele(…, 'kopya')` ile AYNI kural (uygulama alanları; `ek`
+// anahtarları kökte, 045 `ekiKokeAc`). gor: "AS" | "A" | "S" | "" | "?" ("?" = bilinmiyor → ikisi de gizli, temkinli yön). Saf.
+function yerelUrunMaskele(u, gor) {
+  if (!u || typeof u !== "object" || Array.isArray(u)) return u;
+  const a = gor !== "?" && String(gor || "").includes("A");
+  const s = gor !== "?" && String(gor || "").includes("S");
+  if (a && s) return u;
+  const r = { ...u };
+  const g = new Set(Array.isArray(u[GIZLI_ALAN_ADI]) ? u[GIZLI_ALAN_ADI] : []);
+  const tipSuz = (dizi, alis) => (Array.isArray(dizi) ? dizi.filter((x) => (((x && x.tip) || "Satış") === "Alış") === alis) : []);
+  if (!a) { delete r.alisFiyati; g.add("alis_fiyati"); }
+  if (!s) { delete r.satisFiyati; g.add("satis_fiyati"); }
+  if (!a && !s) { delete r.fiyatKurallari; g.add("fiyat_kurallari"); }
+  else if ("fiyatKurallari" in r) { r.fiyatKurallari = tipSuz(r.fiyatKurallari, a); g.add(a ? "fiyat_kurallari[Satış]" : "fiyat_kurallari[Alış]"); }
+  ["ekFiyatlar", "fiyatGecmisi"].forEach((k) => {
+    if (!a && !s) { delete r[k]; g.add(`ek.${k}`); }
+    else if (k in r) { r[k] = tipSuz(r[k], a); g.add(`ek.${k}${a ? "[Satış]" : "[Alış]"}`); }
+  });
+  r[GIZLI_ALAN_ADI] = [...g];
+  return r;
+}
+// Çöp kopyası: ürün kopyalarının `veri`si maskelenir (sunucu `cop_oku` ile aynı: tur='urun').
+function yerelCopMaskele(c, gor) {
+  if (!c || typeof c !== "object" || c.tur !== "urun" || !c.veri) return c;
+  return { ...c, veri: yerelUrunMaskele(c.veri, gor) };
+}
+
 // Bulut okunamadığında (çevrimdışı açılış) yerel mali kopya kullanılabilir mi? Etiket bu kullanıcıya ait ve maskeli yol görülmüşse evet;
 // maskeli yol hiç görülmediyse bugünkü davranış (evet). Aksi hâlde HAYIR: o anahtar "okunamadı" sayılır (060 veri kilidi), başkasının
 // kopyası belleğe girmez ve üstüne yazılmaz.

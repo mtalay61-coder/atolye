@@ -928,7 +928,7 @@ if (require.main === module) (async () => {
   const bas = Date.now();
   yaz(`A4 dilim 4 (hakediş düzeltme + teslim geri alma grubu + iptal talebi) sınaması — gruplar ${SECIM.join(",")} (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4; şablon ${process.env.M2_SABLON || "den210"})`);
   try {
-    await A3.hazirla();
+    await A3.hazirla({ m7Ertele: true });
     psql(A3.FIKS, ["-f", M42]);
     KB = A3.yeniDb("kb", A3.FIKS);
     psql(A3.FIKS, ["-f", M43]);
@@ -938,6 +938,8 @@ if (require.main === module) (async () => {
     if (process.env.A4_M45) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql")]);
     // Pasif varyant kuralı regresyonu: A4_M45B=1 (A4_M45 ile) M4-5b'yi de kurar.
     if (process.env.A4_M45 && process.env.A4_M45B) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5b-pasif-varyant.sql")]);
+    // 7-0b-1 paketli regresyon (ortak.js m7Kur): M7_EK=1 ise M7-0b1 EN SON kurulur, M7_BAYRAK=1 ise bayrak açılır.
+    { const n = O.m7Kur(A3.FIKS); if (n) yaz(`#${n}`); }
     const G = { K: grupK, Y: grupY, S: grupS, D: grupD, M: grupM, G: grupG, T: grupT, I: grupI, E: grupE, B: grupB };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {

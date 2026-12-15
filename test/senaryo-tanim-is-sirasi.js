@@ -21,7 +21,7 @@
 //      dokunmadı; bu cihaz "Yerel Mor" ekledi (bekleyen). → Eski Gri yeniden oluşmaz, Yerel Mor ve Siyah Süet gider.
 //   K4 SUNUCU OKUNAMIYOR: bağlantı olayı gelir ama Tanımlar okunamaz → hiçbir tanım yazması yok (tabansız yazma yapılmaz),
 //      kayıt defterde kalır.
-const { uygulamaAc, TEST_KOK } = require("./ortak.js");
+const { uygulamaAc, TEST_KOK, bekleyenSahipEtiketi } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 
 function sahteSunucu(ilk) {
@@ -82,14 +82,15 @@ async function kos(durum, sira) {
   const hatalar = [];
   const rota = async (s) => {
     await S.kur(s);
-    await s.addInitScript((taban) => {
+    await s.addInitScript(([taban, sahip]) => {
       localStorage.setItem("bekleyen:yazma", JSON.stringify({ "tanimlar:data": { tablo: "tanimlar", zaman: "2026-11-29T08:00:00.000Z", deneme: 1, hata: "ağ" } }));
+      localStorage.setItem(sahip.anahtar, sahip.deger);   // 1.744.926: bekleyen bu cihazın (oturumsuz) kullanıcısınındır
       if (taban) localStorage.setItem("tanimlar:bekleyen-taban", JSON.stringify(taban));
       // SIRA KİLİDİ BELGE BAŞINDA: iki iş de söz çözülene kadar sıraya GİREMEZ — açılışta başlayıp yolda kalan bir iş de olamaz
       // (yük altında kilit sonradan kurulunca açılıştaki otomatik iş araya girebiliyordu).
       window.__tanimIsBirak = {};
       window.__tanimIsBeklet = { bekleyen: new Promise((b) => { window.__tanimIsBirak.bekleyen = b; }), otomatik: new Promise((b) => { window.__tanimIsBirak.otomatik = b; }) };
-    }, sakliTaban);
+    }, [sakliTaban, bekleyenSahipEtiketi()]);
   };
   const { tarayici, sayfa } = await uygulamaAc(tohum, { hataYaz: false, onceRota: rota, tanimTazelemeKapisi: true });
   sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));

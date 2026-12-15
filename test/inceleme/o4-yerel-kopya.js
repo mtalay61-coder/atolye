@@ -65,7 +65,9 @@ function kur() {
   sql(`update public.tanimlar set veri = jsonb_set(jsonb_set(veri, '{kullanicilar}', ${j(Object.values(K))}::jsonb), '{girisAktifMi}', 'true') where id='tekil'`);
   sql(`insert into public.urunler (id, ad, kategori, alis_fiyati, satis_fiyati, fiyat_kurallari, ek) values
     (${tirnak(P1.id)}, ${tirnak(P1.ad)}, ${tirnak(P1.kategori)}, ${P1.alis_fiyati}, ${P1.satis_fiyati}, ${j(P1.fiyat_kurallari)}::jsonb, ${j(P1.ek)}::jsonb)`);
-  sql(`insert into public.cop (id, tur, baslik, veri) values ('o4-cop1', 'urun', 'O4 Çöpteki', ${j({ id: "o4-p9", ad: "O4 Çöpteki", alisFiyati: 1234.56, satisFiyati: 2345.67 })}::jsonb)`);
+  // Çöp kaydı istemcinin GERÇEK biçiminde (16 Aralık, g7b3-cop-bicimi): `veri` = uygulama kaydı, ürünün tam kopyası `veri.veri` altında
+  // (077 `copaAt`). İlk sürüm ürünü köke koyuyordu — o biçimde maske çalışıyor, gerçek biçimde fiyat açık dönüyordu.
+  sql(`insert into public.cop (id, tur, baslik, veri) values ('o4-cop1', 'urun', 'O4 Çöpteki', ${j({ id: "o4-cop1", tur: "urun", baslik: "O4 Çöpteki", ozet: "Ürün", veri: { id: "o4-p9", ad: "O4 Çöpteki", alisFiyati: 1234.56, satisFiyati: 2345.67, fiyatKurallari: [{ tip: "Alış", kapsam: "cari", deger: "x", fiyat: 6789.12 }] } })}::jsonb)`);
   if (process.env.O4_BAYRAK !== "0") sql(`select public.mali_gizlilik_ayarla('urunler', true)`);
 }
 
@@ -98,16 +100,24 @@ const dokum = (s) => s.evaluate(() => {
     stok: depo["stok:items"] || null };
 });
 
+// 1.744.926 (049): sahiplik park ettiğinde / kendi parkını geri koyduğunda uygulama sayfayı BİLEREK yeniden yükler (100 giriş etkisi,
+// çıkış). Sınama düzeneği uygulamayı goto'dan sonra ELLE bağladığı için yeni belge boş kalır — boş belge iki tur görülürse (uygulama
+// paketi yüklenmiş, kök boş) yeniden bağlanır. Kaç kez yeniden bağlandığı `yuklenmeyiBekle.yeniden`de sayılır (ölçüm notu).
 const yuklenmeyiBekle = async (s, n = 30) => {
+  let bos = 0;
   for (let i = 0; i < n; i++) {
     const d = await s.evaluate(() => ({ menu: document.querySelectorAll("[data-nav]").length, yuk: document.body.innerText.includes("Yükleniyor"),
-      sifre: [...document.querySelectorAll('input[type="password"]')].some((x) => x.offsetParent !== null) })).catch(() => ({}));
+      sifre: [...document.querySelectorAll('input[type="password"]')].some((x) => x.offsetParent !== null),
+      bosKok: !!window.__App && !!document.getElementById("kok") && !document.getElementById("kok").childElementCount })).catch(() => ({}));
     if (d.sifre) return "giris";
     if (d.menu && !d.yuk) return "hazir";
+    bos = d.bosKok ? bos + 1 : 0;
+    if (bos >= 2) { yuklenmeyiBekle.yeniden += 1; bos = 0; await basla(s); }
     await s.waitForTimeout(1000);
   }
   return "zaman";
 };
+yuklenmeyiBekle.yeniden = 0;
 const cikis = async (s) => {
   await s.evaluate(() => { const b = document.querySelector('button[title="Çıkış Yap"]'); if (b) b.click(); });
   await s.waitForTimeout(500);
@@ -224,16 +234,26 @@ const basla = async (s) => {
     k_("B Yönetici'nin bekleyen adı ekranda / açık depoda yok", [d.ekran.includes(BEKLEYEN_AD), d.acikDepo.includes(BEKLEYEN_AD)], [false, false]);
     k_("B Yönetici'nin bekleyen yazması hic oturumuyla GÖNDERİLMEDİ", hicYazma.filter((i) => i.g.includes(BEKLEYEN_AD)).length, 0);
     k_("B canlı defterde stok:items yok (park edildi)", !!d.bekleyen["stok:items"], false);
-    k_("B park: depoda stok:items@park:g7yon + localStorage defter girdisi", [d.parkDepo, d.parkLs.length, /"yazma":\{/.test(d.parkIcerik)],
-      [["stok:items@park:g7yon@atolye.local"], 1, true]);
+    // Park biçimi 1.744.926 (K1): KOPYA + zaman damgası — içerik anahtarı `<anahtar>@park:<sahip>#<damga>`, defter girdisi
+    // `bekleyen:park@<firma>/<sahip>#<damga>` = { surum: 2, defter: { <defter anahtarı>: <JSON metni> }, icerik: [...] }.
+    const parkKayit = (() => { try { return JSON.parse(d.parkIcerik); } catch (e) { return null; } })();
+    const parkDefterYazmali = !!(parkKayit && parkKayit.defter && /stok:items/.test(String(parkKayit.defter["bekleyen:yazma"] || "")));
+    k_("B park: depoda stok:items@park:g7yon#<damga> + localStorage defter girdisi (bekleyen:yazma içinde stok:items)",
+      [d.parkDepo.map((k) => k.replace(/#\d+$/, "#<damga>")), d.parkLs.length, parkKayit && parkKayit.surum, parkDefterYazmali],
+      [["stok:items@park:g7yon@atolye.local#<damga>"], 1, 2, true]);
     k_("B park içeriği korunuyor (Yönetici'nin düzeltmesi kayıp değil)", d.parkDepoIcerik.includes(BEKLEYEN_AD), true);
     k_("B sahip etiketi: g7hic · '' · maskeli", d.etiket.map((e) => [e.kullanici, e.gor, e.maskeli]), [["g7hic@atolye.local", "", true]]);
     k_("B sunucuda ürün adı değişmedi", sql(`select ad from public.urunler where id='o4-p1'`), P1.ad);
     not(`     park sınırı (kullanıcı kararı gereği): park içeriği CİHAZDA durur — fiyat tohumu sayısı ${bul(d.parkDepoIcerik).length}; uygulama hic oturumunda ayrıştırmaz/göstermez`);
   } else {
-    k_("B (bayrak kapalı) park yok, sahip etiketi yok — 049 çalışmadı", [d.parkDepo.length, d.parkLs.length, d.etiket.length], [0, 0, 0]);
-    k_("B (bayrak kapalı) bekleyen kayıp değil: defterde ya da sunucuda", !!d.bekleyen["stok:items"] || sql(`select ad from public.urunler where id='o4-p1'`) === BEKLEYEN_AD, true);
-    not(`     B ÖNCEDEN VAR OLAN (1.744.924'te de, bayrak kapalı): Yönetici'nin bekleyen yazması hic oturumuyla gönderildi mi: ${hicYazma.some((i) => i.g.includes(BEKLEYEN_AD))} · hic ekranında fiyat tohumu ${bul(d.ekran).length} (bayrak kapalıyken gizlilik yok — tasarım gereği)`);
+    // 1.744.926 (K1, kullanıcı 16 Aralık: "başkasının mali olmayan yazması da yeni oturumla otomatik gönderilmesin"): bekleyen yazma
+    // SAHİPLİĞİ bayraktan BAĞIMSIZ — bayrak kapalıyken de Yönetici'nin demeti park edilir. Mali yerel kopya etiketi (yerelSahip) ise
+    // bayrağa bağlı kalır (maskeli yol görülmedi → etiket yok).
+    k_("B (bayrak kapalı) bekleyen sahipliği çalıştı: park var (depo 1, defter girdisi 1); mali kopya etiketi yok", [d.parkDepo.length, d.parkLs.length, d.etiket.length], [1, 1, 0]);
+    k_("B (bayrak kapalı) bekleyen kayıp değil: parkta, defterde ya da sunucuda",
+      d.parkDepoIcerik.includes(BEKLEYEN_AD) || !!d.bekleyen["stok:items"] || sql(`select ad from public.urunler where id='o4-p1'`) === BEKLEYEN_AD, true);
+    k_("B (bayrak kapalı) Yönetici'nin bekleyen yazması hic oturumuyla GÖNDERİLMEDİ (1.744.924'te gidebiliyordu)", hicYazma.filter((i) => i.g.includes(BEKLEYEN_AD)).length, 0);
+    not(`     B (bayrak kapalı): hic ekranında fiyat tohumu ${bul(d.ekran).length} (bayrak kapalıyken fiyat gizliliği yok — tasarım gereği)`);
   }
 
   // ---------- C · hic çıkar → Yönetici döner ----------
@@ -246,6 +266,8 @@ const basla = async (s) => {
   if (dC === "giris") { await girisYap(sayfa, "g7yon"); dC = await yuklenmeyiBekle(sayfa); }
   await sayfa.waitForTimeout(6000);
   d = await dokum(sayfa);
+  if (dC !== "hazir") not(`     [C ekran] ${d.ekran.replace(/\s+/g, " ").slice(0, 600)}`);
+  not(`     C: uygulamanın bilerek yaptığı yeniden yüklemeden sonra düzeneğin yeniden bağlama sayısı (toplam): ${yuklenmeyiBekle.yeniden}`);
   k_("C yüklendi", dC, "hazir");
   k_("C park kalmadı (geri konuldu)", [d.parkDepo.length, d.parkLs.length], [0, 0]);
   const sunucuAd = sql(`select ad from public.urunler where id='o4-p1'`);

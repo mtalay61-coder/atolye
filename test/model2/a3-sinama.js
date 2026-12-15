@@ -275,7 +275,7 @@ const eskiIz = (db) => psql(db, ["-At", "-c", `select md5(coalesce(string_agg(x:
 
 // ════════════════ taban / kurulu ════════════════
 let TABAN, A2DB, KURULU, FIKS, FX;
-async function hazirla() {
+async function hazirla(secenek = {}) {
   TABAN = yeniDb("taban", SABLON);
   const m1 = yeniDb("m1", TABAN);
   psql(m1, ["-f", M1]);
@@ -294,6 +294,9 @@ async function hazirla() {
   if (process.env.A3_M4 && process.env.A3_M44 && process.env.A3_M45) psql(FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql")]);
   // Pasif varyant kuralı regresyonu: A3_M45B=1 (A3_M45 ile) M4-5b'yi de kurar — etkin varyantta A3 davranışı tetikleyicilerle aynı mı.
   if (process.env.A3_M4 && process.env.A3_M44 && process.env.A3_M45 && process.env.A3_M45B) psql(FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5b-pasif-varyant.sql")]);
+  // 7-0b-1 paketli regresyon (ortak.js m7Kur): M7_EK=1 ise M7-0b1 EN SON kurulur, M7_BAYRAK=1 ise bayrak açılır.
+  // a4* sınamaları hazirla()'dan SONRA kendi paketlerini kurar: onlar m7Kur'u kendileri, en sonda çağırır (secenek.m7Ertele).
+  if (!secenek.m7Ertele) { const n = O.m7Kur(FIKS); if (n) yaz(`#${n}`); }
 }
 async function kopya(ad) { const db = yeniDb(ad, FIKS); return { db, c: await baglan(db) }; }
 

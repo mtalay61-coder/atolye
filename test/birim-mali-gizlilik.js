@@ -2,7 +2,9 @@
 //
 // Kullanıcı (15 Aralık): "Önbellek temizliğinde önemli ayrım: yeniden okunabilir mali önbellek silinebilir; bekleyen yazmalar ve
 // sonucu belirsiz işlemler silinmesin. Sahiplerine bağlı korunsun, başka kullanıcıya içerikleri gösterilmesin."
-//   Y — yerelMaliKarar: kullanıcı değişimi / görme daralması + maskeli yol görüldü → bekleyen yoksa "sil", varsa "park"; aynı kullanıcı → "tut";
+//   Y — yerelMaliKarar: kullanıcı değişimi / görme daralması + maskeli yol görüldü → bekleyen yoksa "sil", varsa "maskele" (1.744.926: genel
+//       bekleyen sahipliği — birim-bekleyen-sahip — başkasının demetini ÖNCE park eder; canlıda kalan bekleyen şimdiki kullanıcınındır, mali
+//       kopyası silinmez, şimdiki görmeye göre maskelenir); aynı kullanıcı → "tut";
 //       maskeli yol hiç görülmediyse (bayrak kapalı) HİÇBİR şey silinmez (bugünkü davranış aynen).
 //   G — maliAlanGizliMi / maliTipGizliMi: sunucunun gizliAlanlar işaretleri (DB adı, uygulama adı, kısmi [Alış]/[Satış]).
 //   F — urunKaynakFiyati + fiyatListesiTablosu: gizli tip "gizli" yazar; 0 ya da boş YAZMAZ (240 §9.1 sözleşmesi gizli ≠ 0 ≠ boş).
@@ -21,12 +23,12 @@ bekle("aynı kullanıcı, görme DARALDI (AS → S) → sil", E.yerelMaliKarar(K
 bekle("aynı kullanıcı, görme bilinmiyor (? ) → sil", E.yerelMaliKarar(K("a", "S", true), K("a", "?", true), {}, {}, {}), sil);
 bekle("Yönetici → hic (maskeli) → sil", E.yerelMaliKarar(K("y", "AS", false), K("h", "", true), {}, {}, {}), sil);
 bekle("eski etiket yok + maskeli → sil (bir kez temizlik)", E.yerelMaliKarar(null, K("h", "", true), {}, {}, {}), sil);
-bekle("kullanıcı değişti, stok:items bekleyen yazma var → stok park, çöp sil",
-  E.yerelMaliKarar(K("y", "AS", true), K("h", "", true), { "stok:items": { ts: 1 } }, {}, {}), { "stok:items": "park", "cop:data": "sil" });
-bekle("kullanıcı değişti, urunler bekleyen kayıt var → stok park",
-  E.yerelMaliKarar(K("y", "AS", true), K("h", "", true), {}, { urunler: [{ id: "u1" }] }, {}), { "stok:items": "park", "cop:data": "sil" });
-bekle("kullanıcı değişti, cop inceleme (belirsiz) var → çöp park",
-  E.yerelMaliKarar(K("y", "AS", true), K("h", "", true), {}, {}, { cop: { c1: {} } }), { "stok:items": "sil", "cop:data": "park" });
+bekle("kullanıcı değişti, stok:items bekleyen yazma var → stok maskele, çöp sil",
+  E.yerelMaliKarar(K("y", "AS", true), K("h", "", true), { "stok:items": { ts: 1 } }, {}, {}), { "stok:items": "maskele", "cop:data": "sil" });
+bekle("kullanıcı değişti, urunler bekleyen kayıt var → stok maskele",
+  E.yerelMaliKarar(K("y", "AS", true), K("h", "", true), {}, { urunler: [{ id: "u1" }] }, {}), { "stok:items": "maskele", "cop:data": "sil" });
+bekle("kullanıcı değişti, cop inceleme (belirsiz) var → çöp maskele",
+  E.yerelMaliKarar(K("y", "AS", true), K("h", "", true), {}, {}, { cop: { c1: {} } }), { "stok:items": "sil", "cop:data": "maskele" });
 bekle("boş inceleme nesnesi bekleyen sayılmaz → sil",
   E.yerelMaliKarar(K("y", "AS", true), K("h", "", true), {}, {}, { cop: {} }), sil);
 

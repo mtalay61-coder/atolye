@@ -1115,11 +1115,13 @@ async function grupP() {
   const bas = Date.now();
   yaz(`A4 dilim 2 (hakediş taslağı) sınaması — gruplar ${SECIM.join(",")} (A3 fikstürü + M4 + M4-2)`);
   try {
-    await A3.hazirla();
+    await A3.hazirla({ m7Ertele: true });
     KB = A3.yeniDb("kb", A3.FIKS);
     psql(A3.FIKS, ["-f", M42]);
     // A4 dilim 4 regresyonu: A4_M44=1 ile M4-3 + M4-4 de kurulur — dilim 2 davranışı düzeltme paketi kuruluyken aynı mı.
     if (process.env.A4_M44) for (const f of ["M4-3-hakedis-onay.sql", "M4-4-hakedis-duzeltme.sql"]) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2", f)]);
+    // 7-0b-1 paketli regresyon (ortak.js m7Kur): M7_EK=1 ise M7-0b1 EN SON kurulur, M7_BAYRAK=1 ise bayrak açılır.
+    { const n = O.m7Kur(A3.FIKS); if (n) yaz(`#${n}`); }
     const G = { K: grupK, U: grupU, M: grupM, S: grupS, R: grupR, E: grupE, G: grupG, O: grupO, D: grupD, Y: grupY, P: grupP };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {

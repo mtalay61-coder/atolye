@@ -225,7 +225,14 @@ const cariSec = async (sayfa, unvan, kok = "", alan = "data-siparis-cari") => {
   await sayfa.waitForTimeout(200);
 };
 
-module.exports = { uygulamaAc, depoOku, bekle, modulAc, cariSec, TEST_KOK };
+// BEKLEYEN DEMETİN SAHİBİ (1.744.926, 049): tohumlanan bekleyen defter, sahip etiketi olmadan "sahipsiz" sayılır ve gönderilmez (eski
+// kayıt otomatik sahiplenilmez). Bekleyeni "bu cihazın bu kullanıcısı yazdı" diye kuran senaryo etiketi de tohumlar. Senaryo firması
+// (yukarıdaki firma:secim) ve oturum kullanıcısı: jeton yoksa "oturumsuz", sınama jetonu JWT değilse e-posta (158 stk2OturumKullanicisi).
+const SENARYO_FIRMA = "mqdgucoomgqcvhvgixbl";
+function bekleyenSahipEtiketi(kullanici = "oturumsuz") {
+  return { anahtar: `bekleyen:sahip@${SENARYO_FIRMA}`, deger: JSON.stringify({ firma: SENARYO_FIRMA, kullanici, zaman: "2026-12-16T00:00:00.000Z" }) };
+}
+module.exports = { bekleyenSahipEtiketi, SENARYO_FIRMA, uygulamaAc, depoOku, bekle, modulAc, cariSec, TEST_KOK };
 
 // SAĞ TIK MENÜSÜ (v1.636.0): `secici`ye sağ tık olayı gönderir (öğe başka bir katmanın altında kalsa da React işleyicisi
 // çalışır), ardından menüden `oge`yi (data-sag-tik) seçer. Menü açılmazsa ya da öğe yoksa false döner.

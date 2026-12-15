@@ -1,0 +1,55 @@
+# K1 — aynı betik, istemci 1.744.925 (ÖNCE): 14 kalan = sahiplik eksikleri (mali olmayan yazmanın yeni oturumla gönderilmesi vb.)
+# Yalnız yerel PG (şablon den210_m70a + M7-0b1), kimlikler sentetik (@atolye.local). Canlı / main / yayın yok. Koşu 2026-12-15.
+k1-siparis-bekleyen · veritabanı k1s_24650 (şablon den210_m70a; M7-0b1 KURULMADI — mali olmayan yol)
+
+■ A · g7sip girer, sipariş notu düzeltmesi gönderilemiyor
+  ✓ [A yüklendi] "hazir"
+  ✓ [A düzeltme bırakıldıktan sonra yüklendi] "hazir"
+     A ölçülen: düşürülen gönderim denemesi 8
+  ✗ [A defterde siparis:data bekliyor, etiket g7sip, sunucu değişmedi] [true,[],"<boş>"] · beklenen [true,["g7sip@atolye.local"],"<boş>"]
+
+■ B · Çıkış → g7hic (sipariş yazma yetkisi VAR)
+  ✓ [B çıkış → giriş ekranı] "giris"
+  ✓ [B yüklendi] "hazir"
+  ✗ [B g7sip'in düzeltmesi hic jetonuyla GÖNDERİLMEDİ] 1 · beklenen 0
+  ✗ [B sunucu değişmedi] "K1 siparişçi bekleyen düzeltme 1" · beklenen "<boş>"
+  ✗ [B demet g7sip adına park; canlı defterde siparis:data yok] [[],false,false] · beklenen [["g7sip@atolye.local"],false,true]
+     B düzeltmenin bulunduğu açık anahtar(lar): ["depo:siparis:data"]
+  ✗ [B düzeltme ekranda / açık depoda / localStorage'da (park ve günlük yedek hariç) yok] [false,true] · beklenen [false,false]
+     B AÇIK MADDE (bekleyen yazma yolu değil): düzeltme günlük cihaz yedeğinde ["yedek:2026-12-15"] — yedek g7sip oturumunda alındı; Tanımlar › Yedek & Bulut'tan elle geri yükleme yolu ÖLÇÜLMEDİ
+
+■ C · hic çıkar → g7sip döner
+  ✓ [C çıkış → giriş ekranı] "giris"
+  ✓ [C yüklendi] "hazir"
+     C ölçülen: gönderen oturum(lar) [] · yeniden bağlama 0
+  ✓ [C g7sip'in parkı geri kondu] 0
+  ✗ [C yazma YALNIZ g7sip jetonuyla gitti] [false,true] · beklenen [true,true]
+  ✓ [C sunucuda not = düzeltme 1; defter boş] ["K1 siparişçi bekleyen düzeltme 1",false]
+
+■ R · güncel yetki: g7sip yeni düzeltme bırakır, yetkisi kalkar, döner
+  ✓ [R düzeltme 2 bırakıldı] "hazir"
+  ✗ [R önkoşul: defterde, etiket g7sip, sunucuda hâlâ düzeltme 1] [true,[],"K1 siparişçi bekleyen düzeltme 1"] · beklenen [true,["g7sip@atolye.local"],"K1 siparişçi bekleyen düzeltme 1"]
+  ✓ [R çıkış] "giris"
+  ✓ [R hic yüklendi] "hazir"
+  ✗ [R hic oturumunda gönderilmedi; g7sip adına park] [1,[]] · beklenen [0,["g7sip@atolye.local"]]
+  ✓ [R hic çıkış] "giris"
+  ✓ [R g7sip (yetkisiz) yüklendi] "hazir"
+     R ölçülen: deneme sayısı 0, gönderen [] · defter null
+  ✓ [R denendiyse YALNIZ g7sip jetonuyla] true
+  ✗ [R sunucu REDDETTİ: not hâlâ düzeltme 1] "K1 siparişçi bekleyen düzeltme 2 (yetki kalktı)" · beklenen "K1 siparişçi bekleyen düzeltme 1"
+  ✗ [R kayıp yok: düzeltme 2 defterde / parkta / yerel kopyada duruyor] false · beklenen true
+
+■ S · sahipsiz eski kayıt
+  ✓ [S çıkış] "giris"
+  ✓ [S etiketsiz demet bırakıldı (giriş ekranı)] "giris"
+  ✗ [S oturumsuz açılış: 'sahipsiz' adına park, canlı defter boş] [[],true] · beklenen [["sahipsiz"],false]
+  ✓ [S hic yüklendi] "hazir"
+  ✗ [S hic: gönderilmedi, sahiplenilmedi, ekranda yok] [1,[],false,true] · beklenen [0,["sahipsiz"],false,false]
+  ✓ [S hic çıkış] "giris"
+  ✓ [S g7sip yüklendi] "hazir"
+  ✗ [S g7sip: gönderilmedi, geri konmadı, park duruyor] [1,[],false,false] · beklenen [0,["sahipsiz"],false,true]
+     S ölçülen: hic'in kendi parkı 0 (g7sip oturumundaki cari yazma isteği: 0 — kaynağı ayrıştırılmadı)
+  ✗ [S sunucu değişmedi (düzeltme 1)] "K1 sahipsiz eski düzeltme 3" · beklenen "K1 siparişçi bekleyen düzeltme 1"
+  ✓ [sayfa hatası yok] []
+
+SONUÇ: 20 geçti, 14 kaldı

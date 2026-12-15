@@ -1026,6 +1026,9 @@ function AtolyeUygulamasi() {
     // (aşağıdaki geçiş efekti) ya da dakikalık denemede gönderilir. Elle "Yeniden dene" sebebi söyler.
     const kapiEngeli = bulutYazmaEngeli();
     if (kapiEngeli) { if (!sessiz) showToast(kapiEngeli.mesaj); return; }
+    // BEKLEYEN DEMETİN SAHİBİ (1.744.926, 049): sahiplik bu oturum kullanıcısı için uygulanmadıysa (giriş sayfa yenilemeden oldu, aşağıdaki
+    // giriş denetimi henüz çalışmadı ya da uygulanamadı) defter GÖNDERİLMEZ — başkasının yazması bu jetonla gitmesin.
+    if (bekleyenGonderimKapaliMi()) { if (!sessiz) showToast("Bu cihazdaki gönderilmemiş kayıtların sahibi denetleniyor — şimdi gönderilmedi"); return; }
     // Sunucu ayarı açılışta okunamadıysa önce o (v1.730.1, 045): okunmadan v2'ye geçebilecek tablolar yine bekletilirdi. Okuma
     // başlatılır, bu tur atlanır (beklenmez — bekleme sonrası ekranın eski fotoğrafı gönderilirdi); dakikalık deneme sonra gönderir.
     if (typeof v2AyarBilinmiyorMu === "function" && v2AyarBilinmiyorMu()) {
@@ -1101,6 +1104,29 @@ function AtolyeUygulamasi() {
     oncekiYazmaOturumuRef.current = yazmaOturumu;
     if (yazmaOturumu === "acik" && onceki && onceki !== "acik" && Object.keys(bekleyenYazmalariOku()).length) yenidenGonderRef.current(true);
   }, [yazmaOturumu]);
+  // GİRİŞTE BEKLEYEN DEMETİN SAHİBİ (1.744.926, 049). Giriş sayfa yenilemeden olur (065 → setAktifKullanici): açılışta sahiplik
+  // "oturumsuz" ya da önceki kullanıcı için uygulandı. Yeni kullanıcı için yeniden uygulanır: başkasının demeti park edilir, kendi parkı
+  // geri konur — ikisinde de sayfa yeniden yüklenir (bellek o demetle kurulmuş / kurulmamış; açılış "yerel kazanır" yolunu yeniden kurar).
+  // Değişiklik yoksa yalnız onay verilir ve bekleyen (kendi) defter gönderilir.
+  const sahiplikUyguluyorRef = useRef(false);
+  useEffect(() => {
+    if (loading || !supabaseAcikMi() || !bekleyenGonderimKapaliMi() || sahiplikUyguluyorRef.current) return;
+    // Yalnız GERÇEK kullanıcı belirince (giriş). Jeton düşünce / çıkışta ("oturumsuz") burada park edilmez: gönderim zaten kapalı
+    // (kapı + yazma oturumu), çıkışta demet doluysa sayfa yeniden yüklenir ve açılış uygular.
+    if (yerelSahipSimdiki(null, false).kullanici === "oturumsuz") return;
+    sahiplikUyguluyorRef.current = true;
+    (async () => {
+      try {
+        const r = await bekleyenSahiplikUygula(yerelSahipSimdiki(null, false), { yenidenYuklenecek: true });   // demet değişirse kapı yenilemeye dek kapalı
+        if (r.parklanan || r.geriKonan) { setTimeout(() => { try { window.location.reload(); } catch (e) { /* */ } }, 50); return; }
+        const b = bekleyenParkBildirimi(r);
+        if (b) showToast(b);   // bayat-muaf: showToast her çizimde aynı işi yapar
+        yenidenGonderRef.current(true);
+      } catch (e) {
+        console.error("Bekleyen demet sahipliği girişte uygulanamadı — gönderim kapalı:", e);
+      } finally { sahiplikUyguluyorRef.current = false; }
+    })();
+  }, [loading, aktifKullanici && aktifKullanici.id, yazmaOturumu]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (loading || Object.keys(bekleyenYazmalar).length === 0) return;
     const z = setInterval(() => { yenidenGonderRef.current(true); }, 60000);
@@ -4880,7 +4906,10 @@ function AtolyeUygulamasi() {
     // MALİ GİZLİLİK (7-0b-1, 240 §9.1): mali gizlilik yolu görüldüyse bellekte bu kullanıcının görme yetkisine göre okunmuş veri var
     // (Yönetici ise TAM fiyatlar). Sonraki kullanıcı aynı sekmede girerse o bellek ona açılırdı. Sayfa yeniden yüklenir: bellek boşalır,
     // açılış 049 sahiplik denetiminden geçer. Bayrak hiç görülmediyse bugünkü davranış (yeniden yükleme yok).
-    if ((typeof maskeliOkumaKullaniliyorMu === "function" && maskeliOkumaKullaniliyorMu("urunler")) || (typeof gizlilikEtkinMi === "function" && gizlilikEtkinMi())) {
+    // BEKLEYEN DEMET (1.744.926, 049): gönderilmemiş kayıt varsa da yeniden yüklenir — bellekteki (ekrandaki) gönderilmemiş değişiklik
+    // sonraki kullanıcının oturumuna taşınmasın; açılış onu sahibi adına park eder.
+    if ((typeof maskeliOkumaKullaniliyorMu === "function" && maskeliOkumaKullaniliyorMu("urunler")) || (typeof gizlilikEtkinMi === "function" && gizlilikEtkinMi())
+      || bekleyenDemetiDoluMu()) {
       setTimeout(() => { try { window.location.reload(); } catch (e) { /* */ } }, 50);
     }
   };

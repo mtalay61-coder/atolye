@@ -2,7 +2,7 @@
 // Kullanıcı (28 Ekim, telefon): "Stok kartları (5×) — Failed to fetch", "Yeniden dene ile düzelmedi. Kullanmaya başlamak için
 // ne yapmalıyım?". Yönetici şeritteki çipe dokunur → ayrıntıda "Bu cihazdakini bırak, buluttan yükle" → onay metni ne
 // bırakılacağını sayıyla söyler → defter temizlenir, günlüğe düşer, sayfa yeniden açılır ve şerit kalkar.
-const { uygulamaAc } = require("./ortak.js");
+const { uygulamaAc, bekleyenSahipEtiketi } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 
 async function calistir() {
@@ -14,9 +14,10 @@ async function calistir() {
     await s.addInitScript((p)=>{
       if(!localStorage.getItem("test:bekleyen-tohum")) {
         localStorage.setItem("bekleyen:yazma",p.yazma);localStorage.setItem("bekleyen:kayitlar",p.kayitlar);
+        localStorage.setItem(p.sahip.anahtar,p.sahip.deger);   // 1.744.926: bekleyen bu cihazın (oturumsuz) kullanıcısınındır
         localStorage.setItem("test:bekleyen-tohum","1");
       }
-    },{yazma:t["bekleyen:yazma"],kayitlar:t["bekleyen:kayitlar"]});
+    },{yazma:t["bekleyen:yazma"],kayitlar:t["bekleyen:kayitlar"],sahip:bekleyenSahipEtiketi()});
     // Takılı yazma senaryosu: kural provasının başarılı RPC taklidi bekleyeni kendiliğinden temizlememeli.
     await s.route("**/rest/v1/**",(r)=>r.request().method()==="GET"?r.fallback():r.abort("failed"));
   } });

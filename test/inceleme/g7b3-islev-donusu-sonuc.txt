@@ -1,0 +1,90 @@
+# K2 — işlev ve tablo/görünüm dönüşü tohum taraması (test/inceleme/g7b3-islev-donusu.js), ŞİMDİKİ paketle; şablon m7tam_fiks3, bayrak AÇIK.
+# Kimlikler sentetik (@atolye.local). Yalnız yerel PG. "dinamikCagrilmadi" satırları geçti SAYILMAZ (statik ayrım).
+psql:<depo>/stok-v2/model2/M7-0b1-fiyat-gizliligi.sql:75: NOTICE:  relation "mali_gizlilik" already exists, skipping
+psql:<depo>/stok-v2/model2/M7-0b1-fiyat-gizliligi.sql:82: NOTICE:  relation "mali_gizlilik_gunluk" already exists, skipping
+{"grup":"F","sablon":"m7tam_fiks3","tohumlananKart":2,"bayrak":true}
+{"grup":"S","calistirilabilirIslev":177,"urunlereKopyayaDegen":24,"fiyatAlaniniAnan":["mg__ek_fiyat_dizileri","mg_urun_maskele"],"butunSatirTasiyan":["arsiv_oku","cop_oku","fis_gece_denetimi","gunluk_oku","hy_kart_kullanim_nedeni","korumali_yaz","portal","portal_hesap","stk2_hakedis_adaylari","stk2_iscilik_kayitlari","stk2_recete_dogrula","stk2_tartim_ayar_yaz","stk2_ucret_tanimla","stk2_uretim_baslat","tanim_renk_ad_degistir","uretim_planla","urunler_oku"]}
+{"grup":"S","ad":"urunler fiyat sütunu SELECT hakkı (authenticated/anon)","haklar":[],"beklenen":[]}
+{"grup":"T#","okunanTabloGorunum":144,"yoneticideTohumTasiyan":[],"yetkisizdeMaskeliKanitlanan":[],"kartFiyatiTasimiyor":144}
+{"grup":"I0","ad":"arsiv_oku","kim":"yon","durum":"dondu","tohum":9,"sizan":[]}
+{"grup":"I0","ad":"arsiv_oku","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I0","ad":"arsiv_oku","kim":"alis","durum":"dondu","tohum":4,"sizan":[]}
+{"grup":"I0","ad":"arsiv_oku","kim":"satis","durum":"dondu","tohum":5,"sizan":[]}
+{"grup":"I0","ad":"cop_oku","kim":"yon","durum":"dondu","tohum":9,"sizan":[]}
+{"grup":"I0","ad":"cop_oku","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I0","ad":"cop_oku","kim":"alis","durum":"dondu","tohum":4,"sizan":[]}
+{"grup":"I0","ad":"cop_oku","kim":"satis","durum":"dondu","tohum":5,"sizan":[]}
+{"grup":"I0","ad":"gunluk_oku","kim":"yon","durum":"dondu","tohum":2,"sizan":[]}
+{"grup":"I0","ad":"gunluk_oku","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I0","ad":"gunluk_oku","kim":"alis","durum":"dondu","tohum":1,"sizan":[]}
+{"grup":"I0","ad":"gunluk_oku","kim":"satis","durum":"dondu","tohum":1,"sizan":[]}
+{"grup":"I0","ad":"urunler_oku","kim":"yon","durum":"dondu","tohum":9,"sizan":[]}
+{"grup":"I0","ad":"urunler_oku","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I0","ad":"urunler_oku","kim":"alis","durum":"dondu","tohum":4,"sizan":[]}
+{"grup":"I0","ad":"urunler_oku","kim":"satis","durum":"dondu","tohum":5,"sizan":[]}
+{"grup":"I0#","cagrilanArgumansiz":29,"yoneticideTohumTasiyan":["arsiv_oku","cop_oku","gunluk_oku","urunler_oku"],"yetkisizdeMaskeliKanitlanan":["arsiv_oku","cop_oku","gunluk_oku","urunler_oku"]}
+{"grup":"I1","ad":"urunler_oku","kim":"yon","durum":"dondu","tohum":9,"sizan":[]}
+{"grup":"I1","ad":"urunler_oku","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"urunler_oku","kim":"alis","durum":"dondu","tohum":4,"sizan":[]}
+{"grup":"I1","ad":"urunler_oku","kim":"satis","durum":"dondu","tohum":5,"sizan":[]}
+{"grup":"I1","ad":"urunler_oku (alış sütunu)","kim":"yon","durum":"dondu","tohum":9,"sizan":[]}
+{"grup":"I1","ad":"urunler_oku (alış sütunu)","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"urunler_oku (alış sütunu)","kim":"alis","durum":"dondu","tohum":4,"sizan":[]}
+{"grup":"I1","ad":"urunler_oku (alış sütunu)","kim":"satis","durum":"dondu","tohum":5,"sizan":[]}
+{"grup":"I1","ad":"arsiv_oku cop","kim":"yon","durum":"dondu","tohum":9,"sizan":[]}
+{"grup":"I1","ad":"arsiv_oku cop","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"arsiv_oku cop","kim":"alis","durum":"dondu","tohum":4,"sizan":[]}
+{"grup":"I1","ad":"arsiv_oku cop","kim":"satis","durum":"dondu","tohum":5,"sizan":[]}
+{"grup":"I1","ad":"arsiv_oku urunler","kim":"yon","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"arsiv_oku urunler","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"arsiv_oku urunler","kim":"alis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"arsiv_oku urunler","kim":"satis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"gunluk_oku","kim":"yon","durum":"dondu","tohum":2,"sizan":[]}
+{"grup":"I1","ad":"gunluk_oku","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"gunluk_oku","kim":"alis","durum":"dondu","tohum":1,"sizan":[]}
+{"grup":"I1","ad":"gunluk_oku","kim":"satis","durum":"dondu","tohum":1,"sizan":[]}
+{"grup":"I1","ad":"hy_kart_kullanim_nedeni","kim":"yon","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"hy_kart_kullanim_nedeni","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"hy_kart_kullanim_nedeni","kim":"alis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"hy_kart_kullanim_nedeni","kim":"satis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"fis_gece_denetimi","kim":"yon","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"fis_gece_denetimi","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"fis_gece_denetimi","kim":"alis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"fis_gece_denetimi","kim":"satis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_hakedis_adaylari","kim":"yon","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_hakedis_adaylari","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_hakedis_adaylari","kim":"alis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_hakedis_adaylari","kim":"satis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_iscilik_kayitlari","kim":"yon","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_iscilik_kayitlari","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_iscilik_kayitlari","kim":"alis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_iscilik_kayitlari","kim":"satis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_ucret_tanimlari","kim":"yon","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_ucret_tanimlari","kim":"hic","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_ucret_tanimlari","kim":"alis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_ucret_tanimlari","kim":"satis","durum":"dondu","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_recete_dogrula","kim":"yon","durum":"ret: «Ekran Bot» reçetesi doğrulama ekranı açıldıktan sonra değişti — ekranı yenileyip yeniden bakın; hiçbir şey yazılmadı","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_recete_dogrula","kim":"hic","durum":"ret: «Ekran Bot» reçetesi doğrulama ekranı açıldıktan sonra değişti — ekranı yenileyip yeniden bakın; hiçbir şey yazılmadı","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_recete_dogrula","kim":"alis","durum":"ret: «Ekran Bot» reçetesi doğrulama ekranı açıldıktan sonra değişti — ekranı yenileyip yeniden bakın; hiçbir şey yazılmadı","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_recete_dogrula","kim":"satis","durum":"ret: «Ekran Bot» reçetesi doğrulama ekranı açıldıktan sonra değişti — ekranı yenileyip yeniden bakın; hiçbir şey yazılmadı","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_urun_stok_ayar (değişiklik yok)","kim":"yon","durum":"ret: Ana birim pasif ya da yok: kayıt yok (boş)","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_urun_stok_ayar (değişiklik yok)","kim":"hic","durum":"ret: Ana birim pasif ya da yok: kayıt yok (boş)","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_urun_stok_ayar (değişiklik yok)","kim":"alis","durum":"ret: Ana birim pasif ya da yok: kayıt yok (boş)","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"stk2_urun_stok_ayar (değişiklik yok)","kim":"satis","durum":"ret: Ana birim pasif ya da yok: kayıt yok (boş)","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"hy_kart_kullanim_degistir","kim":"yon","durum":"ret: KR125: \"Ekran Bot\" mamul — renk / ölçü kullanımı yalnız hammaddede seçilir. Hiçbir şey kaydedilmedi.","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"hy_kart_kullanim_degistir","kim":"hic","durum":"ret: KR125: \"Ekran Bot\" mamul — renk / ölçü kullanımı yalnız hammaddede seçilir. Hiçbir şey kaydedilmedi.","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"hy_kart_kullanim_degistir","kim":"alis","durum":"ret: KR125: \"Ekran Bot\" mamul — renk / ölçü kullanımı yalnız hammaddede seçilir. Hiçbir şey kaydedilmedi.","tohum":0,"sizan":[]}
+{"grup":"I1","ad":"hy_kart_kullanim_degistir","kim":"satis","durum":"ret: KR125: \"Ekran Bot\" mamul — renk / ölçü kullanımı yalnız hammaddede seçilir. Hiçbir şey kaydedilmedi.","tohum":0,"sizan":[]}
+{"grup":"I1#","dinamikCagrilmadi":[{"ad":"korumali_yaz","fiyatAdi":false,"butunSatir":true},{"ad":"mali_gizlilik_ayarla","fiyatAdi":false,"butunSatir":false},{"ad":"mg_urun_maskele","fiyatAdi":true,"butunSatir":false},{"ad":"portal","fiyatAdi":false,"butunSatir":true},{"ad":"portal_hesap","fiyatAdi":false,"butunSatir":true},{"ad":"stk2_tartim_ayar_yaz","fiyatAdi":false,"butunSatir":true},{"ad":"stk2_ucret_tanimla","fiyatAdi":false,"butunSatir":true},{"ad":"stk2_uretim_baslat","fiyatAdi":false,"butunSatir":true},{"ad":"tanim_renk_ad_degistir","fiyatAdi":false,"butunSatir":true},{"ad":"uretim_planla","fiyatAdi":false,"butunSatir":true}],"not":"geçti SAYILMAZ — statik: fiyat alanını adıyla anmıyor ise belirtildi; yazma işlevleri O3 (g7b2) kapsamında"}
+{"grup":"K","ad":"korumali_yaz alanlar.alis_fiyati (beklenensiz)","dogruTahmin":"ret: KR167: \"Ekran Bot\" — alış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","yanlisTahmin":"ret: KR167: \"Ekran Bot\" — alış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","ayirtEdilebilir":false}
+{"grup":"K","ad":"korumali_yaz değiştir + beklenen alış","dogruTahmin":"ret: KR167: \"Ekran Bot\" — alış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","yanlisTahmin":"ret: KR167: \"Ekran Bot\" — alış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","ayirtEdilebilir":false}
+{"grup":"K","ad":"korumali_yaz yalnız beklenen alış (ad değişir)","dogruTahmin":"ret: KR167: \"Ekran Bot\" — alış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","yanlisTahmin":"ret: KR167: \"Ekran Bot\" — alış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","ayirtEdilebilir":false}
+{"grup":"K","ad":"korumali_yaz alanlar.fiyat_kurallari gizli öğe","dogruTahmin":"ret: KR167: \"Ekran Bot\" — fiyat kuralları içindeki alış fiyatları görme yetkiniz yok; bu değerleri gönderemezsiniz. Kayıt yazılmadı.","yanlisTahmin":"ret: KR167: \"Ekran Bot\" — fiyat kuralları içindeki alış fiyatları görme yetkiniz yok; bu değerleri gönderemezsiniz. Kayıt yazılmadı.","ayirtEdilebilir":false}
+{"grup":"K","ad":"korumali_yaz ek_yama.ekFiyatlar gizli öğe","dogruTahmin":"ret: KR167: \"Ekran Bot\" — ek.ekFiyatlar içindeki alış fiyatları görme yetkiniz yok; bu değerleri gönderemezsiniz. Kayıt yazılmadı.","yanlisTahmin":"ret: KR167: \"Ekran Bot\" — ek.ekFiyatlar içindeki alış fiyatları görme yetkiniz yok; bu değerleri gönderemezsiniz. Kayıt yazılmadı.","ayirtEdilebilir":false}
+{"grup":"K","ad":"korumali_yaz ek_beklenen.ekFiyatlar","dogruTahmin":"ret: KR167: \"Ekran Bot\" — ek.ekFiyatlar içindeki alış fiyatları görme yetkiniz yok; bu değerleri gönderemezsiniz. Kayıt yazılmadı.","yanlisTahmin":"ret: KR167: \"Ekran Bot\" — ek.ekFiyatlar içindeki alış fiyatları görme yetkiniz yok; bu değerleri gönderemezsiniz. Kayıt yazılmadı.","ayirtEdilebilir":false}
+{"grup":"K","ad":"doğrudan UPDATE alis_fiyati","dogruTahmin":"ret: permission denied for table urunler","yanlisTahmin":"ret: permission denied for table urunler","ayirtEdilebilir":false}
+{"grup":"K","ad":"doğrudan UPDATE fiyat_kurallari gizli öğe","dogruTahmin":"ret: permission denied for table urunler","yanlisTahmin":"ret: permission denied for table urunler","ayirtEdilebilir":false}
+{"grup":"K","ad":"doğrudan UPDATE ek.ekFiyatlar gizli öğe","dogruTahmin":"ret: permission denied for table urunler","yanlisTahmin":"ret: permission denied for table urunler","ayirtEdilebilir":false}
+{"grup":"K","ad":"çöp UPDATE alisFiyati","dogruTahmin":"ret: KR167: çöp kopyası \"G7B3 Çöp\" — alış fiyatını görme yetkiniz yok. Kayıt yazılmadı.","yanlisTahmin":"ret: KR167: çöp kopyası \"G7B3 Çöp\" — alış fiyatını görme yetkiniz yok. Kayıt yazılmadı.","ayirtEdilebilir":false}
+{"grup":"K","ad":"çöp UPDATE fiyatKurallari gizli öğe","dogruTahmin":"dondu: g7b3-cop","yanlisTahmin":"dondu: g7b3-cop","ayirtEdilebilir":false}
+# özet: sorun=0 sızıntı=0 (yetkisiz rollerde görülen tohum) · şablon=m7tam_fiks3

@@ -41,24 +41,38 @@ useEffect(() => {
         // Kayıtlı oturum varsa okumalar jetonla yapılır. Yoksa anon anahtarla — birinci
         // aşamada RLS hâlâ izin veriyor, ikinci aşamada bu yol kapanacak.
         oturumBaslat();
+        // BEKLEYEN YAZMANIN SAHİBİ (1.744.926, 049 `bekleyenSahiplikUygula`) — HER AÇILIŞTA, bayraktan bağımsız ve BULUT OKUMASINDAN ÖNCE
+        // (bulut okunamazsa aşağıdaki çevrimdışı yol da aynı demeti görür). Canlı demet başka kullanıcınınsa (ya da sahipsizse) sahibi
+        // adına park edilir: bu oturumda "yerel kazanır" yoluna girmez, bu jetonla GÖNDERİLMEZ, içeriği gösterilmez. Şimdiki kullanıcının
+        // parkı varsa geri konur (olağan yoldan, onun jetonu ve GÜNCEL yetkisiyle gider). Uygulanamazsa (depo hatası) onay verilmez:
+        // 100 `bekleyenleriYenidenGonder` kapısı bu açılışta hiçbir defteri göndermez (defterler yerinde, silinmez — temkinli yön).
+        try {
+          const br = await bekleyenSahiplikUygula(yerelSahipSimdiki(null, false));
+          try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti(bekleyenYazmalariOku()); } catch (e) { /* */ }
+          const bildirim = bekleyenParkBildirimi(br);
+          if (bildirim) showToast(bildirim);
+          if (br.parklanan || br.geriKonan) console.warn("Bekleyen demet sahibi:", JSON.stringify({ parklanan: br.parklanan ? (br.parklanan === SAHIPSIZ ? SAHIPSIZ : "başka kullanıcı") : null, geriKonan: br.geriKonan }));
+        } catch (e) {
+          console.error("Bekleyen demet sahipliği uygulanamadı — bu açılışta gönderim kapalı:", e);
+        }
+        // Mali yerel kopya: bu açılışta "yerel kazanır" yoluna giren ürün / çöp kopyası şimdiki görmeye göre maskelenir (null = maskeleme yok).
+        let maliYerelGor = null;
         try {
           const bulut = await supabasedenOku();
 
           // MALİ GİZLİLİK — YEREL KOPYANIN SAHİBİ (7-0b-1, 049). Yalnız mali gizlilik yolu görüldüyse (bu açılışta maskeli okuma ya da önceki
-          // etiket): kullanıcı / görme değiştiyse yeniden okunabilir mali kopya silinir, gönderilmemiş olan sahibi adına korunur ("park").
-          // BEKLEYEN DEFTERLER OKUNMADAN ÖNCE çalışır: park edilen anahtar aşağıda "yerel kazanır" yoluna girmez, bu oturumla gönderilmez.
+          // etiket): kullanıcı / görme değiştiyse yeniden okunabilir mali kopya silinir; gönderilmemiş değişiklik taşıyan kopya (artık yalnız
+          // şimdiki kullanıcınındır — başkasınınki yukarıda park edildi) silinmez, aşağıda belleğe alınırken şimdiki görmeye göre maskelenir.
           // Bayrak hiç görülmediyse çağrılmaz (bugünkü davranış).
           if (maskeliOkumaKullaniliyorMu("urunler") || ((yerelSahipOku() || {}).maskeli === true)) {
+            const simdikiMali = yerelSahipSimdiki(bulut.tanimlar, maskeliOkumaKullaniliyorMu("urunler"));
+            maliYerelGor = simdikiMali.gor;
             try {
-              const r = await yerelMaliSahiplikUygula(yerelSahipSimdiki(bulut.tanimlar, maskeliOkumaKullaniliyorMu("urunler")));
-              if (r.parklanan.length || r.baskaSahipParki) {
-                showToast(`Bu cihazda başka bir kullanıcıya ait gönderilmemiş kayıt var; korunuyor (içeriği gösterilmez, bu oturumla gönderilmez). Sahibi bu cihazda yeniden girince gönderilir.`);
-              }
-              if (r.silinen.length || r.parklanan.length || r.geriKonan.length) console.warn("Yerel mali kopya sahibi:", JSON.stringify({ silinen: r.silinen, parklanan: r.parklanan, geriKonan: r.geriKonan }));
+              const r = await yerelMaliSahiplikUygula(simdikiMali);
+              if (r.silinen.length || r.maskelenecek.length) console.warn("Yerel mali kopya:", JSON.stringify(r));
             } catch (e) {
-              // Sahiplik uygulanamadıysa (depo hatası) yerel mali kopya bu açılışta KULLANILMAZ: bekleyen yazma yine de defterde kalır
-              // (silinmez), yalnız bu oturumda "yerel kazanır" yoluna girmez — temkinli yön.
-              console.error("Yerel kopya sahipliği uygulanamadı:", e);
+              // Karar uygulanamadıysa (depo hatası) maskeleme yine yapılır (maliYerelGor dolu): yerel kopya belleğe ancak maskeli girer.
+              console.error("Yerel mali kopya sahipliği uygulanamadı:", e);
             }
           }
 
@@ -98,7 +112,13 @@ useEffect(() => {
             try {
               const okuma = await guvenliOku(anahtar, null);
               if (okuma.deger) {
-                const yerelDeger = JSON.parse(okuma.deger);
+                let yerelDeger = JSON.parse(okuma.deger);
+                // Mali gizlilik yolu görüldüyse yerel ürün / çöp kopyası ŞİMDİKİ görmeye göre maskelenir (049 `yerelUrunMaskele`): gizlenen alan
+                // kayıtta yoktur ve `gizliAlanlar`dadır → yazma katmanı göndermez, sunucu eski değeri korur (M7-0b1 tetikleyicisi).
+                if (maliYerelGor != null && Array.isArray(yerelDeger)) {
+                  if (alan === "stok") yerelDeger = yerelDeger.map((u) => yerelUrunMaskele(u, maliYerelGor));
+                  else if (alan === "cop") yerelDeger = yerelDeger.map((c) => yerelCopMaskele(c, maliYerelGor));
+                }
                 // STOK: yerel kopya GÖRSELSİZ tutuluyor (saveStok, v1.548.0'dan beri her yol). Görseller geri
                 // birleştirilmezse sıradaki yazma ürünleri buluta görselsiz gönderip buluttaki görselleri silerdi.
                 // Önce görsel deposu, yoksa buluttaki ürün satırı (eski hâli ama görseli o taşıyor).

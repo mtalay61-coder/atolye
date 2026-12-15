@@ -36,14 +36,18 @@
 --      satış) dizi alanları süzülür ve işaret "fiyat_kurallari[Alış]" biçimindedir — istemci (036) bu işareti tam alan adı saymaz,
 --      görebildiği kuralları düzenleyip gönderir; sunucu gizli alt kümeyi geri koyar.
 --   5) `a0_urun_fiyat_gizlilik` (BEFORE INSERT / UPDATE, b3a2'den ÖNCE): bayrak açıkken görme izni olmayan oturum
---      · gizli sütunu FARKLI değerle (açık null dahil) yazarsa KR167 (satır yazılmaz);
---      · gizli kural / ek fiyat alt kümesini HİÇ göndermezse (maskeli okuduğu için) eski alt küme GERİ KONUR; farklı gönderirse KR167;
+--      · gizli sütunu FARKLI değerle (açık null dahil) yazarsa KR167 (satır yazılmaz; doğrudan REST yolunda bu sütunların hakkı kapalı,
+--        korumali_yaz kancası değere bakmadan önce reddeder — karşılaştırmaya yalnız tanımlı işlevler ulaşır);
+--      · gizli kural / ek fiyat alt kümesi: gönderilen gizli öğeler HER ZAMAN yok sayılır, eski alt küme GERİ KONUR (16 Aralık, g7b3:
+--        önceki "farklı gönderirse KR167" kuralı eşitlik kâhiniydi). Doğrudan REST UPDATE'te fiyat sütunlarının hakkı bayrak açıkken
+--        kapalıdır (§4); gizli öğe gönderme niyeti korumali_yaz kancasında (§7a) değere bakılmadan KR167 ile reddedilir;
 --      · yeni satırda (INSERT) gizli fiyat veremez (0 / boş dışı → KR167); aynı kimlikle `silinen_arsiv`de kopya varsa (çöpten geri
 --        yükleme) gizli alanlar SUNUCUDAKİ son kopyadan doldurulur — yetkisiz oturumun maskeli kopyası fiyatı silmez.
 --      Silme (DELETE) bugünkü kurallarla kalır (KR055, yetki): silinen satır `arsiv_silinen` ile fiyatıyla arşivlenir ve arşiv okuması
 --      kısıtlıdır. Plan §2.3'teki KR166 bu yüzden KURULMADI (seçim; değer yok olmuyor, arşivde kalıyor — g7b2 Ö-3 ölçer).
 --   6) `a0_cop_fiyat_gizlilik` (cop BEFORE INSERT / UPDATE): ürün kopyasında (tur='urun') yetkisiz oturumun yazdığı kopyaya gizli alanlar
---      sunucudaki ürün satırından (yoksa son arşiv kopyasından) konur; güncellemede gizli anahtar yoksa eskisi geri konur, farklıysa KR167.
+--      sunucudaki ürün satırından (yoksa son arşiv kopyasından) konur; gizli tekil alan sıfır / boş dışıysa değere bakılmadan KR167,
+--      gizli liste öğeleri yok sayılıp eskisi geri konur (16 Aralık, g7b3).
 --   7) `korumali_yaz` SECURITY DEFINER olur (sütun düzeyi okumada invoker işlev satırı kilitleyip okuyamaz). Yetki kuralları değişmez:
 --      b3a / b3a2 / KR tetikleyicileri JWT'ye bakar, rol adına değil (den210 gövdeleri okundu). anon / kimliksiz rol çağıramaz.
 --
@@ -203,10 +207,22 @@ begin
   return r || jsonb_build_object(case when p_bicim = 'satir' then 'gizli_alanlar' else 'gizliAlanlar' end, g);
 end $$;
 
--- Gizli alt kümeyi eski değerden geri koyma / ihlal denetimi (dizi alanları). Döner yeni dizi; ihlalde KR167.
---   yeni dizide gizli tipte öğe YOK → görünür öğeler (yeni) + gizli öğeler (eski). Görünür kısım eskisiyle aynıysa eski dizi AYNEN
---   (sıra korunur, "bayt bayt aynı").
---   gizli tipte öğe VAR ve eski gizli küme ile aynı değil → KR167.
+-- ÇÖP KAYDI MASKESİ (16 Aralık, hedefli sınama `test/inceleme/g7b3-cop-bicimi`). İstemcinin GERÇEK biçimi: `cop.veri` = uygulama
+-- kaydı ({ id: "cop-…", tur, baslik, ozet, veri: <ürünün TAM kopyası>, … } — 077 `copaAt`, 035 `satir: veri: c`). İlk sürüm maskeyi
+-- `cop.veri`nin KÖKÜNE uyguluyordu (sınamalar ürünü köke koyarak tohumlamıştı); gerçek kayıtta fiyatlar `veri.veri` altında AÇIK
+-- dönüyordu (ölçüldü: fiyat görme yetkisi olmayan oturum `cop_oku`dan alış / satış / alış kuralını okudu). İki biçim de desteklenir:
+--   `veri` alt nesnesi varsa → ürün kopyası odur, maske ona; yoksa → kök ürün kopyasıdır (eski / elle tohumlanmış biçim).
+create or replace function public.mg_cop_veri_maskele(cv jsonb, p_alis boolean, p_satis boolean)
+returns jsonb language sql immutable set search_path = public as $$
+  select case
+           when cv is null or jsonb_typeof(cv) <> 'object' then cv
+           when jsonb_typeof(cv -> 'veri') = 'object' then jsonb_set(cv, '{veri}', public.mg_urun_maskele(cv -> 'veri', p_alis, p_satis, 'kopya'))
+           else public.mg_urun_maskele(cv, p_alis, p_satis, 'kopya') end
+$$;
+
+-- Gizli alt kümeyi eski değerden geri koyma (dizi alanları). Döner yeni dizi; HİÇ hata vermez (aşağıdaki gerekçe).
+--   sonuç = görünür öğeler (yeni) + gizli öğeler (eski). Görünür kısım eskisiyle aynıysa eski dizi AYNEN (sıra korunur, "bayt bayt aynı").
+--   gönderilen gizli tipte öğeler (aynı da olsa farklı da olsa) yok sayılır.
 create or replace function public.mg_dizi_koru(p_yeni jsonb, p_eski jsonb, p_gizli_alis boolean, p_ad text, p_urun text)
 returns jsonb
 language plpgsql
@@ -219,12 +235,16 @@ declare
   yeni_acik jsonb := public.mg_tip_suz(p_yeni, not p_gizli_alis);
   eski_acik jsonb := public.mg_tip_suz(p_eski, not p_gizli_alis);
 begin
-  if yeni_gizli <> '[]'::jsonb and public.mg_kume(yeni_gizli) is distinct from public.mg_kume(eski_gizli) then
-    raise exception 'KR167: "%" — % içindeki % fiyatları görme yetkiniz yok; bu değerleri değiştiremezsiniz. Kayıt yazılmadı.',
-      coalesce(p_urun, '?'), p_ad, case when p_gizli_alis then 'alış' else 'satış' end using errcode = 'KR167';
-  end if;
+  -- SESSİZ KORUMA, DEĞERDEN BAĞIMSIZ (16 Aralık, g7b3 eşitlik kâhini). Önce gönderilen gizli alt küme eskisinden FARKLIYSA KR167, aynıysa
+  -- geçiyordu → fiyatsız kullanıcı tahminini gönderip "geçti / KR167" farkından gizli fiyatı doğruluyordu. "Gizli öğe varsa her zaman ret"
+  -- de olmaz: tetikleyici UPDATE'te sütuna hiç dokunulmamasını (yeni = eski, gizli öğeler içinde) gönderilmesinden ayıramaz — yalnız adı
+  -- değişen kart reddedilirdi (g7b2 O3'te ölçüldü). Bu yüzden gönderilen gizli alt küme HER ZAMAN yok sayılır, eskisi korunur; yanıt
+  -- gizli değere bağlı değildir. Niyetin göründüğü yol (korumali_yaz, `mg__korumali_on`) gizli öğe gönderimini açıkça KR167 ile reddeder.
+  -- (Kullanılmayan `p_urun` / `p_ad` imzada kalır: çağıranlar ve geri al aynı imzayı kullanır.)
   if eski_gizli = '[]'::jsonb then
-    return p_yeni;   -- korunacak gizli öğe yok: gönderilen aynen (açık temizleme dahil)
+    -- Korunacak gizli öğe yok: gönderilen aynen (açık temizleme dahil). Gizli tipte YENİ öğe gönderildiyse o da yok sayılır.
+    if yeni_gizli = '[]'::jsonb then return p_yeni; end if;
+    return yeni_acik;
   end if;
   if public.mg_kume(yeni_acik) is not distinct from public.mg_kume(eski_acik) and jsonb_typeof(p_eski) = 'array' then
     return p_eski;
@@ -251,6 +271,12 @@ begin
   if p_etkin then
     revoke select on public.urunler from authenticated, anon;
     execute format('grant select (%s) on public.urunler to authenticated', v_urun);
+    -- Fiyat sütunlarına DOĞRUDAN yazma da kapanır (16 Aralık, g7b3): tetikleyici gizli tekil fiyatı yalnız DEĞİŞTİYSE reddedebilir (UPDATE'te
+    -- sütunun gönderilip gönderilmediğini göremez) → PATCH ile "doğru tahmin geçer, yanlışı KR167" kâhini. Uygulama bu sütunları yalnız
+    -- `korumali_yaz` (tanımlayıcı) ile yazar; o yol niyeti görür (mg__korumali_on). INSERT hakkı kalır: yeni kartta gizli fiyat kuralı
+    -- değerden bağımsızdır (sıfır değilse ret), çakışmada birleştiren ekleme UPDATE hakkı ister.
+    revoke update on public.urunler from authenticated, anon;
+    execute format('grant update (%s) on public.urunler to authenticated', v_urun);
     revoke select on public.cop from authenticated, anon;
     grant select (id, tur, baslik, silen, surum, olusturma) on public.cop to authenticated;
     revoke select on public.silinen_arsiv from authenticated, anon;
@@ -260,6 +286,8 @@ begin
   else
     execute format('revoke select (%s) on public.urunler from authenticated', v_tum_urun);
     grant select on public.urunler to authenticated;
+    execute format('revoke update (%s) on public.urunler from authenticated', v_tum_urun);
+    grant update on public.urunler to authenticated;
     revoke select (id, tur, baslik, veri, silen, surum, olusturma) on public.cop from authenticated;
     grant select on public.cop to authenticated;
     revoke select (id, tablo, islem, satir_id, veri, silen, silen_eposta, zaman) on public.silinen_arsiv from authenticated;
@@ -373,7 +401,7 @@ begin
   a := public.gorebilir('alis');
   s := public.gorebilir('satis');
   return coalesce((select jsonb_agg(case when c.tur = 'urun'
-                                         then jsonb_set(to_jsonb(c), '{veri}', public.mg_urun_maskele(c.veri, a, s, 'kopya'))
+                                         then jsonb_set(to_jsonb(c), '{veri}', public.mg_cop_veri_maskele(c.veri, a, s))
                                          else to_jsonb(c) end order by c.id)
                      from public.cop c), '[]'::jsonb);
 end $$;
@@ -403,7 +431,7 @@ begin
              when yon then to_jsonb(r)
              when r.tablo = 'urunler' then jsonb_set(to_jsonb(r) - 'silen_eposta', '{veri}', public.mg_urun_maskele(r.veri, a, s, 'satir'))
              when r.tablo = 'cop' and r.veri ->> 'tur' = 'urun'
-               then jsonb_set(to_jsonb(r) - 'silen_eposta', '{veri,veri}', public.mg_urun_maskele(r.veri -> 'veri', a, s, 'kopya'))
+               then jsonb_set(to_jsonb(r) - 'silen_eposta', '{veri,veri}', public.mg_cop_veri_maskele(r.veri -> 'veri', a, s))
              else to_jsonb(r) - 'silen_eposta' end as x
       from public.silinen_arsiv r
      where p_tablo is null or r.tablo = p_tablo
@@ -569,19 +597,24 @@ declare
   satir jsonb;
   v jsonb;
   k text;
+  ic boolean;     -- ürün kopyası `veri.veri` altında mı (istemcinin gerçek biçimi; bkz. mg_cop_veri_maskele)
 begin
   if not public.mali_gizlilik_etkin('urunler') then return new; end if;
   if new.tur is distinct from 'urun' or jsonb_typeof(new.veri) <> 'object' then return new; end if;
   a := public.gorebilir('alis');
   s := public.gorebilir('satis');
-  v := new.veri - 'gizliAlanlar';
-  if a and s then new.veri := v; return new; end if;
+  ic := jsonb_typeof(new.veri -> 'veri') = 'object';
+  v := (case when ic then new.veri -> 'veri' else new.veri end) - 'gizliAlanlar';
+  if a and s then
+    new.veri := case when ic then jsonb_set(new.veri, '{veri}', v) else v end;
+    return new;
+  end if;
 
   if tg_op = 'UPDATE' and jsonb_typeof(old.veri) = 'object' then
-    kaynak := old.veri;
+    kaynak := case when jsonb_typeof(old.veri -> 'veri') = 'object' then old.veri -> 'veri' else old.veri end;
   else
-    select to_jsonb(u) into satir from public.urunler u where u.id = new.veri ->> 'id';
-    if satir is null then satir := public.mg__son_arsiv(new.veri ->> 'id'); end if;
+    select to_jsonb(u) into satir from public.urunler u where u.id = v ->> 'id';
+    if satir is null then satir := public.mg__son_arsiv(v ->> 'id'); end if;
     if satir is not null then
       kaynak := jsonb_build_object('alisFiyati', satir -> 'alis_fiyati', 'satisFiyati', satir -> 'satis_fiyati',
                                    'fiyatKurallari', satir -> 'fiyat_kurallari', 'ekFiyatlar', satir -> 'ek' -> 'ekFiyatlar',
@@ -592,16 +625,16 @@ begin
   end if;
 
   if not a then
-    if v ? 'alisFiyati' and (v -> 'alisFiyati') is distinct from (kaynak -> 'alisFiyati')
-       and not (coalesce(v ->> 'alisFiyati', '0') in ('0', '') and coalesce(kaynak ->> 'alisFiyati', '0') in ('0', '')) then
+    -- Değerden bağımsız (g7b3): sıfır / boş olmayan gizli değer HER ZAMAN ret; sıfır / boş yok sayılır, değer kaynaktan konur.
+    if v ? 'alisFiyati' and coalesce(v ->> 'alisFiyati', '0') not in ('0', '') then
       raise exception 'KR167: çöp kopyası "%" — alış fiyatını görme yetkiniz yok. Kayıt yazılmadı.', new.baslik using errcode = 'KR167';
     end if;
     v := v - 'alisFiyati';
     if kaynak ? 'alisFiyati' and kaynak -> 'alisFiyati' <> 'null'::jsonb then v := v || jsonb_build_object('alisFiyati', kaynak -> 'alisFiyati'); end if;
   end if;
   if not s then
-    if v ? 'satisFiyati' and (v -> 'satisFiyati') is distinct from (kaynak -> 'satisFiyati')
-       and not (coalesce(v ->> 'satisFiyati', '0') in ('0', '') and coalesce(kaynak ->> 'satisFiyati', '0') in ('0', '')) then
+    -- Değerden bağımsız (g7b3): sıfır / boş olmayan gizli değer HER ZAMAN ret; sıfır / boş yok sayılır, değer kaynaktan konur.
+    if v ? 'satisFiyati' and coalesce(v ->> 'satisFiyati', '0') not in ('0', '') then
       raise exception 'KR167: çöp kopyası "%" — satış fiyatını görme yetkiniz yok. Kayıt yazılmadı.', new.baslik using errcode = 'KR167';
     end if;
     v := v - 'satisFiyati';
@@ -617,12 +650,92 @@ begin
       end;
     end if;
   end loop;
-  new.veri := v;
+  new.veri := case when ic then jsonb_set(new.veri, '{veri}', v) else v end;
   return new;
 end $$;
 drop trigger if exists a0_cop_fiyat_gizlilik on public.cop;
 create trigger a0_cop_fiyat_gizlilik before insert or update on public.cop
   for each row execute function public.a0_cop_fiyat_gizlilik();
+
+-- 7a) korumali_yaz KANCASI (16 Aralık, g7b3 eşitlik kâhini). M7-0a korumali_yaz bu işlevi (varsa) satırı kilitleyip okuduktan hemen sonra,
+-- hiçbir karşılaştırmadan ÖNCE çağırır. Bayrak açık ve çağıran fiyatın bir yanını göremiyorsa:
+--   · gizli TEKİL alan (alis_fiyati / satis_fiyati) `alanlar` ya da `beklenen` içinde sıfır / boş dışı bir değerle geçiyorsa → KR167,
+--     DEĞERE BAKILMADAN (eskiden alan düzeyi kural güncel = beklenen karşılaştırmasını gizli değerle yapıyordu: doğru tahmin KR167,
+--     yanlışı "çakışma, boş yanıt"). Sıfır / boş geçiyorsa alan istekten ÇIKARILIR (yok sayılır — form varsayılanı; sonucu gizli
+--     değere bağlı olmasın). `degisen` listesinden de çıkar.
+--   · LİSTE alanları (fiyat_kurallari; `ek` içindeki mg__ek_fiyat_dizileri — ek_yama / ek_beklenen) gizli TİPTE öğe taşıyorsa → KR167
+--     (değerden bağımsız). Görünen tipteki öğeler serbesttir; gizli alt küme tetikleyicide eskisinden korunur.
+--   · güncel hâl (`eski`) MASKELİ döner: çakışma karşılaştırması görünen alt kümeyle yapılır (kısmi izinli kullanıcının görünen
+--     listesi de böylece kendi tabanıyla tutarlı karşılaştırılır).
+-- Uygulamanın kendi yazması (036 `korunanAlanlariSuz`: gizli alan gönderilmez; sunucu maskeli veri verir) bu denetimlerin hiçbirine
+-- takılmaz; etkisi yalnız uydurma ya da bayat istek. Görebilen, JWT'siz (sunucu içi) ve bayrak kapalıyken girdi AYNEN döner.
+create or replace function public.mg__korumali_on(p_tablo text, p_satir jsonb, p_eski jsonb)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  a boolean;
+  s boolean;
+  v_al jsonb := case when jsonb_typeof(p_satir -> 'alanlar') = 'object' then p_satir -> 'alanlar' else '{}'::jsonb end;
+  v_bek jsonb := case when jsonb_typeof(p_satir -> 'beklenen') = 'object' then p_satir -> 'beklenen' end;
+  v_deg jsonb := case when jsonb_typeof(p_satir -> 'degisen') = 'array' then p_satir -> 'degisen' end;
+  v_ad text := coalesce(p_eski ->> 'ad', p_satir -> 'alanlar' ->> 'ad', p_satir -> 'alanlar' ->> 'id', '?');
+  v_tekil text;
+  v_gor boolean;
+  v_bolum jsonb;
+  v_dizi text;
+  v_yan boolean;
+begin
+  if p_tablo is distinct from 'urunler' or auth.jwt() is null or not public.mali_gizlilik_etkin('urunler') then
+    return jsonb_build_object('satir', p_satir, 'eski', p_eski);
+  end if;
+  a := public.gorebilir('alis');
+  s := public.gorebilir('satis');
+  if a and s then return jsonb_build_object('satir', p_satir, 'eski', p_eski); end if;
+
+  foreach v_tekil in array array['alis_fiyati', 'satis_fiyati'] loop
+    v_gor := case when v_tekil = 'alis_fiyati' then a else s end;
+    continue when v_gor;
+    foreach v_bolum in array array[v_al, coalesce(v_bek, '{}'::jsonb)] loop
+      if v_bolum ? v_tekil and coalesce(v_bolum ->> v_tekil, '0') not in ('0', '', '0.0', '0.00') then
+        raise exception 'KR167: "%" — % fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.', v_ad,
+          case when v_tekil = 'alis_fiyati' then 'alış' else 'satış' end using errcode = 'KR167';
+      end if;
+    end loop;
+    v_al := v_al - v_tekil;
+    if v_bek is not null then v_bek := v_bek - v_tekil; end if;
+    if v_deg is not null then
+      v_deg := coalesce((select jsonb_agg(x) from jsonb_array_elements(v_deg) x where x #>> '{}' <> v_tekil), '[]'::jsonb);
+    end if;
+  end loop;
+
+  -- Listeler: gizli tipte öğe var mı (a görmüyorsa Alış öğeleri, s görmüyorsa Satış öğeleri).
+  foreach v_yan in array array[true, false] loop
+    continue when (v_yan and a) or (not v_yan and s);
+    if public.mg_tip_suz(v_al -> 'fiyat_kurallari', v_yan) <> '[]'::jsonb
+       or public.mg_tip_suz(coalesce(v_bek, '{}'::jsonb) -> 'fiyat_kurallari', v_yan) <> '[]'::jsonb then
+      raise exception 'KR167: "%" — fiyat kuralları içindeki % fiyatları görme yetkiniz yok; bu değerleri gönderemezsiniz. Kayıt yazılmadı.', v_ad,
+        case when v_yan then 'alış' else 'satış' end using errcode = 'KR167';
+    end if;
+    foreach v_dizi in array public.mg__ek_fiyat_dizileri() loop
+      if public.mg_tip_suz(p_satir -> 'ek_yama' -> v_dizi, v_yan) <> '[]'::jsonb
+         or public.mg_tip_suz(p_satir -> 'ek_beklenen' -> v_dizi, v_yan) <> '[]'::jsonb then
+        raise exception 'KR167: "%" — ek.% içindeki % fiyatları görme yetkiniz yok; bu değerleri gönderemezsiniz. Kayıt yazılmadı.', v_ad, v_dizi,
+          case when v_yan then 'alış' else 'satış' end using errcode = 'KR167';
+      end if;
+    end loop;
+  end loop;
+
+  p_satir := jsonb_set(p_satir, '{alanlar}', v_al);
+  if v_bek is not null then p_satir := jsonb_set(p_satir, '{beklenen}', v_bek); end if;
+  if v_deg is not null then p_satir := jsonb_set(p_satir, '{degisen}', v_deg); end if;
+  return jsonb_build_object('satir', p_satir,
+    'eski', case when p_eski is null then null else public.mg_urun_maskele(p_eski, a, s, 'satir') - 'gizli_alanlar' end);
+end $$;
+revoke all on function public.mg__korumali_on(text, jsonb, jsonb) from public, anon, authenticated;
 
 -- 7) korumali_yaz → SECURITY DEFINER (gövde M7-0a'daki gibi; yalnız güvenlik özelliği ve giriş denetimi).
 alter function public.korumali_yaz(text, jsonb) security definer;

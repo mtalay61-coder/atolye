@@ -25,7 +25,8 @@ const { kopruKur } = require("../gercek-pg-kopru.js");
 const SABLON = process.env.G7B2_SABLON || "den210_m70a";
 const DB = `g7b2_${process.pid}`;
 const PSQL = `psql -U ${process.env.PGUSER || "postgres"} -h ${process.env.PGHOST || "localhost"} -X -q`;
-const PAKET = path.join(__dirname, "..", "..", "stok-v2", "model2", "M7-0b1-fiyat-gizliligi.sql");
+// G7B2_PAKET: önce / sonra karşılaştırması için başka bir paket sürümü (ör. 925 hâli `git show eb91439f:…`).
+const PAKET = process.env.G7B2_PAKET || path.join(__dirname, "..", "..", "stok-v2", "model2", "M7-0b1-fiyat-gizliligi.sql");
 const SURUM = (fs.readFileSync(path.join(__dirname, "..", "..", "src", "015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1];
 const sql = (q) => execSync(`${PSQL} -d ${DB} -At -v ON_ERROR_STOP=1`, { input: q, encoding: "utf8" }).trim();
 const tirnak = (s) => `'${String(s).replace(/'/g, "''")}'`;
@@ -92,6 +93,16 @@ function fiksturKur() {
   // Çöp: istemci biçiminde ürün kopyası (uygulama alanları) + günlük: 025 değişim cümlesi biçiminde fiyat değerleri.
   sql(`insert into public.cop (id, tur, baslik, veri) values ('g7-cop1', 'urun', 'G7 Çöpteki', ${j({ id: "g7-p9", ad: "G7 Çöpteki", alisFiyati: 1234.56, satisFiyati: 2345.67,
     fiyatKurallari: P1.fiyat_kurallari, ekFiyatlar: P1.ek.ekFiyatlar, fiyatGecmisi: P1.ek.fiyatGecmisi })}::jsonb);
+    -- GERÇEK İSTEMCİ BİÇİMİ (16 Aralık eki): 077 copaAt + 035 satir → cop.veri = uygulama kaydı, ürün kopyası veri.veri altında.
+    -- İlk sürüm yalnız yukarıdaki kök biçimi tohumluyordu; gerçek biçimde cop_oku fiyatı açık veriyordu (ölçüldü, 240 §14).
+    insert into public.cop (id, tur, baslik, veri) values ('g7-cop1g', 'urun', 'G7 Çöpteki Gerçek', ${j({ id: "g7-cop1g", tur: "urun", baslik: "G7 Çöpteki Gerçek",
+      ozet: "", ustKayit: null, silinmeTarihi: "2026-12-15T10:00:00Z", veri: { id: "g7-p10", ad: "G7 Çöpteki Gerçek", alisFiyati: 1234.56, satisFiyati: 2345.67,
+      fiyatKurallari: P1.fiyat_kurallari, ekFiyatlar: P1.ek.ekFiyatlar, fiyatGecmisi: P1.ek.fiyatGecmisi } })}::jsonb);
+    -- Gerçek biçimli çöp kaydı silinir → silinen_arsiv'e (arsive_kopyala_silinen: veri = to_jsonb(cop satırı)) düşer; arsiv_oku sınanır.
+    insert into public.cop (id, tur, baslik, veri) values ('g7-cop1a', 'urun', 'G7 Arşive', ${j({ id: "g7-cop1a", tur: "urun", baslik: "G7 Arşive",
+      veri: { id: "g7-p11", ad: "G7 Arşive", alisFiyati: 1234.56, satisFiyati: 2345.67, fiyatKurallari: P1.fiyat_kurallari, ekFiyatlar: P1.ek.ekFiyatlar,
+      fiyatGecmisi: P1.ek.fiyatGecmisi } })}::jsonb);
+    delete from public.cop where id = 'g7-cop1a';
     insert into public.gunluk (id, kullanici_ad, eylem, kapsam, ayrinti) values ('g7-log1', 'G7', 'Ürün güncellendi — G7 Model: alış fiyatı: 1000 → 1234.56 · satış fiyatı: 2000 → 2345.67', 'veri',
       ${j({ degisiklikler: "Ürün güncellendi — G7 Model: alış fiyatı: 1000 → 1234.56 · satış fiyatı: 2000 → 2345.67 · ad: A → B\nÜrün güncellendi — X: satış fiyatı: 5 → 7891.23" })}::jsonb),
     ('g7-log2', 'G7', 'Ürün güncellendi — G7 Model: alış fiyatı: 1000 → 1234…', 'veri', '{}'::jsonb)`);
@@ -179,6 +190,9 @@ async function o2Grubu() {
     const a2 = await iste(kim, "HEAD", "silinen_arsiv?select=id&tablo=eq.urunler", null, { prefer: "count=exact" });
     kaydet({ grup: "O2", kim, ad: "arşiv sayımı (078 bulut sayım yolu)", ...ozet(a2), aralik: a2.aralik });
     await okumaSatiri("O2", kim, "rpc arsiv_oku", await iste(kim, "POST", "rpc/arsiv_oku", { p_tablo: "urunler" }), (x) => ({ eposta: /@/.test(x.ham) ? "VAR" : "yok" }));
+    // 16 Aralık eki: çöp arşivi (gerçek biçim) ve süzgeçsiz okuma da — ilk sürüm yalnız urunler arşivini okuyordu.
+    await okumaSatiri("O2", kim, "rpc arsiv_oku (cop)", await iste(kim, "POST", "rpc/arsiv_oku", { p_tablo: "cop" }), (x) => ({ eposta: /@/.test(x.ham) ? "VAR" : "yok" }));
+    await okumaSatiri("O2", kim, "rpc arsiv_oku (süzgeçsiz)", await iste(kim, "POST", "rpc/arsiv_oku", {}), (x) => ({ eposta: /@/.test(x.ham) ? "VAR" : "yok" }));
     const gl = await iste(kim, "GET", "gunluk?select=*");
     await okumaSatiri("O2", kim, "REST gunluk select=*", gl, (x) => (x.status >= 400 ? {} : (sorun++, { SORUN: "günlük içerik açık" })));
     await okumaSatiri("O2", kim, "rpc gunluk_oku", await iste(kim, "POST", "rpc/gunluk_oku", {}), (x) => {
@@ -235,12 +249,19 @@ async function o3Grubu() {
   await yazmaSatiri("hic ad değiştirir (korumali_yaz, sürümlü)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1", ad: "G7 Model 2" }, kosul_surum: surumu() }), yazildiAyni);
   await yazmaSatiri("hic kategori + paketleme notu (REST PATCH)", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1&select=id", { paketleme_notu: "kutu" }, { prefer: "return=representation" }), yazildiAyni);
   await yazmaSatiri("hic ek anahtarı yazar (korumali_yaz ek_yama)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1" }, kosul_surum: surumu(), ek_yama: { not: "x" } }), yazildiAyni);
-  await yazmaSatiri("hic ek'i bütün yazar (REST PATCH, ekFiyatlar yok)", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1", { ek: { sitedeGoster: "true", not: "y" } }), yazildiAyni);
-  await yazmaSatiri("hic alış fiyatı yazar (REST)", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1", { alis_fiyati: 1 }), red("KR167"));
-  await yazmaSatiri("hic alış fiyatını açık null yapar (korumali_yaz)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1", alis_fiyati: null }, kosul_surum: surumu() }), red("KR167"));
+  // 16 Aralık (g7b3 eşitlik kâhini): bayrak açıkken `urunler` fiyat sütunlarına (alis_fiyati, satis_fiyati, fiyat_kurallari, ek) DOĞRUDAN
+  // REST UPDATE hakkı kapalı — beklenen 42501 (seçim; uygulama bu sütunları yalnız korumali_yaz ile yazar, 040). Aynı niyetler korumali_yaz
+  // satırlarıyla ayrıca ölçülür.
+  await yazmaSatiri("hic ek'i bütün yazar (REST PATCH, ekFiyatlar yok)", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1", { ek: { sitedeGoster: "true", not: "y" } }), red("42501"));
+  await yazmaSatiri("hic alış fiyatı yazar (REST)", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1", { alis_fiyati: 1 }), red("42501"));
+  await yazmaSatiri("hic alış fiyatı yazar (korumali_yaz)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1", alis_fiyati: 1 }, kosul_surum: surumu() }), red("KR167"));
+  // Açık null / 0 / boş: değerden bağımsızlık için YOK SAYILIR (seçim, mg__korumali_on) — fiyat aynı kalır, istek geçer.
+  await yazmaSatiri("hic alış fiyatını açık null yapar (korumali_yaz)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1", alis_fiyati: null }, kosul_surum: surumu() }), yazildiAyni);
   await yazmaSatiri("hic satış fiyatı yazar (korumali_yaz)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1", satis_fiyati: 9 }, kosul_surum: surumu() }), red("KR167"));
-  await yazmaSatiri("hic fiyat kurallarını boşaltır (REST [])", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1", { fiyat_kurallari: [] }), yazildiAyni);
-  await yazmaSatiri("hic kural ekler (REST, alış kuralı)", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1", { fiyat_kurallari: [...P1.fiyat_kurallari, { tip: "Alış", kapsam: "cari", deger: "x", fiyat: 1 }] }), red("KR167"));
+  await yazmaSatiri("hic fiyat kurallarını boşaltır (REST [])", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1", { fiyat_kurallari: [] }), red("42501"));
+  await yazmaSatiri("hic fiyat kurallarını boşaltır (korumali_yaz [])", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1", fiyat_kurallari: [] }, kosul_surum: surumu() }), yazildiAyni);
+  await yazmaSatiri("hic kural ekler (REST, alış kuralı)", "hic", () => iste("hic", "PATCH", "urunler?id=eq.g7-p1", { fiyat_kurallari: [...P1.fiyat_kurallari, { tip: "Alış", kapsam: "cari", deger: "x", fiyat: 1 }] }), red("42501"));
+  await yazmaSatiri("hic kural ekler (korumali_yaz, alış kuralı)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1", fiyat_kurallari: [{ tip: "Alış", kapsam: "cari", deger: "x", fiyat: 1 }] }, kosul_surum: surumu() }), red("KR167"));
   await yazmaSatiri("hic ekFiyatlar'a öğe ekler", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1" }, kosul_surum: surumu(), ek_yama: { ekFiyatlar: [{ id: "f9", tip: "Satış", tutar: 3 }] } }), red("KR167"));
   await yazmaSatiri("hic fiyatGecmisi'ne kayıt ekler (sahte satış günlüğü)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1" }, kosul_surum: surumu(), ek_yama: { fiyatGecmisi: [{ id: "fl9", tip: "Satış", eskiFiyat: 1, yeniFiyat: 2 }] } }), red("KR167"));
   await yazmaSatiri("hic fiyatGecmisi'ni boşaltır (gizli günlük korunur)", "hic", () => kyaz("hic", { alanlar: { id: "g7-p1" }, kosul_surum: surumu(), ek_yama: { fiyatGecmisi: [] } }), yazildiAyni);
@@ -273,7 +294,8 @@ async function o3Grubu() {
   const tamOnce = fiyatDurumu("g7-p5");
   const maskeli = (await iste("hic", "POST", "rpc/urunler_oku", { p_idler: ["g7-p5"] })).g[0];
   const kopya = { id: "g7-p5", ad: maskeli.ad, kategori: maskeli.kategori, ...(maskeli.ek || {}) };
-  const c = await iste("hic", "POST", "cop", [{ id: "g7-cop5", tur: "urun", baslik: "G7 Çöpe", veri: kopya }], { prefer: "return=minimal" });
+  // Gerçek istemci biçimi: cop.veri = { id, tur, baslik, veri: <ürün kopyası> } (077 copaAt).
+  const c = await iste("hic", "POST", "cop", [{ id: "g7-cop5", tur: "urun", baslik: "G7 Çöpe", veri: { id: "g7-cop5", tur: "urun", baslik: "G7 Çöpe", veri: kopya } }], { prefer: "return=minimal" });
   const d = await iste("hic", "DELETE", "urunler?id=eq.g7-p5");
   const copVeri = sql(`select veri::text from public.cop where id='g7-cop5'`);
   const copTam = ["1234.56", "2345.67", "3456.78", "6789.12", "7891.23"].every((t) => copVeri.includes(t));
@@ -293,6 +315,14 @@ async function o3Grubu() {
   const cx = await iste("hic", "PATCH", "cop?id=eq.g7-cop1", { veri: { id: "g7-p9", ad: "x", alisFiyati: 1 } });
   const cxOk = cx.status >= 400 && /KR167/.test(cx.kod + cx.ileti); if (!cxOk) sorun++;
   kaydet({ grup: "O3", kim: "hic", ad: "çöp kopyasında alış fiyatı değiştirme", ...ozet(cx), ...(cxOk ? {} : { SORUN: "KR167 beklenirdi" }) });
+  // Aynı iki deneme GERÇEK biçimde (ürün kopyası veri.veri altında).
+  const gu = await iste("hic", "PATCH", "cop?id=eq.g7-cop1g", { baslik: "G7 Gerçek 2", veri: { id: "g7-cop1g", tur: "urun", baslik: "G7 Gerçek 2", veri: { id: "g7-p10", ad: "G7 Gerçek 2", gizliAlanlar: ["alis_fiyati", "satis_fiyati", "fiyat_kurallari", "ek.ekFiyatlar", "ek.fiyatGecmisi"] } } });
+  const gv = sql(`select veri::text from public.cop where id='g7-cop1g'`);
+  const guOk = gu.status < 300 && ["1234.56", "2345.67", "3456.78", "6789.12", "7891.23"].every((t) => gv.includes(t)) && !gv.includes("gizliAlanlar"); if (!guOk) sorun++;
+  kaydet({ grup: "O3", kim: "hic", ad: "çöp kopyası maskeli güncelleme (gerçek biçim)", ...ozet(gu), gizliKorundu: guOk });
+  const gx = await iste("hic", "PATCH", "cop?id=eq.g7-cop1g", { veri: { id: "g7-cop1g", tur: "urun", veri: { id: "g7-p10", ad: "x", alisFiyati: 1 } } });
+  const gxOk = gx.status >= 400 && /KR167/.test(gx.kod + gx.ileti); if (!gxOk) sorun++;
+  kaydet({ grup: "O3", kim: "hic", ad: "çöp kopyasında alış fiyatı değiştirme (gerçek biçim)", ...ozet(gx), ...(gxOk ? {} : { SORUN: "KR167 beklenirdi" }) });
 }
 
 async function o5Grubu() {
