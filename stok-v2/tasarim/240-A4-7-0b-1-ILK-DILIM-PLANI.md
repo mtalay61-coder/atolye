@@ -654,3 +654,98 @@ penceresinde bu açıkça yazılır. Cihazdaki otomatik temizlik bu dosyaya ULA�
 Bu özel yol yerelde uygulandı ve ölçüldü, ama **AÇIK KABUL SINIRI** olarak kalır (kullanıcı kararı): neden bilinmeyen etiket kaybı, PG /
 bayrak açık geri yükleme ölçümü ve indirilen dosyanın cihaz dışı sorumluluğu çözülmüş sayılmaz. Canlı, main, yayın, sürüm kapısı kapsam
 dışı.
+Sürdürme: §17 (1.744.929) — sahipsiz kopya yalnız açık işlemle, aynı işlem asıl kaydı, çelişkide güvenli taraf, PG/bayrak açık geri yükleme kapısı ölçümü (k7). Etiket kaybının nedeni hâlâ bilinmiyor (§17.3 V-1/V-2).
+
+## 17. Kurtarma kopyası sertleştirmesi — sahipsiz kopya, aynı işlem, çelişki (16 Aralık, istemci 1.744.929; YALNIZ YEREL)
+
+Kullanıcı (16 Aralık): kurtarma akışının ölçülen kısmı olumlu; genel kapanış için iki güvenlik sınırı açık kalır. (1) Sahibi bilinmeyen eski
+kopya sırf Yönetici olunduğu için açılmaz; açık bir kurtarma işlemi firma/kaynak doğrulaması, uyarı ve gerekçe ister; normal kullanıcı
+geçişinde içerik kapalı kalır. (2) Kopya ile sahiplik/durum bilgisi aynı IndexedDB işleminde saklanır; iki depodaki kayıt çelişirse güvenli
+tarafta kalınır: gösterme, gönderme, silme. 7. koşudaki kayıp "düzeltildi" sayılmaz; bekleyen yazmaların kaybı ayrı veri bütünlüğü bulgusu
+olarak kalır. Kart fiyatı diliminin dar yerel kabulü korunabilir; tüm cihaz verilerinin güvenliği kabul edilmiş sayılmaz.
+
+### 17.1 Uygulama
+- **Asıl kayıt + ayna.** Durum/sahiplik ASIL kaydı kopyayla aynı IndexedDB deposunda (`kurtarmaKopyasi:durum`, firma başına ayrı depo) ve
+  kopyayla **aynı işlemde** yazılır/silinir (`depo-koprusu.js` `topluYaz`; ya hepsi ya hiçbiri). localStorage
+  `kurtarmaKopyasi:durum@<firma>` yalnız AYNA. Köprü düzeltmesi: işlem içindeki iş eşzamanlı hata verirse işlem açıkça iptal edilir
+  (`t.abort()`); önceden kuyruğa girmiş yazmalar kalıcı olabiliyordu.
+- **Sınıflandırma** (049 `kurtarmaSiniflandir`; okuma `topluOku` ile tek işlemde, kopya içeriği okunmadan `count`):
+  `bilinmiyor` (depo okunamadı) · `yok` · `sahipsiz` (kopya var, iki kayıt da yok) · `celiski` (ayna var asıl yok; asıl bozuk; asıl başka
+  firmanın; ayna ile asılın kimlik alanları farklı — firma, kullanıcı, aşama, indirildi, dosya, özet) · `sahipli` (asıl tutarlı; ayna yoksa
+  asıldan yeniden yazılır — seçim).
+- **Görünürlük ve temizlik yalnız `sahipli` için.** Panel listesi / geri yükleme: `sahipli` ve sahibi oturumdaki kullanıcı. Yönetici olmak
+  artık hiçbir kopyayı açmaz. `sahipsiz`, `celiski`, `bilinmiyor` → gösterilmez, geri yüklenmez, gönderilmez, silinmez (çıkış durmaz).
+- **Açık kurtarma işlemi (yalnız `sahipsiz`, yalnız Yönetici; 093 `sahipsizKurtarmaIslemi` + 049 `sahipsizKurtarmaDogrula`):** panelde
+  "içeriği kapalı" uyarısı ve "Açık kurtarma işlemi…" düğmesi → uyarı (kaynak: firma deposu + kopya özeti; "firma bilgisi YOK" eski kopya
+  için) → firma deposu kimliğini aynen yazma → gerekçe (≥ 15 karakter) → güvenlik günlüğü (gerekçe, firma, özet) → NORMAL geri yükleme yolu
+  (KR165 / fiş defteri / toplu silme / kurtarma dosyası indirme ve doğrulama kapıları aynen). Kopyada `firma` varsa ve farklıysa reddedilir.
+- Yeni kopyalar `firma` + `kaynak: "geri-yukleme-oncesi"` taşır. Kopya cihaza yazılamazsa geri yükleme DURUR (veri değişmez; indirilen
+  dosya elde).
+
+### 17.2 Ölçüm
+- `test/birim-kurtarma-kopyasi.js`: **71 geçti, 0 kaldı** (sınıflar, aynı işlem — toplu yazma düşerse kopya da yazılmaz, sahipsiz /
+  çelişki hiçbir yolda açılmaz/sorulmaz/silinmez, `topluYaz`'sız geri düşüş, açık işlem doğrulaması).
+- `test/inceleme/k7-geri-yukleme-kapisi.js` → `k7-geri-yukleme-kapisi-sonuc.txt` — **PG (den210_m70a + M7-0b1), gizlilik bayrağı YALNIZ
+  sınama kopyasında açık: 28 geçti, 0 kaldı.** Her adımda ret iletisi, indirme sayısı, cihazdaki kopya / asıl kayıt, sunucu (urunler /
+  cariler / siparisler satır + md5) önce/sonra. İki kip, hangi kapının durdurduğu ayrı:
+  - GERÇEK ayar (fiş defteri kurulu, canlıya hizalı): Yönetici + temiz yedek → **fiş defteri kapısı** (KR165 değil), indirme 0.
+    Gizli işaretli yedek, sahipsiz gizli işaretli kopya (firma + gerekçe doğru), maskeli kullanıcının temiz JSON'u ve paneldeki günlük
+    yedeği → **KR165**, indirme 0, sunucu ve cihaz aynı.
+  - DÜZENEK (`stk_ayar` yanıtından yalnız `fis_aktif` çıkarıldı — seçim, yalnız sınama): olumlu denetim — Yönetici + temiz yedek ve sahipsiz
+    temiz kopya (doğru firma + gerekçe) yolu AÇAR (kurtarma dosyası indirildi; doğrulama İPTAL → durdu, veri aynı). Aynı yerde KR165
+    vakaları kapalı kalır. **İndirilen kurtarma dosyası (tam fiyatlı) maskeli kullanıcıya JSON olarak verildi → KR165, indirme 0:
+    dosyanın indirilmesi kapalı geri yükleme yolunu açmadı.** Maskeli kullanıcıda sahipsiz kopya için düğme / seçenek yok.
+- `test/inceleme/k6-kurtarma-kopyasi.js` (gerçek Chromium IndexedDB, PG'siz tohum) — 929 ekleri: H (sahipsiz eski kopya: Yönetici
+  listesinde yok; uyarıda İPTAL, yanlış firma, kısa gerekçe, firma isteminde İPTAL → hiçbir şey değişmedi; doğru firma + gerekçe → normal
+  yol, doğrulama İPTAL → sahipsiz kopya aynen yerinde; çıkışta soru yok, silinmedi; ikinci Yönetici de görmedi), Ç (ayna var / asıl yok;
+  asıl ile ayna farklı sahip; asıl başka firmanın → `celiski`, listede yok, çıkışta soru / indirme yok, üçü de aynen yerinde), A (gerçek
+  IndexedDB'de asıl kaydın `put`'u bozulunca geri yükleme durdu, kopya da yazılmadı; `delete`'i bozulunca çıkış sürdü ama kopya ve asıl
+  birlikte yerinde — yarım silme yok). **Son düzenekle üç ardışık tam koşu: **67 geçti, 0 kaldı ×3** (u1, u2, u3; `k6-kurtarma-kopyasi-sonuc.txt`), üçünde de V-1 / V-2 olayı yok.**
+  - Düzenek düzeltmesi (ürün kodu değil): S/F'nin "her bulut okuması boş liste döner" kurgusu H/Ç/A'ya taşınınca uygulama çıkıştan sonra
+    GİRİŞSİZ açılıyordu (IndexedDB'deki tanımlar sağlam: giriş açık, 2 kullanıcı; köprü IndexedDB'de). H/Ç/A artık bulut okumasız
+    (Y–T gibi), F girişten sonra okumayı açar; bu hâlde H/Ç/A geçti. Boş bulut yanıtında uygulamanın girişi neden atladığı İZLENMEDİ —
+    gerçek bulutta boş tanım dönmesi beklenmez ama bu ürün davranışı olarak ÖLÇÜLMEDİ (açık not).
+
+### 17.3 Ayrı açık bulgular (DÜZELTİLDİ SAYILMAZ)
+- **V-1 Bekleyen yazma kaybı (veri bütünlüğü).** 928'in 7. koşusunda ve 929 koşularının ikisinde (T adımı: depo takılıyken çıkış → yeni
+  kullanıcı): `bekleyen:yazma` ve `bekleyen:kayitlar` YOK, sahip etiketi "oturumsuz". Kurtarma kopyasına asıl kayıt eklemek bunu
+  çözmez — bekleyen defter ayrı. Neden BİLİNMİYOR. Sıklık: T adımına ulaşan 9 tam k6 koşusunun (929) 2'sinde (ilk koşu ve t2), ayrıca 928 7. koşu; son düzenekle üç ardışık koşuda 0. **Üç temiz tekrar nedeni bilinmeyen kaybın giderildiğini KANITLAMAZ.**
+- **V-2 localStorage'ın sayfa yüklemesinde boş/eksik bulunması (önceki adı "köprü yerel kipi" — YANLIŞTI).** Görülen: `atolye:` önekli
+  9 kayıt yeniden beliriyor. 929 izi (köprünün IndexedDB açılışı + uyarıları, sessionStorage'a yazılan): köprü HER açılışta IndexedDB'yi
+  açtı, geri düşüş uyarısı YOK, köprü kipi IndexedDB; beliren 9 anahtar tohumun 9 anahtarıyla BİREBİR aynı. Yani köprü düşmedi; sınama
+  tohumu, işaret anahtarı (`__k6_tohumlandi`) o yüklemede localStorage'da bulunmadığı için yeniden yazıldı. Ürün kodunda localStorage'ı
+  toplu silen yol bulunmadı (taranan: `clear`, döngüyle `removeItem`; yalnız bilinen tek tek anahtarlar). V-1 ile aynı olay olması
+  olası: localStorage boşalırsa `bekleyen:*` da gider, açılış sahibi "oturumsuz" yazar — 929 t2'de ikisi AYNI adımda görüldü. KANITLANMADI;
+  düzenekten mi (Chromium `file://` deposu / Playwright) üründen mi olduğu AYRILMADI. Sıklık: 929 boyunca 4 kez (2 teşhis koşusu, t2 [T], t7 [H]); son üç tam koşuda 0. Sonraki koşular için yükleme izi
+  (her yüklemede anahtar sayısı, işaret, bekleyen anahtarları; ayrılışta aynısı) k6'ya eklendi; olay tekrar görülünce hangi geçişte
+  boşaldığı okunabilecek.
+
+### 17.4 Açık sınırlar (bu yolun kalıcı sınırları)
+- Sahipsiz eski kopya cihazda DÜZ METİN kalır: otomatik silme yolu yok (sahibi bilinmediği için seçim); yalnız açık işlemle açılır.
+- Eski kopyalarda `firma` alanı yok: firma doğrulaması yalnız cihazdaki firma deposu kimliğine dayanır.
+- localStorage geri düşüşünde (IndexedDB yok) `topluYaz` bölünmez DEĞİL.
+- İndirilen kurtarma dosyasının güvenli saklanması kullanıcının ayrı sorumluluğu (§16.2); cihaz temizliği ona ulaşmaz.
+- Doğrulama onayı kullanıcı beyanıdır; tarayıcı dosyanın diske yazıldığını bildirmez.
+- KR165 istemci kapısıdır; sunucu tarafı tam tablo kapanışı yok (7-0b önkoşulu, açık).
+- Ölçülmedi: Safari / Firefox / mobil tarayıcı depoları; otomatik çıkış uçtan uca; sahipsiz işlemin gerçek geri yüklemeyi tamamladığı
+  dal (doğrulama hep İPTAL edildi).
+
+### 17.5 Durum
+Bu özel kurtarma yolu yukarıdaki sınırlarla kaydedildi; **AÇIK KABUL SINIRI** olarak kalır. Kart fiyatı diliminin dar yerel kabulü
+(§14) korunabilir; **tüm cihaz verilerinin güvenliği kabul edilmiş SAYILMAZ** (V-1, V-2 açık; üç temiz tekrar nedeni bilinmeyen kaybın giderildiğini kanıtlamaz). Canlı, main, yayın, sürüm kapısı kapsam dışı.
+
+### 17.6 7a / 7b / 7c — kalanlar, tek öncelik listesi (öneri; sıra seçimdir)
+| # | İş | Dilim | Neden bu sırada |
+|---|---|---|---|
+| 0 | V-1 / V-2 nedeninin bulunması (cihaz verisi; yükleme izi hazır) | önkoşul | Her dilimin yerel kopya ölçümleri bu iki bulgu açıkken güvenilmez; yeni dilimden önce |
+| 1 | Hakediş / düzeltme cari satırı tutarı + `car_hareket.tutar/ek` okuma kapanışı; bakiyenin sunucu işlevinden okunması | 7b | Bugün yetkisize açık ana delik (238 §3.3); model 2 mali kayıtları bunun üzerinde |
+| 2 | `car_hareket.aciklama` içindeki tutar metni (K-6/7-4) | 7b | Sütun kapansa da metinden okunur; 1 ile birlikte karar |
+| 3 | İşlem belgelerindeki fiyat (Y7): `siparis_kalemleri.fiyat`, hareket kalemi `ek.birimFiyat`, `sonAlisFiyatlari`, `stk_fis` tutar/kalem | 7c + 7b | Kart fiyatıyla çoğu zaman aynı değer; açıkken "ürün fiyatı gizli" denemez |
+| 4 | `teklifler.veri` / `faturalar.veri` içerik yapısı ölçümü, sonra kapanış | 7c / 7b | İçerik incelenmedi (229 §9); ilk iş ölçüm |
+| 5 | `tanimlar` ayrıştırması (fiyat grupları, ara proses ücreti, maaş, şablon işçiliği) | 7c + 7a ortak önkoşul | Tek satır `using(true)`; 7a ve 7c'nin Tanımlar alanları buna bağlı |
+| 6 | `cariler.fiyat_grubu`, kasa (`kas_*`, `muhasebe`) | 7c / 7b | Daha dar etki |
+| 7 | 7a önkoşulları: teslim ücreti sunucuda (ya da D1), aylık maaş tahakkuku sunucu işlevine; B6 maaş yazma reddi | 7a | Ücreti görmeyen oturum bugün teslim / tahakkuku doğru yazamaz |
+| 8 | 7a alanları: `proses_ucretleri`, ara proses ücretleri, `bolumTahakkuklari`, `tamir_ucret` (ücret taşıma YOK) | 7a | 7'ye bağlı |
+| 9 | Sunucu tarafı tam tablo kapanışı (KR165 yalnız istemcide) | 7a–7c ortak | Eski istemci / doğrudan REST yolunu kapatır |
+| 10 | İndirim / maliyet / kâr alanları | 7c | Envanter eksik; önce kaynak taraması |
+Canlı bayrak, sürüm kapısı, main, yayın bu listenin dışında ve ayrı onay ister.
