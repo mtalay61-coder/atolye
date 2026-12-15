@@ -1,0 +1,165 @@
+# Ö-4 — cihazda ne kalır (test/inceleme/o4-yerel-kopya.js) · koşu 2026-12-15 · yalnız yerel PG (şablon den210_m70a + M7-0b1)
+# Kimlikler sentetik (@atolye.local). Bayrak YALNIZ sınama kopyasında açılır. Canlı / main / yayın yok.
+# Beş koşu: (1) 1.744.925 bayrak AÇIK · (2) 1.744.925 bayrak KAPALI · (3) 1.744.925 bayrak KAPALI + çıkış sonrası elle yenileme
+#           (4) 1.744.924 bayrak KAPALI + elle yenileme (ÖNCE — kayıp) · (5) 1.744.924 bayrak KAPALI (yenilemesiz)
+# Bulgu (önceden var, 1.744.924'te ölçüldü): giriş ekranında sayfa yenilenirse önceki kullanıcının gönderilemeyen kaydı KAYBOLUYORDU —
+#   oturumsuz açılış giriş ekranına düşünce yazma kapısı açık sayılıyor, dakikalık yeniden gönderme BOŞ ürün listesini yerele yazıp
+#   'fark yok' başarısıyla bekleyen defteri siliyordu. 1.744.925: giriş ekranında yazma kapısı kapalı (100 + 090) → (3)'te kayıp yok.
+# Önceden var olan ve KAPANMAYAN (açık): bayrak kapalıyken başka kullanıcının bekleyen yazması yeni oturumla gönderilir ((2),(5)).
+#   Bayrak açıkken mali anahtarlar 049 ile park edilir ((1) B); mali olmayan bekleyenler için durum değişmedi.
+# D: başka kullanıcının oturumuyla çevrimdışı açılışta uygulama giriş ekranında duruyor (veri kilidi metnine hiç ulaşılmıyor):
+#   içerik gösterilmiyor, kopya ezilmiyor. 049 kilit dalının (090 maliYerelUygun) bu akışta çalışıp çalışmadığı ÖLÇÜLMEDİ (metin ekranda yok).
+
+======== (1) 1.744.925 · bayrak AÇIK ========
+o4-yerel-kopya · veritabanı o4_11533 (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+■ A · Yönetici (g7yon) girer — bayrak açık, Yönetici tam görür
+     A stokuSunucudanUygula → true
+  ✓ [A yüklendi] "hazir"
+  ✓ [A sahip etiketi: g7yon · AS · maskeli] [["g7yon@atolye.local","AS",true]]
+     A' ürün kartı: ad kutusu bulundu true
+  ✓ [A' önkoşul: cihazdaki stok:items Yönetici fiyatlarını taşıyor (alış tohumu var)] true
+  ✓ [A' ekrandan kayıt: defterde stok:items bekliyor, cihaz kopyasında düzeltilmiş ad] [true,true]
+■ B · Çıkış → aynı sekmede g7hic (fiyat izni yok)
+  ✓ [B çıkıştan sonra giriş ekranı] "giris"
+  ✓ [B yüklendi] "hazir"
+  ✓ [B depo (park hariç): fiyat tohumu yok] []
+  ✓ [B localStorage (park hariç): fiyat tohumu yok] []
+  ✓ [B ekran metni: fiyat tohumu yok] []
+  ✓ [B Yönetici'nin bekleyen adı ekranda / açık depoda yok] [false,false]
+  ✓ [B Yönetici'nin bekleyen yazması hic oturumuyla GÖNDERİLMEDİ] 0
+  ✓ [B canlı defterde stok:items yok (park edildi)] false
+  ✓ [B park: depoda stok:items@park:g7yon + localStorage defter girdisi] [["stok:items@park:g7yon@atolye.local"],1,true]
+  ✓ [B park içeriği korunuyor (Yönetici'nin düzeltmesi kayıp değil)] true
+  ✓ [B sahip etiketi: g7hic · '' · maskeli] [["g7hic@atolye.local","",true]]
+  ✓ [B sunucuda ürün adı değişmedi] "O4 Model"
+     park sınırı (kullanıcı kararı gereği): park içeriği CİHAZDA durur — fiyat tohumu sayısı 8; uygulama hic oturumunda ayrıştırmaz/göstermez
+■ C · hic çıkar → g7yon yeniden girer: park geri konur, bekleyen Yönetici oturumuyla gider
+  ✓ [C yüklendi] "hazir"
+  ✓ [C park kalmadı (geri konuldu)] [0,0]
+  ✓ [C kayıp yok: sunucuda düzeltilmiş ad YA DA defterde bekliyor] true
+     C ölçülen: sunucu adı "O4 Model — Yönetici bekleyen düzeltme" · defterde stok:items false · gönderen oturum(lar) ["g7yon@atolye.local"]
+  ✓ [C bekleyen yalnız Yönetici oturumuyla gönderildi (gönderildiyse)] true
+■ D · Çevrimdışı açılış — oturum g7hic, cihazdaki kopya g7yon'un
+     D ölçülen: veri kilidi false · giriş ekranında durdu true
+  ✓ [D içerik gösterilmedi: veri kilidi YA DA giriş ekranı] true
+  ✓ [D ekran metni: fiyat tohumu yok] []
+  ✓ [D Yönetici kopyası üstüne yazılmadı] true
+  ✓ [sayfa hatası yok] []
+SONUÇ: 24 geçti, 0 kaldı
+rc=0
+
+======== (2) 1.744.925 · bayrak KAPALI ========
+o4-yerel-kopya · veritabanı o4_12165 (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+■ A · Yönetici (g7yon) girer — bayrak açık, Yönetici tam görür
+     A stokuSunucudanUygula → true
+  ✓ [A yüklendi] "hazir"
+  ✓ [A (bayrak kapalı) sahip etiketi YOK — 049 çalışmadı] []
+     A' ürün kartı: ad kutusu bulundu true
+  ✓ [A' önkoşul: cihazdaki stok:items Yönetici fiyatlarını taşıyor (alış tohumu var)] true
+  ✓ [A' ekrandan kayıt: defterde stok:items bekliyor, cihaz kopyasında düzeltilmiş ad] [true,true]
+■ B · Çıkış → aynı sekmede g7hic (fiyat izni yok)
+  ✓ [B çıkıştan sonra giriş ekranı] "giris"
+  ✓ [B yüklendi] "hazir"
+  ✓ [B (bayrak kapalı) park yok, sahip etiketi yok — 049 çalışmadı] [0,0,0]
+  ✓ [B (bayrak kapalı) bekleyen kayıp değil: defterde ya da sunucuda] true
+     B ÖNCEDEN VAR OLAN (1.744.924'te de, bayrak kapalı): Yönetici'nin bekleyen yazması hic oturumuyla gönderildi mi: true · hic ekranında fiyat tohumu 4 (bayrak kapalıyken gizlilik yok — tasarım gereği)
+■ C · hic çıkar → g7yon yeniden girer: park geri konur, bekleyen Yönetici oturumuyla gider
+  ✓ [C yüklendi] "hazir"
+  ✓ [C park kalmadı (geri konuldu)] [0,0]
+  ✓ [C kayıp yok: sunucuda düzeltilmiş ad YA DA defterde bekliyor] true
+     C ölçülen: sunucu adı "O4 Model — Yönetici bekleyen düzeltme" · defterde stok:items false · gönderen oturum(lar) []
+  ✓ [C bekleyen yalnız Yönetici oturumuyla gönderildi (gönderildiyse)] true
+■ D · Çevrimdışı açılış — oturum g7hic, cihazdaki kopya g7yon'un
+     D ölçülen: veri kilidi false · giriş ekranında durdu false
+     D (bayrak kapalı, 1.744.924 davranışı): ekranda fiyat tohumu 0 — bayrak kapalıyken yerel kopya sahiplik denetimi YOK
+  ✓ [D Yönetici kopyası üstüne yazılmadı] true
+  ✓ [sayfa hatası yok] []
+SONUÇ: 14 geçti, 0 kaldı
+rc=0
+
+======== (3) 1.744.925 · bayrak KAPALI · elle yenileme ========
+o4-yerel-kopya · veritabanı o4_12166 (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+■ A · Yönetici (g7yon) girer — bayrak açık, Yönetici tam görür
+     A stokuSunucudanUygula → true
+  ✓ [A yüklendi] "hazir"
+  ✓ [A (bayrak kapalı) sahip etiketi YOK — 049 çalışmadı] []
+     A' ürün kartı: ad kutusu bulundu true
+  ✓ [A' önkoşul: cihazdaki stok:items Yönetici fiyatlarını taşıyor (alış tohumu var)] true
+  ✓ [A' ekrandan kayıt: defterde stok:items bekliyor, cihaz kopyasında düzeltilmiş ad] [true,true]
+■ B · Çıkış → aynı sekmede g7hic (fiyat izni yok)
+  ✓ [B çıkıştan sonra giriş ekranı] "giris"
+  ✓ [B yüklendi] "hazir"
+  ✓ [B (bayrak kapalı) park yok, sahip etiketi yok — 049 çalışmadı] [0,0,0]
+  ✓ [B (bayrak kapalı) bekleyen kayıp değil: defterde ya da sunucuda] true
+     B ÖNCEDEN VAR OLAN (1.744.924'te de, bayrak kapalı): Yönetici'nin bekleyen yazması hic oturumuyla gönderildi mi: true · hic ekranında fiyat tohumu 0 (bayrak kapalıyken gizlilik yok — tasarım gereği)
+■ C · hic çıkar → g7yon yeniden girer: park geri konur, bekleyen Yönetici oturumuyla gider
+  ✓ [C yüklendi] "hazir"
+  ✓ [C park kalmadı (geri konuldu)] [0,0]
+  ✓ [C kayıp yok: sunucuda düzeltilmiş ad YA DA defterde bekliyor] true
+     C ölçülen: sunucu adı "O4 Model — Yönetici bekleyen düzeltme" · defterde stok:items false · gönderen oturum(lar) []
+  ✓ [C bekleyen yalnız Yönetici oturumuyla gönderildi (gönderildiyse)] true
+■ D · Çevrimdışı açılış — oturum g7hic, cihazdaki kopya g7yon'un
+     D ölçülen: veri kilidi false · giriş ekranında durdu false
+     D (bayrak kapalı, 1.744.924 davranışı): ekranda fiyat tohumu 0 — bayrak kapalıyken yerel kopya sahiplik denetimi YOK
+  ✓ [D Yönetici kopyası üstüne yazılmadı] true
+  ✓ [sayfa hatası yok] []
+SONUÇ: 14 geçti, 0 kaldı
+rc=0
+
+======== (4) 1.744.924 · bayrak KAPALI · elle yenileme ========
+o4-yerel-kopya · veritabanı o4_12167 (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+■ A · Yönetici (g7yon) girer — bayrak açık, Yönetici tam görür
+     A stokuSunucudanUygula → true
+  ✓ [A yüklendi] "hazir"
+  ✓ [A (bayrak kapalı) sahip etiketi YOK — 049 çalışmadı] []
+     A' ürün kartı: ad kutusu bulundu true
+  ✓ [A' önkoşul: cihazdaki stok:items Yönetici fiyatlarını taşıyor (alış tohumu var)] true
+  ✓ [A' ekrandan kayıt: defterde stok:items bekliyor, cihaz kopyasında düzeltilmiş ad] [true,true]
+■ B · Çıkış → aynı sekmede g7hic (fiyat izni yok)
+  ✓ [B çıkıştan sonra giriş ekranı] "giris"
+  ✓ [B yüklendi] "hazir"
+  ✓ [B (bayrak kapalı) park yok, sahip etiketi yok — 049 çalışmadı] [0,0,0]
+  ✗ [B (bayrak kapalı) bekleyen kayıp değil: defterde ya da sunucuda] false · beklenen true
+     B ÖNCEDEN VAR OLAN (1.744.924'te de, bayrak kapalı): Yönetici'nin bekleyen yazması hic oturumuyla gönderildi mi: false · hic ekranında fiyat tohumu 0 (bayrak kapalıyken gizlilik yok — tasarım gereği)
+■ C · hic çıkar → g7yon yeniden girer: park geri konur, bekleyen Yönetici oturumuyla gider
+  ✓ [C yüklendi] "hazir"
+  ✓ [C park kalmadı (geri konuldu)] [0,0]
+  ✗ [C kayıp yok: sunucuda düzeltilmiş ad YA DA defterde bekliyor] false · beklenen true
+     C ölçülen: sunucu adı "O4 Model" · defterde stok:items false · gönderen oturum(lar) []
+  ✓ [C bekleyen yalnız Yönetici oturumuyla gönderildi (gönderildiyse)] true
+■ D · Çevrimdışı açılış — oturum g7hic, cihazdaki kopya g7yon'un
+     D ölçülen: veri kilidi false · giriş ekranında durdu false
+     D (bayrak kapalı, 1.744.924 davranışı): ekranda fiyat tohumu 0 — bayrak kapalıyken yerel kopya sahiplik denetimi YOK
+  ✓ [D Yönetici kopyası üstüne yazılmadı] true
+  ✓ [sayfa hatası yok] []
+SONUÇ: 12 geçti, 2 kaldı
+rc=1
+
+======== (5) 1.744.924 · bayrak KAPALI ========
+o4-yerel-kopya · veritabanı o4_12168 (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+■ A · Yönetici (g7yon) girer — bayrak açık, Yönetici tam görür
+     A stokuSunucudanUygula → true
+  ✓ [A yüklendi] "hazir"
+  ✓ [A (bayrak kapalı) sahip etiketi YOK — 049 çalışmadı] []
+     A' ürün kartı: ad kutusu bulundu true
+  ✓ [A' önkoşul: cihazdaki stok:items Yönetici fiyatlarını taşıyor (alış tohumu var)] true
+  ✓ [A' ekrandan kayıt: defterde stok:items bekliyor, cihaz kopyasında düzeltilmiş ad] [true,true]
+■ B · Çıkış → aynı sekmede g7hic (fiyat izni yok)
+  ✓ [B çıkıştan sonra giriş ekranı] "giris"
+  ✓ [B yüklendi] "hazir"
+  ✓ [B (bayrak kapalı) park yok, sahip etiketi yok — 049 çalışmadı] [0,0,0]
+  ✓ [B (bayrak kapalı) bekleyen kayıp değil: defterde ya da sunucuda] true
+     B ÖNCEDEN VAR OLAN (1.744.924'te de, bayrak kapalı): Yönetici'nin bekleyen yazması hic oturumuyla gönderildi mi: true · hic ekranında fiyat tohumu 4 (bayrak kapalıyken gizlilik yok — tasarım gereği)
+■ C · hic çıkar → g7yon yeniden girer: park geri konur, bekleyen Yönetici oturumuyla gider
+  ✓ [C yüklendi] "hazir"
+  ✓ [C park kalmadı (geri konuldu)] [0,0]
+  ✓ [C kayıp yok: sunucuda düzeltilmiş ad YA DA defterde bekliyor] true
+     C ölçülen: sunucu adı "O4 Model — Yönetici bekleyen düzeltme" · defterde stok:items false · gönderen oturum(lar) []
+  ✓ [C bekleyen yalnız Yönetici oturumuyla gönderildi (gönderildiyse)] true
+■ D · Çevrimdışı açılış — oturum g7hic, cihazdaki kopya g7yon'un
+     D ölçülen: veri kilidi false · giriş ekranında durdu false
+     D (bayrak kapalı, 1.744.924 davranışı): ekranda fiyat tohumu 0 — bayrak kapalıyken yerel kopya sahiplik denetimi YOK
+  ✓ [D Yönetici kopyası üstüne yazılmadı] true
+  ✓ [sayfa hatası yok] []
+SONUÇ: 14 geçti, 0 kaldı
+rc=0

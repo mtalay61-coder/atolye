@@ -12,8 +12,49 @@ let supabaseSonHata = null;
 // aşar, bu yüzden aralık başlığıyla parça parça çekiliyor — aksi halde eski hareketler sessizce
 // kaybolur ve bakiye tutmaz.
 let _siparisDurumSunucu = false;
+// MALİ GİZLİLİK OKUMA YOLU (7-0b-1, 15 Aralık — yalnız yerel dal; sunucu paketi M7-0b1). Sunucuda `mali_gizlilik` bayrağı açıkken
+// `urunler` / `cop` / `gunluk` / `silinen_arsiv` tablolarının fiyat (ve fiyat taşıyan) sütunları HİÇBİR rol için doğrudan okunamaz
+// (sütun hakkı; `select=*` 42501). Okuma maskeli sunucu işleviyle yapılır: `urunler_oku` / `cop_oku` / `gunluk_oku` / `arsiv_oku`.
+// Bu işlevler yetkiye göre gizli alanı yanıttan KALDIRIR ve satıra `gizli_alanlar` (çöp kopyasında `gizliAlanlar`) yazar — 036'daki
+// maskeleme sözleşmesi; çıplak null hiç dönmez.
+// NEDEN BAYRAK OKUMASI DEĞİL DE "RET GÖRÜLÜNCE GEÇ": bayrak kapalıyken istemci BUGÜNKÜ isteği gönderir, ek istek yok — bayrak kapalı
+// davranış (ve bütün sınama çıktıları) aynı kalır. Bayrak açılınca ilk doğrudan okuma 42501 alır; o tablo için maskeli yola geçilir ve
+// oturum boyunca orada kalınır (işlev bayrak kapalıyken de doğru, yine yetkiye göre maskeli sonuç verir — güvenli yön). İşlev sunucuda
+// YOKSA (paket kurulmamış, 404 / 42883) asıl hata gösterilir: sessizce boş liste dönmez.
+// Sürüm beyanı (başlıklar) bu karara girmez: hangi yolun açık olduğunu sunucu söyler.
+const _maskeliOkuma = new Set();
+function maskeliOkumaSifirla() { _maskeliOkuma.clear(); }
+function maskeliOkumaKullaniliyorMu(tablo) { return _maskeliOkuma.has(tablo); }
+const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop"]);
+function sutunHakkiReddiMi(durum, metin) { return (durum === 401 || durum === 403) && /42501|permission denied/i.test(String(metin || "")); }
+// `select=a,b,c` → ["a","b","c"]; `*` ya da yok → null (bütün izinli alanlar). Öteki sorgu parçaları (order / süzgeç) maskeli
+// işlevde YOK: `urunler` ve `cop` 045'te süzgeçsiz okunur, sıra işlevde kimliğe göredir (sayfalama kararlı).
+function _secimSutunlari(sorgu) {
+  const m = String(sorgu || "").match(/(?:^|&)select=([^&]*)/);
+  if (!m || m[1] === "*" || m[1] === "") return null;
+  return decodeURIComponent(m[1]).split(",").map((x) => x.trim()).filter(Boolean);
+}
+async function maskeliTumSatirlar(tablo, sorgu) {
+  if (tablo === "cop") {
+    const r = await supabaseIstek("rpc/cop_oku", { method: "POST", body: "{}" });
+    return Array.isArray(r) ? r : [];
+  }
+  const sutunlar = _secimSutunlari(sorgu);
+  const parcaBoyu = 1000;
+  const hepsi = [];
+  for (let atla = 0; ; atla += parcaBoyu) {
+    const parca = await supabaseIstek("rpc/urunler_oku", { method: "POST",
+      body: JSON.stringify({ p_sutunlar: sutunlar, p_sinir: parcaBoyu, p_atla: atla, p_idler: null }) });
+    const dizi = Array.isArray(parca) ? parca : [];
+    hepsi.push(...dizi);
+    if (dizi.length < parcaBoyu) break;
+  }
+  return hepsi;
+}
+
 async function supabaseTumSatirlar(tablo, sorgu = "select=*") {
   if (tablo === "siparisler" && _siparisDurumSunucu) tablo = "siparisler_okuma";
+  if (MASKELI_OKUMA_TABLOLARI.has(tablo) && _maskeliOkuma.has(tablo)) return maskeliTumSatirlar(tablo, sorgu);
   const parcaBoyu = 1000;
   let baslangic = 0;
   let jetonTekrari = 0;
@@ -31,7 +72,17 @@ async function supabaseTumSatirlar(tablo, sorgu = "select=*") {
       jetonTekrari++;
       continue;
     }
-    if (!yanit.ok) throw new Error(`${tablo}: HTTP ${yanit.status}`);
+    if (!yanit.ok) {
+      // Sütun hakkı reddi (mali gizlilik bayrağı açık) → maskeli işleve geç; yalnız ilk sayfada (yarıda geçiş karışık liste verirdi).
+      // YALNIZ KULLANICI OTURUMUYLA (1.744.925, Ö-4 ölçümü): oturumsuz (yalnız yayımlanabilir anahtarla) okuma da 42501 alır — giriş
+      // açık kurulumda anonim rolün tabloya hiç hakkı yoktur, bayrakla ilgisi yoktur. Eskiden bu da maskeli yola geçiriyordu: bayrak
+      // KAPALIYKEN davranış değişiyor (giriş ekranı yerine maskeli işlev çağrısı). Oturumsuz ret eskisi gibi HTTP hatası → 090 giriş ekranı.
+      if (MASKELI_OKUMA_TABLOLARI.has(tablo) && baslangic === 0 && oturumVarMi()) {
+        const metin = await yanit.text().catch(() => "");
+        if (sutunHakkiReddiMi(yanit.status, metin)) { _maskeliOkuma.add(tablo); return maskeliTumSatirlar(tablo, sorgu); }
+      }
+      throw new Error(`${tablo}: HTTP ${yanit.status}`);
+    }
     const parca = await yanit.json();
     hepsi.push(...parca);
     if (parca.length < parcaBoyu) break;

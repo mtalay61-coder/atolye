@@ -38,6 +38,23 @@ const GIZLI_ALAN_ADI = "gizliAlanlar";
 // Korumalı yazma işlevi bulunan ana tablolar (sunucudaki izin listesiyle AYNI — M7-0a `korumali_yaz`).
 const KORUMALI_YAZ_TABLOLARI = new Set(["urunler", "cariler", "uretim"]);
 
+// DIŞA AKTARIM / GÖSTERİM (7-0b-1, 240 §9.1 "gizli ≠ 0 ≠ boş"): bu kayıtta fiyat alanı bu kullanıcıya GİZLİ mi? Sunucu (urunler_oku /
+// cop_oku) gizli değeri kaldırır ve `gizliAlanlar` listesine yazar. Liste kısmi işaret de taşır: "fiyat_kurallari[Alış]" = alış kuralları
+// gizli, satışlar görünür. `tip`: "Alış" / "Satış" (kural ya da kaynak tipi). Gizliyse hücreye `GIZLI_HUCRE` yazılır, 0 ya da boş YAZILMAZ.
+const GIZLI_HUCRE = "gizli";
+const MALI_DB_ADI = { alisFiyati: "alis_fiyati", satisFiyati: "satis_fiyati", fiyatKurallari: "fiyat_kurallari" };
+function maliAlanGizliMi(kayit, uygAlan, tip) {
+  if (!kayit) return false;
+  const g = gizliAlanKumesi(kayit);
+  if (!g.size) return false;
+  const db = MALI_DB_ADI[uygAlan] || uygAlan;
+  if (g.has(db) || g.has(uygAlan) || g.has(`ek.${uygAlan}`)) return true;
+  return !!tip && (g.has(`${db}[${tip}]`) || g.has(`ek.${uygAlan}[${tip}]`) || g.has(`${uygAlan}[${tip}]`));
+}
+function maliTipGizliMi(kayit, tip) {
+  return maliAlanGizliMi(kayit, tip === "Alış" ? "alisFiyati" : "satisFiyati") || maliAlanGizliMi(kayit, "fiyatKurallari", tip);
+}
+
 function gizliAlanKumesi(kayit) {
   const l = kayit && kayit[GIZLI_ALAN_ADI];
   return new Set(Array.isArray(l) ? l.map(String) : []);

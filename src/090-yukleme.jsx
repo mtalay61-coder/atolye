@@ -44,6 +44,24 @@ useEffect(() => {
         try {
           const bulut = await supabasedenOku();
 
+          // MALİ GİZLİLİK — YEREL KOPYANIN SAHİBİ (7-0b-1, 049). Yalnız mali gizlilik yolu görüldüyse (bu açılışta maskeli okuma ya da önceki
+          // etiket): kullanıcı / görme değiştiyse yeniden okunabilir mali kopya silinir, gönderilmemiş olan sahibi adına korunur ("park").
+          // BEKLEYEN DEFTERLER OKUNMADAN ÖNCE çalışır: park edilen anahtar aşağıda "yerel kazanır" yoluna girmez, bu oturumla gönderilmez.
+          // Bayrak hiç görülmediyse çağrılmaz (bugünkü davranış).
+          if (maskeliOkumaKullaniliyorMu("urunler") || ((yerelSahipOku() || {}).maskeli === true)) {
+            try {
+              const r = await yerelMaliSahiplikUygula(yerelSahipSimdiki(bulut.tanimlar, maskeliOkumaKullaniliyorMu("urunler")));
+              if (r.parklanan.length || r.baskaSahipParki) {
+                showToast(`Bu cihazda başka bir kullanıcıya ait gönderilmemiş kayıt var; korunuyor (içeriği gösterilmez, bu oturumla gönderilmez). Sahibi bu cihazda yeniden girince gönderilir.`);
+              }
+              if (r.silinen.length || r.parklanan.length || r.geriKonan.length) console.warn("Yerel mali kopya sahibi:", JSON.stringify({ silinen: r.silinen, parklanan: r.parklanan, geriKonan: r.geriKonan }));
+            } catch (e) {
+              // Sahiplik uygulanamadıysa (depo hatası) yerel mali kopya bu açılışta KULLANILMAZ: bekleyen yazma yine de defterde kalır
+              // (silinmez), yalnız bu oturumda "yerel kazanır" yoluna girmez — temkinli yön.
+              console.error("Yerel kopya sahipliği uygulanamadı:", e);
+            }
+          }
+
           // BEKLEYEN YAZMA VARSA YEREL KAZANIR (15 Eylül, bkz. 030-supabase "bekleyen yazma
           // defteri"). Bir tablo son oturumda buluta yazılamadıysa bulutun eski hâli yerelin
           // güncel hâlini EZMEMELİ — stok tutarsızlığının kaynağı tam olarak buydu.
@@ -304,6 +322,7 @@ useEffect(() => {
           // istek yenilemeyi yeniden dener.
           if (/\b(Supabase|HTTP) 40[13]\b|permission denied|Buluta yazma yetkisi yok|JWT|jwt/.test(mesaj) && !oturumVarMi()) {
             oturumYaz(null);
+            yazmaGirisDurumuBildir(true);   // 1.744.925: giriş ekranı — yazma kapısı (030) kapalı kalsın (100 `yazmaOturumu` ile birlikte)
             setBulutGirisGerekli({ sebep: mesaj });
             setLoading(false);
             return;
@@ -419,7 +438,11 @@ useEffect(() => {
           await tekilYaz("tanimlar:data", "tanimlar", t, { tetikleyen: "açılış göçü" });
         } catch (setErr) {}
       } catch (e) { okumaHatalari.push("tanimlar:data"); }
-      try {
+      // ÇEVRİMDIŞI AÇILIŞ + BAŞKA SAHİP (7-0b-1, 049): mali gizlilik yolu görülmüş cihazda yerel mali kopya bu kullanıcıya ait değilse belleğe
+      // ALINMAZ; "okunamadı" sayılır → veri kilidi (yazma kapalı, kopyanın üstüne yazılmaz). Bayrak hiç görülmediyse bugünkü davranış.
+      const maliYerelUygun = yerelMaliKopyaKullanilabilirMi();
+      if (!maliYerelUygun) { okumaHatalari.push("stok:items (başka kullanıcının yerel kopyası)", "cop:data (başka kullanıcının yerel kopyası)"); }
+      if (maliYerelUygun) try {
         const okuma = await guvenliOku("stok:items", anahtarKumesi);
         if (okuma.hata) okumaHatalari.push("stok:items");
         else if (okuma.supheli) supheliler.push("stok:items");
@@ -603,7 +626,7 @@ useEffect(() => {
       } catch (e) { okumaHatalari.push("stokrez:data"); }
 
       let cp = [];
-      try {
+      if (maliYerelUygun) try {
         const okuma = await guvenliOku("cop:data", anahtarKumesi);
         if (okuma.hata) okumaHatalari.push("cop:data");
         else if (okuma.supheli) supheliler.push("cop:data");

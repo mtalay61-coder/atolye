@@ -91,3 +91,7 @@ TB | tanimlar | stokcu | null | personel adı | yazıldı | true | -
 #   gerçek kayıptır. Sözleşmeye uygun biçimlerde (eksik, gizli) kayıp 0 (g70b K1/K2, g70c K2).
 #   M7-0a yokken yeni istemci: kolonlar korunur (gönderilmez), ek anahtarları korunamaz (PATCH tüm ek'i yazar) → M7-0a ön koşul.
 #   Stokçu "eksik/null" biçiminde artık yazabiliyor (K-13); ilk ölçümde KR040 ile duruyordu.
+# 1.744.925 yeniden koşu (15 Aralık, 7-0b-1 istemcisi; M7-0b1 KURULU DEĞİL): den210 → 9, den210_m70a → 3 (aynı 3 "null" biçim satırı).
+#   Yukarıdaki iki satırla birebir aynı; 7-0b-1 istemci değişiklikleri bu ölçümü değiştirmedi. 924 ile den210'da da 9 (karşılaştırma).
+#   M7-0b1 bayrak açıkken "null" biçim artık sunucudan dönmez (gizli anahtar kaldırılır + gizli_alanlar; g7b2 sızıntı 0) — bu yalnız
+#   bayrak açık sınama kopyasında ölçüldü; bayrak kapalıyken (bugünkü canlı davranış) 3 istisna aynen geçerli.

@@ -1197,8 +1197,8 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
     .filter((k) => !(musteriGorunumu && k.tip === "Alış"));
   const katalogFiyatSatirlari = (p) => katalogGosterilen.map((k) => {
     const f = urunKaynakFiyati(p, k);
-    const yazi = f.fiyat > 0 ? `${Number(f.fiyat).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[f.paraBirimi] || f.paraBirimi}` : "—";
-    return { key: k.key, ad: k.genel ? (k.tip === "Satış" ? "Satış" : "Alış") : k.ad, yazi, var: f.fiyat > 0 };
+    const yazi = f.gizli ? GIZLI_HUCRE : f.fiyat > 0 ? `${Number(f.fiyat).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[f.paraBirimi] || f.paraBirimi}` : "—";
+    return { key: k.key, ad: k.genel ? (k.tip === "Satış" ? "Satış" : "Alış") : k.ad, yazi, var: f.fiyat > 0 || !!f.gizli };   // gizli → "gizli" yazar, "fiyat girilmemiş" DEĞİL
   });
   const katalogFiyat = (p) => ({
     satis: p.satisFiyati || 0,
@@ -1303,7 +1303,9 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
                   ))}
                   {/* ALIŞ FİYATI YALNIZCA PERSONEL GÖRÜNÜMÜNDE. Müşteriye maliyet göstermek,
                       pazarlığın tamamını karşı tarafa vermek demek. */}
-                  {!musteriGorunumu && fiyat.alis ? (
+                  {!musteriGorunumu && maliAlanGizliMi(p, "alisFiyati") ? (
+                    <span className="mono" style={{ fontSize: 13, color: "var(--erp-text-3)" }}>alış {GIZLI_HUCRE}</span>
+                  ) : !musteriGorunumu && fiyat.alis ? (
                     <span className="mono" style={{ fontSize: 13, color: "var(--erp-brown)" }}>alış {fiyat.alis} {fiyat.alisBirimi}</span>
                   ) : null}
                 </div>

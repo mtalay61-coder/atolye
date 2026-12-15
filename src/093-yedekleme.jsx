@@ -344,7 +344,9 @@ const verileriExcelAktar = useCallback(() => {
     (p.variants || []).forEach((v) => {
       stokSatirlari.push({
         Ürün: p.ad, Kategori: p.kategori, Renk: v.renk, Beden: v.beden, Miktar: v.miktar,
-        Birim: p.birim, "Alış Fiyatı": p.alisFiyati || "", "Satış Fiyatı": p.satisFiyati || "",
+        // Gizli alan (7-0b-1, 036 `maliAlanGizliMi`) "gizli" yazar — boş ya da 0 değil.
+        Birim: p.birim, "Alış Fiyatı": maliAlanGizliMi(p, "alisFiyati") ? GIZLI_HUCRE : (p.alisFiyati || ""),
+        "Satış Fiyatı": maliAlanGizliMi(p, "satisFiyati") ? GIZLI_HUCRE : (p.satisFiyati || ""),
       });
     });
   });

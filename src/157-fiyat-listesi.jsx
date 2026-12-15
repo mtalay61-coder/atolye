@@ -92,6 +92,9 @@ function urunKaynakFiyati(urun, kaynak, ctx) {
     const hesap = urunMaliyetHesabi(urun, ctx || {});
     return { fiyat: hesap.tamTL, paraBirimi: "TRY", hesap };
   }
+  // MALİ GİZLİLİK (7-0b-1): kaynağın tipi bu kullanıcıya gizliyse fiyat "yok" değil "gizli"dir — liste, katalog ve dışa aktarım
+  // boş / 0 göstermez (036 `maliTipGizliMi`). Düzenleme de açılmaz: sunucu gizli tipi zaten reddeder (KR167).
+  if (!kaynak.maliyet && kaynak.tip && maliTipGizliMi(urun, kaynak.tip)) return { fiyat: null, paraBirimi: "TRY", gizli: true };
   if (kaynak.genel) {
     const satis = kaynak.tip === "Satış";
     const f = parseFloat(satis ? urun.satisFiyati : urun.alisFiyati);
@@ -208,8 +211,8 @@ function fiyatListesiTablosu(satirlar, { kaynak, ozelAlanlar, islemAktif } = {})
     // Sütun AD'a göre (v1.580.0): aynı adlı alanlar tek sütun.
     ozelKodCiftleri(r.urun, ozelAlanlar || []).forEach((c) => { kod[ozelKodAdAnahtari(c.etiket)] = c.deger; });
     return [r.urun.stokNo != null ? String(r.urun.stokNo) : "", r.urun.ad || "", r.urun.kategori || "", ...alanlar.map((a) => kod[ozelKodAdAnahtari(a.ad)] || ""),
-      ...(kaynak && kaynak.maliyet ? [durumYazi(r)] : []), r.fiyat > 0 ? r.fiyat : "", r.paraBirimi || "",
-      ...(islemAktif ? [r.yeni > 0 ? r.yeni : ""] : [])];
+      ...(kaynak && kaynak.maliyet ? [durumYazi(r)] : []), r.gizli ? GIZLI_HUCRE : (r.fiyat > 0 ? r.fiyat : ""), r.gizli ? "" : (r.paraBirimi || ""),
+      ...(islemAktif ? [r.gizli ? GIZLI_HUCRE : (r.yeni > 0 ? r.yeni : "")] : [])];
   });
   const resimler = (satirlar || []).map((r) => fiyatListesiGorseli(r.urun));
   return { basliklar, satirlar: govde, resimler };
@@ -252,7 +255,7 @@ function FiyatListesiModule({ stok, tanimlar, kurlar, cariler, kurGecmisi, onSto
       const yazi = !kaynak.maliyet && Object.prototype.hasOwnProperty.call(kaynakDuzen, u.id) ? kaynakDuzen[u.id] : null;
       const duzen = yazi == null ? null : (yazi.trim() === "" ? null : fiyatSayisi(yazi));
       const gecerli = yazi == null ? k.fiyat : (duzen > 0 ? duzen : null);
-      return { urun: u, urunId: u.id, kayitli: k.fiyat, paraBirimi: k.paraBirimi, yazi, hesap: k.hesap || null,
+      return { urun: u, urunId: u.id, kayitli: k.fiyat, paraBirimi: k.paraBirimi, yazi, hesap: k.hesap || null, gizli: !!k.gizli,
         sonTarih: fiyatSonDegisiklik(u, kaynak, tanimlar.fiyatGruplari),
         onay: k.hesap ? maliyetOnayDurumu(u, k.hesap) : null, degisti: yazi != null && (gecerli || null) !== (k.fiyat || null),
         fiyat: gecerli, yeni: islemAktif ? fiyatDonustur(gecerli, islemNorm) : gecerli };
@@ -669,8 +672,9 @@ function FiyatListesiModule({ stok, tanimlar, kurlar, cariler, kurGecmisi, onSto
                   </td>
                 )}
                 <td style={{ padding: "4px 10px", textAlign: "right", whiteSpace: "nowrap" }}>
-                  <input data-fl-fiyat={r.urun.ad} inputMode="decimal" readOnly={!!kaynak.maliyet}
-                    value={r.yazi != null ? r.yazi : fiyatYazi(r.kayitli)}
+                  {/* Gizli tip (7-0b-1): salt okunur "gizli" — boş kutu "fiyat yok" sanılır, yazılan değer sunucuda KR167 ile reddedilir. */}
+                  <input data-fl-fiyat={r.urun.ad} data-fl-gizli={r.gizli ? "1" : undefined} inputMode="decimal" readOnly={!!kaynak.maliyet || r.gizli}
+                    value={r.gizli ? GIZLI_HUCRE : (r.yazi != null ? r.yazi : fiyatYazi(r.kayitli))}
                     placeholder="—"
                     onChange={(e) => yaz(r.urunId, e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter" && degisenler.length) kaydet(); }}
@@ -695,7 +699,7 @@ function FiyatListesiModule({ stok, tanimlar, kurlar, cariler, kurGecmisi, onSto
                 </td>
                 {islemAktif && (
                   <td data-fl-yeni={r.urun.ad} className="mono" style={{ padding: "6px 10px", textAlign: "right", fontWeight: 700, color: "var(--erp-accent)" }}>
-                    {r.yeni > 0 ? `${r.yeni.toFixed(2).replace(".", ",")} ${pbSembol(r.paraBirimi)}` : ""}
+                    {r.gizli ? GIZLI_HUCRE : r.yeni > 0 ? `${r.yeni.toFixed(2).replace(".", ",")} ${pbSembol(r.paraBirimi)}` : ""}
                   </td>
                 )}
               </tr>

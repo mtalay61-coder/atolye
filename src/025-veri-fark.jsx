@@ -70,6 +70,7 @@ const DEGISIM_ALAN = {
   bedenMiktarlari: { ad: "beden miktarları" }, prosesIlerleme: { ad: "proses ilerlemesi" }, prosesPlani: { ad: "proses planı" }, adres: { ad: "adres" },
   vergiNo: { ad: "vergi no", deger: true }, vergiDairesi: { ad: "vergi dairesi", deger: true }, eposta: { ad: "e-posta", deger: true },
 };
+const MALI_DEGER_ALANLARI = new Set(["alisFiyati", "satisFiyati"]);
 // Okunmayan / gürültü alanlar: sürüm damgaları, zaman, görsel ayrıntısı (aşağıda ayrıca söylenir).
 const DEGISIM_ATLA = new Set(["id", "surum", "guncellendi", "guncelleme", "degistiren", "degistirmeZamani", "zaman", "sonGuncelleme", "kapakResmi", "renkResimleri", "variants", "hareketler", "kalemler"]);
 function _degisimKisa(v) {
@@ -154,7 +155,12 @@ function kayitDegisiklikleri(tablo, eski, yeni) {
     if (DEGISIM_ATLA.has(alan) || alan === "pasif") return;
     if (JSON.stringify(o[alan] === undefined ? null : o[alan]) === JSON.stringify(n[alan] === undefined ? null : n[alan])) return;
     const t = DEGISIM_ALAN[alan];
-    if (t && t.deger) c.push(`${t.ad}: ${_degisimKisa(o[alan])} → ${_degisimKisa(n[alan])}`);
+    // MALİ GİZLİLİK (7-0b-1): bu kullanıcıya gizli alan görülmüşse (036 `gizlilikEtkinMi`) fiyat DEĞERİ günlüğe yazılmaz, yalnız "değişti".
+    // Bu kullanıcı gizli fiyatı zaten bilmez ve değiştiremez (sunucu KR167); bu, kendi cihazında oluşan metnin değer taşımamasının
+    // güvencesidir. Görme yetkisi olan kullanıcının yazdığı değerli satırı okurken sunucu (`gunluk_oku`) okuyanın yetkisine göre süzer.
+    if (t && t.deger && !(MALI_DEGER_ALANLARI.has(alan) && typeof gizlilikEtkinMi === "function" && gizlilikEtkinMi())) {
+      c.push(`${t.ad}: ${_degisimKisa(o[alan])} → ${_degisimKisa(n[alan])}`);
+    }
     else if (t) c.push(`${t.ad} değişti`);
     else digerleri.push(alan);
   });
@@ -459,9 +465,23 @@ async function gunlukBosalt() {
   await supabaseIstek("gunluk?id=not.is.null", { method: "DELETE" });
 }
 
+// MALİ GİZLİLİK (7-0b-1): bayrak açıkken `gunluk` tablosunun metin sütunları doğrudan okunamaz (sütun hakkı, 42501). Okuma o zaman
+// `gunluk_oku` işlevinden yapılır: eski satırlar DEĞİŞTİRİLMEZ, okuyanın fiyat görme yetkisine göre "alış/satış fiyatı: X → Y" kısmı
+// "değişti (gizli)" olarak döner (alış görebilen alış ayrıntısını, satış görebilen satış ayrıntısını görür). Bayrak kapalıyken bugünkü
+// istek gider, ek istek yok (045 `supabaseTumSatirlar` ile aynı "ret görülünce geç" kuralı).
+let _gunlukMaskeli = false;
 async function gunlukOku(sinir = 300) {
   if (!supabaseAcikMi()) return [];
-  return supabaseIstek(`gunluk?select=*&order=zaman.desc&limit=${Math.min(sinir, 1000)}`);
+  const limit = Math.min(sinir, 1000);
+  if (_gunlukMaskeli) return supabaseIstek("rpc/gunluk_oku", { method: "POST", body: JSON.stringify({ p_sinir: limit }) });
+  try {
+    return await supabaseIstek(`gunluk?select=*&order=zaman.desc&limit=${limit}`);
+  } catch (e) {
+    if (!/42501|permission denied/i.test(String((e && e.message) || e))) throw e;
+    const r = await supabaseIstek("rpc/gunluk_oku", { method: "POST", body: JSON.stringify({ p_sinir: limit }) });
+    _gunlukMaskeli = true;
+    return r;
+  }
 }
 
 const _surumler = {}; // tablo -> Map(id -> surum)

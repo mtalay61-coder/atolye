@@ -221,6 +221,11 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
           const bas = Number(offset || 0);
           return { durum: 200, govde: m === "HEAD" ? undefined : satir, ek: { "content-range": `${satir.length ? `${bas}-${bas + satir.length - 1}` : "*"}/${toplam}` } };
         }
+        // DÖNÜŞ SÜTUNLARI (7-0b-1, 15 Aralık): PostgREST `return=minimal`de satır döndürmez, `return=representation` + `select=`de yalnız
+        // seçilen sütunları döndürür. Köprü eskiden her yazmada `returning *` yapıyordu — sütun düzeyi okuma hakkı daraltılmış tabloda
+        // (M7-0b1: urunler fiyat sütunları) gerçek PostgREST'in geçireceği yazmayı 42501 ile düşürürdü. Gözlenen yanıt değişmez: minimalde
+        // gövde zaten dönmüyordu; seçimsiz temsilde yine `*`.
+        const donus = temsil ? (params.get("select") ? secim(params) : "*") : "1 as _";
         if (m === "POST") {
           const satirlar = Array.isArray(govde) ? govde : [govde];
           if (!satirlar.length) return { durum: 201, govde: temsil ? [] : undefined };
@@ -234,7 +239,7 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
             const guncel = sutunlar.filter((s) => !pk.includes(s));
             sql += ` on conflict (${pk.map(kimlik).join(", ")}) do ${guncel.length ? `update set ${guncel.map((s) => `${kimlik(s)} = excluded.${kimlik(s)}`).join(", ")}` : "nothing"}`;
           } else if (/resolution=ignore-duplicates/.test(prefer)) sql += " on conflict do nothing";
-          const r = await c.query(`with y as (${sql} returning *) select coalesce(json_agg(y), '[]'::json) as r from y`, deg);
+          const r = await c.query(`with y as (${sql} returning ${donus}) select coalesce(json_agg(y), '[]'::json) as r from y`, deg);
           return { durum: 201, govde: temsil ? r.rows[0].r : undefined };
         }
         if (m === "PATCH") {
@@ -242,14 +247,14 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
           deg.push(JSON.stringify(govde || {}));
           const where = suzgec(params, deg);
           const sql = `with y as (update public.${kimlik(tablo)} t set ${sutunlar.map((s) => `${kimlik(s)} = r.${kimlik(s)}`).join(", ")}
-            from json_populate_record(null::public.${kimlik(tablo)}, $1::json) r${where.replace(/"(\w+)"/g, (a, b) => `t."${b}"`)} returning t.*)
+            from json_populate_record(null::public.${kimlik(tablo)}, $1::json) r${where.replace(/"(\w+)"/g, (a, b) => `t."${b}"`)} returning ${donus === "*" ? "t.*" : donus === "1 as _" ? donus : donus.split(", ").map((x) => `t.${x}`).join(", ")})
             select coalesce(json_agg(y), '[]'::json) as r from y`;
           const r = await c.query(sql, deg);
           return { durum: 200, govde: temsil ? r.rows[0].r : undefined };
         }
         if (m === "DELETE") {
           const where = suzgec(params, deg);
-          const r = await c.query(`with y as (delete from public.${kimlik(tablo)}${where} returning *) select coalesce(json_agg(y), '[]'::json) as r from y`, deg);
+          const r = await c.query(`with y as (delete from public.${kimlik(tablo)}${where} returning ${donus}) select coalesce(json_agg(y), '[]'::json) as r from y`, deg);
           return { durum: 200, govde: temsil ? r.rows[0].r : undefined };
         }
         const e = new Error(`yöntem desteklenmiyor: ${m}`); e.code = "PGRST100"; throw e;

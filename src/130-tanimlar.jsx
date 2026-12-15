@@ -2826,11 +2826,25 @@ function SunucuArsiviBolumu({ kullanicilar, supabaseBagli, showToast }) {
     try {
       const secim = "select=id,tablo,islem,satir_id,veri,silen_eposta,zaman&order=zaman.desc";
       let r;
-      if (tablo) {
-        const tarih = /^\d{4}-\d{2}-\d{2}$/.test(baslangic) ? `&zaman=gte.${encodeURIComponent(`${baslangic}T00:00:00Z`)}` : "";
-        r = await supabaseTumSatirlar("silinen_arsiv", `${secim}&tablo=eq.${encodeURIComponent(tablo)}${tarih}&limit=5000`);
-      } else {
-        r = await supabaseIstek(`silinen_arsiv?${secim}&limit=200`);
+      // MALİ GİZLİLİK (7-0b-1): bayrak açıkken `silinen_arsiv.veri` doğrudan okunamaz (sütun hakkı, 42501) — Yönetici dahil. O zaman arşiv
+      // `arsiv_oku` işlevinden gelir: Yönetici tam, öteki roller ürün kopyası maskeli ve `silen_eposta`sız. Tarih süzgeci istemcide uygulanır
+      // (işlev yalnız tablo + sınır alır). Bayrak kapalıyken bugünkü istek gider.
+      const maskeliArsiv = async () => {
+        // Süzgeç İSTEK ANINDA sabitlenir: bekleme sırasında kullanıcı tablo / tarih değiştirse de yanıt kendi isteğine göre süzülür.
+        const sinir = tablo && /^\d{4}-\d{2}-\d{2}$/.test(baslangic) ? `${baslangic}T00:00:00Z` : "";
+        const g = await supabaseIstek("rpc/arsiv_oku", { method: "POST", body: JSON.stringify({ p_tablo: tablo || null, p_sinir: tablo ? 5000 : 200 }) });
+        return (Array.isArray(g) ? g : []).filter((x) => !sinir || String(x.zaman || "") >= sinir);
+      };
+      try {
+        if (tablo) {
+          const tarih = /^\d{4}-\d{2}-\d{2}$/.test(baslangic) ? `&zaman=gte.${encodeURIComponent(`${baslangic}T00:00:00Z`)}` : "";
+          r = await supabaseTumSatirlar("silinen_arsiv", `${secim}&tablo=eq.${encodeURIComponent(tablo)}${tarih}&limit=5000`);
+        } else {
+          r = await supabaseIstek(`silinen_arsiv?${secim}&limit=200`);
+        }
+      } catch (e) {
+        if (!/42501|permission denied|HTTP 40[13]/i.test(String((e && e.message) || e))) throw e;
+        r = await maskeliArsiv();
       }
       setSatirlar(Array.isArray(r) ? r : []);
       setDurum("");

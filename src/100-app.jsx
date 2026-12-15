@@ -507,8 +507,14 @@ function AtolyeUygulamasi() {
   // tanımlar yokken (girisAktifMi yok) kuruluyor, giriş açık tanımlar gelince bir çizim sonra kalkıyor; o arada kapı açılıp
   // giriş ekranındaki cihazın göç yazmaları sunucuya gidiyordu (sınamada paralel yük altında görüldü).
   const girisYapildi = !!aktifKullanici && aktifKullanici.id !== "test-modu";
+  // GİRİŞ EKRANINDA KAPALI (1.744.925, 7-0b-1 Ö-4 ölçümü — 1.744.924'te de vardı): oturumsuz açılış yetki reddiyle giriş ekranına
+  // düşünce (090 `setBulutGirisGerekli`) veri HİÇ okunmamıştır — tanımlar varsayılanda (girisAktifMi yok) ve stok/sipariş listeleri
+  // boştur. Kapı burada "acik" çıkıyordu: dakikalık yeniden gönderme (aşağıda `bekleyenleriYenidenGonder`) ekrandaki BOŞ ürün listesini
+  // yerele yazıp "gönderiyor", fark olmadığı için başarı sayıp bekleyen kayıt defterini siliyordu — giriş ekranında sayfa yenilenince
+  // önceki kullanıcının gönderilemeyen kaydı KAYBOLUYORDU (ölçüldü: test/inceleme/o4-yerel-kopya). Giriş ekranı = yazma kapalı.
   const yazmaOturumu = loading ? "bilinmiyor"
-    : ((!girisGerekli || girisYapildi) && !oturumDustu ? "acik" : "kapali");
+    : (bulutGirisGerekli ? "kapali"
+      : ((!girisGerekli || girisYapildi) && !oturumDustu ? "acik" : "kapali"));
   yazmaOturumuAyarla(yazmaOturumu);
   // Otomatik tanım yazma girişi (aşağıda `otomatikTanimYaz`): kendisinden ÖNCE tanımlı efektler ref'ten çağırır (TDZ).
   const otomatikTanimYazRef = useRef(null);
@@ -4871,6 +4877,12 @@ function AtolyeUygulamasi() {
     setBulutAyrintiAcik(false);
     setAktifKullanici(null);
     try { window.localStorage.removeItem("oturum:sonEtkinlik"); } catch (e) { /* */ }
+    // MALİ GİZLİLİK (7-0b-1, 240 §9.1): mali gizlilik yolu görüldüyse bellekte bu kullanıcının görme yetkisine göre okunmuş veri var
+    // (Yönetici ise TAM fiyatlar). Sonraki kullanıcı aynı sekmede girerse o bellek ona açılırdı. Sayfa yeniden yüklenir: bellek boşalır,
+    // açılış 049 sahiplik denetiminden geçer. Bayrak hiç görülmediyse bugünkü davranış (yeniden yükleme yok).
+    if ((typeof maskeliOkumaKullaniliyorMu === "function" && maskeliOkumaKullaniliyorMu("urunler")) || (typeof gizlilikEtkinMi === "function" && gizlilikEtkinMi())) {
+      setTimeout(() => { try { window.location.reload(); } catch (e) { /* */ } }, 50);
+    }
   };
   const [onayPaneliAcik, setOnayPaneliAcik] = useState(false);
   // SİTE YOKLAMASI GİRİŞ KARARINDAN SONRA (v1.744.451 — kullanıcı: "giriş gerekliliği ve oturum doğrulanana kadar … korumalı veriler

@@ -67,6 +67,7 @@ const DISA_AKTAR = [
   "ambalajUrunuMu", "ambalajDegiskenSatirMi", "ambalajRengiUygula", "receteRenkKapsamEksikleri",
   "ambalajRenkSecenekleri", "hareketYonu", "fisNoSiradaki", "fisOnEki", "tumFisNumaralari", "ibandanBanka", "bilinenSubeler", "BANKALAR", "code128Cubuklar", "barkodSvg", "parcaBarkoduUret", "barkodCoz",
   "KOD_HANE", "BARKOD_UZUNLUK", "kodMetni", "kodlariAta", "stokNoCakismalariniOnar", "cariKodlariAta", "cariKodMetni", "urunBarkoduKur", "hariciBarkodCoz", "hariciBarkodCakismasi", "hariciBarkodAyarla", "barkodTaninmamaSebebi", "urunBarkoduCoz", "varyantinBarkodu", "renkKoduBul", "bedenKoduBul", "barkodEksikleri", "imzaHesapla", "imzaBenzerligi", "gorselEslestir", "ozelKodGoc", "urunOzelKodAlanlari", "ozelKodCiftleri", "ozelKodMetni", "eslesenOzelKodlar", "ozelKodAlaniUyar", "ozelKodAlaniAdla", "ozelKodAlanlariniBirlestir", "ozelKodKapsamlari", "ozelKodKapsamYaz", "siradakiAdim", "dagitilmamis", "enBuyukUretimNo", "uretimAtamaEki", "uretimBolunmusMu", "uretimParcaKodlari", "stokDurumu", "rezervasyonKarsilama", "hammaddeRezervasyonDagit", "uretimKaynakEtiketi", "kaynakEtiketi",
+  "yerelMaliKarar", "maliGormeOzeti", "maliAlanGizliMi", "maliTipGizliMi", "GIZLI_HUCRE", "urunKaynakFiyati", "fiyatListesiTablosu", "fiyatListesiKaynaklari", "MALI_YEREL_ANAHTARLAR",   // 7-0b-1 mali gizlilik (birim-mali-gizlilik)
 ];
 
 // Varsayılan test her zaman güncel kaynak parçalarını alır; unutulmuş birleşik dosya sessiz eski-kod testi üretemez.

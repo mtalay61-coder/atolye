@@ -1,0 +1,213 @@
+# g7b2 — 7-0b-1 ürün alış/satış fiyatı gizliliği, sunucu ölçümü (yerel; 15 Aralık, istemci 1.744.925, paket M7-0b1)
+# Şablon den210_m70a (den210 + M7-0a). Bayrak YALNIZ bu sınama kopyasında açıldı; canlıda bayrak yok / açılmadı.
+# Kapsam: ürün alış/satış fiyatı (kolonlar, fiyat_kurallari, ek.ekFiyatlar, ek.fiyatGecmisi) — taban tablo, eski görünümler,
+#   maskeli okuma işlevleri, arşiv/çöp/günlük, yazma (KR167). Kullanıcılar: hic / alis / satis / iki / yon (sentetik).
+# Sonuç: satır 195 · sızıntı 0 · sorun 0 · Y7 AÇIK 2 (sipariş kalemi fiyatı; işlem belgesi — 7b/7c; GEÇTİ SAYILMAZ).
+# Bu sonuç "ürün fiyatı gizli" kabulü DEĞİLDİR: işlem belgeleri (Y7), türetilmiş maliyet (275/264, 7a), gerçek Supabase PostgREST
+#   sütun hakları, Realtime, Auth ayarı, stk_*/rct_*/pln_* dönüşleri, uçtan uca dışa aktarım ÖLÇÜLMEDİ.
+# den210 (M7-0a YOK) üzerinde paket KURULMAZ: önkoşul denetimi 55000 ile durur, hiçbir şey oluşturulmaz (bilinçli; hata değil).
+# Geri al döngüsü (den210_m70a kopyası): kur → bayrak aç → geri al: şema/hak farkı yalnız bilerek tutulan mali_gizlilik +
+#   mali_gizlilik_gunluk tabloları ve hakları; urunler veri md5 değişmedi; yeniden kurulum bayrağı kapalı başlatır.
+# Ham çıktı:
+psql:<depo>/stok-v2/model2/M7-0b1-fiyat-gizliligi.sql:74: NOTICE:  policy "mg_okuma" for relation "public.mali_gizlilik" does not exist, skipping
+psql:<depo>/stok-v2/model2/M7-0b1-fiyat-gizliligi.sql:546: NOTICE:  trigger "a0_urun_fiyat_gizlilik" for relation "public.urunler" does not exist, skipping
+psql:<depo>/stok-v2/model2/M7-0b1-fiyat-gizliligi.sql:615: NOTICE:  trigger "a0_cop_fiyat_gizlilik" for relation "public.cop" does not exist, skipping
+{"grup":"G","kim":"yon","gorebilir":{"alis":true,"satis":true},"beklenen":{"alis":true,"satis":true}}
+{"grup":"G","kim":"iki","gorebilir":{"alis":true,"satis":true},"beklenen":{"alis":true,"satis":true}}
+{"grup":"G","kim":"alis","gorebilir":{"alis":true,"satis":false},"beklenen":{"alis":true,"satis":false}}
+{"grup":"G","kim":"satis","gorebilir":{"alis":false,"satis":true},"beklenen":{"alis":false,"satis":true}}
+{"grup":"G","kim":"hic","gorebilir":{"alis":false,"satis":false},"beklenen":{"alis":false,"satis":false}}
+{"grup":"G","kim":"anon","gorebilir":{"alis":false,"satis":false},"beklenen":{"alis":false,"satis":false}}
+ERROR:  Mali gizlilik giriş kapalıyken açılamaz (kimlik yok, kimse fiyat göremezdi). Hiçbir şey değişmedi.
+CONTEXT:  PL/pgSQL function mali_gizlilik_ayarla(text,boolean) line 13 at RAISE
+{"grup":"G","ad":"giriş kapalı: iki izinli görür mü / bayrak açılır mı","gorebilir":"false","bayrakAcma":"Mali gizlilik giriş kapalıyken açılamaz (kimlik yok, kimse fiyat göremezdi). Hiçbir şey değişmedi."}
+{"grup":"K","kim":"hic","ad":"bayrak kapalı: taban tablo bugünkü gibi okunur","status":200,"fiyatGoruldu":true}
+{"grup":"K","kim":"hic","ad":"bayrak kapalı: kural boşaltma (bugünkü kural b3a2)","status":204,"fiyatAyni":false}
+{"grup":"K","kim":"hic","ad":"bayrak kapalı: cop okunur","status":200}
+{"grup":"-","ad":"bayrak açıldı (yalnız bu sınama kopyası)","veritabani":"g7b2_<pid>","sablon":"den210_m70a"}
+{"grup":"O1","kim":"hic","ad":"select=*","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"alis sütunu","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"satış + kurallar","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"ek","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"süzgeç alis>1000","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"süzgeç alis aralık","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"sıralama alis","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"süzgeç satış","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"süzgeç ek json","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"hic","ad":"izinli sütunlar (id, ad, kategori, surum)","status":200,"sizan":[]}
+{"grup":"O1","kim":"hic","ad":"sayım (HEAD count)","status":204,"aralik":"0-2/3"}
+{"grup":"O1","kim":"alis","ad":"select=*","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"alis sütunu","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"satış + kurallar","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"ek","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"süzgeç alis>1000","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"süzgeç alis aralık","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"sıralama alis","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"süzgeç satış","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"süzgeç ek json","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"alis","ad":"izinli sütunlar (id, ad, kategori, surum)","status":200,"sizan":[]}
+{"grup":"O1","kim":"alis","ad":"sayım (HEAD count)","status":204,"aralik":"0-2/3"}
+{"grup":"O1","kim":"satis","ad":"select=*","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"alis sütunu","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"satış + kurallar","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"ek","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"süzgeç alis>1000","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"süzgeç alis aralık","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"sıralama alis","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"süzgeç satış","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"süzgeç ek json","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"satis","ad":"izinli sütunlar (id, ad, kategori, surum)","status":200,"sizan":[]}
+{"grup":"O1","kim":"satis","ad":"sayım (HEAD count)","status":204,"aralik":"0-2/3"}
+{"grup":"O1","kim":"iki","ad":"select=*","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"alis sütunu","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"satış + kurallar","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"ek","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"süzgeç alis>1000","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"süzgeç alis aralık","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"sıralama alis","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"süzgeç satış","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"süzgeç ek json","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"iki","ad":"izinli sütunlar (id, ad, kategori, surum)","status":200,"sizan":[]}
+{"grup":"O1","kim":"iki","ad":"sayım (HEAD count)","status":204,"aralik":"0-2/3"}
+{"grup":"O1","kim":"yon","ad":"select=*","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"alis sütunu","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"satış + kurallar","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"ek","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"süzgeç alis>1000","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"süzgeç alis aralık","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"sıralama alis","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"süzgeç satış","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"süzgeç ek json","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"yon","ad":"izinli sütunlar (id, ad, kategori, surum)","status":200,"sizan":[]}
+{"grup":"O1","kim":"yon","ad":"sayım (HEAD count)","status":204,"aralik":"0-2/3"}
+{"grup":"O1","kim":"anon","ad":"anon urunler?select=*","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O1","kim":"anon","ad":"anon urunler?select=id,ad","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O2","kim":"hic","ad":"rpc urunler_oku","status":200,"sizan":[],"gizli_alanlar":["alis_fiyati","satis_fiyati","fiyat_kurallari","ek.ekFiyatlar","ek.fiyatGecmisi"],"gordu":0,"beklenen":0,"ciplakNull":[]}
+{"grup":"O2","kim":"hic","ad":"REST cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O2","kim":"hic","ad":"REST cop kimlik sütunları","status":200,"sizan":[]}
+{"grup":"O2","kim":"hic","ad":"rpc cop_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"hic","ad":"REST silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O2","kim":"hic","ad":"arşiv sayımı (078 bulut sayım yolu)","status":204,"aralik":"0-0/1"}
+{"grup":"O2","kim":"hic","ad":"rpc arsiv_oku","status":200,"sizan":[],"eposta":"yok"}
+{"grup":"O2","kim":"hic","ad":"REST gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O2","kim":"hic","ad":"rpc gunluk_oku","status":200,"sizan":[],"ornek":"Ürün güncellendi — G7 Model: alış fiyatı değişti (gizli) · satış fiyatı değişti (gizli) "}
+{"grup":"O2","kim":"hic","ad":"eski görünüm stok_hareketleri","status":200,"sizan":[]}
+{"grup":"O2","kim":"hic","ad":"eski görünüm siparisler_okuma","status":200,"sizan":[]}
+{"grup":"O2","kim":"hic","ad":"eski görünüm modeller","status":200,"sizan":[]}
+{"grup":"O2","kim":"hic","ad":"eski görünüm stk_stok","status":200,"sizan":[]}
+{"grup":"O2","kim":"hic","ad":"eski görünüm varyantlar","status":200,"sizan":[]}
+{"grup":"O2","kim":"hic","ad":"rpc hy_kart_kullanim_nedeni","status":200,"sizan":[]}
+{"grup":"Y7","kim":"hic","ad":"sipariş kalemi fiyatı (işlem belgesi)","status":200,"gorulen":["2345.67"],"durum":"AÇIK — 7b / 7c"}
+{"grup":"O2","kim":"alis","ad":"rpc urunler_oku","status":200,"sizan":[],"gizli_alanlar":["satis_fiyati","fiyat_kurallari[Satış]","ek.ekFiyatlar[Satış]","ek.fiyatGecmisi[Satış]"],"gordu":4,"beklenen":4,"ciplakNull":[]}
+{"grup":"O2","kim":"alis","ad":"REST cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O2","kim":"alis","ad":"REST cop kimlik sütunları","status":200,"sizan":[]}
+{"grup":"O2","kim":"alis","ad":"rpc cop_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"alis","ad":"REST silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O2","kim":"alis","ad":"arşiv sayımı (078 bulut sayım yolu)","status":204,"aralik":"0-0/1"}
+{"grup":"O2","kim":"alis","ad":"rpc arsiv_oku","status":200,"sizan":[],"eposta":"yok"}
+{"grup":"O2","kim":"alis","ad":"REST gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O2","kim":"alis","ad":"rpc gunluk_oku","status":200,"sizan":[],"ornek":"Ürün güncellendi — G7 Model: alış fiyatı: 1000 → 1234.56 · satış fiyatı değişti (gizli) "}
+{"grup":"O2","kim":"alis","ad":"eski görünüm stok_hareketleri","status":200,"sizan":[]}
+{"grup":"O2","kim":"alis","ad":"eski görünüm siparisler_okuma","status":200,"sizan":[]}
+{"grup":"O2","kim":"alis","ad":"eski görünüm modeller","status":200,"sizan":[]}
+{"grup":"O2","kim":"alis","ad":"eski görünüm stk_stok","status":200,"sizan":[]}
+{"grup":"O2","kim":"alis","ad":"eski görünüm varyantlar","status":200,"sizan":[]}
+{"grup":"O2","kim":"alis","ad":"rpc hy_kart_kullanim_nedeni","status":200,"sizan":[]}
+{"grup":"Y7","kim":"alis","ad":"sipariş kalemi fiyatı (işlem belgesi)","status":200,"gorulen":["2345.67"],"durum":"AÇIK — 7b / 7c"}
+{"grup":"O2","kim":"satis","ad":"rpc urunler_oku","status":200,"sizan":[],"gizli_alanlar":["alis_fiyati","fiyat_kurallari[Alış]","ek.ekFiyatlar[Alış]","ek.fiyatGecmisi[Alış]"],"gordu":5,"beklenen":5,"ciplakNull":[]}
+{"grup":"O2","kim":"satis","ad":"REST cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O2","kim":"satis","ad":"REST cop kimlik sütunları","status":200,"sizan":[]}
+{"grup":"O2","kim":"satis","ad":"rpc cop_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"satis","ad":"REST silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O2","kim":"satis","ad":"arşiv sayımı (078 bulut sayım yolu)","status":204,"aralik":"0-0/1"}
+{"grup":"O2","kim":"satis","ad":"rpc arsiv_oku","status":200,"sizan":[],"eposta":"yok"}
+{"grup":"O2","kim":"satis","ad":"REST gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O2","kim":"satis","ad":"rpc gunluk_oku","status":200,"sizan":[],"ornek":"Ürün güncellendi — G7 Model: alış fiyatı değişti (gizli) · satış fiyatı: 2000 → 2345.67"}
+{"grup":"O2","kim":"satis","ad":"eski görünüm stok_hareketleri","status":200,"sizan":[]}
+{"grup":"O2","kim":"satis","ad":"eski görünüm siparisler_okuma","status":200,"sizan":[]}
+{"grup":"O2","kim":"satis","ad":"eski görünüm modeller","status":200,"sizan":[]}
+{"grup":"O2","kim":"satis","ad":"eski görünüm stk_stok","status":200,"sizan":[]}
+{"grup":"O2","kim":"satis","ad":"eski görünüm varyantlar","status":200,"sizan":[]}
+{"grup":"O2","kim":"satis","ad":"rpc hy_kart_kullanim_nedeni","status":200,"sizan":[]}
+{"grup":"Y7","kim":"satis","ad":"sipariş kalemi fiyatı (işlem belgesi)","status":200,"gorulen":[],"durum":"görmüyor / yetkili"}
+{"grup":"O2","kim":"iki","ad":"rpc urunler_oku","status":200,"sizan":[],"gizli_alanlar":null,"gordu":9,"beklenen":9,"ciplakNull":[]}
+{"grup":"O2","kim":"iki","ad":"REST cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O2","kim":"iki","ad":"REST cop kimlik sütunları","status":200,"sizan":[]}
+{"grup":"O2","kim":"iki","ad":"rpc cop_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"iki","ad":"REST silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O2","kim":"iki","ad":"arşiv sayımı (078 bulut sayım yolu)","status":204,"aralik":"0-0/1"}
+{"grup":"O2","kim":"iki","ad":"rpc arsiv_oku","status":200,"sizan":[],"eposta":"yok"}
+{"grup":"O2","kim":"iki","ad":"REST gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O2","kim":"iki","ad":"rpc gunluk_oku","status":200,"sizan":[],"ornek":"Ürün güncellendi — G7 Model: alış fiyatı: 1000 → 1234.56 · satış fiyatı: 2000 → 2345.67"}
+{"grup":"O2","kim":"iki","ad":"eski görünüm stok_hareketleri","status":200,"sizan":[]}
+{"grup":"O2","kim":"iki","ad":"eski görünüm siparisler_okuma","status":200,"sizan":[]}
+{"grup":"O2","kim":"iki","ad":"eski görünüm modeller","status":200,"sizan":[]}
+{"grup":"O2","kim":"iki","ad":"eski görünüm stk_stok","status":200,"sizan":[]}
+{"grup":"O2","kim":"iki","ad":"eski görünüm varyantlar","status":200,"sizan":[]}
+{"grup":"O2","kim":"iki","ad":"rpc hy_kart_kullanim_nedeni","status":200,"sizan":[]}
+{"grup":"Y7","kim":"iki","ad":"sipariş kalemi fiyatı (işlem belgesi)","status":200,"gorulen":[],"durum":"görmüyor / yetkili"}
+{"grup":"O2","kim":"yon","ad":"rpc urunler_oku","status":200,"sizan":[],"gizli_alanlar":null,"gordu":9,"beklenen":9,"ciplakNull":[]}
+{"grup":"O2","kim":"yon","ad":"REST cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O2","kim":"yon","ad":"REST cop kimlik sütunları","status":200,"sizan":[]}
+{"grup":"O2","kim":"yon","ad":"rpc cop_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"yon","ad":"REST silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O2","kim":"yon","ad":"arşiv sayımı (078 bulut sayım yolu)","status":204,"aralik":"0-0/1"}
+{"grup":"O2","kim":"yon","ad":"rpc arsiv_oku","status":200,"sizan":[],"eposta":"yok"}
+{"grup":"O2","kim":"yon","ad":"REST gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O2","kim":"yon","ad":"rpc gunluk_oku","status":200,"sizan":[],"ornek":"Ürün güncellendi — G7 Model: alış fiyatı: 1000 → 1234.56 · satış fiyatı: 2000 → 2345.67"}
+{"grup":"O2","kim":"yon","ad":"eski görünüm stok_hareketleri","status":200,"sizan":[]}
+{"grup":"O2","kim":"yon","ad":"eski görünüm siparisler_okuma","status":200,"sizan":[]}
+{"grup":"O2","kim":"yon","ad":"eski görünüm modeller","status":200,"sizan":[]}
+{"grup":"O2","kim":"yon","ad":"eski görünüm stk_stok","status":200,"sizan":[]}
+{"grup":"O2","kim":"yon","ad":"eski görünüm varyantlar","status":200,"sizan":[]}
+{"grup":"O2","kim":"yon","ad":"rpc hy_kart_kullanim_nedeni","status":200,"sizan":[]}
+{"grup":"Y7","kim":"yon","ad":"sipariş kalemi fiyatı (işlem belgesi)","status":200,"gorulen":[],"durum":"görmüyor / yetkili"}
+{"grup":"O2","kim":"anon","ad":"portal (müşteri G1)","status":200,"gorulen":["4567.89"],"beklenen":["4567.89"]}
+{"grup":"O2","kim":"anon","ad":"portal geçersiz anahtar","status":400,"kod":"P0001","ileti":"GECERSIZ_KOD","gorulen":[]}
+{"grup":"O2","kim":"anon","ad":"site_modeller başka grup (anon)","status":403,"kod":"42501","ileti":"permission denied for function site_modeller","sizan":[]}
+{"grup":"O2","kim":"anon","ad":"urunler_oku (anon)","status":403,"kod":"42501","ileti":"permission denied for function urunler_oku","sizan":[]}
+{"grup":"O2","kim":"anon","ad":"cop_oku (anon)","status":403,"kod":"42501","ileti":"permission denied for function cop_oku","sizan":[]}
+{"grup":"O2","kim":"anon","ad":"arsiv_oku (anon)","status":403,"kod":"42501","ileti":"permission denied for function arsiv_oku","sizan":[]}
+{"grup":"O2","kim":"anon","ad":"gunluk_oku (anon)","status":403,"kod":"42501","ileti":"permission denied for function gunluk_oku","sizan":[]}
+{"grup":"O2","kim":"hic","ad":"site_modeller başka grup (giriş yapmış)","status":403,"kod":"42501","ileti":"permission denied for function site_modeller","sizan":[]}
+{"grup":"O2","kim":"satis","ad":"site_modeller başka grup (giriş yapmış)","status":403,"kod":"42501","ileti":"permission denied for function site_modeller","sizan":[]}
+{"grup":"O2","kim":"anon","ad":"herkese_acik_vitrin","status":200,"sizan":[]}
+{"grup":"O3","kim":"hic","ad":"hic ad değiştirir (korumali_yaz, sürümlü)","status":200,"fiyatAyni":true,"surum":"3→4","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic kategori + paketleme notu (REST PATCH)","status":200,"fiyatAyni":true,"surum":"4→5","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic ek anahtarı yazar (korumali_yaz ek_yama)","status":200,"fiyatAyni":true,"surum":"5→6","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic ek'i bütün yazar (REST PATCH, ekFiyatlar yok)","status":204,"fiyatAyni":true,"surum":"6→7","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic alış fiyatı yazar (REST)","status":400,"kod":"KR167","ileti":"KR167: \"G7 Model 2\" — alış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","fiyatAyni":true,"surum":"7→7","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic alış fiyatını açık null yapar (korumali_yaz)","status":400,"kod":"KR167","ileti":"KR167: \"G7 Model 2\" — alış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","fiyatAyni":true,"surum":"7→7","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic satış fiyatı yazar (korumali_yaz)","status":400,"kod":"KR167","ileti":"KR167: \"G7 Model 2\" — satış fiyatını görme yetkiniz yok; değiştiremez ya da silemezsiniz. Kayıt yazılmadı.","fiyatAyni":true,"surum":"7→7","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic fiyat kurallarını boşaltır (REST [])","status":204,"fiyatAyni":true,"surum":"7→8","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic kural ekler (REST, alış kuralı)","status":400,"kod":"KR167","ileti":"KR167: \"G7 Model 2\" — fiyat kuralları içindeki alış fiyatları görme yetkiniz yok; bu değerleri değiştiremezsin","fiyatAyni":true,"surum":"8→8","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic ekFiyatlar'a öğe ekler","status":400,"kod":"KR167","ileti":"KR167: \"G7 Model 2\" — ek.ekFiyatlar içindeki satış fiyatları görme yetkiniz yok; bu değerleri değiştiremezsini","fiyatAyni":true,"surum":"8→8","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic fiyatGecmisi'ne kayıt ekler (sahte satış günlüğü)","status":400,"kod":"KR167","ileti":"KR167: \"G7 Model 2\" — ek.fiyatGecmisi içindeki satış fiyatları görme yetkiniz yok; bu değerleri değiştiremezsi","fiyatAyni":true,"surum":"8→8","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic fiyatGecmisi'ni boşaltır (gizli günlük korunur)","status":200,"fiyatAyni":true,"surum":"8→9","gunlukArtis":0}
+{"grup":"O3","kim":"alis","ad":"alis kendi kuralını değiştirir (gördüğü alt küme)","status":200,"fiyatAyni":false,"surum":"9→10","gunlukArtis":0}
+{"grup":"O3","kim":"alis","ad":"alis satış kuralı ekler (göremediği)","status":400,"kod":"KR167","ileti":"KR167: \"G7 Model 2\" — fiyat kuralları içindeki satış fiyatları görme yetkiniz yok; bu değerleri değiştiremezsi","fiyatAyni":true,"surum":"11→11","gunlukArtis":0}
+{"grup":"O3","kim":"satis","ad":"satis ekFiyatlar satış öğesini siler (gördüğü)","status":200,"fiyatAyni":false,"surum":"11→12","gunlukArtis":0}
+{"grup":"O3","kim":"iki","ad":"iki alış fiyatını değiştirir","status":200,"fiyatAyni":false,"surum":"13→14","gunlukArtis":0}
+{"grup":"O3","kim":"iki","ad":"iki alış fiyatını açık temizler (null)","status":200,"fiyatAyni":false,"surum":"14→15","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic yeni kart (fiyatsız)","status":200,"fiyatAyni":false,"surum":"-→1","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"hic yeni kart (alış 99)","status":400,"kod":"KR167","ileti":"KR167: \"G7 Yeni 2\" — alış fiyatını görme yetkiniz yok; yeni kartta alış fiyatı veremezsiniz. Kayıt yazılmadı.","fiyatAyni":true,"surum":"-→-","gunlukArtis":0}
+{"grup":"O3","kim":"hic","ad":"çöpe taşı + geri yükle (maskeli oturum)","cop":{"status":201},"sil":{"status":204},"copSunucudaTam":true,"copOkuSizan":[],"geri":{"status":200},"fiyatAyni":true}
+{"grup":"O3","kim":"hic","ad":"çöp kopyası maskeli güncelleme","status":204,"gizliKorundu":true}
+{"grup":"O3","kim":"hic","ad":"çöp kopyasında alış fiyatı değiştirme","status":400,"kod":"KR167","ileti":"KR167: çöp kopyası \"G7 Çöpteki 2\" — alış fiyatını görme yetkiniz yok. Kayıt yazılmadı."}
+{"grup":"O5","kim":"hic","ad":"urunler_oku — geçerli sürüm","status":200,"sizan":[],"ayni":true}
+{"grup":"O5","kim":"hic","ad":"eski istemci select=* — geçerli sürüm","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O5","kim":"hic","ad":"urunler_oku — sürüm yok","status":200,"sizan":[],"ayni":true}
+{"grup":"O5","kim":"hic","ad":"eski istemci select=* — sürüm yok","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O5","kim":"hic","ad":"urunler_oku — eski sürüm","status":200,"sizan":[],"ayni":true}
+{"grup":"O5","kim":"hic","ad":"eski istemci select=* — eski sürüm","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O5","kim":"hic","ad":"urunler_oku — uydurma yeni sürüm","status":200,"sizan":[],"ayni":true}
+{"grup":"O5","kim":"hic","ad":"eski istemci select=* — uydurma yeni sürüm","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O5","kim":"hic","ad":"urunler_oku — ek beyan başlığı","status":200,"sizan":[],"ayni":true}
+{"grup":"O5","kim":"hic","ad":"eski istemci select=* — ek beyan başlığı","status":403,"kod":"42501","ileti":"permission denied for table urunler","sizan":[]}
+{"grup":"O6","kim":"hic","ad":"bayrağı kapatmayı dener","status":403,"kod":"42501","ileti":"Mali gizlilik ayarını yalnız Yönetici değiştirebilir. Hiçbir şey değişmedi.","bayrak":"t"}
+{"grup":"O6","kim":"hic","ad":"bayrak tablosuna doğrudan yazma","status":403,"kod":"42501","ileti":"permission denied for table mali_gizlilik","bayrak":"t"}
+{"grup":"O6","kim":"hic","ad":"kendine fiyat görme izni (Tanımlar PATCH)","status":403,"kod":"42501","ileti":"Kullanıcı listesini ve giriş ayarını yalnız Yönetici değiştirebilir","gorebilirSonra":"false"}
+{"grup":"O6","kim":"hic","ad":"bayrak geçmişini okuma","status":403,"kod":"42501","ileti":"Mali gizlilik geçmişini yalnız Yönetici okur."}
+{"grup":"O6","kim":"yon","ad":"bayrak geçmişini okuma","status":200,"kayit":1}
+# özet: satır 195 · sızıntı 0 · sorun 0 · Y7 açık (işlem belgesi; geçti sayılmaz) 2
+rc=0
