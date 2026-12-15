@@ -358,6 +358,8 @@ istek gitmez, tüm koşularda +1. Tablo farkı yalnız gunluk.
 `__gizliAlanlar` görünce açılır) veya verinin derinde gizli işareti varsa `kod: KR165`, kalıcı ret döner. Bağlandığı yollar: 030 `tekilYaz`
 (`birlestirme:false`), 040 `tabloYaz` (`topluSilmeIzni`), 093 `yedegiUygula`, 100 `veritabaniSifirla`, 130 arşiv dönüşü.
 Fişsiz eski sistemdeki mamul renk kodlaması (100, `topluSilmeIzni` kullanan yol) da maske altında kapanır — bilinçli; o yol ayrıca ele alınmalı.
+**KAPSAM DÜZELTMESİ (§6.10.5):** bu paragraf eksikti. Kapı tabloya bakmaz; gizlilik etkinken `topluSilmeIzni` kullanan HER yazmayı keser: çöp
+boşaltma (`077-cop.jsx:180`) ve ad değiştirme (`082-ad-degistir.jsx:89,150,321`) da maske altında durur. Bugün maske kapalı; işlevsel kısıt olarak açık.
 g70c TT: K2'de maskesiz tam yollar açık ve kayıp 0; maske işaretiyle hepsi KR165 ile kapalı. **Sunucu tarafında tam tablo kapanışı yok**;
 bu 7-0b'den önce zorunlu gereksinim.
 
@@ -374,9 +376,74 @@ satırlardır; bu sözleşmeye bağlı **istisnadır** — sözleşme sunucuda u
 - Sunucu takımları iki şablonda: a1 184 ✓ / 0 ✗ / 2 ⚠, a4o 85 ✓, a4d 95 ✓, a4s3 141 ✓; iki şablon arasında ✓ satırı farkı 0.
 - Birim: yeni `birim-yazma-korumasi-70a` 8 geçti; `birim-yedek-fis-kilidi` 5 ✓ (KR165 durumu eklendi); öteki ilgili birim testleri temiz.
 - Tarayıcı senaryoları (ilgili 20): 18 AYNI; `tanim-is-sirasi` ve `yazma-kapisi` bilerek FARKLI, altın güncellendi (§6.9.3).
-- **Ölçülmedi:** tam `kosu.sh`; cariler / uretim iki istemci yarışı; gerçek ağ gecikmesi; a2 / a3 / a4h M7-0a şablonuyla.
+- **Ölçülmedi (bu turda):** tam `kosu.sh`; cariler / uretim iki istemci yarışı; gerçek ağ gecikmesi; a2 / a3 / a4h M7-0a şablonuyla.
+  → İlk, ikinci ve dördüncü §6.10'da **ölçüldü**; gerçek ağ gecikmesi hâlâ ölçülmedi.
 
 #### 6.9.8 Hâlâ açık (7-0b'ye geçişi engeller)
 1. Maaş yetkisi (B6). 2. Fiş indirim / maliyet / kâr alanları (7c). 3. Gerçek sunucu maskelemesi (§6.9.6 sözleşmesiyle). 4. Sunucu tarafı tam
 tablo kapanışı (§6.9.5). 5. Eski istemci yazmasının engellenmesi (sürüm kapısı, ayrı onay). 6. M7-0a canlı kurulumu (ayrı onay).
 7. §6.9.7'de "ölçülmedi" denenler. 8. T0 bedelinin inceltilmesi (sistem kaynaklı kayıtlar).
+
+### 6.10 7-0a yerel kabul kaydına SUNUŞ — ölçülen yazma koruması kapsamı (15 Aralık, 1.744.924)
+
+Bu bölüm 7-0a'yı **yerel kabul kaydına sunar**; kabul kullanıcınındır, burada kabul edildi denmez. Kapsam yalnız ölçülen yazma korumasıdır.
+"Mali gizlilik tamamlandı" ya da "7-0b açılabilir" DENMEZ. Okuma hakları değişmedi; canlı, main, yayın, sürüm kapısı, ücret taşıma kapsam dışı.
+
+#### 6.10.1 Cari ve üretim iki istemci yarışı (g70c YC / YU — `test/inceleme/g70c-iki-istemci.js`)
+İki ayrı süreç (iki "cihaz"), gerçek PG, gerçek istemci kodu; her biri 18 yarış (sıra × gecikme × sürümlü/sürümsüz).
+- **YC (cariler):** A (dar yetki: cari/üretim/sipariş, mali alanlar maskeli) telefon değiştirir; B (fiyat yetkili) fiyat grubu /
+  `ek.fiyatGrubuId` değiştirir. Kayıp denetimi: telefon, fiyat grubu, `ek.whatsapp`, `ek` içinde `__gizliAlanlar` sızıntısı.
+- **YU (üretim):** A notu değiştirir; B (geniş yetki) `ek.prosesUcretleri` değiştirir. Kayıp denetimi: not, `prosesUcretleri`,
+  `bolumTahakkuklari`, `ek.notG70`, atamanın `tamir_ucret`'i.
+
+| Birleşim | YC kayıp | YU kayıp | Sessiz ezme |
+|---|---|---|---|
+| K2: 924 istemci + güncel M7-0a | 0 / 18 | 0 / 18 | 0 |
+| K1: 923 + eski M7-0a | 6 | 7 | — |
+| K3: 923 + güncel M7-0a | 6 | 6 | — |
+| K4: 924 + eski M7-0a | 6 | 6 | — |
+
+K1/K3/K4 kayıplarının hepsi sürümsüz yazmada (B'nin güncel fiyat grubu / proses ücretinin ezilmesi dahil) → eski istemci / eski paket
+karışımı sürüm kapısı gereksinimidir (ayrı onay). K2'de maskeli A mali alanları "(yok)" gördü, yazmadı. Ayrıntı:
+`test/inceleme/g70c-iki-istemci-sonuc.txt` ("7-0a KAPANIŞI — CARİ VE ÜRETİM").
+**Sınır:** gerçek ağ gecikmesi, 2'den çok istemci, `siparis_kalemleri.fiyat` ve `uretim_atamalari.tamir_ucret` üzerine doğrudan yarış
+**ölçülmedi** (tamir_ucret yalnız "kaybolmadı" diye denetlendi).
+
+#### 6.10.2 Yazma korumalı şablonda a2 / a3 / a4h (den210 ↔ den210_m70a yan yana)
+den210_m70a = den210 + güncel M7-0a (`korumali_yaz` ve Tanımlar tetikleyicisinin md5'i dosyanın taze uygulamasıyla aynı doğrulandı).
+
+| Takım | Kurulum | Her iki şablonda |
+|---|---|---|
+| a2 `A,Y,T,G,K,I,V` | M3 + M4 eki (M4-5b dahil) | 79 ✓ / 0 ✗ / 0 ⚠ |
+| a2 `R` | yalnız M3 (M4 kuruluyken R öncülü G2 nedeniyle kurulamıyor — A4-5-RAPOR bilinen sınır) | 9 ✓ / 0 ✗ / 1 ⚠ (A2-R5, bilinen SINIR) |
+| a3 | `A3_M4 A3_M44 A3_M45 A3_M45B` | 260 ✓ / 0 ✗ / 0 ⚠ |
+| a4h | `A4_M44` | 95 ✓ / 0 ✗ |
+
+Kimlikler normalleştirilince iki şablonun ölçüt kümesi aynı; kalan satır farkları yalnız ✓ satırlarındaki rastgele kimlik / sayı içeriği.
+Çıktılar: `test/model2/cikti/{a2,a2R,a3,a4h}-m70a-kurulu*.txt`. **Ölçülmedi:** a2 `R` M4 kuruluyken (G2 öncülü).
+
+#### 6.10.3 Son kodla tam `kosu.sh` (1.744.924)
+`./yap.sh` rc=0, tüm denetimler temiz. `KOSU_IS=6 ./test/kosu.sh` **rc=0**: birim testleri geçti (`yazma korumasi 7-0a: 8 geçti, 0 kaldı`),
+"tarayıcı testleri temiz", **285 senaryo AYNI, FARKLI 0**. Bu koşuda hiçbir `altin-*.txt` güncellenmedi. İki bilinçli davranış değişikliği
+(`tanim-is-sirasi`, `yazma-kapisi`) önceki commit'te gerekçesiyle (§6.9.3) altına işlenmişti; gerekçe korunur. Başka fark yok, otomatik
+beklenti güncellemesi yapılmadı.
+
+#### 6.10.4 T0 — açık işlevsel kısıt (ÇÖZÜLMÜŞ SAYILMAZ)
+Tabansız Tanımlar farkı artık çakışma → inceleme (yanlış başarı yok; kullanıcı kabul etti). Ama bu yolda **otomatik işçilik kartı
+oluşmaz**: belirsiz kayıt korunur ve incelemeye bırakılır. Bu bir **işlevsel kısıttır**, açık kalır; inceltilmesi (sistem kaynaklı kayıtlar)
+ayrı iş.
+
+#### 6.10.5 KR165 kapsam düzeltmesi
+§6.9.5 ve önceki notlar yalnız renk kodlamasını saymıştı. Kaynak okuması: 036 `tamTabloYoluEngeli` gizlilik etkinken tabloya bakmadan
+**her** `topluSilmeIzni` yazmasını keser. Maske altında duracak yollar: çöp boşaltma (`077-cop.jsx:180`), ad değiştirme
+(`082-ad-degistir.jsx:89,150,321`), mamul renk kodlaması (`100-app.jsx:4012`), veritabanı sıfırlama (`100-app.jsx:3339`), yedekten geri
+yükleme (093). Bugün maske kapalı → davranış değişmedi (kosu.sh AYNI). Bu **açık işlevsel kısıttır**; daraltma 7-0b-1'de (240 §2.3).
+
+#### 6.10.6 Sunulan kapsam ve hâlâ açık olanlar
+**Sunulan (ölçülen):** urunler / cariler / uretim üzerinde alan düzeyi korumalı yazma; iki istemci yarışında yeni istemci + yeni pakette
+kayıp / sessiz ezme 0 (urunler Y, cariler YC, üretim YU); maskeleme sözleşmesi (§6.9.6) istemci kapısı ve sınamalarla; tam tablo yolları
+istemcide KR165 kapısında; sunucu takımları (a1, a2, a3, a4h, a4o, a4d, a4s3) iki şablonda 0 ✗; tam kosu 285 AYNI.
+**Açık (sunuşu daraltır):** sunucu tarafı tam tablo kapanışı yok; gerçek sunucu maskelemesi yok; eski istemci yazması engellenmiyor (sürüm
+kapısı, ayrı onay); T0 işçilik kartı kısıtı (§6.10.4); KR165 işlevsel kısıtları (§6.10.5); B6 maaş yetkisi; indirim / maliyet / kâr alanları;
+ölçülmeyenler (ağ gecikmesi, >2 istemci, `siparis_kalemleri` yarışı, a2 R + M4). Canlı kurulum yok (ayrı onay).
+Sonraki: yalnız 7-0b'nin ilk dilimi **planlandı** — 240 (kod yok).

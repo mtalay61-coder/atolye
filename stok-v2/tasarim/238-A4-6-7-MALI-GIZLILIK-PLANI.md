@@ -321,3 +321,11 @@ K-9…K-14 (7-0a uygulamasından önce).
   `__gizliAlanlar`. Gerçek `null` yalnız açık temizleme. g70a'daki üç satır "korundu" değil, bu sözleşmeye bağlı istisna.
 - Hâlâ açık: B6 maaş yetkisi, indirim / maliyet / kâr alanları (7c), gerçek sunucu maskelemesi, sunucu tarafı tam tablo kapanışı,
   eski istemci yazmasının engellenmesi (sürüm kapısı).
+
+### 11.2 7-0a yerel kabul kaydına sunuş (15 Aralık — 239 §6.10)
+
+- Cariler (YC) ve üretim (YU) iki istemci yarışı ölçüldü: 924 + güncel M7-0a'da kayıp / sessiz ezme 0; eski karışımlarda 6–7 (sürümsüz).
+- a2 / a3 / a4h yazma korumalı şablonda: 0 ✗ (a2 R ayrı, M4'süz — bilinen G2 sınırı). Tam `kosu.sh` rc=0, 285 AYNI; altın güncellenmedi.
+- T0'da otomatik işçilik kartının oluşmaması **açık işlevsel kısıt** (çözülmüş sayılmaz).
+- KR165 kapsam düzeltmesi: maske altında çöp boşaltma ve ad değiştirme de durur (yalnız renk kodlaması değil).
+- 7-0a yerelde kabul kaydına **sunuldu**; 7-0b'nin yalnız ilk dilimi planlandı (240). Okuma hakları değişmedi.
