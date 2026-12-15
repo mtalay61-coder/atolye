@@ -1,0 +1,84 @@
+# k6 kurtarma kopyası — gerçek tarayıcı deposu (Chromium, IndexedDB atolye-depo), 1.744.928 son kod
+# Üç ardışık koşu (15/16/17); aşağıdaki ayrıntı 17. koşudur. Yollar maskelenmiştir.
+# koşu 15: SONUÇ: 42 geçti, 0 kaldı
+#        çıkış → giriş ekranı 3060 ms, sayfa yenilemesi 6311 ms (takılı depo: kurtarma denetimi ≤3 sn + günlük temizlik ≤3 sn)
+#        S öncesi bekleyen defter (okumalar açık) 2 ms'de boşaldı
+#        firma değişimi → yenileme 294 ms
+# koşu 16: SONUÇ: 42 geçti, 0 kaldı
+#        çıkış → giriş ekranı 3066 ms, sayfa yenilemesi 6334 ms (takılı depo: kurtarma denetimi ≤3 sn + günlük temizlik ≤3 sn)
+#        S öncesi bekleyen defter (okumalar açık) 2 ms'de boşaldı
+#        firma değişimi → yenileme 266 ms
+
+■ Y · g7yon (Yönetici) — günlük yedek gerçek IndexedDB'de
+  ✓ [Y yüklendi] "hazir"
+     localStorage'da kalan atolye: anahtarları: ["atolye:oturum"]
+  ✓ [Y köprü gerçek: tohum IndexedDB'ye taşındı (göç işareti + stok + tanımlar), localStorage'da atolye:stok:items kalmadı] [true,true,true,false]
+  ✓ [Y olumlu denetim: bugünün günlük yedeği IndexedDB'de ve işaretli fiyat taşıyor] [true,true]
+
+■ R1 · Geri yükle — kurtarma dosyası indirildi, doğrulama İPTAL
+  ✓ [R1 panel bugünün yedeğini listeliyor] true
+  ✓ [R1 indirme oldu, doğrulama sorusu soruldu (sorumluluk metni dahil)] [1,1]
+  ✓ [R1 geri yükleme DURDU: kopya yazılmadı, durum etiketi yok, ekranda durdu iletisi] [false,null,true]
+  ✓ [R1 [c] korunanlar aynı] {"ls":{"bekleyen:kayitlar":{"cariler":{"ana":{"c1":1,"c2":1,"c3":1},"cocuk":{}},"urunler":{"ana":{"u1":1,"u2":1},"cocuk":{"stok_hareketleri":1}}},"bekleyen:sahip@mqdgucoomgqcvhvgixbl":{"firma":"mqdgucoomgqcvhvgixbl","kullanici":"g7yon@atolye.local"},"bekleyen:yazma":{"cari:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"fisdefter:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"stok:items":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"tanimlar:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1}}},"idbVeri":["cari:data","cop:data","fisdefter:data","muhasebe:data","onaylar:data","siparis:data","stok:items","stokrez:data","tanimlar:data","uretim:siparisler"]}
+
+■ R2 · Geri yükle (yazma düşüyor) — indirildi + doğrulandı
+  ✓ [R2 kopya cihazda (IndexedDB), durum belirsiz + indirildi + sahibi yon (oturum e-postası)] [true,"belirsiz",true,"g7yon@atolye.local"]
+  ✓ [R2 indirilen dosya: ad durumdakiyle aynı, özet durumdakiyle aynı, içinde işaretli fiyat, cihazdaki kopyayla birebir] [true,true,true,true]
+  ✓ [R2 gönderilemeyen geri yükleme yazmaları bekleyen defterde (ölçüm c'nin konusu var)] true
+
+■ L1 · Etkileşimli çıkış, belirsiz kopya → soru → İPTAL
+  ✓ [L1 soru BELİRSİZ diyor; çıkış YAPILMADI (menü duruyor, giriş ekranı yok); kopya + durum yerinde] [1,true,true,false,true,true]
+  ✓ [L1 [c] korunanlar aynı] {"ls":{"bekleyen:kayitlar":{"cariler":{"ana":{"c1":1,"c2":1,"c3":1},"cocuk":{}},"urunler":{"ana":{"u1":1,"u2":1},"cocuk":{"stok_hareketleri":1}}},"bekleyen:sahip@mqdgucoomgqcvhvgixbl":{"firma":"mqdgucoomgqcvhvgixbl","kullanici":"g7yon@atolye.local"},"bekleyen:yazma":{"cari:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"fatura:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"fisdefter:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"gorev:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"koli:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"mesaj:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"model:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"muhasebe:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"stok:items":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"tanimlar:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"teklif:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1}}},"idbVeri":["cari:data","cop:data","fatura:data","fisdefter:data","gorev:data","koli:data","mesaj:data","model:data","muhasebe:data","onaylar:data","siparis:data","stok:items","stokrez:data","tanimlar:data","teklif:data","uretim:siparisler"]}
+
+■ T · [ölçüm b] 3 sn temizlik süresi aşılıyor
+     çıkış → giriş ekranı 3069 ms, sayfa yenilemesi 6282 ms (takılı depo: kurtarma denetimi ≤3 sn + günlük temizlik ≤3 sn)
+  ✓ [T çıkış takılmadı: giriş ekranı 3–5 sn, yenileme 6–9 sn içinde; kurtarma sorusu sorulmadı (depo yanıt vermedi → kopya kararı verilemedi, kopya kaldı)] [true,true,0]
+  ✓ [T temizlik BİTMEDİ: eski günlük yedekler + bugünkü + kurtarma kopyası IndexedDB'de duruyor; yedek sahip etiketi kaldırılmış] [true,true,false]
+  ✓ [T [c] korunanlar aynı] {"ls":{"bekleyen:kayitlar":{"cariler":{"ana":{"c1":1,"c2":1,"c3":1},"cocuk":{}},"urunler":{"ana":{"u1":1,"u2":1},"cocuk":{"stok_hareketleri":1}}},"bekleyen:sahip@mqdgucoomgqcvhvgixbl":{"firma":"mqdgucoomgqcvhvgixbl","kullanici":"g7yon@atolye.local"},"bekleyen:yazma":{"cari:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"fatura:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"fisdefter:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"gorev:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"koli:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"mesaj:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"model:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"muhasebe:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"stok:items":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"tanimlar:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1},"teklif:data":{"deneme":1,"hata":1,"tablo":1,"zaman":1}}},"idbVeri":["cari:data","cop:data","fatura:data","fisdefter:data","gorev:data","koli:data","mesaj:data","model:data","muhasebe:data","onaylar:data","siparis:data","stok:items","stokrez:data","tanimlar:data","teklif:data","uretim:siparisler"]}
+  ✓ [T g7hic yüklendi] "hazir"
+     IZ: ["843802 SET bekleyen:ucusta 49","843804 SET bekleyen:kayitlar 343","843804 SET bekleyen:ucusta 25","843804 SET bekleyen:kayitlar 343","843804 SET bekleyen:ucusta 2","843805 SET bekleyen:yazma 378","843806 SET bekleyen:yazma 543","843812 SET bekleyen:yazma 543","843820 SET bekleyen:yazma 543","843842 SET bekleyen:yazma 706","843843 SET bekleyen:yazma 706","844789 SET bekleyen:sahip@mqdgucoomgqcvhvgixbl 100","844793 SET bekleyen:kayitlar 343","844793 SET bekleyen:ucusta 25","844794 SET bekleyen:kayitlar 343","844794 SET bekleyen:ucusta 49","844848 SET bekleyen:yazma 706","844906 SET bekleyen:yazma 706","844990 SET bekleyen:yazma 706","845026 SET bekleyen:yazma 706","845115 SET bekleyen:yazma 706","845191 SET bekleyen:kayitlar 343","845191 SET bekleyen:ucusta 25","845192 SET bekleyen:yazma 692","845192 SET bekleyen:kayitlar 343","845192 SET bekleyen:ucusta 49","845193 SET bekleyen:kayitlar 343","845193 SET bekleyen:ucusta 25","845194 SET bekleyen:yazma 678","845194 SET bekleyen:kayitlar 343","845194 SET bekleyen:ucusta 49","845342 SET bekleyen:kayitlar 343","845342 SET bekleyen:ucusta 25","845342 SET bekleyen:yazma 678","845343 SET bekleyen:kayitlar 343","845343 SET bekleyen:ucusta 2","845343 SET bekleyen:yazma 678","855245 SET kurtarmaKopyasi:durum@mqdgucoomgqcvhvgixbl 208","855246 SET bekleyen:kayitlar 343","855247 SET bekleyen:ucusta 25","855368 SET bekleyen:kayitlar 343","855368 SET bekleyen:ucusta 2","855369 SET bekleyen:yazma 678","855479 SET bekleyen:kayitlar 343","855479 SET bekleyen:ucusta 25","855559 SET bekleyen:kayitlar 343","855559 SET bekleyen:ucusta 2","855559 SET bekleyen:yazma 678","855677 SET bekleyen:yazma 621","855731 SET bekleyen:yazma 777","855778 SET bekleyen:yazma 927","855814 SET bekleyen:yazma 1080","855859 SET bekleyen:yazma 1233","855896 SET bekleyen:yazma 1389","855944 SET bekleyen:yazma 1545","856020 SET bekleyen:yazma 1545","856081 SET bekleyen:yazma 1698","856127 SET kurtarmaKopyasi:durum@mqdgucoomgqcvhvgixbl 209","867890 YUKLEME /scratchpad/wm2/test/test.html ls=bekleyen:sahip@mqdgucoomgqcvhvgixbl,kurtarmaKopyasi:durum@mqdgucoomgqcvhvgixbl,bekleyen:ucusta,bekleyen:kayitlar,bekleyen:yazma","868909 SET bekleyen:sahip@mqdgucoomgqcvhvgixbl 100","868953 SET bekleyen:yazma 1756","868977 SET bekleyen:kayitlar 419","868977 SET bekleyen:ucusta 25","868978 SET bekleyen:kayitlar 419","868979 SET bekleyen:ucusta 2","868979 SET bekleyen:yazma 1770","869967 SET bekleyen:yazma 1770","870031 SET bekleyen:park@mqdgucoomgqcvhvgixbl/g7yon@atolye.local#1797352869892 2756","870033 DEL bekleyen:yazma ← at P.removeItem (<anonymous>:9:97) < at file://<depo>/test/test.html:45731:33 < at Array.forEach (<anonymous>)","870033 DEL bekleyen:kayitlar ← at P.removeItem (<anonymous>:9:97) < at file://<depo>/test/test.html:45731:33 < at Array.forEach (<anonymous>)","870033 DEL bekleyen:inceleme ← at P.removeItem (<anonymous>:9:97) < at file://<depo>/test/test.html:45731:33 < at Array.forEach (<anonymous>)","870033 DEL bekleyen:ucusta ← at P.removeItem (<anonymous>:9:97) < at file://<depo>/test/test.html:45731:33 < at Array.forEach (<anonymous>)","870033 DEL bekleyen:yazim ← at P.removeItem (<anonymous>:9:97) < at file://<depo>/test/test.html:45731:33 < at Array.forEach (<anonymous>)","870033 DEL bekleyen:anaSatirOnarim ← at P.removeItem (<anonymous>:9:97) < at file://<depo>/test/test.html:45731:33 < at Array.forEach (<anonymous>)","870033 DEL bekleyen:rezTuketim ← at P.removeItem (<anonymous>:9:97) < at file://<depo>/test/test.html:45731:33 < at Array.forEach (<anonymous>)","870043 SET bekleyen:sahip@mqdgucoomgqcvhvgixbl 100","870147 YUKLEME /scratchpad/wm2/test/test.html ls=bekleyen:sahip@mqdgucoomgqcvhvgixbl,kurtarmaKopyasi:durum@mqdgucoomgqcvhvgixbl,bekleyen:park@mqdgucoomgqcvhvgixbl/g7yon@atolye.local#1797352869892","874285 SET bekleyen:sahip@mqdgucoomgqcvhvgixbl 100","874329 SET bekleyen:yazma 214","874477 SET bekleyen:yazma 214"]
+     hic paneli: [] · IndexedDB günlük: ["yedek:2026-12-01","yedek:2026-12-02","yedek:2026-12-15"] · kopya true
+  ✓ [T hic panelinde yon'un eski günleri, bugünkü yedeği ve 'Son geri yükleme öncesi hâl' YOK (cihazda hâlâ duruyorlar)] [true,[],true,true]
+  ✓ [T hic ekranında kurtarma seçeneği metni yok] false
+  ✓ [T hic (takılma kalktı) yeniden yüklendi] "hazir"
+     temizlik sonrası günlük: ["yedek:2026-12-15"]
+  ✓ [T açılış temizliği: yon'un eski günleri silindi; günlük yedeklerde yon'a ait eski gün yok] []
+  ✓ [T kurtarma kopyası (belirsiz, sahibi yon) SİLİNMEDİ, durum aynı, hic'e görünmüyor] [true,"belirsiz","g7yon@atolye.local",false]
+     [c] bekleyen/park/stk2 anahtarları: ["bekleyen:park@mqdgucoomgqcvhvgixbl/g7yon@atolye.local#1797352869892","bekleyen:sahip@mqdgucoomgqcvhvgixbl","bekleyen:yazma"]
+  ✓ [T [c] yon'un gönderilemeyen kayıtları silinmedi (defterde ya da yon adına park)] true
+  ✓ [T [c] veri anahtarları aynı (yon'un gönderilmemiş tabloları 926 kuralıyla @park: altında — taban adlar)] ["cari:data","cop:data","fatura:data","fisdefter:data","gorev:data","koli:data","mesaj:data","model:data","muhasebe:data","onaylar:data","siparis:data","stok:items","stokrez:data","tanimlar:data","teklif:data","uretim:siparisler"]
+
+■ Y2 · g7yon döner (yazma açık) → kopya görünür → çıkışta soru → TAMAM → silindi
+  ✓ [Y2 hic çıkışı: soru YOK (sahibi değil → kopya saklandı), giriş ekranı] [true,0]
+  ✓ [Y2 hic çıkışından sonra kopya yerinde] true
+  ✓ [Y2 g7yon yüklendi] "hazir"
+  ✓ [Y2 sahibi panelde kopyayı görüyor] true
+  ✓ [Y2 soru soruldu (silme onayı) → TAMAM → kopya ve durum silindi, çıkış yapıldı] [1,false,null,true]
+  ✓ [Y2 [c] bekleyen/stk2 + veri anahtarları kurtarma temizliğinde değişmedi (yalnız yedek:/etiketler değişebilir)] {"ls":[],"veri":["cari:data","cop:data","fatura:data","fisdefter:data","gorev:data","koli:data","mesaj:data","model:data","muhasebe:data","onaylar:data","siparis:data","stok:items","stokrez:data","tanimlar:data","teklif:data","uretim:siparisler"]}
+
+■ S · Geri yükle (yazma açık) → sonuclandi → çıkış: soru yok, kopya sessizce silindi
+  ✓ [S g7yon yüklendi] "hazir"
+     S öncesi bekleyen defter (okumalar açık) 1 ms'de boşaldı
+  ✓ [S kopya cihazda, durum sonuclandi + indirildi] [true,"sonuclandi",true]
+  ✓ [S soru YOK, kopya + durum silindi, çıkış yapıldı] [0,false,null,true]
+  ✓ [S [c] stk2:belirsiz ve veri anahtarları aynı] {"b":"{\"istek\":\"k6-r1\",\"govde\":{\"x\":1}}","v":["cari:data","cop:data","fatura:data","fisdefter:data","gorev:data","koli:data","mesaj:data","model:data","muhasebe:data","onaylar:data","siparis:data","stok:items","stokrez:data","tanimlar:data","teklif:data","uretim:siparisler"]}
+
+■ F · [ölçüm a] Gerçek depoyla firma değişimi (sonuclandi kopya)
+  ✓ [F g7yon yüklendi] "hazir"
+     F: listede tarihli yedek yok ([]) → "Şimdi yedekle"
+  ✓ [F hazırlık: kopya + bugünün yedeği IndexedDB'de, durum sonuclandi] [true,true,"sonuclandi"]
+     firma değişimi → yenileme 252 ms
+     eski firma IndexedDB yedek anahtarları: []
+  ✓ [F yenilendi, demo seçili] true
+  ✓ [F eski firmanın IndexedDB'sinde (atolye-depo) günlük yedek ve kurtarma kopyası YOK; kurtarma durum etiketi yok] [[],[]]
+  ✓ [F [c] bekleyen kayıt (siparis:data) ve stk2:belirsiz korunuyor (yerinde ya da firma saklama kutusunda)] [true,true]
+  ✓ [F [c] eski firmanın veri anahtarları aynı] ["cari:data","cop:data","fatura:data","fisdefter:data","gorev:data","koli:data","mesaj:data","model:data","muhasebe:data","onaylar:data","siparis:data","stok:items","stokrez:data","tanimlar:data","teklif:data","uretim:siparisler"]
+     (saklama kutusu: ["firma:sakli:mqdgucoomgqcvhvgixbl"]; önce ls bekleyen true)
+
+■ F2 · Firma değişimi, kopya BELİRSİZ → sessiz silme yok
+  ✓ [F2 ana firmaya dönüldü] "nds"
+     durum etiketi: ["kurtarmaKopyasi:durum@mqdgucoomgqcvhvgixbl"] · gunlukYedek etiketi ["gunlukYedek:sahip@mqdgucoomgqcvhvgixbl"]
+  ✓ [F2 belirsiz kopya eski firmanın deposunda KALDI, durum etiketi duruyor (gizli: yalnız sahibine)] [true,true]
+  ✓ [sayfa hatası yok] []
+
+SONUÇ: 42 geçti, 0 kaldı

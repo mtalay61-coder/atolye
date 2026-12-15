@@ -421,3 +421,150 @@ async function gunlukYedekleriCikistaTemizle() {
   try { window.localStorage.removeItem(gunlukYedekSahipAnahtari()); } catch (e) { /* */ }
   try { return await gunlukYedekleriTemizle(); } catch (e) { console.error("Günlük yedek temizliği başarısız (sonraki açılışta tekrarlanır):", e); return null; }
 }
+// GÖRÜNÜRLÜK (1.744.928): panel listesi ve geri yükleme, temizliği BEKLEMEDEN etiketle süzülür. Çıkış/firma temizliği 3 sn'yi aşarsa
+// (depo takıldı) silinemeyen eski günlük yedekler cihazda kalabilir; etiket çıkışta ilk iş (eşzamanlı) kaldırıldığı için yeni kullanıcıda
+// karar "temizle" çıkar → listelenmez, geri yüklenemez. Ölçüm: k6 (b).
+function gunlukYedekGorunurMu(simdiki) { return gunlukYedekKarari(gunlukYedekSahipOku(), simdiki) === "tut"; }
+
+// ═════════════ GERİ YÜKLEME ÖNCESİ KURTARMA KOPYASI (1.744.928, 16 Aralık; yalnız yerel dal) ═════════════
+// `yedek:geri-yukleme-oncesi`: geri yüklemeden hemen önce mevcut hâlin TAM kopyası (093 `yedegiUygula`). Yönetici yaptıysa kart
+// fiyatlarını düz metin taşır. 1.744.927'de günlük yedek temizliğinin DIŞINDAYDI ve ortak cihazda süresiz kalıyordu.
+// KURAL (kullanıcı kararı, 16 Aralık — aynen yönler):
+//  · Geri yüklemeden önce Yönetici kopyayı DOSYA olarak indirir ve kaydettiğini doğrular; doğrulamazsa geri yükleme YAPILMAZ.
+//  · İşlem sürerken cihazdaki kopya korunur. İşlem SONUÇLANDIKTAN sonra çıkış / kullanıcı / firma değişiminde cihazdan silinir.
+//  · Güvenceye alınmamış (indirilmemiş) ya da sonucu belirsiz kopya SESSİZCE silinmez: sahibine sorulur; soru sorulamıyorsa (otomatik
+//    çıkış, oturum düşmesi, başka kullanıcının açılışı) kopya cihazda KALIR ama yalnız sahibine (eski, sahipsiz kopyada Yönetici'ye)
+//    listelenir / geri yüklenebilir — sonraki oturuma açılmaz.
+//  · İndirilen dosyanın güvenli saklanması KULLANICININ sorumluluğudur; cihazdaki otomatik temizlik ona ulaşmaz.
+// DURUM ETİKETİ: localStorage `kurtarmaKopyasi:durum@<firma>` = { firma, kullanici, asama, indirildi, dosya, ozet, zaman }.
+//   asama: "islemde" (yazmalar sürüyor) | "sonuclandi" (yazmalar bitti, bekleyen kalmadı) | "belirsiz" (hata ya da bekleyen yazma kaldı;
+//   açılışta "islemde" görülürse de — sayfa işlem sırasında kapandı).
+const KURTARMA_ANAHTARI = "yedek:geri-yukleme-oncesi";
+const KURTARMA_DURUM_TABAN = "kurtarmaKopyasi:durum";
+function kurtarmaDurumAnahtari() { return `${KURTARMA_DURUM_TABAN}@${_yerelFirma()}`; }
+function kurtarmaDurumOku() {
+  try { const v = JSON.parse(window.localStorage.getItem(kurtarmaDurumAnahtari()) || "null"); return v && typeof v === "object" ? v : null; } catch (e) { return null; }
+}
+// İKİNCİ KAYIT: aynı durum, kopyanın kendi (firma başına ayrı) deposunda da tutulur. localStorage etiketi kaybolursa (k6 7. koşu: çıkış
+// yenilemesinden sonra etiket ve bekleyen defter localStorage'da birlikte görünmedi, uygulamada onları silen çağrı yoktu — neden
+// ölçülmedi) kopya "sahipsiz eski kopya" sayılıp her Yönetici'ye açılıyordu. Etiket yoksa `kurtarmaDurumunuOnar` buradan geri koyar.
+const KURTARMA_DURUM_DEPO = "kurtarmaKopyasi:durum";
+let _kurtarmaSahiplikDenetlendi = false;   // onarım denendi ve depo okunabildi mi (okunamadıysa sahipsiz kopya kimseye görünmez)
+function kurtarmaDurumYaz(d) {
+  if (d) _kurtarmaSahiplikDenetlendi = false;   // sahipli kopya var: etiket sonradan kaybolursa sahipsiz sayılmadan önce yeniden denetlenir
+  try { if (d) window.localStorage.setItem(kurtarmaDurumAnahtari(), JSON.stringify(d)); else window.localStorage.removeItem(kurtarmaDurumAnahtari()); } catch (e) { /* */ }
+  try {
+    const st = typeof window !== "undefined" ? window.storage : null;
+    if (st) Promise.resolve(d ? st.set(KURTARMA_DURUM_DEPO, JSON.stringify(d), true) : st.delete(KURTARMA_DURUM_DEPO, true)).catch(() => {});
+  } catch (e) { /* ikinci kayıt yazılamazsa localStorage etiketi yine geçerli */ }
+}
+// Etiket yoksa depodaki ikinci kayıttan geri koyar. Depo listelenemezse "denetlendi" sayılmaz → sahipsiz kopya kimseye görünmez.
+async function kurtarmaDurumunuOnar() {
+  if (kurtarmaDurumOku()) { _kurtarmaSahiplikDenetlendi = true; return; }
+  try {
+    const r = await window.storage.list(KURTARMA_DURUM_DEPO, true);
+    if (((r && r.keys) || []).includes(KURTARMA_DURUM_DEPO)) {
+      const v = JSON.parse((await window.storage.get(KURTARMA_DURUM_DEPO, true)).value);
+      if (!(v && typeof v === "object" && v.kullanici)) return;   // bozuk ikinci kayıt: denetlenmedi say (görünmez)
+      window.localStorage.setItem(kurtarmaDurumAnahtari(), JSON.stringify(v));
+    }
+    _kurtarmaSahiplikDenetlendi = true;
+  } catch (e) { /* depo okunamadı: denetlenmedi */ }
+}
+// Oturumdaki kişinin kimliği (günlük yedek sahibiyle aynı kaynak): jetonun `sub`'ı, yoksa uygulama kullanıcısının kimliği.
+function kurtarmaSahipKimligi(uygulamaKullanicisi) {
+  let k = "";
+  try { k = stk2OturumKullanicisi() || ""; } catch (e) { k = ""; }
+  return k || (uygulamaKullanicisi ? "uygulama:" + uygulamaKullanicisi : "oturumsuz");
+}
+// SAF KARAR (birim-kurtarma-kopyasi): cihazdaki kopya için ne yapılır?
+//   "yok"      — kopya yok;
+//   "sil"      — işlem sonuçlandı ve kopya indirildi → sessizce silinebilir (güvencede, işi bitti);
+//   "sor"      — sahibi (eski sahipsiz kopyada Yönetici) oturumda ve soru sorulabilir → güvenceye al / onayla, sonra sil;
+//   "sakla"    — soru sorulamıyor ya da oturumdaki kişi sahibi değil → cihazda kalır, yalnız sahibine görünür.
+function kurtarmaKarari(durum, kopyaVar, { simdiki, yoneticiMi = false, etkilesimli = false } = {}) {
+  if (!kopyaVar) return "yok";
+  if (durum && durum.asama === "sonuclandi" && durum.indirildi === true) return "sil";
+  const sahipMi = durum && durum.kullanici ? durum.kullanici === simdiki : !!yoneticiMi;
+  return sahipMi && etkilesimli ? "sor" : "sakla";
+}
+// Panelde listelenebilir / geri yüklenebilir mi: yalnız sahibine; sahipsiz (eski sürümden kalan) kopya yalnız Yönetici'ye — o da ancak
+// `kurtarmaDurumunuOnar` depoyu okuyup ikinci kaydın da olmadığını gördüyse (etiket kaybolmuş bir kopya sahipsiz sayılmasın).
+function kurtarmaKopyasiGorunurMu(simdiki, yoneticiMi) {
+  const d = kurtarmaDurumOku();
+  return d && d.kullanici ? d.kullanici === simdiki : _kurtarmaSahiplikDenetlendi && !!yoneticiMi;
+}
+// Kopya cihazda mı: "var" | "yok" | "bilinmiyor". `get` hatası "kayıt yok" ile "depo okunamadı"yı (ör. sayfa yenilenirken iptal
+// olan IndexedDB işlemi) AYIRMAZ; onu "yok" saymak durum etiketini silip kopyayı sahipsiz — yani her Yönetici'ye görünür — bırakıyordu
+// (k6 5. koşu, zamanlamaya bağlı). `list` kayıt yokken hata vermez: yalnız başarılı listede bulunmayan kopya "yok"tur.
+async function kurtarmaKopyasiDurumu() {
+  try {
+    const r = await window.storage.list(KURTARMA_ANAHTARI, true);
+    return ((r && r.keys) || []).includes(KURTARMA_ANAHTARI) ? "var" : "yok";
+  } catch (e) { return "bilinmiyor"; }
+}
+// Çıkış akışı için: "bilinmiyor" da VAR sayılır (karar 049 `kurtarmaKopyasiniKapat`'ta; orada etiket korunur).
+async function kurtarmaKopyasiVarMi() { return (await kurtarmaKopyasiDurumu()) !== "yok"; }
+// Açılışta: "islemde" kalmış durum → sayfa işlem sırasında kapanmış demektir → "belirsiz".
+function kurtarmaAcilisDuzelt() {
+  const d = kurtarmaDurumOku();
+  if (d && d.asama === "islemde") kurtarmaDurumYaz({ ...d, asama: "belirsiz", zaman: new Date().toISOString() });
+}
+async function _metinOzeti(metin) {
+  try {
+    const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(metin));
+    return Array.from(new Uint8Array(h)).slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
+  } catch (e) { return "—"; }
+}
+// Kopyayı dosya olarak indirtir ve kullanıcıya kaydettiğini DOĞRULATIR. Dönen: { dosya, ozet } | null (doğrulanmadı).
+// SINIR: tarayıcı dosyanın diske yazıldığını sayfaya bildirmez — doğrulama kullanıcının açık onayıdır; dosya adı, boyut ve içerik
+// özeti (SHA-256'nın ilk 12 hanesi) gösterilir ki kullanıcı kaydettiği dosyayı tanıyabilsin.
+async function kurtarmaKopyasiniIndirVeDogrulat(metin, sebep) {
+  const zaman = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  const dosya = `atolye-kurtarma-${zaman}.json`;
+  const ozet = await _metinOzeti(metin);
+  try {
+    const url = URL.createObjectURL(new Blob([metin], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = dosya;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) { /* */ } }, 60000);
+  } catch (e) { return null; }
+  const boyut = typeof boyutMetni === "function" ? boyutMetni(new Blob([metin]).size) : `${metin.length} karakter`;
+  const tamam = typeof window.confirm === "function" && window.confirm(
+    `${sebep}\n\nKurtarma kopyası indirildi:\n  ${dosya}\n  ${boyut} · özet ${ozet}\n\n` +
+    "Dosyanın bilgisayarınıza KAYDEDİLDİĞİNİ doğrulayın. Bu dosya tam veri (fiyatlar dahil) içerir; güvenli saklanması sizin " +
+    "sorumluluğunuzdadır — uygulama onu silemez.\n\nKaydedilmediyse İPTAL'e basın: işlem durdurulur, hiçbir şey değişmez.");
+  return tamam ? { dosya, ozet } : null;
+}
+// Çıkış / kullanıcı / firma değişimi. Dönen: true → devam edilebilir; false → (etkileşimli) kullanıcı güvenceye almadı, akış durmalı.
+//   etkilesimli=false (otomatik çıkış, açılış, firma değişimi yenilemesi): "sor" yerine "sakla" — hiçbir zaman sessizce silmez.
+async function kurtarmaKopyasiniKapat({ simdiki, yoneticiMi = false, etkilesimli = false } = {}) {
+  await kurtarmaDurumunuOnar();
+  const durum = kurtarmaDurumOku();
+  const kd = await kurtarmaKopyasiDurumu();
+  // Etiket YALNIZ kopyanın kesin yokluğunda kaldırılır. Depo okunamadıysa hiçbir şeye dokunulmaz: kopya (varsa) etiketiyle sahibine
+  // gizli kalır — "sakla" ile aynı; çıkış durmaz (depo hiç yanıt vermezse de 100 çıkışı 3 sn sonra sürdürür, ölçüm b).
+  if (kd === "yok") { if (durum) kurtarmaDurumYaz(null); return true; }
+  if (kd === "bilinmiyor") return true;
+  // Sahipsiz kopyada Yönetici yetkisi yalnız onarım denetimi başarılıysa (yoksa etiket kaybolmuş olabilir → saklanır).
+  const karar = kurtarmaKarari(durum, true, { simdiki, yoneticiMi: yoneticiMi && _kurtarmaSahiplikDenetlendi, etkilesimli });
+  if (karar === "sakla") return true;
+  if (karar === "sor") {
+    let guvende = durum && durum.indirildi === true ? { dosya: durum.dosya, ozet: durum.ozet } : null;
+    if (!guvende) {
+      let metin = "";
+      try { metin = (await window.storage.get(KURTARMA_ANAHTARI, true)).value; } catch (e) { return false; }
+      guvende = await kurtarmaKopyasiniIndirVeDogrulat(metin,
+        "Cihazda, önceki bir geri yüklemeden kalan ve henüz indirilmemiş bir kurtarma kopyası var. Ortak cihazda bırakılmaması için önce indirilecek, sonra cihazdan silinecek.");
+      if (!guvende) return false;
+    } else if (!(typeof window.confirm === "function" && window.confirm(
+      `Son geri yüklemenin sonucu ${durum.asama === "sonuclandi" ? "tamamlandı" : "BELİRSİZ"}. Kurtarma kopyası "${durum.dosya}" (özet ${durum.ozet}) olarak indirilmişti.\n\n` +
+      "Ortak cihazda düz metin bırakmamak için cihazdaki kopya silinsin mi?\n\nİPTAL: kopya ve oturum yerinde kalır, çıkış yapılmaz."))) return false;
+  }
+  // Silme en çok 3 sn beklenir (depo takılırsa çıkış sonsuza dek beklemesin). Silinemediyse durum etiketi KALIR → kopya sahibine gizli
+  // kalır; etkileşimli yolda false döner (çıkış durur, kullanıcıya söylenir), sessiz yolda ("sil") akış sürer.
+  const silindi = await Promise.race([window.storage.delete(KURTARMA_ANAHTARI, true).then(() => true, () => false), new Promise((r) => setTimeout(() => r(false), 3000))]);
+  if (!silindi) return karar === "sil";
+  kurtarmaDurumYaz(null);
+  return true;
+}

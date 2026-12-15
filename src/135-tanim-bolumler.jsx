@@ -377,7 +377,7 @@ function DepolamaDurumuBolumu({ stok, cariler, tanimlar }) {
   );
 }
 
-function OtomatikYedekBolumu({ sonYedekTarihi, onSimdiYedekle, onGeriYukle }) {
+function OtomatikYedekBolumu({ sonYedekTarihi, onSimdiYedekle, onGeriYukle, gorunurMu }) {
   const [yedekler, setYedekler] = useState(null); // null = henüz listelenmedi
   const [yukleniyor, setYukleniyor] = useState(false);
   const [secili, setSecili] = useState("");
@@ -390,6 +390,8 @@ function OtomatikYedekBolumu({ sonYedekTarihi, onSimdiYedekle, onGeriYukle }) {
       const liste = (r && r.keys ? r.keys : [])
         .filter((k) => k.startsWith("yedek:"))
         .map((k) => k.slice(6))
+        // 1.744.928: başka kullanıcının günlük yedeği ve kurtarma kopyası listelenmez (temizlik takıldıysa da) — 093 `yedekGorunurMu`.
+        .filter((ad) => (typeof gorunurMu === "function" ? gorunurMu(ad) : true))
         .sort()
         .reverse();
       setYedekler(liste);

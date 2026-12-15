@@ -154,6 +154,9 @@ function firmaDegistirVeYenile(yeni) {
   if (degisti) {
     let temizlik = Promise.resolve();
     try { if (typeof gunlukYedekleriCikistaTemizle === "function") temizlik = gunlukYedekleriCikistaTemizle(); } catch (e) { /* */ }
+    // KURTARMA KOPYASI (1.744.928, 049): soru sorulmaz — yalnız sonuçlanmış + indirilmiş kopya silinir; diğeri eski firmanın deposunda kalır,
+    // yalnız sahibine görünür. Etiket de firmaya özel (`@<firma>`), eski firmanın etiketi okunur (AKTIF_FIRMA yüklemede sabit).
+    try { if (typeof kurtarmaKopyasiniKapat === "function") temizlik = Promise.all([temizlik, kurtarmaKopyasiniKapat({ etkilesimli: false }).catch(() => null)]); } catch (e) { /* */ }
     Promise.race([temizlik, new Promise((r) => setTimeout(r, 3000))]).then(() => location.reload(), () => location.reload());
   }
   return degisti;

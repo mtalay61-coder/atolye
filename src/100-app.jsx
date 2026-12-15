@@ -3455,7 +3455,7 @@ function AtolyeUygulamasi() {
   // YEDEKLEME AYRI DOSYADA (19 Eylül, 2. madde): `093-yedekleme.jsx`. Bütün veriyi okuyup bütün
   // state'i yeniden yazan işler orada; App yalnız sonucu kullanıyor.
   const {
-    otomatikYedekAl, yedegiUygula, jsonDosyasindanGeriYukle, yedektenGeriYukle,
+    otomatikYedekAl, yedegiUygula, jsonDosyasindanGeriYukle, yedektenGeriYukle, yedekGorunurMu,
     verileriJsonYedekle, verileriExcelAktar,
   } = useYedekleme({
     loading,
@@ -3467,6 +3467,8 @@ function AtolyeUygulamasi() {
     teklifler, setTeklifler,
     // 1.744.927: günlük yedeğin sahibi — giriş ekranındayken yok (yedek alınmaz).
     yedekKullanici: girisGerekli ? (girisYapildi ? String(aktifKullanici.id) : null) : "girissiz",
+    // 1.744.928: sahipsiz (eski sürümden kalan) kurtarma kopyası yalnız Yönetici'ye; girişsiz kurulumda kullanıcı ayrımı yok (seçim).
+    yedekYoneticiMi: girisGerekli ? !!(girisYapildi && aktifKullanici.rol === "Yönetici") : true,
   });
 
 
@@ -4892,7 +4894,22 @@ function AtolyeUygulamasi() {
     planlama: "Bekleyen siparişlere göre gereken hammaddeyi hesaplayın (MRP) ve stokla karşılaştırın.",
   };
 
-  const kullaniciCikisYap = () => {
+  // KURTARMA KOPYASI (1.744.928, 049): çıkıştan ÖNCE. Sonuçlanmış + indirilmiş kopya sessizce silinir; indirilmemiş ya da sonucu belirsiz
+  // kopya için sahibine sorulur (indir+doğrula / sil onayı) — İPTAL ederse çıkış YAPILMAZ (kopya güvenceye alınmadan sessizce silinmez).
+  // Otomatik çıkışta soru sorulamaz: kopya cihazda kalır, yalnız sahibine görünür. Depo takılırsa (3 sn) aynı: kopya kalır, çıkış sürer.
+  const kullaniciCikisYap = async (secenek) => {
+    const otomatik = !!(secenek && secenek.otomatik);
+    const kimlik = { simdiki: kurtarmaSahipKimligi(aktifKullanici ? String(aktifKullanici.id) : null), yoneticiMi: !!(aktifKullanici && aktifKullanici.rol === "Yönetici") };
+    const kurtarmaVar = await Promise.race([kurtarmaKopyasiVarMi(), new Promise((r) => setTimeout(() => r(false), 3000))]);
+    if (kurtarmaVar) {
+      if (otomatik) {
+        // Soru yok → yalnız sonuçlanmış+indirilmiş kopya silinir; takılırsa beklenmez.
+        await Promise.race([kurtarmaKopyasiniKapat({ ...kimlik, etkilesimli: false }), new Promise((r) => setTimeout(r, 3000))]);
+      } else if (!(await kurtarmaKopyasiniKapat({ ...kimlik, etkilesimli: true }))) {
+        showToast("Çıkış yapılmadı — cihazdaki kurtarma kopyası güvenceye alınmadı ya da silinemedi (kopya yerinde, yalnız size görünür)");
+        return false;
+      }
+    }
     gunlukYaz("Çıkış yaptı", "oturum", {});
     yazmaOturumuAyarla("kapali");   // v1.744.16: çizimi beklemeden — kuyruktaki yazma bu andan sonra sunucuya gitmez
     // Bulut jetonu da düşürülür. Yalnızca ekranı kapatıp jetonu bırakmak, "çıkış yaptım"
@@ -4918,6 +4935,7 @@ function AtolyeUygulamasi() {
       || bekleyenDemetiDoluMu()) {
       _yedekTemizligi.then(() => setTimeout(() => { try { window.location.reload(); } catch (e) { /* */ } }, 50));
     }
+    return true;
   };
   const [onayPaneliAcik, setOnayPaneliAcik] = useState(false);
   // SİTE YOKLAMASI GİRİŞ KARARINDAN SONRA (v1.744.451 — kullanıcı: "giriş gerekliliği ve oturum doğrulanana kadar … korumalı veriler
@@ -4944,7 +4962,7 @@ function AtolyeUygulamasi() {
       if (!son) { yaz(); return; }
       if (Date.now() - son > otomatikCikisSaat * 3600000) {
         showToast(`${otomatikCikisSaat} saat hareketsizlik — güvenlik için çıkış yapıldı`);   // bayat-muaf: showToast kararlı
-        kullaniciCikisYap();   // bayat-muaf: çıkış işi her çizimde aynı (jeton + yerel anahtarlar), eski kapanış da doğru çalışır
+        kullaniciCikisYap({ otomatik: true });   // bayat-muaf: çıkış işi her çizimde aynı (jeton + yerel anahtarlar), eski kapanış da doğru çalışır
       }
     };
     kontrol();
@@ -6306,7 +6324,7 @@ function AtolyeUygulamasi() {
                 const yoneticiVar = (tanimlar.kullanicilar || []).some((k) => k.rol === "Yönetici");
                 if (yoneticiVar && !kullaniciYetkisiVar("tanimlar", "duzenleme")) { showToast("Tanımlarda değişiklik yetkiniz yok"); return undefined; }
                 return saveTanimlar(sonraki);
-              }} showToast={showToast} onVeritabaniSifirla={veritabaniSifirla} supabaseBagli={supabaseAcikMi()} gocDurumu={gocDurumu} onSupabaseyeGoc={supabaseyeGoc} onDefterTopluOnar={defterTopluOnar} onHammaddeRenkAdDegistir={hammaddeRenkAdDegistir} onMamulRenkleriniKodla={mamulRenkleriniKodla} onOlcuAdDegistir={olcuAdDegistir} onOzelKodBirlestir={ozelKodAlanlariniBirlestirYaz} stok={stok} cariler={cariler} siparisler={siparisler} aktifKullanici={aktifKullanici} MODULLER={MODULLER} MODUL_ADLARI={MODUL_ADLARI} onJsonYedekle={verileriJsonYedekle} onJsonGeriYukle={jsonDosyasindanGeriYukle} onExcelAktar={verileriExcelAktar} sonYedekTarihi={sonYedekTarihi} onSimdiYedekle={() => otomatikYedekAl(false)} onYedektenGeriYukle={yedektenGeriYukle} cop={cop} onCopGeriYukle={coptanGeriYukle} onCopKaliciSil={coptanKaliciSil} onCopBosalt={copuBosalt} />
+              }} showToast={showToast} onVeritabaniSifirla={veritabaniSifirla} supabaseBagli={supabaseAcikMi()} gocDurumu={gocDurumu} onSupabaseyeGoc={supabaseyeGoc} onDefterTopluOnar={defterTopluOnar} onHammaddeRenkAdDegistir={hammaddeRenkAdDegistir} onMamulRenkleriniKodla={mamulRenkleriniKodla} onOlcuAdDegistir={olcuAdDegistir} onOzelKodBirlestir={ozelKodAlanlariniBirlestirYaz} stok={stok} cariler={cariler} siparisler={siparisler} aktifKullanici={aktifKullanici} MODULLER={MODULLER} MODUL_ADLARI={MODUL_ADLARI} onJsonYedekle={verileriJsonYedekle} onJsonGeriYukle={jsonDosyasindanGeriYukle} onExcelAktar={verileriExcelAktar} sonYedekTarihi={sonYedekTarihi} onSimdiYedekle={() => otomatikYedekAl(false)} onYedektenGeriYukle={yedektenGeriYukle} yedekGorunurMu={yedekGorunurMu} cop={cop} onCopGeriYukle={coptanGeriYukle} onCopKaliciSil={coptanKaliciSil} onCopBosalt={copuBosalt} />
           </GizliModul>
           {tab === "modelhane" && (
             <ModelhaneModule

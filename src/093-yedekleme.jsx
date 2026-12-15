@@ -56,6 +56,7 @@ const YEDEK_GUN_SAYISI = 3;
 function useYedekleme(d) {
   // Açılışta bir kez denensin: yükleme bitmeden yedek almak yarım veriyi yedeklemek olurdu.
   const yedekDenendi = useRef("");
+  const kurtarmaAcilisiYapildi = useRef(false);
   const {
     loading,
     stok, cariler, siparisler, uretim, muhasebe, tanimlar, gorevler, mesajlar, koliler, faturalar,
@@ -70,6 +71,7 @@ function useYedekleme(d) {
     // GÜNLÜK YEDEĞİN SAHİBİ (1.744.927, 049 `gunlukYedekSahipligiUygula`): giriş ekranındayken `null` → yedek alınmaz (sahibi olmayan
     // bellek yedeklenmez); girişsiz çalışan firmada "girissiz"; aksi hâlde oturumdaki uygulama kullanıcısının kimliği.
     yedekKullanici,
+    yedekYoneticiMi,   // 1.744.928: sahipsiz (eski sürümden kalan) kurtarma kopyası yalnız Yönetici'ye görünür
   } = d;
 
 const otomatikYedekAl = useCallback(async (sessiz) => {
@@ -146,8 +148,18 @@ useEffect(() => {
   yedekDenendi.current = yedekSahipAnahtari;
   (async () => {
     const bugun = bugunYerel();
+    const yedekSahibi = gunlukYedekSahibiHesapla(tanimlar, yedekKullanici);   // ilk await'ten ÖNCE (bekleme sonrası tanimlar bayat olabilir)
+    // Açılışta "islemde" kalmış kurtarma durumu → sayfa geri yükleme sırasında kapanmış: "belirsiz" (1.744.928).
+    // Etiket kaybolmuşsa önce ikinci kayıttan geri konur (049), sonra "islemde" → "belirsiz".
+    try { await kurtarmaDurumunuOnar(); } catch (e) { /* denetlenmedi: sahipsiz kopya görünmez */ }
+    if (!kurtarmaAcilisiYapildi.current) { kurtarmaAcilisiYapildi.current = true; kurtarmaAcilisDuzelt(); }
     // Önce sahiplik: bugünkü yedek başka kullanıcınınsa "zaten var" sayılmasın.
-    try { await gunlukYedekSahipligiUygula(gunlukYedekSahibiHesapla(tanimlar, yedekKullanici)); } catch (e) { return; }
+    let sahiplik;
+    try { sahiplik = await gunlukYedekSahipligiUygula(yedekSahibi); } catch (e) { return; }
+    // Kullanıcı / görme değişti: sonuçlanmış + indirilmiş kurtarma kopyası da silinir (soru yok; diğerleri sahibine saklı kalır — 049).
+    if (sahiplik && sahiplik.karar === "temizle") {
+      try { await kurtarmaKopyasiniKapat({ simdiki: kurtarmaSahipKimligi(yedekKullanici), yoneticiMi: yedekYoneticiMi, etkilesimli: false }); } catch (e) { /* kopya kalır, gizli */ }
+    }
     try {
       const liste = await window.storage.list("yedek:", true);
       const anahtarlar = (liste && liste.keys ? liste.keys : []).filter((k) => k.startsWith("yedek:")).sort();
@@ -157,7 +169,7 @@ useEffect(() => {
     otomatikYedekAl(true);
   })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [loading, yedekSahipAnahtari]);
+}, [loading, yedekSahipAnahtari, yedekKullanici, yedekYoneticiMi]);   // ikisi de anahtar değişmedikçe ref koruması yüzünden yeniden yedek almaz
 
 // Bir yedeği geri yükler. Mevcut veriyi TAMAMEN değiştirir — bu yüzden çağıran taraf açık onay
 // almalıdır (Tanımlar ekranındaki panel iki aşamalı onay uygular).
@@ -195,10 +207,32 @@ const yedegiUygula = useCallback(async (y, kaynakAd) => {
   const yazmaSecenegi = silinecekOzeti.kilitliSatirlar.length > 0 ? { topluSilmeIzni: true } : undefined;
   // Geri yüklemeden ÖNCE mevcut hâlin yedeği alınır: yanlış bir yedeğe dönmek, dönüşü olmayan
   // bir hata olmasın. Ayrı bir anahtara yazılır ki günlük yedeğin üzerine binmesin.
-  await guvenliYaz("yedek:geri-yukleme-oncesi", JSON.stringify({
+  // KURTARMA KOPYASI DOSYA OLARAK (1.744.928, 049, kullanıcı kararı 16 Aralık): kopya önce İNDİRİLİR ve kullanıcı kaydettiğini
+  // DOĞRULAR; doğrulamazsa geri yükleme burada DURUR (hiçbir şey değişmedi). Cihazdaki kopya işlem sürerken korunur; durum etiketi
+  // "islemde" → sonunda "sonuclandi" ya da "belirsiz". Çıkış / kullanıcı / firma değişiminde 049 `kurtarmaKopyasiniKapat` karar verir.
+  const kurtarmaMetni = JSON.stringify({
     olusturulmaTarihi: new Date().toISOString(), surum: 3,
     stok, siparisler, uretim, cariler, tanimlar, muhasebe, koliler, faturalar: faturalar || [],
-  }), true);
+  });
+  const guvence = await kurtarmaKopyasiniIndirVeDogrulat(kurtarmaMetni, `Geri yükleme (${kaynakAd}) mevcut verinin TAMAMINI değiştirecek. Önce mevcut hâlin kurtarma kopyası alınır.`);
+  if (!guvence) {
+    showToast("Geri yükleme durduruldu — kurtarma kopyasının kaydedildiği doğrulanmadı. Hiçbir şey değişmedi.");
+    gunlukYaz(`Yedek geri yükleme durduruldu: kurtarma kopyası doğrulanmadı (${kaynakAd})`, "guvenlik", {});
+    return false;
+  }
+  await guvenliYaz(KURTARMA_ANAHTARI, kurtarmaMetni, true);   // katman-muaf: yerel kurtarma kopyası (yedek:geri-yukleme-oncesi) bilerek buluta gitmez
+  const kurtarmaDurumu = { firma: _yerelFirma(), kullanici: kurtarmaSahipKimligi(yedekKullanici), asama: "islemde", indirildi: true,
+    dosya: guvence.dosya, ozet: guvence.ozet, zaman: new Date().toISOString() };
+  kurtarmaDurumYaz(kurtarmaDurumu);
+  // Yazma sonuçları izlenir: `{ ok: false }` dönen (kilit, çakışma, bulut hatası) bir yazma da sonucu BELİRSİZ yapar — bekleyen deftere
+  // düşmeyen başarısızlık (ör. eksik yükleme kilidi) "sonuçlandı" sayılıp kopya sessizce silinmesin.
+  const _yazmaSonuclari = [];
+  const _izle = (p) => Promise.resolve(p).then((r) => { _yazmaSonuclari.push(r); return r; });
+  const _tabloYaz = tabloYaz, _tekilYaz = tekilYaz;
+  const _basarisizMi = (r) => (Array.isArray(r) ? r.some(_basarisizMi) : !!(r && typeof r === "object" && r.ok === false));
+  try {
+  const tabloYaz = (...a) => _izle(_tabloYaz(...a));   // eslint-disable-line no-shadow
+  const tekilYaz = (...a) => _izle(_tekilYaz(...a));   // eslint-disable-line no-shadow
 
   // Yedek görselsiz alındıysa, geri yüklerken MEVCUT görselleri koruyoruz — aksi halde yedeğe
   // dönmek, sayısal veriyi kurtarırken tüm ürün fotoğraflarını silerdi.
@@ -254,9 +288,17 @@ const yedegiUygula = useCallback(async (y, kaynakAd) => {
     try { await tabloYaz("cekgorsel:data", "cek_gorselleri", temizler, []); } catch (e) { console.error("Çek görselleri geri yüklenemedi:", e); }
     temizler.forEach((g) => cekGorselYaz(g.id, { on: g.on, arka: g.arka }).catch(() => {}));
   }
-  showToast(`${kaynakAd} geri yüklendi — geri yükleme öncesi hâl de ayrıca saklandı`);
+  } catch (e) {
+    // Yazmaların ortasında hata: sonuç BELİRSİZ — kurtarma kopyası korunur, sahibine sorulmadan silinmez.
+    kurtarmaDurumYaz({ ...kurtarmaDurumu, asama: "belirsiz", zaman: new Date().toISOString() });
+    throw e;
+  }
+  // Yazmalar döndü; gönderilemeyen kayıt kaldıysa sonuç henüz belli değil → "belirsiz" (kopya korunur).
+  const bekleyenKaldi = (typeof bekleyenDemetiDoluMu === "function" && bekleyenDemetiDoluMu()) || _yazmaSonuclari.some(_basarisizMi);
+  kurtarmaDurumYaz({ ...kurtarmaDurumu, asama: bekleyenKaldi ? "belirsiz" : "sonuclandi", zaman: new Date().toISOString() });
+  showToast(`${kaynakAd} geri yüklendi — geri yükleme öncesi hâl "${guvence.dosya}" olarak indirildi`);
   return true;
-}, [stok, siparisler, uretim, cariler, tanimlar, muhasebe, koliler, gorevler, mesajlar, faturalar, stokRezervasyonlari, onaylar, fisDefteri, modeller, showToast, teklifler, setTeklifler]);
+}, [stok, siparisler, uretim, cariler, tanimlar, muhasebe, koliler, gorevler, mesajlar, faturalar, stokRezervasyonlari, onaylar, fisDefteri, modeller, showToast, teklifler, setTeklifler, yedekKullanici]);
 
 // JSON DOSYASINDAN geri yükleme: Tanımlar > Veri Yedekleme > "JSON Yedeğinden Geri Yükle".
 const jsonDosyasindanGeriYukle = useCallback(async (dosya) => {
@@ -271,7 +313,20 @@ const jsonDosyasindanGeriYukle = useCallback(async (dosya) => {
   catch (e) { showToast(`Geri yükleme başarısız: ${e && e.message}`); return false; }
 }, [yedegiUygula, showToast]);
 
+// PANEL / GERİ YÜKLEME SÜZGECİ (1.744.928): `yedek:` anahtarı bu oturuma gösterilebilir mi? Kurtarma kopyası: sahibine (sahipsizse
+// Yönetici'ye). Günlük yedek: sahip etiketi şimdiki oturumla "tut" kararı veriyorsa (049 `gunlukYedekGorunurMu`). Diğer anahtarlar: eskisi gibi.
+const yedekGorunurMu = useCallback((ad) => {
+  if (ad === "geri-yukleme-oncesi") return kurtarmaKopyasiGorunurMu(kurtarmaSahipKimligi(yedekKullanici), yedekYoneticiMi);
+  if (GUNLUK_YEDEK_DESENI.test("yedek:" + ad)) return !!yedekKullanici && gunlukYedekGorunurMu(gunlukYedekSahibiHesapla(tanimlar, yedekKullanici));
+  return true;
+}, [yedekKullanici, yedekYoneticiMi, tanimlar]);
+
 const yedektenGeriYukle = useCallback(async (tarih) => {
+  // Kurtarma kopyası yalnız sahibine (sahipsizse Yönetici'ye) açılır (1.744.928, 049).
+  if (tarih === "geri-yukleme-oncesi" && !kurtarmaKopyasiGorunurMu(kurtarmaSahipKimligi(yedekKullanici), yedekYoneticiMi)) {
+    showToast("Bu kurtarma kopyası başka bir kullanıcıya ait"); return;
+  }
+  if (!yedekGorunurMu(tarih)) { showToast("Bu yedek bu oturuma ait değil"); return; }
   try {
     const r = await window.storage.get(`yedek:${tarih}`, true);
     const y = JSON.parse(r.value);
@@ -315,7 +370,7 @@ const yedektenGeriYukle = useCallback(async (tarih) => {
   } catch (e) {
     showToast("Yedek geri yüklenemedi");
   }
-}, [yedegiUygula, showToast]);
+}, [yedegiUygula, showToast, yedekKullanici, yedekYoneticiMi, yedekGorunurMu]);
 
 const verileriJsonYedekle = useCallback(() => {
   if (stok.length === 0 && cariler.length === 0 && siparisler.length === 0) {
@@ -402,6 +457,6 @@ const verileriExcelAktar = useCallback(() => {
 
   return {
     otomatikYedekAl, yedegiUygula, jsonDosyasindanGeriYukle, yedektenGeriYukle,
-    verileriJsonYedekle, verileriExcelAktar,
+    verileriJsonYedekle, verileriExcelAktar, yedekGorunurMu,
   };
 }
