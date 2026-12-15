@@ -1,4 +1,4 @@
-# 238 — A4 dilim 6 + 7a–7c: birleşik mali gizlilik uygulama PLANI (1. sürüm, 15 Aralık 2026)
+# 238 — A4 dilim 6 + 7a–7c: birleşik mali gizlilik uygulama PLANI (2. sürüm, 15 Aralık 2026)
 
 **Belge — kod yok.** Kullanıcı (15 Aralık): "Ardından yalnız 6 ve 7a–7c için birleşik mali gizlilik uygulama planını hazırla: hangi alan
 nereden okunuyor, hangi yetkiyle açılacak, eski ekranlar ve yerel yedek nasıl etkilenecek. Henüz bu dilimlerin koduna başlama. Canlı,
@@ -7,6 +7,12 @@ main, yayın ve ücret taşıma kapsam dışında. … şu an en önemli kalan i
 Dayanak: 229 §3 A4-8 ve §8–9 (dilim tanımları, kapı U), 237 §6 (7b okuma yolları), A4-0-RAPOR §4 (kopya envanteri). Bu belgedeki
 okuma yolları `claude/model2-yerel` `64bf4379` kaynaklarından **okunarak** çıkarıldı (dosya:satır verildi); hiçbiri canlıda ölçülmedi,
 canlıya bağlanılmadı. "Seçim" diye işaretlenenler Claude'un önerisidir, karar kullanıcınındır.
+
+**2. sürüm (15 Aralık, kullanıcı yönü):** "Mali gizlilikte doğru öncelik veri kaybını önlemek. Eksik alanla gelen tam satır yazımı
+gerçek fiyatı silebiliyorsa, okumayı kapatmadan önce yazma yolu güvenceye alınmalı. … Arşiv, yerel kopya, Excel ve gün sonu yolları da
+aynı gizlilik kapsamına dahil kalmalı; yalnız ana tabloları kapatmak yeterli olmayacak." K-6/7-1 ve K-6/7-2 için yön verildi (§9).
+Bu sürümde değişenler: §0 madde 4–5, §1 K-6/7-1, §2.2, §5 başlığı, §7, §8 (7-0 ikiye bölündü: **7-0a yazma koruması önce**, 7-0b okuma
+çerçevesi sonra), §9 (sekiz sorunun tamamı öneriyle). **Gizlilik koduna başlanmadı.**
 
 ---
 
@@ -30,8 +36,12 @@ canlıya bağlanılmadı. "Seçim" diye işaretlenenler Claude'un önerisidir, k
    `src/030-supabase.jsx:923`); `tanimlar` tek satırlık jsonb'dir (kullanıcılar + yetkiler + maaş + fiyat grupları + ara proses ücreti
    birlikte). Okumada maskelenen bir alan, yazmada boş / eski değerle geri gönderilirse gerçek değer silinir. **Her maskelemeden ÖNCE
    o alanın yazma koruması** (yetkisiz yazar maskeli alanı değiştiremez, boşla ezemez; sunucu eski değeri korur) kurulmalı ve sınanmalı.
-5. Önerilen sıra (seçim): **7-0 ortak çerçeve** (görme yetkileri + sunucu "görebilir mi" işlevi + maskeli okuma deseni + yazma koruma
-   deseni + yerel yedek kapsamı) → **7c** (fiyatlar; hesap bağımlılığı en az) → **6** (iz) → **7a** (ücret / maaş; teslim ve maaş
+   **Kullanıcı kararı (2. sürüm): öncelik veri kaybını önlemek.** Okuma hiçbir tabloda, yazma yolu (§2.2) o tablo için kurulup
+   "okuyup aynen / eksik alanla geri yazınca gizli değer değişmez" ölçüsüyle sınanmadan kapatılmaz. Bugün dahi (maskeleme yokken)
+   eksik alanla gelen tam satır yazımının gerçek değeri silip silemeyeceği 7-0a'nın ilk ölçümüdür.
+5. Önerilen sıra (seçim; 2. sürümde 7-0 ikiye bölündü): **7-0a yazma koruması** (eksik / boş alanla gelen tam satır yazımında gizli
+   değerin korunması + gizli alanı değiştirme girişiminde açık ret; okuma DEĞİŞMEZ) → **7-0b ortak okuma çerçevesi** (görme yetkileri +
+   sunucu "görebilir mi" işlevi + maskeli okuma deseni + yan kanallar: arşiv, yerel kopya, Excel, gün sonu) → **7c** (fiyatlar; hesap bağımlılığı en az) → **6** (iz) → **7a** (ücret / maaş; teslim ve maaş
    hesabı sunucuya bağlı) → **7b** (cari / fiş tutarı; en geniş etki, bakiye bir kez kuralı). Her biri ayrı yerel kabul.
 
 ---
@@ -56,10 +66,12 @@ anahtar adları kullanıcı onayına açık):
 - Yönetici hepsini görür (bugünkü `yonetici_mi` / `stk2_yonetici` kuralı).
 - Sunucuda tek doğruluk kaynağı: `tanimlar.kullanicilar[].yetkiler` (bugünkü `yetki_var_mi`, `rls-yazma.sql:24-60`). Yeni bir
   `gorebilir(alan)` yardımcısı bunu okur (seçim: `stk2_yetki` deseniyle aynı; `security definer`, `stable`).
-- **Kararlaştırılması gereken (K-6/7-1):** mevcut kullanıcılara ilk durumda bu izinler AÇIK mı KAPALI mı doğar? 094'ün kendi ilkesi
-  "yeni hassas alan mevcut kullanıcıya kendiliğinden açılmasın" (`094-yetki.jsx:30`). Ama kapalı doğarsa bugün fiyat / tutar gören
-  herkesin ekranı bir anda boşalır. Öneri (seçim): geçiş sırasında Yönetici'ye kullanıcı × izin tablosu gösterilir, kapalı doğar,
-  Yönetici açar; geçiş günü açıkça planlanır. Bu bir **yayın / canlı kararıdır**, bu plan uygulamaz.
+- **K-6/7-1 — kullanıcı yönü (15 Aralık):** yeni mali görme izinleri Yönetici olmayan kullanıcılara **kendiliğinden verilmez**;
+  Yönetici açıkça atar (094'ün kendi ilkesiyle aynı, `094-yetki.jsx:30`). Sonuç: kapalı doğduğu için bugün fiyat / tutar gören
+  Yönetici olmayan kullanıcıların ekranı geçiş anında boşalır — bu yüzden geçişte Yönetici'ye kullanıcı × izin tablosu gösterilir ve
+  geçiş günü açıkça planlanır (bu bir **yayın / canlı kararıdır**, bu plan uygulamaz). Sunucu tarafı: izin yokluğu = görmez (varsayılan
+  ret); eski `finansRaporlari` gibi mevcut anahtarlardan yeni izinlere **otomatik türetme yapılmaz** (seçim — açık atama ilkesinin
+  sonucu).
 
 ## 2. Sunucu yöntemi (desen; dilimler bunu uygular)
 
@@ -69,11 +81,26 @@ emsal: istemci bugün cariyi tablodan değil `cari_hareketleri` → `car_eski_ha
 fişleri `fis_listesi`'nden (`fis-defteri.sql:1580`). Sütun hakkı (`grant select(col…)`) kullanılmaz: toplu okuma `select=*` yaptığı
 için sütun reddi bütün okumayı 42501 ile düşürür (`045-oku.jsx:15`) — seçim, ölçülecek.
 
-**2.2 Yazma koruması (maskelemeden ÖNCE, zorunlu).** Her maskeli alan için BEFORE UPDATE / INSERT tetikleyicisi: yazan `gorebilir`
-değilse maskeli sütunun **eski değeri korunur** (yeni değer yok sayılır ya da açık ret — K-6/7-2), boş / null ile ezilemez. jsonb
-içindeki gizli anahtarlar (`tanimlar.veri`, `urunler.ek`, `uretim.ek`, `car_hareket.ek`) için aynı kural anahtar düzeyinde: yetkisiz
-yazımda gizli anahtarlar eski satırdan kopyalanır. Sınama ölçütü: yetkisiz kullanıcı maskeli satırı okuyup aynen geri yazdığında
-gizli değer DEĞİŞMEZ (veri kaybı 0).
+**2.2 Yazma koruması (okumayı kapatmadan ÖNCE, zorunlu — dilim 7-0a).** Kullanıcı yönü (K-6/7-2): **gönderilmeyen gizli alan
+korunur; kullanıcı gizli alanı değiştirmeye çalışırsa açık yetki reddi verilir; meşru, mali olmayan düzenleme alanı silemez.** Her
+gizli alan için BEFORE UPDATE / INSERT tetikleyicisi, yazan `gorebilir` değilse üç durumu ayırır:
+
+| Gelen değer | Davranış |
+|---|---|
+| Alan gönderilmemiş, `null`, boş ya da maskeli belirteç (istemcinin okuduğu "gizli" değeri) | **Eski değer korunur**; satırın diğer (mali olmayan) alanları yazılır |
+| Alan eski değere eşit | Değişiklik yok — korunur |
+| Alan eski değerden FARKLI gerçek bir değer | **Açık ret** (yeni hata kodu, seçim: "Yetki yok: <alan> değiştirilemez — kayıt yapılmadı"); satırın tamamı yazılmaz |
+
+- INSERT'te (yeni satır) yetkisiz yazar gizli alana değer veremez → alan `null` / varsayılan doğar; değer verirse açık ret (seçim —
+  ör. yetkisiz kullanıcı yeni ürünü fiyatsız açar, fiyatı yetkili girer).
+- jsonb içindeki gizli anahtarlar (`tanimlar.veri`, `urunler.ek`, `uretim.ek`, `car_hareket.ek`) aynı kurala **anahtar düzeyinde**
+  bağlanır: eksik anahtar eski satırdan kopyalanır, farklı değer reddedilir.
+- Silme (DELETE) mali alan değiştirmek sayılır mı: satırı silmek gizli değeri de yok eder → yetkisiz silmede satır çöp / arşive
+  gider (bugünkü yol) ve geri yüklemede gizli değer sunucudan gelir (§5). Silmenin kendisi bugünkü modül yetkisine bağlı kalır (seçim).
+- **Okuma kapanmadan önce ölçülür** (A4-O5'e ek, zorunlu): (i) yetkisiz kullanıcı tam satırı gizli alan EKSİK / boş olarak geri yazar
+  → gizli değer değişmez, mali olmayan değişiklik yazılır; (ii) gizli alanı farklı değerle yazar → açık ret, satır değişmez;
+  (iii) eski istemci (1.744.x) tam satır yazımı aynı sonuçları verir; (iv) bekleyen yazma defterinden (Jut) gelen eski kayıt yeniden
+  gönderildiğinde gizli değer ezilmez; (v) yetkili kullanıcı değiştirebilir. Veri kaybı = 0.
 
 **2.3 Hesabın sunucuya taşınması.** Gizli alana dayanan istemci hesabı (§0 madde 3) için iki yol: (a) model 2 yoluna geçiş (D1'de teslim
 ücreti zaten sunucuda sabitleniyor — dilim 1; eski yolun model 2 üretime `İşçilik` yazması M2401–M2403 ile kapalı), (b) dar sunucu
@@ -150,6 +177,11 @@ v1.641.0'dan beri sunucu sırrına yönlendiriyor ve "eski şifreyi sil" düğme
 
 ## 5. Yan kanallar (aynı dilimde kapanmazsa gizlilik delinir)
 
+**Kullanıcı yönü (2. sürüm):** arşiv (`cop`, `silinen_arsiv`, `lst_kayit`), yerel kopya (IndexedDB okuma önbelleği, günlük yedek,
+bekleyen yazma defteri görünümü — §7), Excel (özet ve rapor / fiyat listesi dışa aktarımı) ve gün sonu **aynı gizlilik kapsamındadır**.
+Bir dilim yalnız ana tabloyu kapatıp bu yolları açık bırakırsa **kabul edilmez**; her dilimin kabul ölçütüne bu yolların her biri için
+"yetkisiz kullanıcıda gizli değer = 0" ölçümü girer (§8).
+
 | Kanal | Bugün | Plan |
 |---|---|---|
 | `cop` | Satırın TAM kopyası (`077-cop.jsx:123`), `using(true)`, toplu okunuyor (`045:572`) | Çöp kaydı kaynak alanın maskesini taşır: maskeli görünüm `veri` içindeki gizli anahtarları yetkiye göre çıkarır; geri yükleme sunucu işleviyle (gizli değer sunucudan) |
@@ -197,32 +229,39 @@ Plan (seçim; çevrimdışı kilit v1.557 ve "Jut" bekleyen yazma defteri v1.556
 
 | Sıra | Dilim | Önkoşul | Kabul ölçütleri (yerel; rol rol) |
 |---|---|---|---|
-| 1 | **7-0 ortak çerçeve** | — | Görme anahtarları + Yönetici yetki ekranı; sunucu `gorebilir`; maskeli görünüm ve yazma koruma deseni tek tabloda kanıt (ör. `urunler.alis_fiyati`); yerel önbellek kullanıcıya bağlı; **ölçüm**: yerel kopyada `teklifler` / `faturalar` / `stk_hareket.ek` / `uretim.ek.prosesUcretleri` içerikleri; canlı için salt okur sayım sorgusu (yazılır, çalıştırılmaz) |
-| 2 | **7c** fiyatlar | 7-0 | A4-O5 (bu alanlar): yetkisiz rol REST ile değer alamaz; yetkili alır; yetkisiz okuyup geri yazınca değer değişmez; fiyat önerisi yetkisizde gizli değer sızdırmaz; dışa aktarma / yazdırma / çöp / arşivde gizli değer 0; eski istemci ölçümü |
-| 3 | **6** iz | 7-0 (+ 3 mali tablolar için) | A4-O4: belgeyi görmeyen izi alamaz; görüp `gecmis.gor`'u olmayan alamaz; ikisi olan ADI alır; e-posta hiçbir yanıtta yok; ham uuid REST'le okunamaz |
-| 4 | **7a** ücret / maaş | 7-0; teslim ve maaş hesabının sunucuya geçmesi (§3.2) | A4-O5: yetkisiz rol ücret / maaş göremez; teslim ve maaş tahakkuku yetkisiz oturumda da doğru tutarı yazar (sunucu hesabı); yazma koruması; ücret taşıma YOK |
-| 5 | **7b** cari / fiş / kasa | 7-0; bakiyenin sunucu işlevinden okunması | A4-O5 + 237 K-5-5: yetkili kullanıcıda her mali kayıt (hakediş, düzeltme, ileride fatura) ekstre ve bakiyede **bir kez**; yetkisizde tutar ve açıklamadaki tutar görünmez; bakiye eksik / çift değil; `resmiTutar` metin kuralı kararı (229 §9) uygulanmış; gün sonu denemesi yetkiye bağlı |
+| 1a | **7-0a yazma koruması** (okuma DEĞİŞMEZ) | — | **Önce ölçüm:** bugünkü istemci yazma yollarında (`040-esitle:924`, `030-supabase:923`, Jut yeniden gönderimi, Tanımlar B2 birleştirmesi) eksik / boş alanla gelen tam satırın gerçek fiyatı / ücreti / tutarı silip silemediği yerel PG'de satır satır. Sonra §2.2 tetikleyicileri 7a–7c'nin TÜM gizli alanlarına; §2.2 (i)–(v) ölçütleri; `gorebilir` işlevi ve görme anahtarları (Yönetici açıkça atar, K-6/7-1) bu dilimde doğar çünkü koruma ona dayanır; mevcut ekranlarda görünen hiçbir şey değişmez |
+| 1b | **7-0b okuma çerçevesi** | 7-0a kabulü | Yönetici yetki ekranı (kullanıcı × izin); maskeli görünüm deseni tek tabloda kanıt (ör. `urunler.alis_fiyati`); yan kanal deseni (arşiv, yerel kopya, Excel, gün sonu — §5, §7) aynı tabloda kanıt; yerel önbellek kullanıcıya bağlı; **ölçüm**: yerel kopyada `teklifler` / `faturalar` / `stk_hareket.ek` / `uretim.ek.prosesUcretleri` içerikleri; canlı için salt okur sayım sorgusu (yazılır, çalıştırılmaz) |
+| 2 | **7c** fiyatlar | 7-0a + 7-0b | A4-O5 (bu alanlar): yetkisiz rol REST ile değer alamaz; yetkili alır; yetkisiz okuyup geri yazınca değer değişmez; fiyat önerisi yetkisizde gizli değer sızdırmaz; dışa aktarma / yazdırma / çöp / arşivde gizli değer 0; eski istemci ölçümü |
+| 3 | **6** iz | 7-0b (+ 3 mali tablolar için) | A4-O4: belgeyi görmeyen izi alamaz; görüp `gecmis.gor`'u olmayan alamaz; ikisi olan ADI alır; e-posta hiçbir yanıtta yok; ham uuid REST'le okunamaz |
+| 4 | **7a** ücret / maaş | 7-0a + 7-0b; teslim ve maaş hesabının sunucuya geçmesi (§3.2) | A4-O5: yetkisiz rol ücret / maaş göremez; teslim ve maaş tahakkuku yetkisiz oturumda da doğru tutarı yazar (sunucu hesabı); yazma koruması; ücret taşıma YOK |
+| 5 | **7b** cari / fiş / kasa | 7-0a + 7-0b; bakiyenin sunucu işlevinden okunması | A4-O5 + 237 K-5-5: yetkili kullanıcıda her mali kayıt (hakediş, düzeltme, ileride fatura) ekstre ve bakiyede **bir kez**; yetkisizde tutar ve açıklamadaki tutar görünmez; bakiye eksik / çift değil; `resmiTutar` metin kuralı kararı (229 §9) uygulanmış; gün sonu denemesi yetkiye bağlı |
 
-Her dilimde: A1–A4 sunucu takımları + ilgili ekran sınamaları + `kosu.sh` AYNI (bilerek değişen altın açıklamasıyla); yerel önbellek
+Her dilimde (2. sürüm, zorunlu): okuma kapanmadan önce o dilimin alanları için §2.2 (i)–(v) yeniden ölçülür; yan kanalların
+**her biri** (çöp, silinen arşiv, `lst_kayit`, IndexedDB okuma önbelleği, günlük yedek, Excel özeti, rapor / fiyat listesi Excel'i,
+yazdırma, gün sonu e-postası ve denemesi) için yetkisiz oturumda gizli değer = 0; biri ölçülmediyse dilim "ölçülmedi" maddesiyle
+kabule sunulur, "geçti" sayılmaz. Ayrıca: A1–A4 sunucu takımları + ilgili ekran sınamaları + `kosu.sh` AYNI (bilerek değişen altın açıklamasıyla); yerel önbellek
 ölçümü; "eski istemci + yeni sunucu" ölçümü. Kapı U = 1–7c yerel kabul (229 §8); bu plan kapıyı değiştirmez.
 
-## 9. Kullanıcı kararı gereken sorular
+## 9. Kullanıcı kararı gereken sorular (sekizinin tamamı, önerilerle)
 
-- **K-6/7-1** Görme izinleri mevcut kullanıcılara kapalı mı doğar (öneri: kapalı, Yönetici açar; geçiş günü planlanır)?
-- **K-6/7-2** Yetkisiz yazımda maskeli alan: sessizce korunur mu, açık ret mi (öneri: değer değiştirilmeye çalışılırsa açık ret, aynen
-  geri gönderilirse sessiz koruma)?
-- **K-6/7-3** Fiyat önerisi yetkisiz kullanıcıya: hiç gelmesin mi, sunucu işleviyle "değeri göstermeden doldur" mu?
-- **K-6/7-4** `car_hareket.aciklama`'daki tutar: yetkisize açıklama gizlensin mi, tutarsız yeniden mi üretilsin?
-- **K-6/7-5** Fiş tutarı hangi izinle: `gor.cari` mı, fiş türüne göre `gor.alis` / `gor.satis` mı?
-- **K-6/7-6** Model 1 kayıtlarındaki ad damgaları (geçmiş) iz kuralına dahil mi?
-- **K-6/7-7** `tanimlar` için yol (§4).
-- **K-6/7-8** Gün sonu e-postası alıcılarının gördüğü içerik kimin yetkisine bağlı?
-- Anahtar adları (§1) ve dilim sırası (§0 madde 5).
+| # | Soru | Öneri / yön | Durum |
+|---|---|---|---|
+| **K-6/7-1** | Yeni mali görme izinleri mevcut / yeni kullanıcılara kendiliğinden açık mı doğar? | Yönetici olmayan kullanıcıya **kendiliğinden verilmez**; Yönetici açıkça atar. Eski anahtarlardan (`finansRaporlari` vb.) otomatik türetme yok (seçim). Geçişte Yönetici'ye kullanıcı × izin tablosu; geçiş günü yayın kararı | **Kullanıcı yönü verildi** (15 Aralık) |
+| **K-6/7-2** | Yetkisiz yazımda gizli alan: sessiz koruma mı, açık ret mi? | Gönderilmeyen / boş / maskeli belirteçle gelen alan **korunur**; farklı değerle değiştirme girişimi **açık yetki reddi** (satır yazılmaz); meşru mali olmayan düzenleme alanı silemez (§2.2 tablosu) | **Kullanıcı yönü verildi** (15 Aralık) |
+| **K-6/7-3** | Fiyat önerisi (fiş / sipariş fiyatı) yetkisiz kullanıcıya nasıl? | **Seçim önerisi:** ekranda değer gösterilmez; yetkisiz kullanıcı fiyat alanını boş bırakır, kaydı **sunucu** önerilen fiyatla doldurur (dar işlev; yanıtta tutar yetkiye göre gizli). Yetkisiz kullanıcının elle fiyat girmesi: alış / satış fişinde fiyat girmek mali değiştirme sayılır → açık ret (K-6/7-2 ile tutarlı). Gerekçe: "hiç gelmesin" seçeneği yetkisiz kullanıcıyı fiyatsız / tahmini fiş kesmeye iter — veri kalitesi riski | Karar bekliyor |
+| **K-6/7-4** | `car_hareket.aciklama`'daki tutar ("N adet × U ₺") yetkisize nasıl? | **Seçim önerisi:** yetkisize açıklama **tutarsız yeniden üretilmez, tutar içeren eski açıklama gizlenir** ("— açıklama tutar içeriyor"); yeni kayıtlarda tutar açıklamaya **yazılmaz** (tutar yalnız sütunda) — kaynakta kapatmak, metni ayrıştırıp maskelemekten güvenli (metin biçimi serbest, ayrıştırma kaçırır) | Karar bekliyor |
+| **K-6/7-5** | Fiş tutarı hangi izinle? | **Seçim önerisi:** fiş **kalem fiyatı** türüne göre (alış fişi `gor.alis`, satış `gor.satis`); fiş **toplamı / KDV / kur / cari etkisi** `gor.cari` — toplam kalemlerden türetildiği için toplamı görmek için `gor.cari` **ve** ilgili fiyat izni ikisi birden (seçim; tek izinle toplamdan birim fiyat geri hesaplanabilir) | Karar bekliyor |
+| **K-6/7-6** | Model 1 kayıtlarındaki ad damgaları (geçmiş) iz kuralına dahil mi? | **Seçim önerisi:** dahil değil, geçmiş metin damgalar **değiştirilmez** (mali kayıt korunur ilkesi); yalnız yeni okuma yolları (model 2 iz, `fis_listesi` `iptalEden` e-postası) kurala bağlanır; e-posta hiçbir yanıtta dönmez. Geçmiş damgaların görünürlüğü ayrı karar olarak açık kalır | Karar bekliyor |
+| **K-6/7-7** | `tanimlar` tek satırı için yol (§4) | **Seçim önerisi:** yol 3 (karma) — `yetkiler` ve `maas` ayrı tabloya (en hassas; yazma koruması anahtar düzeyinde zorlaşır), fiyat grubu / ara proses / şablon ücreti maskeli görünüm + anahtar düzeyinde koruma. 7-0a'da B2 sürüm koşullu yazmanın eksik anahtarla birleştirmede değeri silmediği **önce ölçülür** | Karar bekliyor |
+| **K-6/7-8** | Gün sonu e-postası alıcılarının gördüğü içerik kimin yetkisine bağlı? | **Seçim önerisi:** alıcı başına **alıcının kendi izinleriyle** maskeli içerik (alıcı bir kullanıcıya bağlanır; kullanıcıya bağlı olmayan dış adrese yalnız mali alansız özet ya da Yönetici'nin açıkça "bu adrese mali içerik gider" işaretlediği içerik). "Deneme" çağrısı yalnız Yönetici. Gün sonu yolu kapsam içinde (§5) — yalnız ana tabloları kapatmak yetmez | Karar bekliyor |
+
+Ayrıca karar bekleyen: anahtar adları (§1) ve dilim sırası (§0 madde 5 — 7-0a önce).
 
 ## 10. Bu plan ne söylemez / ne ölçülmedi
 
-- Hiçbir kod yazılmadı, hiçbir sınama koşulmadı; okuma yolları kaynaktan okundu, **ölçülmedi**. Canlıdaki veri dağılımı (ör. dolu
+- Hiçbir kod yazılmadı, hiçbir sınama koşulmadı (2. sürümde de); okuma yolları kaynaktan okundu, **ölçülmedi**. Canlıdaki veri dağılımı (ör. dolu
   `uretim.ek.prosesUcretleri`, eski SMTP şifresi, `resmiTutar` metin kayıtları) **ölçülmedi**.
 - `teklifler` / `faturalar` içerik yapısı ve `stk_hareket.ek`'te fiyat olup olmadığı **incelenmedi**.
+- Bugünkü (maskesiz) yazma yollarında eksik alanla tam satır yazımının gerçek değeri silip silmediği **ölçülmedi** — 7-0a'nın ilk işi.
 - Sütun hakkı yerine görünüm seçiminin toplu okuma, değişiklik dinleme ve yazma yollarıyla uyumu **ölçülmedi** (7-0'ın ilk işi).
 - Gizlilik açılışının canlı / yayın / sürüm kapısı planı bu belgenin kapsamı dışında. Ücret taşıma kapsam dışında.

@@ -294,3 +294,18 @@ Kalan açıklar (yeni kapsam değil; ilgili dilimin tasarımında kesinleşir):
 - **Dilim 5'in ortak sunucu altyapısı YEREL KABUL** (kullanıcının koşullu kararı). Gerçek fatura yazıcısının kapıyı kullanması (5-K1),
   kur / defter ve yeni fatura / makbuzun cari kartı-ekstre-bakiyeye bir kez yansıması (5-K12) **dilim 8 / A5'in zorunlu kabul şartları**
   olarak kalır. Canlı / main / yayın / ücret taşıma yok.
+
+### 8c. Pasif varyant — ayrı ve ZORUNLU düzeltme (15 Aralık, 5. tur; YALNIZ YEREL)
+
+- Kullanıcı kararı: "5. dilimin ortak bütünlük altyapısı kabul edilmiş kalsın; pasif varyant açığı ayrı ve zorunlu düzeltme olarak
+  kaydedilsin. Ancak bu ret ölçütünü geçti göstermeyelim." → **5-K2'nin pasif varyant maddesi dilim 5 kabulünde GEÇMEDİ**; altyapı
+  kabulü geriye dönük "tam geçti"ye çevrilmez.
+- Düzeltme `M4-5b-pasif-varyant.sql` (+ geri al) ortak sunucu katmanında (`stk2_hareket`, `stk_tahsis`, `stk_yolda_bag`,
+  `stk2_usta_hareket` BEFORE INSERT + `stk2_hareket` ertelenmiş iade denetimi), hata M2043. Pasif varyantla yeni giriş / çıkış-sevk /
+  transfer / ayırma / ustaya verme reddedilir; geri alma, ayırma çözme, ustadan iade ve kaynak sevke bağlı (M4-5 iade bağı, miktarla
+  sınırlı) satış iadesi serbest; sürdürmek için yetkili yeniden etkinleştirir. Model 1 davranışı değişmedi.
+- Hedefli sınama (a4s3 P / U / R-4): iki şablonda 141 ✓ / 0 ✗ / 0 ⚠; retlerde ayna değişmez, eşzamanlılık iki sırada, 40P01 = 0;
+  regresyon M4-5b kuruluyken a1 184/0/2⚠, a2 79/0, a3 260/0, a4d 95/0, a4o 85/0. Rapor A4-5-RAPOR §10.
+- **Durum: yerelde ölçüldü, kullanıcı kabulü bekliyor.** Ölçülmeyenler A4-5-RAPOR §10.4 (SAY/ACL/ACD, MAM, KAP fire, YCZ yazıcı
+  yoluyla; model 1 kilit zamanlaması yük altında; canlıya hizalı taban).
+- **O-B8:** ilk koşudaki nedeni bilinmeyen başarısızlık AÇIK; sonraki temiz geçişler kök neden çözümü SAYILMAZ.
