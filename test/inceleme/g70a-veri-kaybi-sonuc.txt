@@ -1,0 +1,67 @@
+# g70a — 7-0a veri kaybı ölçümü (yerel, den210 = canlıya hizalı şablon; gerçek istemci kodu test/erp.cjs + gercek-pg-kopru)
+# Koşu: 2026-12-15, rc=0. Komut: cd test && node derle.js && node inceleme/g70a-veri-kaybi.js
+# Biçimler: tam = alan istemcide var; eksik = anahtar istemci hâlinde yok (sunucu göndermemiş gibi); null = değer null.
+# Kullanıcılar (test kimlikleri, rol "Kullanıcı"): fiyatli = stok+sipariş+muhasebe+cari+tanımlar düzenleme; stokcu = yalnız stok.
+# Kayıp = sunucudaki mali değerin istemci yazmasıyla değişmesi/silinmesi. KR040 = b3a2 açık reddi ("Hiçbir şey kaydedilmedi").
+# Not: T0 satırlarında "yazıldı" ama düzenleme uygulanmadı — tasarım gereği (v1.744.66, tanı 81: taban yokken ortak kimlikte
+# sunucu hâli esas; 030 tanimSurumlu / 091 tabansizTaban). Mali kayıp yok; gizlilikten bağımsız ayrı not.
+# Ölçülmedi: uretim.ek.bolumTahakkuklari, uretim_atamalari.tamir_ucret, birlestirme:false yolları (yedek geri yükleme/sıfırlama),
+# siparis_kalemleri.fiyat, eski istemci 1.744.x'in maskeleyen sunucuya karşı davranışı, açık "gizli" işareti (bugün yok),
+# sunucu tarafında gerçekten maskelenmiş Tanımlar okuması.
+#
+# yol | tablo | kullanıcı | biçim | değişiklik | istemci sonucu | düzenleme yazıldı | kayıp
+N | urunler | fiyatli | tam | ad/telefon | yazıldı | true | -
+N | urunler | fiyatli | eksik | ad/telefon | yazıldı | true | alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+N | urunler | fiyatli | null | ad/telefon | yazıldı | true | alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+N | urunler | stokcu | tam | ad/telefon | yazıldı | true | -
+N | urunler | stokcu | eksik | ad/telefon | ret/bekliyor: Bu değişiklik için yetkiniz yok: satış fiyatı (G70 Deri (yeni ad)) (gereken: | false | -
+N | urunler | stokcu | null | ad/telefon | ret/bekliyor: Bu değişiklik için yetkiniz yok: satış fiyatı (G70 Deri (yeni ad)) (gereken: | false | -
+P | urunler | fiyatli | tam | ad/telefon | yazıldı | true | -
+P | urunler | fiyatli | eksik | ad/telefon | yazıldı | true | alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+P | urunler | stokcu | tam | ad/telefon | yazıldı | true | -
+P | urunler | stokcu | eksik | ad/telefon | ret/bekliyor: Bu değişiklik için yetkiniz yok: satış fiyatı (G70 Deri (yeni ad)) (gereken: | false | -
+B | urunler | fiyatli | tam | ad/telefon | yazıldı | true | -
+B | urunler | fiyatli | eksik | ad/telefon | yazıldı | true | alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+B | urunler | fiyatli | null | ad/telefon | yazıldı | true | alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
+B | urunler | stokcu | tam | ad/telefon | yazıldı | true | -
+B | urunler | stokcu | eksik | ad/telefon | ret/bekliyor: Bu değişiklik için yetkiniz yok: satış fiyatı (G70 Deri (çevrimdışı ad)) (ge | false | -
+B | urunler | stokcu | null | ad/telefon | ret/bekliyor: Bu değişiklik için yetkiniz yok: satış fiyatı (G70 Deri (çevrimdışı ad)) (ge | false | -
+B' | urunler | fiyatli | tam | ad/telefon | ret/bekliyor: Bu cihazda bekleyen kayıt (urunler g70-urun) sunucuda başka bir cihazda deği | false | alış sonra 120 (korundu)
+B' | urunler | stokcu | tam | ad/telefon | ret/bekliyor: Bu cihazda bekleyen kayıt (urunler g70-urun) sunucuda başka bir cihazda deği | false | alış sonra 120 (korundu)
+N | cariler | fiyatli | tam | ad/telefon | yazıldı | true | -
+N | cariler | fiyatli | eksik | ad/telefon | yazıldı | true | fiyat_grubu FG-G70→null; ek.fiyatGrubuId FG-G70→null
+N | cariler | fiyatli | null | ad/telefon | yazıldı | true | fiyat_grubu FG-G70→null; ek.fiyatGrubuId FG-G70→null
+N | cariler | stokcu | tam | ad/telefon | ret/bekliyor: Bu değişiklik için yetkiniz yok: cari kartı (G70 Cari: ek, telefon) (gereken | false | -
+N | cariler | stokcu | eksik | ad/telefon | ret/bekliyor: Bu değişiklik için yetkiniz yok: müşterinin fiyat grubu (G70 Cari) (gereken: | false | -
+N | cariler | stokcu | null | ad/telefon | ret/bekliyor: Bu değişiklik için yetkiniz yok: müşterinin fiyat grubu (G70 Cari) (gereken: | false | -
+T | tanimlar | fiyatli | tam | personel adı | yazıldı | true | -
+T | tanimlar | fiyatli | tam | ara proses adı | yazıldı | true | -
+T | tanimlar | fiyatli | tam | ilgisiz anahtar | yazıldı | true | -
+T | tanimlar | fiyatli | eksik | personel adı | yazıldı | true | -
+T | tanimlar | fiyatli | eksik | ara proses adı | yazıldı | true | -
+T | tanimlar | fiyatli | eksik | ilgisiz anahtar | yazıldı | true | -
+T | tanimlar | fiyatli | null | personel adı | yazıldı | true | -
+T | tanimlar | fiyatli | null | ara proses adı | yazıldı | true | -
+T | tanimlar | fiyatli | null | ilgisiz anahtar | yazıldı | true | -
+T | tanimlar | stokcu | tam | personel adı | yazıldı | true | -
+T | tanimlar | stokcu | tam | ara proses adı | bekliyor: Bu değişiklik için yetkiniz yok: araProsesler listesinde mevcut öğeyi değiştirme | false | -
+T | tanimlar | stokcu | tam | ilgisiz anahtar | bekliyor: Bu değişiklik için yetkiniz yok: siparisSezonlari listesine ekleme (gereken: tan | false | -
+T | tanimlar | stokcu | eksik | personel adı | yazıldı | true | -
+T | tanimlar | stokcu | eksik | ara proses adı | bekliyor: Bu değişiklik için yetkiniz yok: araProsesler listesinde mevcut öğeyi değiştirme | false | -
+T | tanimlar | stokcu | eksik | ilgisiz anahtar | bekliyor: Bu değişiklik için yetkiniz yok: siparisSezonlari listesine ekleme (gereken: tan | false | -
+T | tanimlar | stokcu | null | personel adı | yazıldı | true | -
+T | tanimlar | stokcu | null | ara proses adı | bekliyor: Bu değişiklik için yetkiniz yok: araProsesler listesinde mevcut öğeyi değiştirme | false | -
+T | tanimlar | stokcu | null | ilgisiz anahtar | bekliyor: Bu değişiklik için yetkiniz yok: siparisSezonlari listesine ekleme (gereken: tan | false | -
+T0 | tanimlar | fiyatli | tam | personel adı | yazıldı | false | -
+T0 | tanimlar | fiyatli | eksik | personel adı | yazıldı | false | -
+T0 | tanimlar | fiyatli | null | personel adı | yazıldı | false | -
+T0 | tanimlar | stokcu | tam | personel adı | yazıldı | false | -
+T0 | tanimlar | stokcu | eksik | personel adı | yazıldı | false | -
+T0 | tanimlar | stokcu | null | personel adı | yazıldı | false | -
+TB | tanimlar | fiyatli | tam | personel adı | yazıldı | true | -
+TB | tanimlar | fiyatli | eksik | personel adı | yazıldı | true | -
+TB | tanimlar | fiyatli | null | personel adı | yazıldı | true | -
+TB | tanimlar | stokcu | tam | personel adı | yazıldı | true | -
+TB | tanimlar | stokcu | eksik | personel adı | yazıldı | true | -
+TB | tanimlar | stokcu | null | personel adı | yazıldı | true | -
+# özet: 54 senaryo, mali değer kaybı olan 7
