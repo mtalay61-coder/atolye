@@ -4,6 +4,9 @@
 **Kapsam dışı:** canlı, main, yayın, sürüm kapısı ve ücret taşıma.
 **Önkoşul:** 7-0a, ölçülen yazma koruması kapsamıyla yerelde kabul edilmiş olmalı (239 §6.10). Bu dilim o kabule dayanır, onu genişletmez.
 **Dayanak:** 238 (plan, K-6/7-1…8), 239 (7-0a), kullanıcının 15 Aralık talimatı.
+**Güncelleme (15 Aralık, ikinci tur):** 7-0a yerelde kabul edildi (239 §6.11). Kullanıcı: dilim ürün alış/satış fiyatıyla sınırlı;
+maskeli okuma işlevi kullanılabilir, **ama taban tablo, eski görünüm ya da başka bir uçtan aynı fiyat okunabiliyorsa gizlilik sağlanmış
+sayılmaz.** Netleştirmeler §8–§10, soruların önerili hâli §11, ilk yerel uygulamanın kabul ölçütleri §12. **Kod henüz yazılmadı.**
 
 Bu belgede "seçim" diye işaretlenen her şey Claude'un önerisidir; kullanıcı kararı değildir. "Ölçülmedi" denen her şey ölçülmemiştir.
 
@@ -194,3 +197,207 @@ olur (§5).
 4. **KR166 / KR167 kodları ve toplu silme eşiği N:** seçimdir.
 5. **Eski istemcinin taban okuma kapanınca açılamaması:** sürüm kapısı olmadan bayrak açılmamalı. Bu, 7-0b-1'in yerel kabulünden sonra
    ayrı bir karardır.
+
+
+---
+
+## 8. Kaynak taraması — aynı fiyatın okunabildiği yerler (den210_m70a + 1.744.924 kaynağı, 15 Aralık)
+
+Kullanıcı kuralı: aynı fiyat başka bir yoldan okunabiliyorsa gizlilik yok. Tarama sunucu şemasında (izinler, ilkeler, görünümler,
+`security definer` işlevler, tetikleyiciler) ve istemci kaynağında yapıldı. **Canlıda bakılmadı**; liste yerel kopyaya göredir.
+
+| # | Yer | Ne içeriyor | Bugün kim okur | Bu dilimde |
+|---|---|---|---|---|
+| Y1 | `urunler` taban tablo | `alis_fiyati`, `satis_fiyati`, `fiyat_kurallari` | her `authenticated` (ilke `using(true)`, SELECT/INSERT/UPDATE/DELETE hakkı) | KAPANIR (§10) |
+| Y2 | `silinen_arsiv` | `arsive_kopyala_silinen` tetikleyicisi silinen her satırı `to_jsonb(OLD)` ile **fiyat dahil** kopyalar | her `authenticated` (SELECT) | KAPANIR |
+| Y3 | `cop` | çöpe atılan ürünün tam kopyası (istemci yazar; `132-cop-icerik` fiyatı gösterir) | her `authenticated` (ALL) | KAPANIR |
+| Y4 | `gunluk` | 025 değişim özeti `alisFiyati` / `satisFiyati` için **eski → yeni değeri metin olarak** yazar (`025-veri-fark.jsx:62`) | her `authenticated` (ALL) | KAPANIR (yeni kayıt + okuma; §11 S-8) |
+| Y5 | `portal` / `site_modeller` (anon, müşteri kodu ile) | müşterinin fiyat grubuna göre **satış** fiyatı (`fiyat_kurallari` → `satis`) | portal kodunu bilen | BİLİNÇLİ İSTİSNA önerisi (§11 S-7); alış fiyatı dönmez (kaynakta yok, sınanacak) |
+| Y6 | `herkese_acik_vitrin` (anon) | ad, renk, çeviri; kaynakta fiyat alanı yok | herkes | sınanır (fiyat 0 beklenir) |
+| Y7 | işlem belgeleri: `cari_hareketleri` / `cariler` hareket kalemleri `ek.birimFiyat` (`078-fisyaz.jsx:225`), `sonAlisFiyatlari` (075:1040), `siparis_kalemleri.fiyat`, `stk_fis` | gerçekleşen **alış** ve **satış** birim fiyatı — çoğu zaman kart fiyatıyla aynı değer | her `authenticated` | **KAPANMAZ** (7b / 7c) → §9.4 |
+| Y8 | yerel kopya (IndexedDB, `depo-koprusu.js`) | `stok:items`, `cop:data`, `bekleyen:yazma`, günlük yerel yedek | **firma başına**, kullanıcı başına DEĞİL | KAPANIR (§9.1) |
+| Y9 | bellek (React durumu) | çıkışta `kullaniciCikisYap` (100:4861) stok durumunu silmez | aynı sekmede sonraki kullanıcı | KAPANIR (§9.1) |
+| Y10 | dışa aktarım: Excel özeti (093:347 "Alış Fiyatı / Satış Fiyatı"), fiyat listesi (157), yazdırma (275:20), gün sonu (264:55 + sunucu gün sonu işlevi) | kart fiyatı | ekrana erişen herkes; gün sonu alıcıları | KAPANIR (§9.1) |
+| Y11 | eski görünümler `modeller`, `varyantlar`, `stk_stok`, `stok_hareketleri`, `siparisler_okuma` | taranan sütunlarda kart fiyatı yok; `stok_hareketleri.ek` ve `siparisler_okuma.ek` içeriği **ölçülmedi** | her `authenticated` | ölçülür; fiyat çıkarsa kapanır |
+| Y12 | realtime yayını | yerelde `urunler` yayında değil; canlıda **ölçülmedi** | — | ölçülür (canlı ölçümü ayrı onay) |
+
+**Sonuç:** Y1–Y6 ve Y8–Y12 bu dilimin işi. **Y7 bu dilimde kapanmaz.** Bu yüzden 7-0b-1 sonunda "ürün fiyatı gizli" denmez (§9.4).
+
+## 9. Üç netleştirme
+
+### 9.1 Fiyatın stok kartı dışındaki kopyaları (açılış verisi, arşiv, yerel kopya, dışa aktarım)
+
+İlke (seçim): **yetkisi olmayan oturuma gizli değer hiç ulaşmaz.** Kopyalar kaynağında süzülür, sonradan silinerek değil. Sunucudan
+maskeli gelen veri cihazda da maskeli durur; yerelde fiyat yalnız fiyatı görebilen kullanıcının kopyasında bulunur.
+
+- **Açılış verisi (090 `useAcilisYukleme`, 045 toplu okuma):**
+  - `urunler` yalnız `urunler_oku` ile gelir (Y1).
+  - 090 iki durumda yerel kopyayı esas alır: bulut okunamazsa ve bekleyen yazma defterinde kayıt varsa. O kopya **başka bir kullanıcının**
+    (ör. Yönetici'nin) tam kopyası olabilir. Bu yüzden yerel kopya sahip etiketi taşır: firma + kullanıcı kimliği + görme izinlerinin
+    özeti (`gor.alis` / `gor.satis`).
+  - Etiket uymazsa mali alan taşıyan anahtarlar (`stok:items`, `cop:data`) **kullanılmaz ve silinir**; açılış buluttan yapılır. Bulut da
+    okunamazsa çevrimdışı kilit zaten devrededir (v1.557, gevşetilmez).
+  - Başka sahibin bekleyen yazması bu kullanıcı adına gönderilmez ve gösterilmez (304'teki sahiplik deseni). Silinmez de; sahibi
+    döndüğünde gönderilir. **Bu, Jut korumasını gevşetmez.**
+- **Arşiv:**
+  - `silinen_arsiv` (Y2) bayrak etkinken yalnız Yönetici okur. Öteki roller için `tablo='urunler'` satırları aynı maskeleme işleviyle
+    okunur (seçim; arşiv ekranı bugün yalnız sayım yapıyor, 078-bulut-sayim:136).
+  - `cop` (Y3): okuma `cop_oku()` ile; `urunler` kopyalarında gizli anahtarlar çıkarılır ve `gizli_alanlar` eklenir. Çöpe yazma da sunucuya
+    geçer (§9.2), çünkü maskeli bir oturumun yazdığı kopya fiyatsız olur ve geri yüklemede fiyat kaybolur.
+  - Pasif (arşivlenmiş) ürünler aynı `urunler` satırıdır; ayrı yol yok.
+  - 130 arşiv dönüşü istemci KR165 kapısında kalır (değişmez).
+- **Yerel kopya ve bellek (Y8, Y9):**
+  - Sahip etiketi (yukarıda).
+  - Bayrak ilk etkinleştiğinde her cihazda bir kez mali anahtarlar temizlenir (238 §7).
+  - **Kullanıcı değişiminde** (çıkış, otomatik çıkış, başka kullanıcıyla giriş) uygulama durumu sıfırlanır: sayfa yeniden yüklenir ve yerel
+    kopya etiketle denetlenir. Bugün `kullaniciCikisYap` jetonu ve oturum anahtarlarını siliyor, stok durumunu silmiyor.
+  - Günlük yerel yedek ve indirilen yedek o anki bellekten üretilir. Yetkisiz kullanıcıda fiyatsızdır ve `gizli_alanlar` işaretini korur.
+    Böyle bir yedekle geri yükleme fiyatı silmez (7-0a + §2.3/5).
+- **Dışa aktarım (Y10):**
+  - Excel özeti, fiyat listesi, yazdırma ve gün sonu ekranı maskeli bellekten üretilir.
+  - Gizli alan hücrede **"gizli"** yazar; 0 ya da boş yazılmaz (sözleşme: gizli ≠ 0 ≠ null).
+  - Sunucu gün sonu işlevi (`supabase-gun-sonu-fonksiyonu.ts`) servis anahtarıyla her şeyi görür. Fiyat içeren bölümler **alıcının**
+    izniyle süzülür, izni yoksa bölüm çıkar (K-6/7-8). Deneme gönderimi yalnız Yönetici yapar.
+  - Bu işlev üretilen bir dosyadır; değişirse kullanıcı Supabase'e yeniden yapıştırır. Bu ayrı bir onaydır ve canlı kapsam dışıdır;
+    yerelde yalnız rapor çekirdeği sınanır.
+- **Günlük (Y4):**
+  - Yeni kayıtlarda fiyat alanları için değer yazılmaz, yalnız "alış fiyatı değişti" yazılır (025 `deger:false`).
+  - Geçmiş kayıtlar **otomatik düzeltilmez**. Okuma tarafı §11 S-8'deki karara bağlıdır.
+
+### 9.2 Çöp boşaltma ve ad değiştirme — dar sunucu işlemleri (mali alanlara dokunmadan)
+
+Ortak kural (seçim): bu işlevler `urunler` fiyat sütunlarını **güncelleme listesine hiç almaz**. Ayrıca bir denetim tetikleyicisi, işlev
+yolundan gelen UPDATE'te `alis_fiyati`, `satis_fiyati` ve `fiyat_kurallari` değerlerinin `IS NOT DISTINCT FROM` ile aynı kaldığını doğrular.
+Değer değişirse açık ret verir. İstemci KR165 kapısı bu iki yol için devreden çıkar, çünkü artık tam tablo yazması yoktur.
+
+| İşlem | Bugün | Önerilen sunucu işlemi | Mali alan |
+|---|---|---|---|
+| **Çöp boşaltma** (077:165) | Yönetici kontrolü istemcide; `cop` tablosu `topluSilmeIzni` ile tam yazılır | `cop_bosalt(p_en_az_gun int)`: Yönetici sunucuda denetlenir; yalnız `cop` satırlarını, sunucu sabiti `COP_EN_AZ_GUN`'dan eski olanları siler; yalnız silinen sayıyı döndürür, içerik döndürmez | `urunler`'e hiç dokunmaz. Silinen `cop` satırı `silinen_arsiv`e gider; arşiv §9.1'e göre kısıtlıdır |
+| **Ürünü çöpe taşıma / geri yükleme** | istemci kopyayı belleğinden yazar (maskeli oturumda fiyatsız kopya) | `urun_cope_tasi(id, beklenen_surum)`: kopyayı sunucu **tam satırdan** alır. `coptan_geri_yukle(cop_id)`: aynı kimlikte kayıt varsa ret (bugünkü kural); yoksa tam satırı geri koyar | değer sunucuda taşınır; yetkisiz oturum fiyatı görmez, kaybetmez |
+| **Ölçü (beden) adı** (082 `olcuAdDegistir`, `tanimsizOlcuCevir`) | bütün `urunler` satırları + varyantlar bellekten yeniden yazılır; varyant satırları silinip yeniden eklenir | `urun_olcu_ad_degistir(p jsonb {olcu_id \| eski_ad, yeni_ad})`: tek işlem, satır kilidiyle; varyant ve beden adlarını **yerinde UPDATE** eder (silme yok). `fiyat_kurallari` içindeki `kapsam:"beden"` kurallarının **yalnız ad/kimlik başvurusunu** günceller, fiyat değerini değiştirmez | değerler aynı kalır (ölçüt: kural fiyatları ve sütunlar bayt bayt eşit) |
+| **Hammadde renk adı** (082 `hammaddeRenkAdDegistir`) | tanım kısmı zaten sunucuda (`tanim_renk_ad_degistir`, B1); ardından `urunler` tam yazılıyor (082:321) | `tanim_renk_ad_degistir` genişletilir ya da yanına `urun_renk_ad_degistir` gelir. Aynı desen: variants, `renkResimleri` anahtarları, reçete, hareket ve harici barkod adları yerinde güncellenir | aynı |
+| Sipariş / üretim / koli / rezervasyon ad güncellemeleri (082 aynı akış) | bugünkü yollar | **değişmez.** Bu tablolar bu dilimde maskelenmiyor; 7-0a koruması sürer | — |
+
+Mamul renk kodlaması (100:4012, fişsiz eski yol), veritabanı sıfırlama ve yedekten geri yükleme bu dilimde **açılmaz**: bayrak etkinken
+Yönetici dışına kapalı kalır (§2.3/5). İşlevsel kısıt olarak açık tutulur (239 §6.11).
+
+### 9.3 Eski istemciler ve maskeli okuma — sunucuda nasıl engellenir
+
+**İlke:** gizlilik **yetkiye** bağlıdır, sürüme değil. Sunucu istemcinin sürüm beyanına (başlık, gövde alanı, `surum.json`) hiçbir izin
+kararında bakmaz. Sürüm kapısı yalnız kullanıcı deneyimidir ("güncelle" ekranı) ve yayın kararıdır; gizlilik onun üstüne kurulmaz.
+
+1. **Taban tablo hakları geri alınır** (bayrak etkinken, tablo bazında):
+   - `authenticated` ve `anon` rollerinden `urunler` üzerindeki **SELECT, INSERT, UPDATE ve DELETE** kaldırılır.
+   - Bütün erişim `security definer` işlevlerden geçer: `urunler_oku`, `korumali_yaz`, `urun_cope_tasi`, §9.2 işlevleri ve mevcut
+     `stk_*` / `rct_*` / `pln_*` işlevleri.
+   - Her işlev `gorebilir(alan)` sonucunu **`auth.uid()`'den, sunucudaki yetki kaydından** hesaplar. İşlevlerin hiçbir parametresi maskelemeyi
+     etkilemez (ölçüt: aynı çağrıya "yeni istemci" beyanı eklemek çıktıyı değiştirmez).
+2. **Eski istemcinin durumu:** bugünkü 485 ve öncesi `urunler`'i doğrudan REST ile okur ve yazar.
+   - Bayrak etkinken her okuma 42501 alır. Eski istemci fiyatı **hiçbir yoldan alamaz**; açılışta kilitlenir ya da hata gösterir. Bu,
+     kapalı kalarak başarısız olmaktır.
+   - Yazmaları da 42501 alır. Jut defteri onları "gönderilemedi" diye tutar; sessiz kayıp olmamalı. Bu ölçülür.
+   - Eski istemcinin önbellekteki tam kopyası (bayraktan önce indirilmiş) cihazda kalır. Sunucu onu geri alamaz. Bu yüzden bayrak açılmadan
+     önce (a) yeni istemcinin yayında olması, (b) §9.1'deki tek seferlik temizlik gerekir. İkisi de **yayın kararıdır**, bu dilime girmez.
+3. **Yetki kaydının kendisi korunmalı.**
+   - `gorebilir` izinleri `tanimlar.kullanicilar[].yetkiler`'den okuyacak. `tanimlar` ise bugün her `authenticated` için yazılabilir
+     (ilke `ALL using(true)`).
+   - Yetkisiz bir kullanıcı kendine `gor.alis` ekleyebiliyorsa gizlilik yoktur. Bu yüzden `kullanicilar[].yetkiler` ve `rol` değişikliği
+     sunucuda yalnız Yönetici'ye açık olmalı.
+   - Mevcut Tanımlar kilitlerinin (a4o "Tanımlar kilidi", 7-0a tetikleyicisi) bunu kapsayıp kapsamadığı **ölçülmedi**. İlk ölçümlerden biri
+     budur; kapsamıyorsa dar bir tetikleyici eklenir.
+4. **Başka uçlar:**
+   - `portal` / `site_modeller` (anon) Y5 — §11 S-7.
+   - `herkese_acik_vitrin` Y6 — sınanır.
+   - `stk_goc_karsilastir` yalnız sahip rolde çalıştırılabiliyor; bayrakla ilgisi yok.
+   - Yeni eklenen her `security definer` işlev `urunler` satırını `to_jsonb(u)` ile döndürmemeli. Denetleyici öneri (seçim): yeni bir
+     `*denetim.js` SQL dosyalarında `to_jsonb(` + `urunler` birlikteliğini işaretler.
+
+### 9.4 Bu dilimin sonunda ne söylenebilir, ne söylenemez
+
+- **Söylenebilir** (ölçülürse): "Kart fiyat alanları ve onların birebir kopyaları (çöp, arşiv, günlük, yerel kopya, bellek, dışa aktarım,
+  eski görünümler) yetkisiz oturuma ulaşmıyor; taban tablo ve eski istemci yolu sunucuda kapalı."
+- **Söylenemez:** "Ürün fiyatı gizli." Aynı değer işlem belgelerinde (Y7) okunabiliyor.
+  - Alış fiyatı cari hareket kalemlerinde ve son alış listesinde,
+  - satış fiyatı sipariş kalemlerinde ve satış fişlerinde duruyor.
+  - Bunlar 7b (cari / fiş) ve 7c'de (sipariş fiyatı) kapanır.
+- **Öneri:** bayrak canlıda **7b ve 7c kapanmadan açılmaz.** 7-0b-1 mekanizmanın yerel kanıtıdır; canlı etkinleştirme değildir.
+
+## 10. Hedef sunucu yapısı (özet; kod yok)
+
+- `mali_gizlilik(tablo, alan, etkin)` bayrak tablosu: Yönetici yazar, değişiklik günlüğe girer.
+- `gorebilir(alan)`: `security definer`, `stable`, `auth.uid()` → sunucudaki yetki kaydı.
+- Bayrak etkinken `urunler` taban hakları kaldırılır (§9.3/1). Bayrak kapanınca haklar geri verilir. Geri alma betiği aynı pakette olur.
+- Okuma işlevleri `urunler_oku(p_sonra)`, `cop_oku()` ve arşiv okuması (§9.1).
+- Yazma işlevleri: `korumali_yaz` (+ KR167), `urun_cope_tasi`, `coptan_geri_yukle`, `cop_bosalt`, `urun_olcu_ad_degistir`,
+  `urun_renk_ad_degistir` (§9.2).
+- Fiyat değişmezliği denetim tetikleyicisi (§9.2).
+- `silinen_arsiv` ve `gunluk` okuma kısıtları (§9.1, §11 S-8).
+
+## 11. §7 soruları — önerilerle
+
+| # | Soru | Öneri (seçim) | Neden |
+|---|---|---|---|
+| S-1 | Okuma yolu: görünüm mü, işlev mi? | **İşlev** (`urunler_oku`, jsonb) — kullanıcı kabul etti | Görünüm sütunu kaldıramaz, yalnız null verebilir; null sözleşmede "açık temizleme" demektir |
+| S-2 | Bayrağı kim açar, yayından ayrı mı? | Yönetici açar; açma **ayrı bir işlem** ve ayrı onay. Ön koşulları: yeni istemci yayında, eski sürüm kapısı devrede, §9.4'e göre 7b + 7c kapalı | Bayrak açıldığında eski istemci kilitlenir (§9.3/2); bu yayın kararıdır |
+| S-3 | B6 maaş yazma reddi öne mi alınsın? | **7a'yı beklesin** | Bu dilim yalnız ürün fiyatı; maaşı görmeden düzenleyen kullanıcılar ölçülmedi |
+| S-4 | Ret kodları ve toplu silme eşiği | KR166 (yetkisiz satır silme), KR167 (yetkisiz fiyat yazma), KR168 (fiyat değişmezliği ihlali — §9.2). Taban haklar kalkınca toplu silme eşiği gereksiz olur (DELETE hakkı yok); **eşik maddesi düşer** | Taban hakkı kaldırmak deyim düzeyi kilitten daha basit ve daha geniş |
+| S-5 | Eski istemci açılamaması | Kapalı kalarak başarısız olmak kabul; sürüm beyanı izin sayılmaz (§9.3) | Kullanıcı kuralı |
+| S-6 | İzin adları | `gor.alis`, `gor.satis` (satış ve fiyat kuralları birlikte) | 238 §1 ile aynı |
+| S-7 | Müşteri portalı satış fiyatı (Y5) | **Bilinçli istisna**: müşteri kendi fiyat grubunun satış fiyatını görür (bugünkü iş kuralı, v1.650). Alış fiyatı ve başka grubun fiyatı dönmemeli (sınanır) | Portal müşteriye fiyat göstermek için var; kapatmak iş akışını bozar. **Kullanıcı kararı gerekir** |
+| S-8 | Günlükteki geçmiş fiyat değerleri (Y4) | Yeni kayıtta değer yazılmaz. Geçmiş için: bayrak etkinken Yönetici olmayanlar `gunluk`'u bir okuma işleviyle görür ve fiyat ayrıntısı taşıyan kayıtların ayrıntısı çıkarılır (gizli işaretiyle). Veri **silinmez, düzeltilmez** | Otomatik veri düzeltme yasak. Okumayı daraltmak veriyi korur |
+| S-9 | Kullanıcı değişiminde önbellek | Değişimde sayfa yeniden yüklenir; yerel kopya sahip etiketiyle denetlenir, uymazsa mali anahtarlar silinir; başka sahibin bekleyen yazması korunur, gönderilmez | Y8 ve Y9 |
+| S-10 | Çöpe taşıma sunucuya mı? | **Evet** (§9.2) | Maskeli oturumun kopyası fiyatsızdır; geri yüklemede fiyat kaybolur |
+| S-11 | Yetki kaydının korunması | Önce ölç; kapsanmıyorsa dar tetikleyici: `kullanicilar[].yetkiler` / `rol` farkı yalnız Yönetici'den (§9.3/3) | Kendine izin verme açığı varsa diğer her şey boşa gider |
+
+## 12. İlk yerel uygulamanın kabul ölçütleri (gerçek PG + gerçek istemci; rol rol)
+
+Roller: Yönetici; `gor.alis` + `gor.satis`; yalnız `gor.alis`; hiçbiri (stok düzenleme yetkili); anon.
+Bütün ölçütler bayrak **etkin** ve **kapalı** iki hâlde koşulur. Bayrak kapalıyken davranış bugünküyle aynı olmalı: `kosu.sh` AYNI ve A
+takımları 0 ✗.
+
+**Ö-1 Yetkisiz doğrudan okuma (taban tablo):**
+- REST `urunler?select=*`, `select=alis_fiyati`, `select=satis_fiyati,fiyat_kurallari`, sütun süzgeçli sorgular (`alis_fiyati=gt.0`),
+  `order=alis_fiyati` ve HEAD/sayım → hepsi 42501 ya da satırsız.
+- Süzgeç ve sıralama yoluyla değer **çıkarımı** da denenir: aralık araması, sıralama sırası. Beklenen sonuç: bilgi 0.
+
+**Ö-2 Alternatif okuma yolları (§8 Y2–Y6, Y11, Y12):**
+- `silinen_arsiv`, `cop`, `gunluk` (bayraktan sonra yazılan kayıtlar ve S-8'e göre eski kayıtlar), `portal` / `site_modeller` (alış fiyatı ve
+  başka grubun fiyatı dönmez), `herkese_acik_vitrin`, eski görünümler (`stok_hareketleri.ek`, `siparisler_okuma.ek` dahil), `stk_*` /
+  `rct_*` / `pln_*` işlevlerinin dönüşleri.
+- Gizli değer **sayısı 0**. Sayım, değeri bilinen tohum fiyatların (ör. 1234.56) bütün yanıt gövdelerinde aranmasıyla yapılır.
+- Y7 (işlem belgeleri) ayrıca ölçülür ve **"açık — 7b / 7c"** diye raporlanır; geçti sayılmaz.
+
+**Ö-3 Gizli fiyatı ezmeden normal düzenleme (yetkisiz kullanıcı):**
+- Ürün adı, kategori, birim, reçete, görsel, varyant ekleme, ölçü adı, renk adı, çöpe taşıma ve geri yükleme, çöp boşaltma (Yönetici),
+  Excel içe aktarım (fiyat sütunu dolu → KR167, boş → fiyat korunur).
+- Her biri sonrasında üç fiyat sütunu bayt bayt aynı.
+- Yetkili kullanıcının fiyat değişikliği yazılır; açık temizleme (null) yazılır.
+- 7-0a Y / YC / YU yarışları bayrak etkinken koşulur: kayıp 0.
+
+**Ö-4 Kullanıcı değişiminde önbellek sızıntısı:**
+- Aynı tarayıcıda Yönetici girer, fiyatları görür; çıkış yapar ya da otomatik çıkış olur; yetkisiz kullanıcı girer. Şunlarda gizli değer
+  sayısı 0 olmalı:
+  - IndexedDB dökümü;
+  - bellek (ekran ve React durumu);
+  - Excel, yazdırma ve fiyat listesi çıktıları;
+  - indirilen yedek.
+- Ters yön (yetkisizden Yönetici'ye): Yönetici tam veriyi görür ve fiyat kaybı yoktur.
+- Bulut okunamazken açılış: yerel kopyada başka sahibin verisi kullanılmaz; çevrimdışı kilit devrede.
+- Başka sahibin bekleyen yazması gönderilmez ve kaybolmaz.
+
+**Ö-5 Eski istemci ve sürüm beyanı:**
+- 1.744.923 ve 485 sınıfı doğrudan REST istemcisi bayrak etkinken fiyat alamaz (Ö-1 ve Ö-2 aynısı). Yazmaları 42501 alır ve Jut defterinde
+  kalır; sessiz kayıp 0.
+- Aynı istek sürüm beyanı eklenerek ya da değiştirilerek tekrarlanır: çıktı değişmez.
+
+**Ö-6 Yetki kaydı:** yetkisiz kullanıcı Tanımlar yazmasıyla kendine `gor.alis` / `gor.satis` ekleyemez ve rolünü değiştiremez (REST ve
+`korumali_yaz` yolları).
+
+**Ö-7 Yan etkiler:** `degisiklik_izle` sayacı, `surum`, `gunluk` ve tetikleyiciler (7-0a R' deseni). §9.2 işlevlerinde fiyat değişmezliği
+tetikleyicisi (KR168) bozma denemesiyle sınanır.
+
+**Ö-8 Regresyon:** a1, a2, a3, a4h, a4o, a4d, a4s3 ve g70a/b/c bayrak kapalı ve etkin; ilgili ekran senaryoları; tam `kosu.sh`.
+Bilinçli değişiklikler gerekçesiyle yazılır; otomatik beklenti güncellemesi yapılmaz.
+
+**Ölçülmeyecekler (bu dilimde):** canlı realtime yükü, canlı veri dağılımı, gerçek ağ gecikmesi, gün sonu işlevinin Supabase'de
+çalışması (yerelde yalnız rapor çekirdeği).

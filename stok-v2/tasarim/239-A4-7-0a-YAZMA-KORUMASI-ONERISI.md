@@ -447,3 +447,20 @@ istemcide KR165 kapısında; sunucu takımları (a1, a2, a3, a4h, a4o, a4d, a4s3
 kapısı, ayrı onay); T0 işçilik kartı kısıtı (§6.10.4); KR165 işlevsel kısıtları (§6.10.5); B6 maaş yetkisi; indirim / maliyet / kâr alanları;
 ölçülmeyenler (ağ gecikmesi, >2 istemci, `siparis_kalemleri` yarışı, a2 R + M4). Canlı kurulum yok (ayrı onay).
 Sonraki: yalnız 7-0b'nin ilk dilimi **planlandı** — 240 (kod yok).
+
+### 6.11 7-0a YEREL KABUL KAYDI (kullanıcı, 15 Aralık)
+
+**Kullanıcı kararı:** 7-0a, §6.10'da sunulan **ölçülen yazma koruması kapsamıyla yerelde kabul edildi.** Kabul yalnız bu kapsamı içerir:
+urunler / cariler / uretim alan düzeyi korumalı yazma, iki istemci yarışları (Y, YC, YU), maskeleme sözleşmesi (istemci kapısı ve sınamalar),
+istemcideki KR165 kapısı, sunucu takımları ve tam koşu (§6.10.1–6.10.3).
+
+**Kabul ile kapanmayan, AÇIK tutulanlar:**
+1. **T0 işlevsel kısıtı** — tabansız Tanımlar farkında otomatik işçilik kartı oluşmuyor; kayıt incelemeye düşüyor (§6.10.4). Çözülmüş
+   sayılmaz.
+2. **Toplu işlem kısıtları** — maske etkinken çöp boşaltma, ad değiştirme, mamul renk kodlaması, veritabanı sıfırlama ve yedekten geri
+   yükleme KR165 ile durur (§6.10.5). Çözülmüş sayılmaz; dar sunucu işlemleri 240 §9.2'de planlandı, kod yok.
+3. §6.10.6'daki öteki açıklar: sunucu tam tablo kapanışı, gerçek sunucu maskelemesi, eski istemci yazması, B6, indirim / maliyet / kâr,
+   ölçülmeyenler.
+
+Canlı kurulum yok; main, yayın ve sürüm kapısı yok; okuma hakları değişmedi. "Mali gizlilik tamamlandı" DENMEZ. 7-0b koduna başlanmadı;
+yalnız plan var (240 §8–§12).

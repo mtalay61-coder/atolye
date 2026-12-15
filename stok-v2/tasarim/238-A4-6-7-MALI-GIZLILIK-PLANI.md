@@ -329,3 +329,19 @@ K-9…K-14 (7-0a uygulamasından önce).
 - T0'da otomatik işçilik kartının oluşmaması **açık işlevsel kısıt** (çözülmüş sayılmaz).
 - KR165 kapsam düzeltmesi: maske altında çöp boşaltma ve ad değiştirme de durur (yalnız renk kodlaması değil).
 - 7-0a yerelde kabul kaydına **sunuldu**; 7-0b'nin yalnız ilk dilimi planlandı (240). Okuma hakları değişmedi.
+
+### 11.3 7-0a yerel kabulü ve 7-0b-1 netleştirmeleri (15 Aralık — 239 §6.11, 240 §8–§12)
+
+- 7-0a ölçülen yazma koruması kapsamıyla **yerelde kabul edildi** (kullanıcı). T0 işçilik kartı kısıtı ve KR165 toplu işlem kısıtları
+  AÇIK kalır.
+- Kullanıcı: 7-0b-1 ürün alış/satış fiyatıyla sınırlı. Maskeli okuma işlevi kabul. **Taban tablo, eski görünüm ya da başka bir uçtan aynı
+  fiyat okunabiliyorsa gizlilik sağlanmış sayılmaz.**
+- §2.1'deki "maskeli görünüm" yerine **işlev** (S-1, kabul).
+- Kaynak taraması (240 §8) şunları buldu:
+  - `silinen_arsiv` (tam satır kopyası), `cop`, `gunluk` (fiyatın eski → yeni değeri metin olarak), portal satış fiyatı, firma başına
+    (kullanıcı başına olmayan) yerel kopya ve çıkışta silinmeyen bellek;
+  - ayrıca işlem belgelerinde aynı fiyat (cari hareket kalemleri, son alış listesi, sipariş kalemi). Bunlar 7b / 7c'de kapanır.
+  - Bu yüzden 7-0b-1 sonunda **"ürün fiyatı gizli" denmez**. Öneri: bayrak canlıda 7b ve 7c kapanmadan açılmaz.
+- Eski istemci: gizlilik yetkiye bağlı, sürüm beyanına değil. Bayrak etkinken `urunler` taban hakları kaldırılır; erişim yalnız
+  `security definer` işlevlerden. Yetki kaydının (Tanımlar `kullanicilar[].yetkiler`) yetkisiz yazmaya karşı korunup korunmadığı
+  **ölçülmedi**; ilk ölçüm.
