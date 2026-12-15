@@ -290,6 +290,8 @@ async function hazirla() {
   // A4 dilim 4 regresyonu: A3_M44=1 (A3_M4 ile birlikte) M4-2 + M4-3 + M4-4'ü de kurar — A3 davranışı düzeltme paketi kuruluyken aynı mı.
   if (process.env.A3_M4 && process.env.A3_M44) for (const f of ["M4-2-hakedis-taslak.sql", "M4-3-hakedis-onay.sql", "M4-4-hakedis-duzeltme.sql"])
     psql(FIKS, ["-f", path.join(KOK, "stok-v2/model2", f)]);
+  // A4 dilim 5 regresyonu: A3_M45=1 (A3_M44 ile birlikte) M4-5'i (S-3 bağ defteri + stk2_hareket geri alma tetikleyicisi) de kurar.
+  if (process.env.A3_M4 && process.env.A3_M44 && process.env.A3_M45) psql(FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql")]);
 }
 async function kopya(ad) { const db = yeniDb(ad, FIKS); return { db, c: await baglan(db) }; }
 
