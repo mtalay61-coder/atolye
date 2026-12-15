@@ -11,7 +11,8 @@
 // "YARIM KAYIT YOK" kanıtı: başarısız her işlemden önce ve sonra BÜTÜN public tabloları + sinama5.mali_belge (satır sayısı + içerik md5'i) aynı.
 // Gruplar: K (kurulum / geri alma / erişim), A (atomiklik), S (S-3 kapısı: ayrı mali yarı), Y (yetki / sahiplik), T (tekrar gönderim),
 //          E (eşzamanlılık), B (bağımsız mali işlemler), D (sonradan fatura), G (geri alma / iade / bekleyen), M (MB-7 denetimi),
-//          H (hakediş cari kaydı: eski görünüm / ekstre / bakiye tek kez).
+//          H (hakediş cari kaydı: eski görünüm / ekstre / bakiye tek kez), C (aynı kaynağa eşzamanlı iki geri alma),
+//          R (ret nedenlerinde bütün grubun değişmezliği; pasif varyant BULGU olarak ölçülür).
 // Tek tek seçilir: node a4s3-sinama.js A,S
 process.env.A3_M4 = "1";
 const path = require("path");
@@ -25,13 +26,16 @@ const { deger, tek, kodu, ist, PER, KUL, V, subOf } = A3;
 const KOK = path.join(__dirname, "../..");
 const M45 = path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql");
 const M45G = path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk-geri-al.sql");
-const SECIM = (process.argv[2] || "K,A,S,Y,T,E,B,D,G,M,H").split(",");
+const SECIM = (process.argv[2] || "K,A,S,Y,T,E,B,D,G,M,H,C,R").split(",");
 const M44_IZ = "0804273908275a4a110e88861a2697e9";
 const IZ_SQL = (haric) => `select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%'${haric ? " and p.proname not like 'stk2\\_s3\\_%'" : ""}`;
 
 let gec = 0, kal = 0;
 const kalanlar = [];
 const yaz = (s) => console.log(s);
+// Bulgu: davranış ÖLÇÜLDÜ ve kayda geçti, ama beklenen davranış henüz karara bağlı değil (geçti / kaldı sayılmaz; ⚠ olarak raporlanır).
+let uyari = 0; const bulgular = [];
+function bulgu(kod, olcum, ayrinti = "") { uyari++; bulgular.push(kod.split(" ")[0]); yaz(`⚠ ${kod} — ölçüm: ${olcum ? "kabul edildi" : "reddedildi"}${ayrinti ? " · " + ayrinti : ""}`); }
 function ok(kod, kosul, ayrinti = "") {
   if (kosul) gec++; else { kal++; kalanlar.push(kod.split(" ")[0]); }
   yaz(`${kosul ? "✓" : "✗"} ${kod}${ayrinti ? " — " + ayrinti : ""}`);
@@ -713,6 +717,137 @@ async function grupH() {
   } finally { await c.end(); }
 }
 
+// ════════════════ C — aynı kaynağa eşzamanlı iki geri alma (kabul öncesi hedefli, 15 Aralık) ════════════════
+// İki bağlantı, iki AYRI istek kimliği (aynı istek tekrar gönderimi T grubunda): ilki fişi kilitler ve kesinleşir, ikincisi bekler, sonra
+// kilitli satırın son hâlini görür. Beklenen: stok ve bağ değişikliği tam BİR kez.
+async function grupC() {
+  yaz("\n── C — aynı kaynağa eşzamanlı iki geri alma (iki bağlantı, iki ayrı istek)");
+  const { db, c } = await kopya5("c");
+  const tum = [];
+  const GA = "select sinama5.olarak($1::jsonb, 'public.stk2_geri_al', $2::jsonb) r";
+  const ga = (e, fis) => [claims(e), JSON.stringify({ istek: ist("ga"), fis_id: fis })];
+  const OL = "select sinama5.olarak($1::jsonb, $2, $3::jsonb) r";
+  const ol = (e, fn, yuk) => [claims(e), fn, JSON.stringify(yuk)];
+  // Depo C'deki S40 net miktarı (iptal edilmemiş hareketlerin toplamı) — geri almanın stoğa kaç kez yansıdığını sayar.
+  const net = () => deger(c, "select trim_scale(coalesce(sum(miktar), 0))::text from stk2_hareket where varyant_id = $1 and depo_id = $2 and not iptal", [V.S40, FXD.D.C]);
+  try {
+    // C-1 faturasız, iadesiz irsaliye (C sınıfı ÇIK).
+    const s1 = await fisYaz(c, U.s, cikYuk(5));
+    const n0 = await net();
+    const c1 = await ikili(db, GA, ga(U.s, s1.s.fis_id), GA, ga(U.h, s1.s.fis_id)); tum.push(c1.a, c1.b);
+    const n1 = await net();
+    const ip1 = await tek(c, "select (select iptal from stk2_fis where id = $1) f, (select count(*) from stk2_hareket where fis_id = $1 and iptal)::int h", [s1.s.fis_id]);
+    ok("5-C-1 faturasız irsaliyeye eşzamanlı iki geri alma: ikinci fiş kilidinde bekler, ilki kesinleşince M2072 (zaten geri alınmış); stok bir kez döner (+5)",
+      c1.bekledi && c1.a.ok && kodu(c1.b) === "M2072" && ip1.f === true && Number(n1) - Number(n0) === 5, `${kd(c1.b)} net ${n0}→${n1} ${JSON.stringify(ip1)}`);
+    // C-2 kesin faturalı sevk (birlikte bağ): ikisi de M2501, hiçbir şey değişmez.
+    const sv = await w(c, U.h, "sevk_fatura_yaz", sevkYuk(3, { fatura: FAT() }));
+    let o0 = ayna(db);
+    const c2 = await ikili(db, GA, ga(U.h, sv.s.fis_id), GA, ga(U.h2, sv.s.fis_id)); tum.push(c2.a, c2.b);
+    ok("5-C-2 kesin faturalı sevke eşzamanlı iki geri alma: ikisi de M2501; bütün tablolar + mali belge aynı", sv.ok && kodu(c2.a) === "M2501" && kodu(c2.b) === "M2501"
+      && farklar(o0, ayna(db)).length === 0, `${kd(c2.a)} ${kd(c2.b)}`);
+    // C-3 kaynağa bağlı iade fişine eşzamanlı iki geri alma: iade bağı tam bir kez çözülür, kalan bir kez açılır.
+    const s3 = await fisYaz(c, U.s, cikYuk(6)); const h3 = await hid(c, s3.s.fis_id);
+    const ia = await w(c, U.h, "iade_yaz", { istek: ist("ia"), satirlar: [{ kaynak_hareket_id: h3, varyant_id: V.S40, depo_id: FXD.D.C, miktar: 2 }] });
+    const k0 = await kalan(c, h3), n2 = await net();
+    const c3 = await ikili(db, GA, ga(U.h, ia.s.fis_id), GA, ga(U.h2, ia.s.fis_id)); tum.push(c3.a, c3.b);
+    const ib = await tek(c, "select count(*)::int n, count(*) filter (where cozuldu)::int coz from stk2_s3_iade_bag where kaynak_hareket_id = $1", [h3]);
+    const k1 = await kalan(c, h3), n3 = await net();
+    ok("5-C-3 iade fişine eşzamanlı iki geri alma: biri geçer, öteki M2072; iade bağı tek satır, bir kez çözüldü; kaynak kalanı 4→6; stok bir kez düşer (−2)",
+      ia.ok && c3.bekledi && c3.a.ok && kodu(c3.b) === "M2072" && ib.n === 1 && ib.coz === 1 && k0 === "4" && k1 === "6" && Number(n3) - Number(n2) === -2,
+      `${kd(c3.b)} bag ${JSON.stringify(ib)} kalan ${k0}→${k1} net ${n2}→${n3}`);
+    const c3b = await geriAl(c, U.s, s3.s.fis_id);
+    ok("5-C-3b iadesi geri alınmış sevk artık sıradan geri alınır (koruma çözülmüş bağı saymaz)", c3b.ok, kd(c3b));
+    // C-4 bekleyen faturalı kabul: iki "bekleyen çöz + geri al" aynı anda.
+    const kb = await fisYaz(c, U.s, girYuk(4)); const hk = await hid(c, kb.s.fis_id);
+    const bf = await w(c, U.c, "sonradan_fatura", { tur: "alis_faturasi", belge: "c4", durum: "bekleyen", satirlar: [{ stok_hareket_id: hk, miktar: 4 }] });
+    const c4 = await ikili(db, OL, ol(U.h, "sinama5.bekleyen_coz_geri_al", { istek: ist("ga"), fis_id: kb.s.fis_id }),
+      OL, ol(U.h2, "sinama5.bekleyen_coz_geri_al", { istek: ist("ga"), fis_id: kb.s.fis_id })); tum.push(c4.a, c4.b);
+    const b4 = await tek(c, "select count(*)::int n, count(*) filter (where durum = 'cozuldu')::int coz, (select durum from sinama5.mali_belge where id = 'c4') md from stk2_s3_bag where mali_belge_id = 'c4'");
+    ok("5-C-4 bekleyen faturalı kabule iki eşzamanlı «bekleyen çöz + geri al»: biri geçer (1 bağ çözülür), öteki bekler ve reddedilir (bütünüyle geri alınır); bağ tek satır, bir kez çözüldü; fatura yeniden_incele",
+      bf.ok && c4.a.ok && c4.a.rows[0].r.cozulen.length === 1 && !c4.b.ok && b4.n === 1 && b4.coz === 1 && b4.md === "yeniden_incele"
+      && (await deger(c, "select iptal from stk2_fis where id = $1", [kb.s.fis_id])) === true, `${kd(c4.b)} ${JSON.stringify(b4)}`);
+    // C-5 faturasız irsaliye: geri alma ↔ kaynağa bağlı iade aynı anda (iki sıra).
+    const s5 = await fisYaz(c, U.s, cikYuk(3)); const h5 = await hid(c, s5.s.fis_id);
+    const IA5 = { istek: ist("ia"), satirlar: [{ kaynak_hareket_id: h5, varyant_id: V.S40, depo_id: FXD.D.C, miktar: 1 }] };
+    const c5 = await ikili(db, GA, ga(U.s, s5.s.fis_id), OL, ol(U.h, "sinama5.iade_yaz", IA5)); tum.push(c5.a, c5.b);
+    // İade bağı yolunun bütün doğrulamaları M2510 (paket satır 393: «geri alınmamış sevk satırı olmalı»); fatura bağının karşılığı M2506.
+    ok("5-C-5 geri alma açıkken aynı sevke kaynağa bağlı iade: bekler, sonra M2510 «geri alınmamış sevk satırı olmalı»; iade fişi de geri alınır",
+      c5.bekledi && c5.a.ok && kodu(c5.b) === "M2510" && /geri alınmamış/.test(c5.b.ileti) && (await deger(c, "select count(*)::int from stk2_s3_iade_bag where kaynak_hareket_id = $1", [h5])) === 0, kd(c5.b));
+    const s6 = await fisYaz(c, U.s, cikYuk(3)); const h6 = await hid(c, s6.s.fis_id);
+    const c6 = await ikili(db, OL, ol(U.h, "sinama5.iade_yaz", { ...IA5, istek: ist("ia"), satirlar: [{ ...IA5.satirlar[0], kaynak_hareket_id: h6 }] }), GA, ga(U.s, s6.s.fis_id)); tum.push(c6.a, c6.b);
+    ok("5-C-6 ters sıra: iade açıkken sevkin geri alınması: bekler, iade kesinleşince M2503; sevk yerinde", c6.bekledi && c6.a.ok && kodu(c6.b) === "M2503"
+      && (await deger(c, "select iptal from stk2_fis where id = $1", [s6.s.fis_id])) === false, kd(c6.b));
+    const kil = tum.filter((r) => kodu(r) === "40P01").length;
+    ok("5-C-7 bütün C yarışlarında kilitlenme (40P01) sayısı 0", kil === 0, `40P01: ${kil} / ${tum.length}`);
+    const dt = await denetimTemiz(c);
+    ok("5-C-8 MB-7 denetimi temiz", dt.temiz, dt.d);
+  } finally { await c.end(); }
+}
+
+// ════════════════ R — ret nedenlerinde BÜTÜN grup değişmeden kalır (kabul öncesi hedefli, 15 Aralık) ════════════════
+// Birlikte yazımda stok fişi ÖNCE yazılır, mali yarı SONRA: mali yarıdaki ret (pasif cari) de stok fişini geri almalı. Her denemeden önce /
+// sonra bütün public tabloları + sinama5.mali_belge aynı (ayna).
+async function grupR() {
+  yaz("\n── R — yetersiz stok / durdurulmuş yazma / kapalı dönem / pasif cari / pasif varyant: ret ve bütün grubun değişmezliği");
+  const { db, c } = await kopya5("r");
+  const bos = (o) => farklar(o, ayna(db)).length === 0;
+  try {
+    let o = ayna(db);
+    const r1 = await w(c, U.h, "sevk_fatura_yaz", sevkYuk(100000, { fatura: FAT(), tahsilat: { tutar: 50 } }));
+    ok("5-R-1 yetersiz stok: sevk + fatura + tahsilat grubu M2060; fiş, bağ, grup isteği, fatura, tahsilat yok — bütün tablolar aynı", kodu(r1) === "M2060" && bos(o), kd(r1));
+    // Pasif cari: stok fişi işlem içinde yazıldıktan SONRA mali yarı reddedilir.
+    await c.query("update cariler set pasif = true where id = 'inc-musteri'");
+    o = ayna(db);
+    const r2 = await w(c, U.h, "sevk_fatura_yaz", sevkYuk(2, { fatura: FAT() }));
+    ok("5-R-2 pasif cari: mali yarı stok fişinden SONRA reddedilir (S5001, sınama yazıcısının cari denetimi); işlem içinde yazılmış stok fişi de geri alınır — bütün tablolar aynı",
+      kodu(r2) === "S5001" && bos(o), kd(r2));
+    await c.query("update cariler set pasif = false where id = 'inc-musteri'");
+    // Durdurulmuş stok yazması (kapı M2002) — birlikte yazım, sonradan fatura, kaynağa bağlı iade.
+    const irs = await fisYaz(c, U.s, cikYuk(4)); const hi = await hid(c, irs.s.fis_id);
+    const dr = await S5(c, U.yon, "select stk2_durdurma(true, 'sınama: durdurma') r", [], { rol: "authenticated" });
+    o = ayna(db);
+    const r3a = await w(c, U.h, "sevk_fatura_yaz", sevkYuk(1, { fatura: FAT() }));
+    const r3b = await w(c, U.h, "sonradan_fatura", { tur: "satis_faturasi", belge: "r3", satirlar: [{ stok_hareket_id: hi, miktar: 1 }] });
+    const r3c = await w(c, U.h, "iade_yaz", { istek: ist("ia"), satirlar: [{ kaynak_hareket_id: hi, varyant_id: V.S40, depo_id: FXD.D.C, miktar: 1 }] });
+    ok("5-R-3 stok yazmaları durdurulmuşken birlikte yazım, sonradan fatura ve kaynağa bağlı iade M2002; bütün tablolar aynı",
+      dr.ok && kodu(r3a) === "M2002" && kodu(r3b) === "M2002" && kodu(r3c) === "M2002" && bos(o), `${kd(dr)} ${kd(r3a)} ${kd(r3b)} ${kd(r3c)}`);
+    const ac = await S5(c, U.yon, "select stk2_durdurma(false) r", [], { rol: "authenticated" });
+    const r3d = await w(c, U.h, "sonradan_fatura", { tur: "satis_faturasi", belge: "r3", satirlar: [{ stok_hareket_id: hi, miktar: 1 }] });
+    ok("5-R-3b durdurma kaldırılınca aynı sonradan fatura yazılır (ret geçici durumdan; kalıcı iz bırakmadı)", ac.ok && r3d.ok, `${kd(ac)} ${kd(r3d)}`);
+    // Pasif varyant — ÖLÇÜM (beklenen davranış model 2 sunucusunda tanımlı değil; bkz. rapor).
+    await c.query("update stk_varyant set aktif = false where id = $1", [V.S41]);
+    const say0 = await sayilar(c);
+    const r4a = await w(c, U.h, "sevk_fatura_yaz", { ...sevkYuk(1, { fatura: FAT() }), satirlar: [{ varyant_id: V.S41, depo_id: FXD.D.C, girilen_miktar: 1 }] });
+    const r4b = await fisYaz(c, U.s, girYuk(1, V.S41));
+    const say1 = await sayilar(c);
+    bulgu("5-R-4 BULGU pasif varyant: model 2 stok fişi (stk2_fis_yaz) pasif varyantı REDDETMİYOR — ÇIK (sevk + fatura grubu) ve GİR ikisi de yazıldı. "
+      + "Model 1 kuralı (KR074): pasif varyanta giriş yok, çıkış serbest. Sunucu reddi olmadığı için «ret + grup değişmezliği» ölçülemedi; karar gerekiyor (değiştirilmedi)",
+      r4a.ok && r4b.ok, `ÇIK grup ${kd(r4a)} · GİR ${kd(r4b)} · fiş ${say0.fis}→${say1.fis} bağ ${say0.bag}→${say1.bag}`);
+    await c.query("update stk_varyant set aktif = true where id = $1", [V.S41]);
+    const dt = await denetimTemiz(c);
+    ok("5-R-5 MB-7 denetimi temiz", dt.temiz, dt.d);
+  } finally { await c.end(); }
+  // Kapalı dönem: dönem değişikliği bütün veritabanını etkiler → ayrı kopya.
+  const k = await kopya5("rd");
+  try {
+    const sv = await fisYaz(k.c, U.s, cikYuk(3));
+    const kb = await fisYaz(k.c, U.s, girYuk(4)); const hk = await hid(k.c, kb.s.fis_id);
+    const bf = await w(k.c, U.c, "sonradan_fatura", { tur: "alis_faturasi", belge: "rd", durum: "bekleyen", satirlar: [{ stok_hareket_id: hk, miktar: 4 }] });
+    const da = await dene(k.c, "select stk2_donem_ac('D2') r");
+    const o = ayna(k.db);
+    const r6a = await geriAl(k.c, U.s, sv.s.fis_id);
+    const r6b = await w(k.c, U.h, "bekleyen_coz_geri_al", { istek: ist("ga"), fis_id: kb.s.fis_id });
+    const bd = await tek(k.c, "select b.durum, m.durum md from stk2_s3_bag b join sinama5.mali_belge m on m.id = b.mali_belge_id where b.mali_belge_id = 'rd'");
+    ok("5-R-6 kapalı dönem (D1 kapandı, D2 açık): D1 irsaliyesinin geri alınması M2071; bekleyen faturalı D1 kabulünde «bekleyen çöz + geri al» M2071 ve bekleyen bağ ÇÖZÜLMEMİŞ, fatura durumu aynı — bütün tablolar aynı",
+      bf.ok && da.ok && kodu(r6a) === "M2071" && kodu(r6b) === "M2071" && bd.durum === "bekleyen" && bd.md === "bekleyen" && farklar(o, ayna(k.db)).length === 0,
+      `${kd(da)} ${kd(r6a)} ${kd(r6b)} ${JSON.stringify(bd)}`);
+    const d2g = await fisYaz(k.c, U.s, girYuk(3)); // D2 açılışta devirsiz: bu fikstürde stok sıfırdan başlar (R-7 için giriş)
+    const r6c = await w(k.c, U.h, "sevk_fatura_yaz", sevkYuk(1, { fatura: FAT() }));
+    const dn = r6c.ok ? await deger(k.c, "select donem_id from stk2_fis where id = $1", [r6c.s.fis_id]) : null;
+    ok("5-R-7 yeni birlikte yazım açık döneme (D2) düşer — kapalı döneme yazılmaz", d2g.ok && r6c.ok && dn === "D2", `${kd(d2g)} ${kd(r6c)} dönem ${dn}`);
+  } finally { await k.c.end(); }
+}
+
 if (require.main === module) (async () => {
   const bas = Date.now();
   yaz(`A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıcısı yok; sınama yazıcıları yalnız bu dosyada) — gruplar ${SECIM.join(",")} (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5; şablon ${process.env.M2_SABLON || "den210"})`);
@@ -722,7 +857,7 @@ if (require.main === module) (async () => {
     M44DB = A3.yeniDb("m44", A3.FIKS);
     psql(A3.FIKS, ["-f", M45]);
     FXD = A3.FX;
-    const G = { K: grupK, A: grupA, S: grupS, Y: grupY, T: grupT, E: grupE, B: grupB, D: grupD, G: grupG, M: grupM, H: grupH };
+    const G = { K: grupK, A: grupA, S: grupS, Y: grupY, T: grupT, E: grupE, B: grupB, D: grupD, G: grupG, M: grupM, H: grupH, C: grupC, R: grupR };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");
@@ -730,7 +865,8 @@ if (require.main === module) (async () => {
   } finally {
     if (!process.env.A4_TUT) A3.temizle();
   }
-  yaz(`\nSONUÇ (altyapı sınaması): ${gec} ✓ / ${kal} ✗ (${Math.round((Date.now() - bas) / 1000)} sn)`);
+  yaz(`\nSONUÇ (altyapı sınaması): ${gec} ✓ / ${kal} ✗ / ${uyari} ⚠ (${Math.round((Date.now() - bas) / 1000)} sn)`);
   if (kalanlar.length) yaz(`Kalanlar: ${kalanlar.join(", ")}`);
+  if (bulgular.length) yaz(`Bulgular (karar gerekiyor, geçti / kaldı sayılmadı): ${bulgular.join(", ")}`);
   process.exit(kal ? 1 : 0);
 })();

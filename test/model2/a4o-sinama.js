@@ -506,13 +506,13 @@ async function grupB() {
       const rG = await yarimsiz(X, () => fn(c, K.on, "stk2_hakedis_onayla", { ...yG8, istek: ist("hon") })); // önizlemede Genel görmüş ekran
       const rN = await yarimsiz(X, () => fn(c, K.on, "stk2_hakedis_onayla", { ...yG8, istek: ist("hon"), defter: o8.ok ? o8.s.defter : null })); // yeni önizlemenin defteri (null)
       b8.push({ ad, on: o8.ok && o8.s.onaylanabilir === false && o8.s.defter === null && o8.s.engeller.some((e) => e.kod === "M2448" && /Genel \/ Resmi \/ Muhasebe/.test(e.neden)),
-        kG: kodu(rG), kN: kodu(rN), ayni: rG.ayni && rN.ayni, ileti: rG.ileti });
+        kG: kodu(rG), kN: kodu(rN), ayni: rG.ayni && rN.ayni, fark: [...(rG.fark || []), ...(rN.fark || [])], ileti: rG.ileti });
     }
     await defterAyari(c, "Genel");
     const r8 = await X.onayla(H8.h);
     ok("O-B8 eksik / tanınmayan defter ayarı ('Kara', 'genel', boş, sayı, null, anahtar yok) Genel SAYILMAZ: önizleme defter=null + engel M2448 «Genel / Resmi / Muhasebe seçilmeli», onaylanabilir=false; önizlemede Genel görmüş ekranın onayı da yeni önizlemenin (null) onayı da M2448, yarım kayıt yok; ayar düzelince onay geçer",
       b8.every((x) => x.on && x.kG === "M2448" && x.kN === "M2448" && x.ayni) && /eksik ya da geçersiz/.test(b8[0].ileti) && r8.ok,
-      b8.map((x) => `${x.ad}:${x.on ? "önz✓" : "önz✗"} ${x.kG}/${x.kN}${x.ayni ? "" : "≠"}`).join(" ") + ` | düzelince ${kd(r8)} | «${kisa(b8[0].ileti, 120)}»`);
+      b8.map((x) => `${x.ad}:${x.on ? "önz✓" : "önz✗"} ${x.kG}/${x.kN}${x.ayni ? "" : "≠" + JSON.stringify(x.fark).slice(0, 300)}`).join(" ") + ` | düzelince ${kd(r8)} | «${kisa(b8[0].ileti, 120)}»`);
     await son(X, "O-B9");
   } finally { await c.end(); }
 }
@@ -903,6 +903,8 @@ async function grupD() {
     psql(A3.FIKS, ["-f", M43]);
     // A4 dilim 4 regresyonu: A4_M44=1 ile M4-4 de kurulur — dilim 3 davranışı düzeltme paketi kuruluyken aynı mı.
     if (process.env.A4_M44) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-4-hakedis-duzeltme.sql")]);
+    // A4 dilim 5 regresyonu: A4_M45=1 (A4_M44 ile) M4-5'i de kurar — hakediş onayı S-3 bağ defteri / stk2_hareket tetikleyicisiyle aynı mı.
+    if (process.env.A4_M44 && process.env.A4_M45) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql")]);
     const G = { K: grupK, O: grupO, T: grupT, Y: grupY, B: grupB, G: grupG, R: grupR, E: grupE, D: grupD, P: grupP };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {

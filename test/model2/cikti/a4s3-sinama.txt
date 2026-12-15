@@ -1,4 +1,4 @@
-A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıcısı yok; sınama yazıcıları yalnız bu dosyada) — gruplar K,A,S,Y,T,E,B,D,G,M,H (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5; şablon den210_208)
+A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıcısı yok; sınama yazıcıları yalnız bu dosyada) — gruplar K,A,S,Y,T,E,B,D,G,M,H,C,R (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5; şablon den210_208)
 
 ── K — kurulum önkoşulu, geri alma, erişim (sınama yazıcıları pakette ve uygulama rollerinde yok)
 ✓ 5-K-1a M4-5 kuruluyken ikinci kurulum reddedilir (zaten var) — ERROR: M4-5 önkoşulu: stk2_s3_bag zaten var — kurulum yapılmadı CONTEXT: PL/pgSQL function inline_code_block line 11 at 
@@ -28,9 +28,9 @@ A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıc
 ✓ 5-A-10 MB-7 denetimi temiz — []
 
 ── S — S-3 kapısı: mali yarı ayrıca / sahte işaretle / başka grupla gönderilemez
-✓ 5-S-1 önceki işlemde yazılmış grubun mali yarısı ayrıca gönderilir → M2080; bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-1890-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
-✓ 5-S-2 sahte işlem işaretiyle (stk2.grup_yazildi elle) → M2080 (fiş bu işlemde yazılmadı); bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-1890-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
-✓ 5-S-3 bu işlemde BAŞKA grubun fişi yazılıp eski grupla bağlanır → M2080; bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-1890-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
+✓ 5-S-1 önceki işlemde yazılmış grubun mali yarısı ayrıca gönderilir → M2080; bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-9727-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
+✓ 5-S-2 sahte işlem işaretiyle (stk2.grup_yazildi elle) → M2080 (fiş bu işlemde yazılmadı); bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-9727-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
+✓ 5-S-3 bu işlemde BAŞKA grubun fişi yazılıp eski grupla bağlanır → M2080; bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-9727-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
 ✓ 5-S-4 bu işlemde yeni grubun fişi yazılıp ESKİ satıra o grupla bağlanır → M2507; bütün tablolar aynı — M2507 «Stok satırı 6 bu işlemde yazılan «sx-2» grubunun fişinde değil — birlikte bağ kurulamaz» 
 ✓ 5-S-5 işlem grubu boş → M2080; bütün tablolar aynı — M2080 «Mali yarı için işlem grubu kimliği zorunlu — kayıt yapılmadı» 
 ✓ 5-S-6b aynı işlemde yazılan satıra «sonradan» bağ kurulamaz (M2508) — M2508 «Stok satırı 9 bu işlemde yazıldı: sonradan bağ kurulamaz, birlikte bağ (işlem grubu + kapı) kullanılır»
@@ -45,15 +45,15 @@ A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıc
 ✓ 5-Y-3 yalnız stok yetkili kullanıcı FATURASIZ sevk yazabilir (stok yarısı tek başına cari yetkisi istemez) — KABUL
 ✓ 5-Y-4 iki yetkisi olan kullanıcı yazar — KABUL
 ✓ 5-Y-5 başka kullanıcının yazdığı stok fişine birlikte bağ kurulamaz (M2507) — M2507 «Stok fişi CIK-261215000009 başka kullanıcının işlemi — birlikte bağ kurulamaz»
-✓ 5-Y-6 aynı grup isteğini başka kullanıcı (aynı içerikle) gönderirse kayıtlı sonuç ona verilmez (M2513), hiçbir şey yazılmaz — M2513 «Aynı grup isteği (sv-1890-42) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
+✓ 5-Y-6 aynı grup isteğini başka kullanıcı (aynı içerikle) gönderirse kayıtlı sonuç ona verilmez (M2513), hiçbir şey yazılmaz — M2513 «Aynı grup isteği (sv-9727-42) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
 ✓ 5-Y-7 başka kullanıcının işlemindeki giriş satırı iade olarak bağlanamaz (M2510) — M2510 «İade fişi GIR-261215000012 başka kullanıcının işlemi — iade bağı kurulamaz»
 ✓ 5-Y-8 stok silme yetkisi olmayan kullanıcı faturalı sevki geri alamaz (42501 — stok yetkisi M2501'den önce) — 42501 «Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde silme)»
 
 ── T — tekrar gönderim (grup isteği)
 ✓ 5-T-1 yanıt kaybı sonrası aynı istek + aynı içerik: kayıtlı sonuç + zaten_var; ikinci stok fişi / fatura / tahsilat / bağ YOK (bütün tablolar aynı) — KABUL 
-✓ 5-T-2 aynı istek, farklı içerik (tutar) → M2513, hiçbir şey — M2513 «Aynı grup isteği (sv-1890-48) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
-✓ 5-T-3 aynı istek, farklı stok satırı → M2513, hiçbir şey — M2513 «Aynı grup isteği (sv-1890-48) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
-✓ 5-T-4 yalnız stok isteğinin tekrarı kayıtlı sonucu döndürür ama kapıyı AÇMAZ (M2080): bütün işlemin tekrarı grup isteğiyle yapılmalı — KABUL M2080 «Stok satırı içeren işlem grubunun (sg:sv-1890-48) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya»
+✓ 5-T-2 aynı istek, farklı içerik (tutar) → M2513, hiçbir şey — M2513 «Aynı grup isteği (sv-9727-48) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
+✓ 5-T-3 aynı istek, farklı stok satırı → M2513, hiçbir şey — M2513 «Aynı grup isteği (sv-9727-48) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
+✓ 5-T-4 yalnız stok isteğinin tekrarı kayıtlı sonucu döndürür ama kapıyı AÇMAZ (M2080): bütün işlemin tekrarı grup isteğiyle yapılmalı — KABUL M2080 «Stok satırı içeren işlem grubunun (sg:sv-9727-48) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya»
 ✓ 5-T-5 reddedilen isteğin kimliği kayıtlı kalmaz: düzeltilmiş içerikle aynı kimlik yazılır — S5001 «Sınama yazıcısı: cari yok ya da pasif» KABUL
 ✓ 5-T-6 grup isteği defterinde yalnız başarılı işlemler (2) — 2
 
@@ -119,6 +119,28 @@ A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıc
 ✓ 5-H-3 istemcinin ekstre kuralı (cariDefterHareketleri, Genel) bu kaydı bir kez listeler; görünümdeki satır sayısı tam 1 arttı — ekstre 1 · satır 0→1
 ✓ 5-H-4 istemcinin bakiye kuralı (cariBakiyeleri, Genel): fark = −tutar (çalışan lehine Alacak, bir kez) — yön Alacak tutar 25 bakiye {}→{"TRY":-25}
 ✓ 5-H-5 sunucunun bakiye hesabı (stk2_a4d_bakiye) istemcinin görünüm üstündeki hesabıyla aynı — {"once":-25,"bakis":"Genel","durum":"hesaplandi","para_birimi":"TRY"} / {"TRY":-25}
-✓ 5-H-6 aynı hakedişin yeniden onayı ikinci cari kaydı oluşturmaz (ret ya da kayıtlı sonuç); görünümdeki satır sayısı değişmez — M2440 «Hakediş hkd-b0493968ad954c739e08683d0ff8dcd2 zaten onaylandı (kesin; fiş İŞ-261215001): onaylanamaz — kayıt ya» satır 1
+✓ 5-H-6 aynı hakedişin yeniden onayı ikinci cari kaydı oluşturmaz (ret ya da kayıtlı sonuç); görünümdeki satır sayısı değişmez — M2440 «Hakediş hkd-f074795d93ae4f14beae1e0b0ec4a7b6 zaten onaylandı (kesin; fiş İŞ-261215001): onaylanamaz — kayıt ya» satır 1
 
-SONUÇ (altyapı sınaması): 99 ✓ / 0 ✗ (37 sn)
+── C — aynı kaynağa eşzamanlı iki geri alma (iki bağlantı, iki ayrı istek)
+✓ 5-C-1 faturasız irsaliyeye eşzamanlı iki geri alma: ikinci fiş kilidinde bekler, ilki kesinleşince M2072 (zaten geri alınmış); stok bir kez döner (+5) — M2072 «Fiş zaten geri alınmış: CIK-261215000006» net 195→200 {"f":true,"h":1}
+✓ 5-C-2 kesin faturalı sevke eşzamanlı iki geri alma: ikisi de M2501; bütün tablolar + mali belge aynı — M2501 «Fiş CIK-261215000007 satırı kesin faturaya bağlı (kısmen ya da tamamen faturalanmış): sıradan geri alınamaz — » M2501 «Fiş CIK-261215000007 satırı kesin faturaya bağlı (kısmen ya da tamamen faturalanmış): sıradan geri alınamaz — »
+✓ 5-C-3 iade fişine eşzamanlı iki geri alma: biri geçer, öteki M2072; iade bağı tek satır, bir kez çözüldü; kaynak kalanı 4→6; stok bir kez düşer (−2) — M2072 «Fiş zaten geri alınmış: GIR-261215000009» bag {"n":1,"coz":1} kalan 4→6 net 193→191
+✓ 5-C-3b iadesi geri alınmış sevk artık sıradan geri alınır (koruma çözülmüş bağı saymaz) — KABUL
+✓ 5-C-4 bekleyen faturalı kabule iki eşzamanlı «bekleyen çöz + geri al»: biri geçer (1 bağ çözülür), öteki bekler ve reddedilir (bütünüyle geri alınır); bağ tek satır, bir kez çözüldü; fatura yeniden_incele — M2072 «Fiş zaten geri alınmış: GIR-261215000010» {"n":1,"coz":1,"md":"yeniden_incele"}
+✓ 5-C-5 geri alma açıkken aynı sevke kaynağa bağlı iade: bekler, sonra M2510 «geri alınmamış sevk satırı olmalı»; iade fişi de geri alınır — M2510 «Kaynak satır 11 önceki bir işlemde kesinleşmiş, geri alınmamış sevk (çıkış) satırı olmalı»
+✓ 5-C-6 ters sıra: iade açıkken sevkin geri alınması: bekler, iade kesinleşince M2503; sevk yerinde — M2503 «Fiş CIK-261215000013 satırının kaynağa bağlı iadesi yazılmış: sevk sıradan geri alınamaz»
+✓ 5-C-7 bütün C yarışlarında kilitlenme (40P01) sayısı 0 — 40P01: 0 / 12
+✓ 5-C-8 MB-7 denetimi temiz — []
+
+── R — yetersiz stok / durdurulmuş yazma / kapalı dönem / pasif cari / pasif varyant: ret ve bütün grubun değişmezliği
+✓ 5-R-1 yetersiz stok: sevk + fatura + tahsilat grubu M2060; fiş, bağ, grup isteği, fatura, tahsilat yok — bütün tablolar aynı — M2060 «Satır 1: Depo C deposunda yeterli stok yok (var 200, gereken 100000). Diğer depolarda: Depo A 100, Depo B 50 —»
+✓ 5-R-2 pasif cari: mali yarı stok fişinden SONRA reddedilir (S5001, sınama yazıcısının cari denetimi); işlem içinde yazılmış stok fişi de geri alınır — bütün tablolar aynı — S5001 «Sınama yazıcısı: cari yok ya da pasif»
+✓ 5-R-3 stok yazmaları durdurulmuşken birlikte yazım, sonradan fatura ve kaynağa bağlı iade M2002; bütün tablolar aynı — KABUL M2002 «Stok yazmaları durduruldu: sınama: durdurma — işlem kaydedilmedi» M2002 «Stok yazmaları durduruldu: sınama: durdurma — işlem kaydedilmedi» M2002 «Stok yazmaları durduruldu: sınama: durdurma — işlem kaydedilmedi»
+✓ 5-R-3b durdurma kaldırılınca aynı sonradan fatura yazılır (ret geçici durumdan; kalıcı iz bırakmadı) — KABUL KABUL
+⚠ 5-R-4 BULGU pasif varyant: model 2 stok fişi (stk2_fis_yaz) pasif varyantı REDDETMİYOR — ÇIK (sevk + fatura grubu) ve GİR ikisi de yazıldı. Model 1 kuralı (KR074): pasif varyanta giriş yok, çıkış serbest. Sunucu reddi olmadığı için «ret + grup değişmezliği» ölçülemedi; karar gerekiyor (değiştirilmedi) — ölçüm: kabul edildi · ÇIK grup KABUL · GİR KABUL · fiş 6→8 bağ 1→2
+✓ 5-R-5 MB-7 denetimi temiz — []
+✓ 5-R-6 kapalı dönem (D1 kapandı, D2 açık): D1 irsaliyesinin geri alınması M2071; bekleyen faturalı D1 kabulünde «bekleyen çöz + geri al» M2071 ve bekleyen bağ ÇÖZÜLMEMİŞ, fatura durumu aynı — bütün tablolar aynı — KABUL M2071 «Kapalı dönemin (D1) fişi geri alınamaz — ileri düzeltme fişi kesin» M2071 «Kapalı dönemin (D1) fişi geri alınamaz — ileri düzeltme fişi kesin» {"durum":"bekleyen","md":"bekleyen"}
+✓ 5-R-7 yeni birlikte yazım açık döneme (D2) düşer — kapalı döneme yazılmaz — KABUL KABUL dönem D2
+
+SONUÇ (altyapı sınaması): 115 ✓ / 0 ✗ / 1 ⚠ (31 sn)
+Bulgular (karar gerekiyor, geçti / kaldı sayılmadı): 5-R-4

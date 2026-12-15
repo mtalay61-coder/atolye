@@ -13,6 +13,8 @@ yerine sınama dosyasının kendi kurduğu sınama yazıcıları kullanıldı. G
 | `stok-v2/model2/M4-5-s3-butunluk.sql` (504 satır) | `663d0220…` | Kurulum paketi (tek işlem). Önkoşul: M4-4 kurulu ve stk2 işlev parmak izi `0804273908275a4a110e88861a2697e9` |
 | `stok-v2/model2/M4-5-s3-butunluk-geri-al.sql` (45 satır) | `654ffbbc…` | Geri alma: kayıt varsa yapılmaz; sonra parmak izi M4-4'e döndüğünü doğrular |
 | `test/model2/a4s3-sinama.js` (736 satır) | `8e79e6a4…` | Altyapı sınaması (11 grup) + sınama yazıcıları (yalnız bu dosyada) |
+| `test/model2/a4s3-sinama.js` — 4. tur (872 satır) | `f7a56354…` | + C (eşzamanlı iki geri alma) ve R (ret + grup değişmezliği) grupları, ⚠ bulgu satırı (§9) |
+| `test/model2/a1-sinama.js` / `a4o-sinama.js` — 4. tur | `4de589cb…` / `c103d43b…` | M4-5 tanıma / `A4_M45` anahtarı; a4o O-B8 fark ayrıntısı (§9.3) |
 | `test/model2/cikti/a4s3-sinama.txt`, `a4s3-sinama-den210.txt` | — | İki şablonda tam çıktı |
 | `test/model2/cikti/a3-sinama-m45.txt`, `a4d-sinama-m45.txt` | — | M4-5 kuruluyken regresyon çıktıları |
 | `test/model2/a3-sinama.js`, `a4d-sinama.js` | — | Yalnız regresyon anahtarı eklendi (`A3_M45=1`, `A4_M45=1`); öntanımlı davranış aynı |
@@ -93,7 +95,7 @@ satır sayısı değişmedi (5-H-6). Cari kartı ekranı bu turda **ölçülmedi
    çözme yarışı 5-E-7. Kesin faturaya ait kurallar bekleyene otomatik uygulanmadı. Dilim 8'de tasarlanacak: bekleyen faturanın durum
    modeli, "yeniden incele" akışı ve ekranı, kabulün geri alınmasının kullanıcıya gösterimi.
 
-## 7. Seçimler (Claude'un; kullanıcı onayına açık)
+## 7. Seçimler (Claude'un) — 15 Aralık 4. turda kullanıcı ONAYLADI (bkz. §9.1; alış iadesi sonraki kapsam)
 
 - Geri alma koruması tek yerde, `stk2_hareket` tetikleyicisinde (yazıcı gövdelerine dokunmamak ve her yolu kapsamak için).
 - Birlikte bağda sahiplik: fişi yazan = bağı kuran (`olusturan = auth.uid()`), M2507.
@@ -105,3 +107,94 @@ satır sayısı değişmedi (5-H-6). Cari kartı ekranı bu turda **ölçülmedi
 
 Gerçek satış / fatura bütünlüğü, A5 sevk belgesi, dilim 8 fatura yazıcısı, cari kartı ekranı, canlı uygunluğu ölçülmedi. Bu sonuçlar
 "genel stok denetimi", "A3" ya da "mali düzeltme" tamamlandı anlamına gelmez.
+
+## 9. Kabul öncesi hedefli tamamlama (15 Aralık, 4. tur) ve YEREL KABUL KAYDI
+
+Kullanıcı (15 Aralık): "Dilim 5'in altyapısı doğru yönde. Ancak gerçek satış/fatura yazıcıları henüz yokken kabulü yalnız ortak
+altyapıyla sınırlayalım. … Kabul öncesi yalnız şu hedefli eksikleri tamamla: 1. Aynı kaynağa eşzamanlı iki geri alma. 2. Yetersiz stok,
+kapalı dönem, pasif varyant ve pasif cari reddinde bütün grubun değişmeden kalması. 3. M4-5'in etkilediği A1/A2 ve hakediş onayı
+regresyonları için kurulum zincirini uyarlayıp ilgili takımları koş. Geçerse 5. dilimin ortak sunucu altyapısını yerelde kabul edilmiş kaydet."
+
+M4-5 paketi bu turda DEĞİŞMEDİ (md5 `663d0220…`). Değişen yalnız sınama dosyaları.
+
+### 9.1 Kullanıcının onayladığı teknik seçimler (§7 artık seçim değil, karar)
+
+| Karar | Uygulamadaki karşılığı | Ölçen |
+|---|---|---|
+| Geri alma koruması stok satırında merkezi | `stk2_s3_hareket_koru` (`stk2_hareket` BEFORE UPDATE) | 5-G-2 (yoldan bağımsız), 5-C-2 |
+| Birlikte bağ işlemi yürüten yetkili kullanıcıya ait; başka yetkilinin mevcut irsaliyeyi sonradan faturalamasını engellemez | `birlikte`: fiş `olusturan = auth.uid()` değilse M2507; `sonradan`: sahiplik denetimi YOK, yalnız cari yetkisi + kapı | 5-Y-5 (birlikte, başka kullanıcının fişi → M2507); **5-D-1**: irsaliyeyi stok kullanıcısı yazdı, sonradan faturayı ayrı bir cari yetkilisi kesti → geçti |
+| M2513 kodu | grup isteği uyuşmazlığı | 5-T-2/3, 5-Y-6 |
+| Satış iadesi yönü bu dilimde yeterli | `stk2_s3_iade_bag` yalnız önceki ÇIK → aynı işlemde GİR | 5-G-3…7, 5-C-3 |
+| **Alış iadesi (kabul → çıkış) SONRAKİ KAPSAM** | bu dilimde yok; dilim 8 (alış faturası) / A5 kapsamında ayrıca tasarlanacak | — |
+
+### 9.2 Yeni sınamalar (`a4s3-sinama.js`, gruplar C ve R)
+
+**C — aynı kaynağa eşzamanlı iki geri alma** (iki bağlantı, iki AYRI istek kimliği; ikinci bağlantının kilitte beklediği ölçülür):
+
+| Kod | Durum | Sonuç |
+|---|---|---|
+| 5-C-1 | faturasız irsaliye | ikinci bekler → M2072 «zaten geri alınmış»; fiş bir kez iptal, stok bir kez döner (+5) |
+| 5-C-2 | kesin faturalı sevk | ikisi de M2501; bütün public tablolar + mali belge aynı |
+| 5-C-3 / 3b | kaynağa bağlı iade fişi | biri geçer, öteki M2072; iade bağı tek satır, bir kez çözüldü; kaynak kalanı 4 → 6; stok bir kez (−2); sonra sevk sıradan geri alınır |
+| 5-C-4 | bekleyen faturalı kabul, iki «bekleyen çöz + geri al» | biri geçer (1 bağ çözülür, fatura yeniden_incele), öteki bekler ve M2072 ile bütünüyle geri alınır; bağ tek satır, bir kez çözüldü |
+| 5-C-5 | geri alma açıkken aynı sevke kaynağa bağlı iade | bekler → M2510 «geri alınmamış sevk satırı olmalı»; iade fişi de yazılmaz (iade bağı yolunun bütün doğrulamaları M2510 — fatura bağındaki karşılığı M2506) |
+| 5-C-6 | ters sıra: iade açıkken sevk geri alma | bekler → M2503; sevk yerinde |
+| 5-C-7 / 8 | — | 12 yarış sonucunda 40P01 = 0; MB-7 temiz |
+
+**R — ret nedenlerinde bütün grubun değişmezliği** (her denemeden önce / sonra bütün public tablolar + `sinama5.mali_belge`, satır sayısı + içerik md5):
+
+| Kod | Ret | Sonuç |
+|---|---|---|
+| 5-R-1 | yetersiz stok (sevk + fatura + tahsilat grubu) | M2060; hiçbir tablo değişmedi |
+| 5-R-2 | pasif cari — mali yarı stok fişi işlem içinde YAZILDIKTAN SONRA reddedilir | S5001 (sınama yazıcısının cari denetimi); stok fişi de geri alındı, hiçbir tablo değişmedi |
+| 5-R-3 / 3b | stok yazmaları durdurulmuş (`stk2_durdurma`) — birlikte yazım, sonradan fatura, kaynağa bağlı iade | üçü de M2002, hiçbir tablo değişmedi; durdurma kalkınca aynı sonradan fatura yazıldı |
+| 5-R-6 | kapalı dönem (D1 kapandı, D2 açık; ayrı kopya) — D1 irsaliyesinin geri alınması ve bekleyen faturalı D1 kabulünde «bekleyen çöz + geri al» | ikisi de M2071; bekleyen bağ ÇÖZÜLMEDİ, fatura durumu aynı, hiçbir tablo değişmedi |
+| 5-R-7 | kapalı dönemden sonra yeni birlikte yazım | açık döneme (D2) yazıldı |
+| 5-R-5 | — | MB-7 temiz |
+| **5-R-4 ⚠ BULGU** | **pasif varyant** (`stk_varyant.aktif = false`) | **Sunucu REDDETMİYOR**: model 2 stok fişi (`stk2_fis_yaz`, A1 / M1) ÇIK'ı (sevk + fatura grubu) ve GİR'i yazdı. Model 1 kuralı (DEVAM-NOTU, KR074): "pasif varyanta giriş yok; çıkış serbest". Model 2'de bu kural yalnız istemcide (A1-E ekranı kaydetmeden önce bakar) ve M3'ün bazı yollarında var; M1 kaynağında `stk2_fis_yaz` varyant için yalnız varlığı denetler (M2040). Ret olmadığı için «pasif varyant reddinde grubun değişmezliği» **ölçülemedi**. Bu dilim 5'in değil, A1 fiş kuralının açığıdır; **düzeltilmedi** (karar gerekiyor: GİR reddi KR074 gibi mi, ÇIK serbest mi, sevk de reddedilsin mi). Kural sunucuya eklenirse aynı R grubu ret + değişmezliği ölçecek biçimde hazır |
+
+Sınama çıktısı "⚠" satırını geçti / kaldı saymaz; SONUÇ satırında ayrıca sayar.
+
+### 9.3 Regresyon zinciri (M4-5 kurulu)
+
+`a1-sinama.js` M4-5'i tanıyacak biçimde uyarlandı: `M4_EK` listesinde `M4-5-s3-butunluk.sql` → beklenen A1 tetikleyici listesine
+`stk2_hareket.stk2_s3_hareket_koru` eklenir (Ö-7d), kullanıcı işlevi listesi değişmez (E-2: M4-5 hiçbir işlevi açmaz), E-2b bütün
+`stk2_s3_*` işlevlerinin kapalı olduğunu ölçer, Y2d' geri alma M4-5 → M4-4 → … sırasıyla. `a4o-sinama.js`'e `A4_M45=1` anahtarı (A4_M44 ile).
+
+| Takım | Kurulum | Şablon | Sonuç | Çıktı |
+|---|---|---|---|---|
+| a1 | A2 + A3 + M4 … **M4-5** | den210_208 | **184 ✓ / 0 ✗ / 2 ⚠** (M4-4 hâliyle aynı; 2 ⚠ önceden kayıtlı S-3 SINIR / REZ SINIR) | `a1-a4l-m45-kurulu.txt` |
+| a2 (A,Y,T,G,K,I,V) | A3 + M4 … **M4-5** | den210_208 | **79 ✓ / 0 ✗ / 0 ⚠** (M4-4 hâliyle aynı) | `a2-rsiz-m45-kurulu.txt` |
+| a2 R grubu | aynı | den210_208 | **ölçülmedi** — fikstür D0'da eski açık üretim yaratıp D1'e geçmeye çalışıyor, M4 önkoşulu (G2) bunu reddediyor; M4-4 hâlinde de aynı (A4-4-RAPOR §3). Kanıt: `a2-m45-kurulu-R-dahil.txt` (59 / 1, tek ✗ bu önkoşul) | — |
+| a4o (hakediş onayı) | M4 … M4-4 + **M4-5** (`A4_M44=1 A4_M45=1`) | den210_208 | **85 ✓ / 0 ✗** | `a4o-m45-kurulu.txt` |
+| a4o — İLK koşu | aynı | den210_208 | 84 ✓ / 1 ✗: **O-B8** «boş» defter ayarı durumunda önce / sonra ayna farkı (≠). Hangi tablonun değiştiği o koşuda yazdırılmıyordu; sınamaya fark ayrıntısı eklendi. Sonra üç kez yeniden üretilemedi (B grubu tek başına ×2 M4-5 ile, ×1 M4-4 ile; tam koşu ×1 — hepsi geçti). **Nedeni belirlenmedi**; oynak sınama adayı olarak açık | `a4o-m45-kurulu-ilk.txt` |
+| a3 (önceki tur) | M4 … M4-5 | den210_208 | 260 / 0 / 0⚠ | `a3-sinama-m45.txt` |
+| a4d (önceki tur) | M4 … M4-5 | den210_208 | 95 / 0 | `a4d-sinama-m45.txt` |
+| **a4s3 (altyapı sınaması, C + R dahil)** | M4 … M4-5 | den210_208 | **115 ✓ / 0 ✗ / 1 ⚠** (⚠ = 5-R-4) | `a4s3-sinama.txt` |
+| a4s3 aynı | | den210 | **115 ✓ / 0 ✗ / 1 ⚠** | `a4s3-sinama-den210.txt` |
+
+### 9.4 §4 tablosundaki satırların yeni hâli
+
+- 5-K2 (stok tarafı reddi): yetersiz stok (5-R-1), durdurulmuş yazma (5-R-3), kapalı dönem (5-R-6) **ölçüldü**; pasif varyant **ret yok — bulgu** (5-R-4).
+- 5-K3 (mali taraf reddi): pasif cari (5-R-2) **ölçüldü** (stok fişi işlem içinde yazıldıktan sonra bile geri alındı). Defter ayarı ve kur gerçek fatura yazıcısının kuralı — **dilim 8**.
+- 5-K9: eşzamanlı iki geri alma **ölçüldü** (5-C-1…6).
+- 5-K13: A1 / A2 / a4o M4-5 ile **ölçüldü** (a2 R grubu hariç, nedeni yukarıda).
+
+### 9.5 YEREL KABUL KAYDI
+
+**Dilim 5'in ORTAK SUNUCU ALTYAPISI (M4-5, md5 `663d0220…`) yerelde KABUL EDİLDİ** — kullanıcının 15 Aralık koşullu kararıyla
+("Geçerse … yerelde kabul edilmiş kaydet"). Kabulün sınırı:
+
+- Kabul edilen yalnız ORTAK ALTYAPIDIR: bağ defteri, iade bağı, grup isteği, merkezi geri alma koruması, bekleyen bağ çözümü, MB-7
+  denetimi ve bunların erişim kapalılığı. Ölçüm sınama yazıcılarıyla yapıldı; bu yazıcılar kurulum paketinde ve uygulama rollerinde yok.
+- **Kabul EDİLMEYEN, dilim 8 / A5'in ZORUNLU kabul şartı olarak kalan:** gerçek satış / alış faturası yazıcısı ve A5 sevk belgesi
+  bu altyapıyı kapıdan geçerek kullanıyor mu (5-K1: "kapıyı atlayan A yazıcısı = 0"); fatura **kur / defter** kuralları; yeni fatura /
+  makbuzun **cari kartı, ekstre ve bakiyeye bir kez yansıması** (5-K12; bu turda yalnız hakediş için ölçüldü); mal taşıyan bağsız fatura
+  satırının reddi (5-K6).
+- **Açık bulgu (karar bekliyor):** pasif varyant (5-R-4). Bu kabul pasif varyant kuralını içermez; kural sunucuya eklenene kadar
+  "pasif varyant reddinde grup değişmezliği" ölçülmüş sayılmaz.
+- **Açık sınama notu:** a4o O-B8 ilk koşudaki tek seferlik ayna farkı (nedeni belirlenmedi).
+- Başka firma (5-K4 v) tek firmalı fikstürde ölçülmedi. Alış iadesi sonraki kapsam.
+
+Bu kayıt "genel stok denetimi tamamlandı", "A3 tamamlandı", "hakediş tamamlandı" ya da "mali düzeltme tamamlandı" anlamına gelmez;
+canlı uygunluğu iddia etmez. Canlı / main / yayın / ücret taşıma yok.
