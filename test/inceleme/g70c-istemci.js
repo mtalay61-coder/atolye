@@ -29,7 +29,7 @@ global.fetch = async (url, sec = {}) => {
   if (ag === "yok") throw new TypeError("Failed to fetch");
   const m = sec.method || "GET";
   const bas = {}; Object.entries(sec.headers || {}).forEach(([k, v]) => { bas[k.toLowerCase()] = v; });
-  const anaYazma = /\/rpc\/korumali_yaz/.test(String(url)) || (/\/urunler(\?|$)/.test(String(url)) && m !== "GET");
+  const anaYazma = /\/rpc\/korumali_yaz/.test(String(url)) || (/\/(urunler|cariler|uretim)(\?|$)/.test(String(url)) && m !== "GET");
   if (m !== "GET") istekler.push({ m, yol: String(url).replace(/^.*\/rest\/v1\//, "").replace(/\?.*$/, ""), govde: sec.body == null ? "" : String(sec.body) });
   // EŞZAMANLI PENCERE: `bekleKilit` kuruluysa ana yazma isteği sunucuya gitmeden önce ana sürecin "bırak" komutunu bekler — iki cihazın
   // isteği aynı anda yolda olsun diye (ikisi de okumasını yapmış, ikisi de yazmaya çıkmış).
@@ -41,18 +41,23 @@ global.fetch = async (url, sec = {}) => {
   return { ok: y.status < 400, status: y.status, headers: { get: (k) => hb[String(k).toLowerCase()] ?? null }, json: async () => (govde ? JSON.parse(govde) : null), text: async () => govde };
 };
 
-// ---- okuma maskesi taklidi (g70b ile aynı biçimler) ----
+// ---- okuma maskesi taklidi (g70b ile aynı biçimler; 7-0a kapanışında cariler / uretim / uretim_atamalari eklendi — 036 YAZMA_KORUNAN_ALANLAR ile aynı alanlar) ----
 const MASKE = { bicim: "tam" };
-const URUN_KOLON = ["alis_fiyati", "satis_fiyati", "fiyat_kurallari", "proses_ucretleri"], URUN_EK = ["araProsesUcretleri"];
+const MASKE_TANIM = {
+  urunler: { kolon: ["alis_fiyati", "satis_fiyati", "fiyat_kurallari", "proses_ucretleri"], ek: ["araProsesUcretleri"] },
+  cariler: { kolon: ["fiyat_grubu"], ek: ["fiyatGrubuId"] },
+  uretim: { kolon: [], ek: ["bolumTahakkuklari", "prosesUcretleri"] },
+  uretim_atamalari: { kolon: ["tamir_ucret"], ek: [] },
+};
 kopru.ayar.okumaSuzgeci = (eposta, tablo, satirlar) => {
   if (MASKE.bicim === "tam" || !Array.isArray(satirlar)) return satirlar;
   if (tablo === "tanimlar") return satirlar.map((r) => (r && r.veri ? { ...r, veri: tanimMaskele(r.veri, MASKE.bicim !== "eksik") } : r));
-  if (tablo !== "urunler") return satirlar;
+  const T = MASKE_TANIM[tablo]; if (!T) return satirlar;
   const liste = MASKE.bicim !== "eksik";
   return satirlar.map((r) => {
     const k = { ...r }; const gizli = [];
-    URUN_KOLON.forEach((c) => { if (c in k) { delete k[c]; gizli.push(c); } });
-    if (k.ek && typeof k.ek === "object") { const ek = { ...k.ek }; URUN_EK.forEach((a) => { delete ek[a]; gizli.push(`ek.${a}`); }); k.ek = ek; }
+    T.kolon.forEach((c) => { if (c in k) { delete k[c]; gizli.push(c); } });
+    if (k.ek && typeof k.ek === "object") { const ek = { ...k.ek }; T.ek.forEach((a) => { delete ek[a]; gizli.push(`ek.${a}`); }); k.ek = ek; }
     if (liste) k.gizli_alanlar = gizli;
     return k;
   });
@@ -65,7 +70,13 @@ function tanimMaskele(v, liste) { const k = JSON.parse(JSON.stringify(v)); const
   if (liste && yollar.length) k.__gizliAlanlar = yollar;
   return k; }
 
-let E, eposta, urun = null;
+let E, eposta, urun = null, aktif = "urunler";
+const kayitlar = {};
+const TABLO = {
+  urunler: { id: "g70-urun", anahtar: "stok:items", ekle: { variants: [], hareketler: [] } },
+  cariler: { id: "g70-cari", anahtar: "cari:data", ekle: { hareketler: [] } },
+  uretim: { id: "g70-uretim", anahtar: "uretim:siparisler", ekle: {} },
+};
 const ac = () => {
   depo.setItem("atolye:oturum", JSON.stringify({ erisim: `yerel-test:${eposta}`, yenileme: `yerel-test:${eposta}`, sonaErme: Date.now() + 864e5, eposta }));
   delete require.cache[ERP]; E = require(ERP); E.yazmaOturumuAyarla("acik");
@@ -82,26 +93,34 @@ const KOMUT = {
   async maske({ bicim }) { MASKE.bicim = bicim; return { tamam: true }; },
   // Kaydı sunucudan (maskeli olabilir) okur, uygulamanın okuma dönüşümüyle nesneye çevirir, fark belleğine taban yapar. `surumlu`: sürümü
   // bilinir (normal açılış); değilse kayıt "sürümü bilinmeyen" yola gider (040 `yeniler` — fark belleği sıfırlanmış / sürüm okunamamış hâl).
-  async oku({ id = "g70-urun", surumlu = true }) {
-    const r = (await kopruOku(`urunler?id=eq.${id}&select=*`))[0];
-    urun = { ...E.ekiKokeAc(E.kayitaCevir(r)), variants: [], hareketler: [] };
-    E.tabloBaslangicTam("urunler", [urun]);
-    if (surumlu) E.surumleriYukle("urunler", [{ id, surum: r.surum }]);
-    return { surum: r.surum, gizli: urun.gizliAlanlar || null, alis: urun.alisFiyati ?? "(yok)", ad: urun.ad };
+  // `tablo`: urunler (varsayılan) / cariler / uretim — 7-0a kapanışı (cari ve üretim kayıtlarında iki istemci yarışı). Üretimde atamalar
+  // da okunur ve nesneye konur (uygulamanın üretim nesnesi gibi; atamasız yazma çocuk satırları silmeye kalkmasın).
+  async oku({ tablo = "urunler", id, surumlu = true }) {
+    const T = TABLO[tablo]; id = id || T.id; aktif = tablo;
+    const r = (await kopruOku(`${tablo}?id=eq.${id}&select=*`))[0];
+    let o = { ...E.ekiKokeAc(E.kayitaCevir(r)), ...T.ekle };
+    if (tablo === "uretim") { const at = await kopruOku(`uretim_atamalari?uretim_id=eq.${id}&select=*`);
+      o.prosesIlerleme = (o.prosesIlerleme || []).map((p) => ({ ...p, atamalar: at.filter((a) => a.proses === p.proses).map((a) => E.ekiKokeAc(E.kayitaCevir(a))) })); }
+    kayitlar[tablo] = o; if (tablo === "urunler") urun = o;
+    E.tabloBaslangicTam(tablo, [o]);
+    if (surumlu) E.surumleriYukle(tablo, [{ id, surum: r.surum }]);
+    return { surum: r.surum, gizli: o.gizliAlanlar || null, alis: tablo === "urunler" ? (o.alisFiyati ?? "(yok)") : undefined,
+      mali: tablo === "cariler" ? (o.fiyatGrubu ?? "(yok)") : tablo === "uretim" ? (o.prosesUcretleri === undefined ? "(yok)" : o.prosesUcretleri) : undefined, ad: o.ad };
   },
   // Kullanıcının düzenlemesi: ekrandaki nesneye `degisim` uygulanır ve tabloYaz çağrılır (uygulamanın tek ürün kaydetme yolu).
   // `bekle`: istek sunucuya gitmeden ana sürecin "birak" komutunu bekler (eşzamanlı pencere). Başarıda ekrandaki nesne yeni hâli olur.
   async yaz({ degisim, bekle = false, kopar = 0 }) {
     let birak; if (bekle) bekleKilit = new Promise((r) => { birak = r; KOMUT.__birak = r; });
     yanitKopar = kopar;
-    const yeni = { ...urun, ...degisim };
+    const tablo = aktif, T = TABLO[tablo];
+    const yeni = { ...kayitlar[tablo], ...degisim };
     const bas = istekler.length;
     let r, hata = null;
-    try { r = await E.tabloYaz("stok:items", "urunler", [yeni]); } catch (e) { hata = String(e.message || e).slice(0, 140); }
+    try { r = await E.tabloYaz(T.anahtar, tablo, [yeni]); } catch (e) { hata = String(e.message || e).slice(0, 140); }
     const kaldi = yanitKopar; yanitKopar = 0;
-    if (r && r.ok) urun = yeni;
+    if (r && r.ok) { kayitlar[tablo] = yeni; if (tablo === "urunler") urun = yeni; }
     return { sonuc: sonucOzet(r), hata, kopmaGerceklesti: kopar > 0 ? kaldi === 0 : undefined, bekleyen: !!E.bekleyenYazmalariOku()["stok:items"],
-      istek: [...new Set(istekler.slice(bas).map((i) => `${i.m} ${i.yol}`))].join(","), govde: istekler.slice(bas).filter((i) => /korumali_yaz|urunler/.test(i.yol)).map((i) => i.govde).slice(-1)[0] || null };
+      istek: [...new Set(istekler.slice(bas).map((i) => `${i.m} ${i.yol}`))].join(","), govde: istekler.slice(bas).filter((i) => /korumali_yaz|urunler|cariler|uretim$/.test(i.yol)).map((i) => i.govde).slice(-1)[0] || null };
   },
   async birak() { if (KOMUT.__birak) { KOMUT.__birak(); KOMUT.__birak = null; } return { tamam: true }; },
 
