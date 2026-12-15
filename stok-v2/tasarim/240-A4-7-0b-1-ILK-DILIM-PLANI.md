@@ -420,7 +420,7 @@ YAPI SEÇİMİ (§9.3'ten bilerek ayrılış): taban hakları tamamen kaldırıl
 | Ö-4 kullanıcı değişimi / cihaz | Bayrak açık: 24/24 (yerel kopya sahip etiketi, park, yetkisize fiyat tohumu 0, giriş ekranında kopya ezilmez). Bayrak kapalı: 14/14, 924 ile aynı davranış | `test/inceleme/o4-yerel-kopya-sonuc.txt`. Kilit (çevrimdışı) dalının 049'da çalıştığı ÖLÇÜLMEDİ |
 | Ö-5 eski istemci / sürüm beyanı | Sunucu yetkiye bakar, sürüm beyanına bakmaz (O5 10 satır) | g7b2 O5 |
 | Ö-7 yan etkiler | sürüm / günlük artışı O3 satırlarında ölçüldü; geri-al döngüsü: şema farkı yalnız bilerek tutulan iki tablo, ürün verisi md5 aynı | g7b2 + geri-al döngüsü (sonuç dosyası başlığı) |
-| Ö-8 regresyon | birim-mali-gizlilik TEMİZ; g7b1, g70a (den210 9 / den210_m70a 3 — kayıtla aynı), g70b 84/0, g70c kayıp 0; tam `kosu.sh` ayrı satırda | a1 / a2 / a3 / a4h / a4o / a4d / a4s3 M7-0b1 üstünde ÖLÇÜLMEDİ (şablona M7-0a + M7-0b1 zinciri gerekir) |
+| Ö-8 regresyon | birim-mali-gizlilik TEMİZ; g7b1, g70a (den210 9 / den210_m70a 3 — kayıtla aynı), g70b 84/0, g70c kayıp 0; tam `kosu.sh` birim ✗ 0, senaryo 279 AYNI + 6 FARKLI → altısı tek başına AYNI (paralel oynaklık) | a1 / a2 / a3 / a4h / a4o / a4d / a4s3 M7-0b1 üstünde ÖLÇÜLMEDİ (şablona M7-0a + M7-0b1 zinciri gerekir) |
 
 **Bulgu (bu turda bulundu, düzeltildi; 924'te VAR, canlı 485'te büyük olasılıkla var — canlıda ÖLÇÜLMEDİ):** giriş ekranında sayfa
 yenilenince anonim açılış 401/403 alır, Tanımlar varsayılan kalır (`girisAktifMi` yok) → `yazmaOturumu` "acik" sayılır → dakikalık
