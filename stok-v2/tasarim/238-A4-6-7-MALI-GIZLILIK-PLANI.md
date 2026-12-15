@@ -345,3 +345,8 @@ K-9…K-14 (7-0a uygulamasından önce).
 - Eski istemci: gizlilik yetkiye bağlı, sürüm beyanına değil. Bayrak etkinken `urunler` taban hakları kaldırılır; erişim yalnız
   `security definer` işlevlerden. Yetki kaydının (Tanımlar `kullanicilar[].yetkiler`) yetkisiz yazmaya karşı korunup korunmadığı
   **ölçülmedi**; ilk ölçüm.
+
+### 11.4 7-0b-1 ilk yerel uygulama (15 Aralık — 240 §13)
+Yetki kaydı ölçüldü (açık yok, yeni koruma gerekmedi). Ürün alış/satış kart fiyatı için M7-0b1 + istemci 1.744.925 yerelde kuruldu ve
+bayrak yalnız sınama kopyasında açıldı: ölçülen yollarda sızıntı 0, Y7 işlem belgeleri AÇIK. "Fiyat gizli" denmez; canlı bayrak ayrı
+onay; B6 7a'ya kadar açık.

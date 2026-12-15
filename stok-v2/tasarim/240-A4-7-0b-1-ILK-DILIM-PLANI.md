@@ -401,3 +401,39 @@ Bilinçli değişiklikler gerekçesiyle yazılır; otomatik beklenti güncelleme
 
 **Ölçülmeyecekler (bu dilimde):** canlı realtime yükü, canlı veri dağılımı, gerçek ağ gecikmesi, gün sonu işlevinin Supabase'de
 çalışması (yerelde yalnız rapor çekirdeği).
+
+## 13. İlk yerel uygulama — ölçüm kaydı (15 Aralık, istemci 1.744.925, paket M7-0b1; YALNIZ YEREL)
+
+Kullanıcı kararları (15 Aralık) uygulandı: önce yetki kaydı; portal istisnası (müşteri yalnız kendi hesabı için geçerli satış fiyatı, kimlik ve
+grup sunucu oturumundan / portal kodundan); eski günlükler değiştirilmedi, okuma yolu yetkiye göre süzülür; bayrak yalnız sınama
+kopyalarında açıldı; canlı bayrak AYRI ONAY; B6 7a'ya kadar açık güvenlik maddesi. Kod: wm2 `claude/model2-yerel`
+(`stok-v2/model2/M7-0b1-fiyat-gizliligi.sql` + `-geri-al.sql`, 025 / 030 / 036 / 045 / 049 / 090 / 093 / 100 / 130 / 152 / 157).
+YAPI SEÇİMİ (§9.3'ten bilerek ayrılış): taban hakları tamamen kaldırılmadı; bayrak açıkken `urunler` SELECT hakkı SÜTUN düzeyine iner
+(fiyat sütunları ve `ek` hariç), yazmayı `a0_urun_fiyat_gizlilik` tetikleyicisi korur (KR167). Gerekçe paketin başında.
+
+| Ölçüt | Durum | Kanıt |
+|---|---|---|
+| Ö-6 yetki kaydı | Ölçülen 36 saldırı yolunda açık YOK; yeni sunucu koruması gerekmedi (`tanimlar_kullanici_koruma` zaten kapatıyor); mali olmayan Tanımlar düzenlemeleri çalışıyor | `test/inceleme/g7b1-yetki-kaydi-sonuc.txt` (saldırı 36 / değişen 0 / mali olmayan sorun 0). Supabase Auth ayarı (açık kayıt, e-posta değiştirme) ÖLÇÜLMEDİ |
+| Ö-1 taban tablo | Yerel PG + köprüde sızıntı 0 (select=*, sütun, süzgeç, sıralama, HEAD) | `g7b2-fiyat-gizliligi-sonuc.txt` O1 (57 satır) |
+| Ö-2 alternatif yollar | arşiv / çöp / günlük / portal / eski görünümler sızıntı 0 (tohum fiyat araması). **Y7 işlem belgeleri AÇIK** (sipariş kalemi fiyatı hic ve alis kullanıcısına görünüyor — 2 satır; geçti sayılmaz) | g7b2 O2 / Y7. `stk_*` / `rct_*` / `pln_*` dönüşleri, Realtime ÖLÇÜLMEDİ |
+| Ö-3 ezmeden düzenleme | Yetkisiz yazma KR167 ile durur; gizli alt küme geri konur; `fiyatGecmisi` sahte kayıt KR167, boşaltma denemesinde gizli günlük korunur; yetkili açık temizleme yazılır | g7b2 O3 (22). Ekran üzerinden Excel içe aktarım ÖLÇÜLMEDİ |
+| Ö-4 kullanıcı değişimi / cihaz | Bayrak açık: 24/24 (yerel kopya sahip etiketi, park, yetkisize fiyat tohumu 0, giriş ekranında kopya ezilmez). Bayrak kapalı: 14/14, 924 ile aynı davranış | `test/inceleme/o4-yerel-kopya-sonuc.txt`. Kilit (çevrimdışı) dalının 049'da çalıştığı ÖLÇÜLMEDİ |
+| Ö-5 eski istemci / sürüm beyanı | Sunucu yetkiye bakar, sürüm beyanına bakmaz (O5 10 satır) | g7b2 O5 |
+| Ö-7 yan etkiler | sürüm / günlük artışı O3 satırlarında ölçüldü; geri-al döngüsü: şema farkı yalnız bilerek tutulan iki tablo, ürün verisi md5 aynı | g7b2 + geri-al döngüsü (sonuç dosyası başlığı) |
+| Ö-8 regresyon | birim-mali-gizlilik TEMİZ; g7b1, g70a (den210 9 / den210_m70a 3 — kayıtla aynı), g70b 84/0, g70c kayıp 0; tam `kosu.sh` ayrı satırda | a1 / a2 / a3 / a4h / a4o / a4d / a4s3 M7-0b1 üstünde ÖLÇÜLMEDİ (şablona M7-0a + M7-0b1 zinciri gerekir) |
+
+**Bulgu (bu turda bulundu, düzeltildi; 924'te VAR, canlı 485'te büyük olasılıkla var — canlıda ÖLÇÜLMEDİ):** giriş ekranında sayfa
+yenilenince anonim açılış 401/403 alır, Tanımlar varsayılan kalır (`girisAktifMi` yok) → `yazmaOturumu` "acik" sayılır → dakikalık
+yeniden gönderim `tabloYaz("stok:items","urunler",[])` çağırır, "fark yok" bulut yazması başarılı döner ve `bekleyenYazmaSil` başka
+kullanıcının bekleyen yazmasını SİLER. Önce (924, bayrak kapalı + yenileme): 12/14 rc=1, kayıp. Sonra (925): 14/14, kayıp yok.
+Düzeltme: 100 `yazmaOturumu` giriş gerekliyken "kapali"; 090 yetki reddinde yazma kapısı kapalı bildirimi; 030 maskeli okuma RPC'leri
+kapıdan muaf; 045 oturumsuz 42501 maskeliye geçmez (bayrak kapalıyken davranış değişmez).
+
+**Yeni bulgu:** `ek.fiyatGecmisi` (fiyat geçmişi) ürün satırının içinde alış/satış değerlerini taşıyor — §8 envanterinde yoktu; bu dilime
+alındı (maskeli okuma + KR167).
+
+**Açık kalanlar (bu dilim sonunda):** Y7 işlem belgeleri (7b / 7c); B6 maaş (7a'ya kadar açık güvenlik maddesi); türetilmiş maliyet / 275 /
+264 (7a); KR165 toplu işlem kısıtları daraltılmadı; başka kullanıcının mali olmayan bekleyen yazması yeni oturumla gönderiliyor (önceden
+var); gerçek Supabase PostgREST sütun hakları, Realtime, Auth ayarı, uçtan uca dışa aktarım, canlı `urunler.ek` anahtar taraması ÖLÇÜLMEDİ.
+Bu nedenle "fiyat gizli" kabulü VERİLMEZ; canlıda bayrak açılmaz (ayrı onay; ilgili bütün okuma yolları kapanmadan değil).
+Canlı / main / yayın / sürüm kapısı / ücret taşıma: YOK.

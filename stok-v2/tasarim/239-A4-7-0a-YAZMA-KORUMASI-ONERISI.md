@@ -464,3 +464,8 @@ istemcideki KR165 kapısı, sunucu takımları ve tam koşu (§6.10.1–6.10.3).
 
 Canlı kurulum yok; main, yayın ve sürüm kapısı yok; okuma hakları değişmedi. "Mali gizlilik tamamlandı" DENMEZ. 7-0b koduna başlanmadı;
 yalnız plan var (240 §8–§12).
+
+### 6.12 7-0b-1 sonrası not (15 Aralık, 1.744.925)
+M7-0b1 `korumali_yaz`'ı SECURITY DEFINER yapar (sütun düzeyi okumada satırı kilitleyip okuyabilmesi için); yetki kuralları JWT'ye bakar,
+değişmedi. Bayrak kapalıyken g70a (den210 9 / den210_m70a 3), g70b 84/0, g70c kayıp 0 — 7-0a kayıtlarıyla aynı. 3 "null biçim"
+istisnası bayrak kapalıyken aynen geçerli; bayrak açıkken çıplak null dönmez (240 §13). M7-0b1 önkoşulu M7-0a: yoksa 55000 ile durur.
