@@ -270,3 +270,13 @@ Kalan açıklar (yeni kapsam değil; ilgili dilimin tasarımında kesinleşir):
 - Envanter `claude/model2-yerel` 17451329 kaynaklarından okundu.
 - §1'deki D1 durumları önceki A1 / dilim 1 sınamalarına dayanır; bu turda yeniden koşulmadı.
 - 2. sürüm 220 S2 / §3.7 ve 221 A5 satırıyla karşılaştırılarak yazıldı.
+
+### 8a. Uygulama (15 Aralık, 3. tur) — yalnız yerel sunucu altyapısı
+
+- Dal `claude/model2-yerel`: `stok-v2/model2/M4-5-s3-butunluk.sql` (+ geri al), `test/model2/a4s3-sinama.js`, rapor `stok-v2/model2/A4-5-RAPOR.md`.
+- **Altyapı sınaması**: den210_208 ve den210'da 99 ✓ / 0 ✗; M4-5 kuruluyken A3 260/0, a4d 95/0. Sınama yazıcıları yalnız test dosyasında,
+  uygulama rollerine kapalı. Gerçek satış / fatura bütünlüğü A5 ve dilim 8'de ayrıca ölçülecek.
+- §4 karşılaştırması raporun §4'ünde: 5-K4, 5-K7, 5-K10, 5-K11 ölçüldü; 5-K1/K2/K3/K6/K13 kısmen; 5-K5/K8 sınama yazıcısıyla; 5-K9 eşzamanlı iki geri
+  alma hariç; 5-K12 yalnız hakediş için (fatura / makbuz ölçülmedi, dilim 8 şartı).
+- 15 Aralık kararları (kısmen faturalanmış sevk; onay bekleyen fatura) için altyapı var, akış ve ekran dilim 8'de tasarlanacak (rapor §6).
+
