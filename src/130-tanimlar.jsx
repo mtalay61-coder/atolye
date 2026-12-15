@@ -2962,6 +2962,8 @@ function TekilGoruntuDonusu({ satir, tabloAdi, showToast }) {
   }, [tablo]);
   const birlestir = async () => {
     if (yaziliyor || guncel === undefined || v2Kapali) return;
+    // MALİ GİZLİLİK KAPISI (7-0a tamamlama, 036): arşiv dönüşü bütün tabloyu yazar — gizlilik etkinken / veri gizli işaretliyken kapalı.
+    { const engel = tamTabloYoluEngeli("arsivDonusu", guncel, goruntu); if (engel) { setHata(engel.message); return; } }
     // Bekleme öncesinin fotoğrafı sabitlenir (bayat okuma denetimi): günlükteki "önce" özeti tam birleştirilen hâli anlatsın.
     const once = guncel;
     const sonuc = tekilGoruntuBirlestir(once, goruntu);

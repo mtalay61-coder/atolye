@@ -475,6 +475,8 @@ function kimlikRenkEtiketi(k, listedeYinelenen) {
 }
 
 function kayitaCevir(satir) {
+  // Maskeleme sözleşmesi (036): sunucu bu satırda gizli alan bildirdiyse oturum "gizlilik etkin" sayılır — tam tablo yolları kapanır.
+  if (satir && Array.isArray(satir.gizli_alanlar) && satir.gizli_alanlar.length) gizlilikGorulduIsaretle();
   const k = {};
   Object.entries(satir || {}).forEach(([s, v]) => {
     // `surum` UYGULAMA ALANI DEĞİL, altyapı sayacıdır. Kayda sızarsa fark hesabına girer ve

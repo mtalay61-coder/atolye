@@ -37,7 +37,7 @@ const yanit = (durum: number, govde: unknown) =>
   new Response(JSON.stringify(govde), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // ---- ÇEKİRDEK: atolye-erp.jsx'ten OTOMATİK çıkarıldı (gun-sonu-sunucu.js) — ELLE DÜZENLEMEYİN ----
-// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
+// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
 
 function alisPbKodu(urun) {
   const ham = String((urun && urun.alisParaBirimi) || "").trim();
@@ -47,6 +47,10 @@ function alisPbKodu(urun) {
 }
 
 const YAZIM_KIMLIK_ALANI = "__yz";
+
+let _gizlilikGoruldu = false;
+
+function gizlilikGorulduIsaretle() { _gizlilikGoruldu = true; }
 
 const OKUMA_ISTISNA = {
   not_metni: "not", fiyat: "birimFiyat", min_stok: "minStok",
@@ -70,6 +74,8 @@ function ekAcilacak(ek) {
 }
 
 function kayitaCevir(satir) {
+  // Maskeleme sözleşmesi (036): sunucu bu satırda gizli alan bildirdiyse oturum "gizlilik etkin" sayılır — tam tablo yolları kapanır.
+  if (satir && Array.isArray(satir.gizli_alanlar) && satir.gizli_alanlar.length) gizlilikGorulduIsaretle();
   const k = {};
   Object.entries(satir || {}).forEach(([s, v]) => {
     // `surum` UYGULAMA ALANI DEĞİL, altyapı sayacıdır. Kayda sızarsa fark hesabına girer ve

@@ -11,6 +11,9 @@
 //   A) İşçilik gider kartı tamamlama (tohumda kartı olmayan Kesim prosesi): açılışta sunucu okunamıyor → tanım YAZILMAZ,
 //      günlüğe "yapılmadı" düşer. Bağlantı geri gelir (online) → önce GET sonra POST; giden gövdede başka cihazın eklediği
 //      "Lacivert" ve DEĞİŞTİRDİĞİ "Siyah Süet" var, işçilik kartı eklendi. Uzun bekleme → tazelik düşer.
+//      1.744.924 (7-0a tamamlama T0): açılışta okunamazken düşen tabansız tanım kaydı defterde olduğundan, bağlantı gelince ortak
+//      öğedeki fark (Siyah) ÇAKIŞMA sayılır → otomatik yazma YAPILMAZ (GET var, POST yok), kayıt incelemede kalır. Bilerek: taban
+//      yokken bekleyen kaydın ortak öğedeki farkı kullanıcının düzenlemesi olabilir; sessizce sunucuya bırakılmaz (altın güncellendi).
 //   B) Oturum kapalı: giriş ekranında, defterde bekleyen tanım kaydı varken 3 sn → sunucuya HİÇ yazma yok. Giriş → bekleyen
 //      kayıt uzlaştırılarak gider: bu cihazın "Yerel Mor"u + başka cihazın "Lacivert"i ve "Siyah Süet"i.
 //   C) Gönderim sırasında çıkış: tanım okuması asılıyken yeniden gönderim başlar, kullanıcı çıkar, okuma döner → POST YOK,

@@ -3266,6 +3266,10 @@ function AtolyeUygulamasi() {
     // aylar sonra "burada ne oldu" sorusunu cevapsız bırakır. Bu yüzden günlük boşalır ama boş
     // kalmaz: ilk satırı kimin, ne zaman, kaç kaydı sildiğidir.
     //
+    // MALİ GİZLİLİK KAPISI (7-0a tamamlama, 036 `tamTabloYoluEngeli`): gizlilik etkinken (sunucu bu oturumda gizli alan bildirdi)
+    // sıfırlama kapalı — günlük boşaltılmadan, hiçbir şey silinmeden durur. Sunucu tarafı kapanış 7-0b önkoşulu (239).
+    { const engel = tamTabloYoluEngeli("sifirlama", stok, cariler, uretim, tanimlar);
+      if (engel) { showToast(engel.message); gunlukYaz("Veritabanı sıfırlama reddedildi (KR165, mali gizlilik)", "guvenlik", {}); return; } }
     // Sayılar silmeden ÖNCE okunuyor; sonra okunsaydı hepsi sıfır yazardı.
     const sifirlananSayilar = {
       urun: (stok || []).length, cari: (cariler || []).length,
@@ -3352,7 +3356,7 @@ function AtolyeUygulamasi() {
     } else {
       showToast(`Şunlar sıfırlanamadı: ${basarisizlar.join(", ")} — lütfen tekrar deneyin`);
     }
-  }, [showToast, stok, cariler, siparisler, uretim, cop]);
+  }, [showToast, stok, cariler, siparisler, uretim, cop, tanimlar]);
 
   // Not: Bireysel işlemlerin her biri (sipariş kaydetme, üretim proses ilerlemesi, cari hareketi vb.)
   // kendi window.storage.set çağrısını zaten yapıyor — yani her işlem anında kaydediliyor, ayrı bir

@@ -6,7 +6,7 @@ const kaynak = fs.readFileSync(require('path').join(__dirname, '../src/093-yedek
 const bas = kaynak.indexOf('const yedegiUygula = useCallback(');
 const son = kaynak.indexOf('\n// JSON DOSYASINDAN', bas);
 assert(bas >= 0 && son > bas);
-async function dene(ad, kurulu, bilinmiyor, bagli) {
+async function dene(ad, kurulu, bilinmiyor, bagli, gizli = false) {
   const etkiler = [];
   const mesajlar = [];
   const engelli = () => { etkiler.push('yazma'); throw new Error('ilk yan etkiye ulaşıldı'); };
@@ -15,6 +15,9 @@ async function dene(ad, kurulu, bilinmiyor, bagli) {
     supabaseAcikMi: () => bagli, v2AyarBilinmiyorMu: () => bilinmiyor,
     showToast: m => mesajlar.push(m), yedekSilinecekleri: () => ({ kilitliSatirlar: [], satirlar: [] }),
     guvenliYaz: engelli, tabloYaz: engelli, tekilYaz: engelli,
+    // 7-0a tamamlama: mali gizlilik kapısı (036). `gizli` iken KR165 döner; geri yükleme hiçbir şey değiştirmeden durmalı.
+    tamTabloYoluEngeli: () => (gizli ? Object.assign(new Error('Yedekten geri yükleme mali gizlilik geçişinde kapalı [KR165]'), { kod: 'KR165' }) : null),
+    gunlukYaz: () => {},
     window: { confirm: () => true },
   };
   for (const ad of ['stok','siparisler','uretim','cariler','koliler','gorevler','mesajlar','faturalar','stokRezervasyonlari','onaylar','modeller','teklifler']) kapsam[ad] = [];
@@ -22,7 +25,11 @@ async function dene(ad, kurulu, bilinmiyor, bagli) {
   for (const ad of ['setStok','setSiparisler','setUretim','setCariler','setTanimlar','setMuhasebe','setKoliler','setGorevler','setMesajlar','setFaturalar','setTeklifler','setStokRezervasyonlari','setOnaylar','setFisDefteri','setModeller','setCekGorselleri']) kapsam[ad] = engelli;
   vm.createContext(kapsam);
   vm.runInContext(kaynak.slice(bas, son) + '\nglobalThis.uygula = yedegiUygula;', kapsam);
-  if (kurulu || (bagli && bilinmiyor)) {
+  if (gizli) {
+    assert.equal(await kapsam.uygula({ stok: [] }, ad), false);
+    assert.equal(etkiler.length, 0, 'gizlilik kapısında hiçbir şey yazılmamalı');
+    assert(mesajlar.some(m => /KR165/.test(m)));
+  } else if (kurulu || (bagli && bilinmiyor)) {
     assert.equal(await kapsam.uygula({ stok: [], muhasebe: { cekler: [] } }, ad), false);
     assert.equal(etkiler.length, 0, 'yerel durum ve bulut değişmemeli');
     assert(mesajlar.some(m => /geri yükleme/i.test(m)));
@@ -37,4 +44,5 @@ async function dene(ad, kurulu, bilinmiyor, bagli) {
   await dene('Fiş kurulu — bağlantı kapansa da engel sürer', true, false, false);
   await dene('Sunucu ayarı okunamadı — önce veri korunur', false, true, true);
   await dene('Fişsiz eski sistem — geri yükleme yolu korunur', false, false, true);
+  await dene('Mali gizlilik etkin — fişsiz sistemde de geri yükleme kapalı (KR165)', false, false, true, true);
 })().catch(e => { console.error(e); process.exitCode = 1; });

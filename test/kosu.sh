@@ -38,6 +38,7 @@ node birim-maas-fisi-bolum.js || HATA=1
 node birim-bolum-sezon-maliyet.js || HATA=1
 node birim-gun-sonu-matris.js || HATA=1
 node birim-yedek-fis-kilidi.js || HATA=1
+node birim-yazma-korumasi-70a.js || HATA=1
 node birim-siparis-iptal-sunucu.js || HATA=1
 node birim-tuketim-hassasiyet.js || HATA=1
 node senaryo-yedek-fis-kilidi.js || HATA=1

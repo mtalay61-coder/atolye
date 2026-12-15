@@ -151,6 +151,10 @@ useEffect(() => {
 // yükleme YOKTU; yedekte muhasebe (kasa/banka/ÇEK) ve koliler de yoktu.
 const yedegiUygula = useCallback(async (y, kaynakAd) => {
   if (!y || !Array.isArray(y.stok)) { showToast("Yedek okunamadı veya bozuk"); return false; }
+  // MALİ GİZLİLİK KAPISI (7-0a tamamlama, 036 `tamTabloYoluEngeli`): yedek tabloları BÜTÜNÜYLE değiştirir. Gizlilik etkinken (bu oturumda
+  // sunucu gizli alan bildirdi) ya da yedek gizli işaret taşıyorsa (maskeli oturumdan alınmış) kapalı — hiçbir şey değişmez.
+  { const engel = tamTabloYoluEngeli("yedek", y, stok, cariler, uretim, tanimlar);
+    if (engel) { showToast(engel.message); gunlukYaz(`Yedek geri yükleme reddedildi (KR165, mali gizlilik): ${kaynakAd}`, "guvenlik", {}); return false; } }
   // F5 ilk koruma: tablo tablo geri yükleme fiş ve hareketlerini aynı işlemde geri alamıyor.
   // Kurallar kapalı olsa veya bağlantı düşse de kurulu fiş defteri korunmalı; fisKesYolu()
   // bağlantıya/modül bayraklarına bağlı olduğundan burada güvenli bir engel ölçütü değildir.

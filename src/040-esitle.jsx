@@ -388,6 +388,7 @@ async function _anaKayitlariYaz(y) {
     }
   };
 
+  const cakisanlar = [];
   if (yeniler.length > 0) {
     // Yeni kayıt da ön kaydındaki yazım kimliğini taşır (v1.744.172, D1; 025 `bekleyenSurumleriUygula`): POST işlenip sayfa kapandıysa
     // açılıştaki yeniden gönderim kendi kaydımızı kimlikten tanır.
@@ -396,6 +397,7 @@ async function _anaKayitlariYaz(y) {
       return on && on.yeni && on.yz ? on.yz : null;
     };
     let yazildi = false;
+    const alanCakisan = new Set();
     if (korumaliYol()) {
       // Sürümü bilinmeyen kayıt: koşulsuz "varsa güncelle, yoksa ekle" (sunucu önce günceller; var olan satırda gönderilmeyen sütun kalır).
       const ogeler = yeniler.map((k) => korumaliYazOgesi(tablo, k, sema.satir(k), oncekiSatir(k), null, yeniKimlik(k)));
@@ -403,9 +405,14 @@ async function _anaKayitlariYaz(y) {
       for (const parca of postParcalari(ogeler)) {
         const r = await korumaliYazCagir(parca);
         if (r === null) { yazildi = false; break; }
-        // Koşulsuz öğede işlev her satır için kimlik döndürür (güncelledi ya da ekledi) ya da hata verir; eksik yanıt "yazıldı" SAYILMAZ
-        // (sessiz başarı olurdu) — hata atılır, kayıt bekleyen defterde kalır (Jut, v1.556).
-        if (r.length !== parca.length) {
+        // Koşulsuz öğede işlev her satır için kimlik döndürür (güncelledi, ekledi ya da zaten aynıydı) ya da hata verir. ALAN DÜZEYİNDEKİ öğe
+        // (036: `degisen` taşır) dönmediyse sunucuda o alanı BAŞKASI değiştirmiştir: alan çakışması — aşağıdaki çakışma yolu (bellek geri,
+        // ezme yok). Aday listesi taşımayan öğenin eksik yanıtı "yazıldı" SAYILMAZ (sessiz başarı olurdu) — hata atılır, kayıt bekleyen
+        // defterde kalır (Jut, v1.556).
+        const donen = new Set(r.map((x) => String(x && typeof x === "object" ? x.id : x)));
+        const eksik = parca.filter((o) => !donen.has(String(o.alanlar.id)));
+        eksik.filter((o) => Array.isArray(o.degisen)).forEach((o) => alanCakisan.add(String(o.alanlar.id)));
+        if (eksik.some((o) => !Array.isArray(o.degisen))) {
           throw new Error(`${tablo}: korumalı yazma ${parca.length} satırdan ${r.length} tanesini doğruladı — yazma doğrulanamadı, kayıt bekliyor`);
         }
       }
@@ -421,13 +428,13 @@ async function _anaKayitlariYaz(y) {
         return g;
       }), korunan ? Object.keys(korunan.kolon || {}) : null);
     }
-    if (!surumDesteklenmiyor) yeniler.forEach((k) => surumMap.set(k.id, 1));
+    if (!surumDesteklenmiyor) yeniler.filter((k) => !alanCakisan.has(String(k.id))).forEach((k) => surumMap.set(k.id, 1));
+    alanCakisan.forEach((id) => cakisanlar.push({ id, okundu: true, sunucu: null, alan: true, beklenen: null }));
   }
 
   // Güncellemeler tek tek gider. Toplu upsert ile sürüm koşulu kurulamıyor: upsert "varsa üzerine
   // yaz" demektir, "sürümü buysa üzerine yaz" diyemez. Kaydın ezilmemesi, tek istekte bitmesinden
   // önemli — fark katmanı sayesinde bir işlemde genelde tek kayıt değişiyor zaten.
-  const cakisanlar = [];
   if (guncellemeler.length > 0) {
     await sirayla(guncellemeler.map((k) => async () => {
       const beklenen = surumMap.get(k.id);
@@ -551,12 +558,14 @@ async function _anaKayitlariYaz(y) {
       if (!y.zarfta) bekleyenKayitEkle(tablo, kalanFark, kalanCocuk);
       ucustaIsaretle(tablo, !y.zarfta && !!bekleyenKayitlariOku()[tablo] && farkDoluMu(kalanFark, kalanCocuk));
     }
-    const bekleyenCakisan = cakisanlar.find((c) => c.okundu && c.sunucu != null && defter && defter.ana && defter.ana[String(c.id)] === "yaz");
+    // Alan çakışması (sürümsüz alan düzeyindeki yazma, yukarıda `alan: true`) da gerçek çakışmadır: bekleyen kayıtsa aynı inceleme yolu.
+    const bekleyenCakisan = cakisanlar.find((c) => c.okundu && (c.sunucu != null || c.alan) && defter && defter.ana && defter.ana[String(c.id)] === "yaz");
     if (bekleyenCakisan) {
       gunlukYaz(`Bekleyen kayıt sunucuda başka cihazda değişmiş: ${tablo} ${bekleyenCakisan.id} — inceleme gerekiyor (üzerine yazılmadı)`, "guvenlik",
         { tablo, id: bekleyenCakisan.id, beklenen: bekleyenCakisan.beklenen, sunucu: bekleyenCakisan.sunucu });
       const e = new Error(`Bu cihazda bekleyen kayıt (${tablo} ${bekleyenCakisan.id}) sunucuda başka bir cihazda değişmiş `
-        + `(beklenen sürüm ${bekleyenCakisan.beklenen}, sunucuda ${bekleyenCakisan.sunucu}); başkasının değişikliğinin üzerine yazılmadı.`);
+        + (bekleyenCakisan.alan ? "(bu cihazın değiştirdiği alan sunucuda başka değerde)" : `(beklenen sürüm ${bekleyenCakisan.beklenen}, sunucuda ${bekleyenCakisan.sunucu})`)
+        + "; başkasının değişikliğinin üzerine yazılmadı.");
       e.kaliciRet = true; e.satirId = String(bekleyenCakisan.id); e.kod = "SURUM"; e.tablo = tablo;
       throw e;
     }
@@ -999,6 +1008,9 @@ function islemDurumu(kimlikler) {
 function kasaZarfiAc(cariVar) { return cariVar && kasaV2Aktif() ? yazmaZarfi(["muhasebe", "cariler"]) : null; }
 
 function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
+  // TAM TABLO KAPISI (7-0a tamamlama, 036 `tamTabloYoluEngeli`): toplu silme izniyle yazma (yedek, sıfırlama) gizlilik etkinken ya da
+  // kayıtlar gizli işaret taşırken yerel kopyaya da yazılmadan reddedilir (KR165).
+  if (secenek && secenek.topluSilmeIzni) { const engel = tamTabloYoluEngeli("topluSilme", kayitlar); if (engel) return Promise.reject(engel); }
   if (!yerelKayitlar && tablo === "urunler" && Array.isArray(kayitlar)) yerelKayitlar = gorselleriAyir(kayitlar).stok;
   const yerel = guvenliYaz(anahtar, JSON.stringify(yerelKayitlar || kayitlar), true);
   // EKSİK YÜKLEME (v1.744.16, 030 yazma kapısı): kilitliyken sunucuya da gitmez, bekleyen deftere de düşmez.

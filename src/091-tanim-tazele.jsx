@@ -35,7 +35,9 @@ async function tanimlariSunucudanTazele(mevcut, secenek) {
     const bekleyenVar = typeof bekleyenYazmalariOku === "function" && !!bekleyenYazmalariOku()["tanimlar:data"];
     //   · bekleyen VAR ve taban KAYBOLMUŞ (vardı, saklanamadı — 030 `tanimTabanKayipMi`) → `tanimKayipTaban`: ortak kayıttaki her fark
     //     çakışmadır; aşağıdaki denetim uzlaştırmayı ve yazmayı durdurur, kullanıcıya sorulur (sunucu sessizce esas alınmaz).
-    taban = bekleyenVar ? (tanimTabanKayipMi() ? tanimKayipTaban(mevcut, bulut) : tabansizTaban(mevcut, bulut)) : mevcut;
+    // 7-0a tamamlama T0: bekleyen VAR ama taban yok → her durumda taban kayıp kuralı (030 `tanimSurumlu` ile aynı). Tabansız kural
+    // (ortak kimlikte sunucu esas) bekleyen GERÇEK düzenlemeyi sessizce düşürüyordu.
+    taban = bekleyenVar ? tanimKayipTaban(mevcut, bulut) : mevcut;
     // KURULAN TABAN BELLEĞE DE YAZILIR (v1.744.66 — tanı: stok-v2/guvenlik/81). Eskiden yalnız bu işlevin yerel değişkenindeydi:
     // aşağıdaki çakışma dalı "taban olduğu gibi kalsın, yazma çakışmayı kendi bulur" diyerek dönünce yazma (030 `tanimSurumlu`)
     // TABANSIZ kalıyor, tabansızken çakışma görülemiyor ve iki yönlü birleştirmede aynı kimlikte bu cihaz kazanıyordu — başka

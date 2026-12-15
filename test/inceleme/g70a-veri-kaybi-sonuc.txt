@@ -66,7 +66,7 @@ TB | tanimlar | stokcu | eksik | personel adı | yazıldı | true | -
 TB | tanimlar | stokcu | null | personel adı | yazıldı | true | -
 # özet: 54 senaryo, mali değer kaybı olan 7
 #
-# ===== YENİDEN KOŞU 2026-12-15 (7-0a uygulandıktan sonra, yeni istemci 1.744.923) =====
+# ===== YENİDEN KOŞU 2026-12-15 (7-0a tamamlama: istemci 1.744.924 + alan düzeyi M7-0a) =====
 # den210 (M7-0a YOK): özet: 54 senaryo, mali değer kaybı olan 9
 #   N urunler fiyatli eksik: ek.araProsesUcretleri →null
 #   N urunler fiyatli null: alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
@@ -81,8 +81,13 @@ TB | tanimlar | stokcu | null | personel adı | yazıldı | true | -
 #   N urunler fiyatli null: alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
 #   B urunler fiyatli null: alış 100→0; satış 150→0; proses_ucretleri {"Kesim":12.5}→{}; ek.araProsesUcretleri →null
 #   N cariler fiyatli null: fiyat_grubu FG-G70→null; ek.fiyatGrubuId FG-G70→null
-# Yorum: ilk ölçümdeki (eski istemci) 7 kaybın "eksik" biçimdekileri M7-0a ile 0. Kalan 3 satır "null" biçimi = kayıtta gizli listesi
-#   OLMADAN açık null → K-2/K-10 kararına göre açık temizleme (yetkili kullanıcı; g70b Y satırlarıyla aynı anlam). Kayıp sayılmadı.
-#   7-0b kuralı: maskeleme ASLA çıplak null vermez; ya anahtarı siler ya gizliAlanlar listesi ekler (g70b gizliNull biçimi: kayıp 0).
+# Yorum: ilk ölçümdeki (eski istemci) 7 kaybın "eksik" biçimdekileri M7-0a ile 0.
+# M7-0a satırındaki 3 "null" satırı KORUNDU DEĞİLDİR ve kayıp sayımından düşülmez: bunlar MASKELEME SÖZLEŞMESİNE BAĞLI İSTİSNADIR.
+#   Bu biçimde sunucu gizli değeri ÇIPLAK null olarak (gizli listesi olmadan) verir; istemci onu gerçek değer sanar, kullanıcının
+#   açık temizlemesinden ayırt edemez ve yazar → sunucudaki fiyat 0 / null olur. Bu satırların zararsız sayılması yalnız şu sözleşmeye
+#   bağlıdır (036 "MASKELEME SÖZLEŞMESİ", 7-0b'nin ön koşulu): gizli değer ASLA çıplak null dönmez — alan KALDIRILIR ve satır
+#   gizli_alanlar listesini taşır (Tanımlar: anahtar silinir + veri.__gizliAlanlar); gerçek null YALNIZ açık temizleme anlamına gelir.
+#   Sözleşme sunucu tarafında henüz UYGULANMADI (gerçek sunucu maskelemesi açık iş); uygulanmadan okuma daraltılırsa bu 3 satır
+#   gerçek kayıptır. Sözleşmeye uygun biçimlerde (eksik, gizli) kayıp 0 (g70b K1/K2, g70c K2).
 #   M7-0a yokken yeni istemci: kolonlar korunur (gönderilmez), ek anahtarları korunamaz (PATCH tüm ek'i yazar) → M7-0a ön koşul.
 #   Stokçu "eksik/null" biçiminde artık yazabiliyor (K-13); ilk ölçümde KR040 ile duruyordu.

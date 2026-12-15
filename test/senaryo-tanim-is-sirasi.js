@@ -9,7 +9,11 @@
 // Her durumda cihaz, Tanımlar sunucudan OKUNAMAZKEN açılır (bellekte taban yok), defterde bekleyen tanım kaydı vardır.
 //   K1 TABANSIZ (saklı taban yok): başka cihaz r1'in ADINI ("Siyah Süet") ve r2'nin KODUNU (777) değiştirdi, "Lacivert" ekledi,
 //      "Eski Gri"yi SİLDİ (sunucunun silinenler defterinde). Bu cihazda yalnız kendisinde olan "Yerel Mor" var.
-//      → sunucuya giden: Siyah Süet, kod 777, Lacivert, Yerel Mor; Eski Gri YENİDEN OLUŞMAZ; çakışma yok, defter boşalır.
+//      → 1.744.924'e kadar: sunucuya giden Siyah Süet, kod 777, Lacivert, Yerel Mor; çakışma yok, defter boşalır.
+//      → 1.744.924 (7-0a tamamlama T0, kullanıcı 15 Aralık: "Tanımlar tabanı yoksa 'yazıldı' denmesin. Kayıt korunsun"): taban yokken
+//        ortak öğedeki fark (Siyah adı, Taba kodu) kimin değişikliği bilinemez → ÇAKIŞMA; tanım yazması GİTMEZ, kayıt defterde
+//        "inceleme"de kalır (Yerel Mor kaybolmaz), kullanıcı karar verir. Eski kural bu cihazın ortak öğedeki GERÇEK düzenlemesini
+//        sessizce düşürüyordu (test/inceleme/g70c T0). Bedel: sistemin tabansız düşen kaydı da artık sorulur (altın bilerek güncellendi).
 //   K2 GERÇEK ÇAKIŞMA (saklı taban var): bu cihaz r1'i "Siyah Mat" yaptı (bekleyen), başka cihaz "Siyah Süet" yaptı.
 //      → tanım yazması GİTMEZ (iki iş de); sunucu "Siyah Süet"te kalır; bu cihazın "Siyah Mat"ı ekranda / yerelde durur;
 //        kayıt "inceleme"ye düşer (CAKISMA), defterde kalır.

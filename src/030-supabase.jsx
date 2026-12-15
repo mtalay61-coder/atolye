@@ -747,6 +747,8 @@ function bulutSonYazma(tablo) { return (_bulutYoldakiYazma[tablo] || 0) > 0 ? Da
 const _tekilTaban = {};
 function tekilTabanAyarla(tablo, veri) {
   if (veri === undefined || veri === null) { delete _tekilTaban[tablo]; return; }
+  // Maskeleme sözleşmesi (036): sunucunun Tanımlar okuması gizli anahtar bildirdiyse oturumda gizlilik etkin — tam tablo yolları kapanır.
+  if (veri && Array.isArray(veri.__gizliAlanlar) && veri.__gizliAlanlar.length) gizlilikGorulduIsaretle();
   try { _tekilTaban[tablo] = JSON.parse(JSON.stringify(veri)); } catch (e) { delete _tekilTaban[tablo]; }
 }
 function tekilTabanOku(tablo) {
@@ -920,6 +922,10 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
   // SUNUCU FİŞLERİ (v1.732.0, 078 fiş kes): `sunucu: true` işaretli defter kaydı fiş defteri tablosunda (stk_fis) duruyor;
   // eski liste tablosuna (fis_defteri) yazılırsa ikinci kopya olur. Yerel kopyaya da yazılmaz — açılışta sunucudan okunur.
   if (tablo === "fis_defteri" && Array.isArray(veri) && veri.some((f) => f && f.sunucu)) veri = veri.filter((f) => !(f && f.sunucu));
+  // TAM TABLO KAPISI (7-0a tamamlama, 036 `tamTabloYoluEngeli`): birleştirmesiz yazma (yedek, sıfırlama, arşiv dönüşü) gizlilik etkinken
+  // ya da veri gizli işaret taşırken YEREL KOPYAYA DA yazılmadan reddedilir — ekranda olmayan alanları yok eden bütün-yazma açılmaz.
+  if (secenek.birlestirme === false) { const engel = tamTabloYoluEngeli("birlestirmesiz", veri); if (engel) return Promise.reject(engel); }
+  // katman-muaf: tekilYaz'ın kendi gövdesi (yukarıdaki kapı katmanın tanımıyla bu satırın arasına girdi).
   const yerel = guvenliYaz(anahtar, JSON.stringify(veri), true);
   if (!supabaseAcikMi()) return yerel;
   // EKSİK YÜKLEME (v1.744.16): kilitliyken yerel yazma zaten yapılmıyor (guvenliYaz); sunucuya da gitmez ve BEKLEYEN DEFTERE
@@ -976,7 +982,14 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
       // (091 `tabansizTaban`): yalnız bu cihazda olan öğe bu cihazın eklediğidir; ortak kimlikte sunucu hâli esas — eski kopya
       // başka cihazın değişikliğini geri almaz, başka cihazda silinmiş kayıt yeniden oluşmaz.
       // TABAN KAYBOLDUYSA (işaret, yukarıda) ortak kayıttaki farklar çakışmadır: aşağıdaki denetim yazmayı durdurur.
-      const taban = (tabanCagri === undefined && bulut && typeof tabansizTaban === "function") ? (tanimTabanKayipMi() ? tanimKayipTaban(veri, bulut) : tabansizTaban(veri, bulut)) : tabanCagri;
+      // TABANSIZ YAZMA = TABAN KAYIP (7-0a tamamlama T0, kullanıcı 15 Aralık: "Tanımlar tabanı yoksa 'yazıldı' denmesin. Kayıt korunsun;
+      // sunucu okuması ve uzlaştırma tamamlanmadan başarı gösterilmesin."). Ölçüm (test/inceleme/g70c T0, g70b T0): `tabansizTaban` ortak
+      // kimlikte sunucuyu esas aldığı için bu cihazın GERÇEK düzenlemesi (bölüm adı) sessizce düşüyor, yerel kopya birleşik (sunucu) hâlle
+      // değişiyor ve çağıran "yazıldı" görüyordu — 4/4. Bu çağrı kullanıcının yazmasıdır: ortak öğedeki her fark onun düzenlemesi OLABİLİR,
+      // hangisinin eski kopya olduğu taban olmadan bilinemez. Artık `tanimKayipTaban`: farklar çakışma listesine girer, yazma durur
+      // (CAKISMA → bekleyen "inceleme", yerel kopya olduğu gibi kalır), kullanıcı "Benimkini uygula" / "Sunucudakini al" der. Yalnız bu
+      // cihazda olan öğe ve sunucunun silinenler defteri eskisi gibi (tanimKayipTaban `tabansizTaban` üstüne kurulur).
+      const taban = (tabanCagri === undefined && bulut && typeof tanimKayipTaban === "function") ? tanimKayipTaban(veri, bulut) : tabanCagri;
       // ONAY YALNIZ GÖRÜLEN ÇAKIŞMAYI ÇÖZER (kullanıcı, 27 Kasım: "'Benimkini uygula' seçildiğinde sürümü yeniden denetle; bu sırada
       // başka cihazın eklediği kayıt silinmemeli; yalnız onaylanan çatışma çözülmeli"). Kullanıcı şeritte gördüğü listeyi onaylar
       // (`secenek.onaylananCakismalar`); her denemede çakışmalar YENİDEN hesaplanır, onaylanan sayılan yalnız aynı yol + aynı iki değer.

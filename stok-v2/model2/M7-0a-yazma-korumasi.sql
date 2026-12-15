@@ -20,6 +20,17 @@
 --      `kosul_surum` varsa sürüm koşullu UPDATE (PATCH `surum=eq.N` ile aynı: tutmazsa satır DÖNMEZ → istemci çakışma yolunu izler); yoksa
 --      ekle-ya-da-güncelle (POST merge-duplicates ile aynı, ama yalnız gönderilen sütunlar). SECURITY INVOKER: RLS, b3a / b3a2 ve öteki
 --      bütün tetikleyiciler normal PATCH'teki gibi çalışır — yetki genişlemez, yeni istisna yok.
+--      7-0a TAMAMLAMA (15 Aralık, ölçüm test/inceleme/g70c-iki-istemci-sonuc.txt):
+--      · Satır önce KİLİTLENİR (`select … for update`); karar kilit altında verilir.
+--      · `kosul_surum` tutmuyorsa ya da satır yoksa UPDATE HİÇ YAPILMAZ (0 satırlık UPDATE de deyim düzeyindeki `degisiklik_izle`
+--        tetikleyicisini çalıştırıp sayaç artırıyordu — yanıt kaybında çift yan etki).
+--      · Sürümsüz öğe ALAN DÜZEYİNDE: istemci `degisen` / `beklenen` (sütun) ve `ek_degisen` / `ek_beklenen` (ek anahtarı) gönderir.
+--        Her aday için: güncel = yeni → zaten yazılmış, atla; güncel = beklenen eski → uygula; ikisi de değil → ÇAKIŞMA: satıra hiçbir şey
+--        yazılmaz, kimlik dönmez (istemci çakışma yolu). Bayat istemci başkasının güncel fiyatını / adını EZEMEZ.
+--      · Uygulanacak değişiklik yoksa UPDATE yapılmaz (yanıt kaybı sonrası aynı içerik: sürüm / sayaç / günlük artmaz), kimlik döner.
+--      · Yazım kimliği (`ek.__yz`) karşılaştırılmaz; yalnız gerçek değişiklikle birlikte yazılır.
+--      · `degisen` göndermeyen eski istemci (1.744.923): gönderilen her sütun / yama anahtarı aday, eski değer denetimi YOK (eski kural),
+--        yalnız "değişiklik yoksa yazma yok" geçerli. Satır yoksa EKLEME `alanlar` ile (tam satır).
 --   3) `tanimlar` için `a0_tanim_gizli_anahtar_koru` (BEFORE UPDATE, b3a2'den ÖNCE çalışsın diye "a0_"): Tanımlar tek satır jsonb'dir ve
 --      istemci (030 `tekilYaz`) bütün `veri`yi PATCH'ler. JSON'da "anahtar yok" ile "anahtar var, değeri null" AYRI şeylerdir; bu tetikleyici
 --      yalnız birinciye bakar: iki tarafta da (eski ve yeni) bulunan bir öğede mali anahtar YENİ değerde HİÇ YOKSA eski değer geri konur.
@@ -73,6 +84,20 @@ declare
   v_ins text;
   v_sql text;
   v_donen text;
+  -- alan düzeyinde (sürümsüz) yazma — 7-0a tamamlama (g70c)
+  v_eski jsonb;          -- satırın kilitli güncel hâli (to_jsonb)
+  v_yeni_t jsonb;        -- gönderilen alanlar, sütun türüne çevrilmiş
+  v_bek jsonb;           -- istemcinin dayandığı eski değerler (sütun → değer), türüne çevrilmiş
+  v_bek_var boolean;
+  v_degisen text[];      -- yazılacak aday sütunlar
+  v_ek_degisen text[];   -- yazılacak aday `ek` anahtarları
+  v_ek_bek jsonb;
+  v_uygula text[];
+  v_ek_uygula jsonb;
+  v_sil_uygula text[];
+  v_cakisma boolean;
+  v_k text;
+  v_su jsonb; v_ye jsonb; v_es jsonb;
 begin
   -- Yalnız 7-0a'nın korunan alanlarını taşıyan model 1 ana tabloları. Başka tablo bu yoldan yazılmaz (genel bir "her tabloya yaz" kapısı
   -- açılmasın); öteki tablolar bugünkü PATCH / POST yolunda kalır.
@@ -95,7 +120,9 @@ begin
     end if;
     -- Tanınmayan alan SESSİZCE atlanmaz (alt_yaz KR010 ile aynı ilke): yazım hatası / şema farkı kayıp sayılırdı.
     select string_agg(k, ', ') into v_bilinmeyen
-      from jsonb_object_keys(v_alanlar) k
+      from (select jsonb_object_keys(v_alanlar) k
+            union select jsonb_array_elements_text(case when jsonb_typeof(v_satir -> 'degisen') = 'array' then v_satir -> 'degisen' else '[]'::jsonb end)
+            union select jsonb_object_keys(case when jsonb_typeof(v_satir -> 'beklenen') = 'object' then v_satir -> 'beklenen' else '{}'::jsonb end)) s
      where not exists (select 1 from pg_attribute a
                         where a.attrelid = format('public.%I', p_tablo)::regclass and a.attname = k and a.attnum > 0 and not a.attisdropped);
     if v_bilinmeyen is not null then
@@ -108,38 +135,95 @@ begin
     v_sil := case when jsonb_typeof(v_satir -> 'ek_sil') = 'array'
                   then array(select jsonb_array_elements_text(v_satir -> 'ek_sil')) else '{}'::text[] end;
 
-    v_set := concat_ws(', ',
-      (select string_agg(format('%I = r.%I', k, k), ', ') from unnest(coalesce(v_kolonlar, '{}'::text[])) k),
-      case when v_ek_var then 'ek = public.korumali_ek(t.ek, $2, $3)' end);
+    -- Satır kilitlenip okunur (her iki dal): koşul / alan karşılaştırması ile güncelleme arasında başka yazma giremez.
+    execute format('select to_jsonb(t) from public.%I t where t.id::text = $1 for update', p_tablo) into v_eski using v_id;
 
     if v_kosul is not null then
-      -- SÜRÜM KOŞULLU GÜNCELLEME (PATCH `id=eq.X&surum=eq.N` karşılığı). Hiçbir alan yoksa bile sürüm tetikleyicisi (`*_surum`) satırı
-      -- ilerletir; bu bugünkü PATCH ile aynıdır (istemci her yazmada `surum` gönderiyor).
+      -- SÜRÜM KOŞULLU GÜNCELLEME (PATCH `id=eq.X&surum=eq.N` karşılığı). Koşul tutmazsa (ya da satır yoksa) UPDATE HİÇ ÇALIŞTIRILMAZ
+      -- (7-0a tamamlama, g70c R ölçümü): değişiklik sayacı (`degisiklik_izle`) DEYİM düzeyinde tetikleyicidir, 0 satırlık UPDATE'te de
+      -- çalışıp sayacı artırıyor, öteki cihazları boşuna yoklamaya sokuyordu (yanıt kaybı sonrası "kendi yazmamız" tanınırken sayaç +2).
+      if v_eski is null or (v_eski ->> 'surum')::int is distinct from v_kosul then continue; end if;
+      v_set := concat_ws(', ',
+        (select string_agg(format('%I = r.%I', k, k), ', ') from unnest(coalesce(v_kolonlar, '{}'::text[])) k),
+        case when v_ek_var then 'ek = public.korumali_ek(t.ek, $2, $3)' end);
+      -- Hiçbir alan yoksa bile sürüm tetikleyicisi satırı ilerletir; bugünkü PATCH ile aynı (istemci her yazmada `surum` gönderiyor).
       if v_set = '' then v_set := 'id = t.id'; end if;
       v_sql := format('update public.%I t set %s from jsonb_populate_record(null::public.%I, $1) r '
                       || 'where t.id::text = $4 and t.surum = $5 returning t.id::text', p_tablo, v_set, p_tablo);
       v_donen := null;
       execute v_sql into v_donen using v_alanlar, v_yama, v_sil, v_id, v_kosul;
-    else
-      -- EKLE YA DA GÜNCELLE (POST merge-duplicates karşılığı; sürümü bilinmeyen kayıt). Önce koşulsuz GÜNCELLE, satır yoksa EKLE.
-      -- `insert … on conflict do update` KULLANILMAZ: PostgreSQL NOT NULL denetimini çakışma çözülmeden önce önerilen ekleme satırında
-      -- yapar; yalnız birkaç sütun taşıyan (korunan alanı gönderilmeyen) var olan satır `ad` NOT NULL yüzünden reddedilirdi (g70t'de ölçüldü).
-      -- Var olan satırda gönderilmeyen sütun ve yamada olmayan `ek` anahtarı DEĞİŞMEZ; yeni satırda gönderilmeyen sütun tablo varsayılanını
-      -- alır (yeni satır için eksik zorunlu alan hatası meşrudur, sessizce doldurulmaz). İki istemci aynı yeni kimliği aynı anda eklerse
-      -- ikincisi benzersizlik hatasıyla DÜŞER (sessiz üzerine yazma yok); istemcinin yazma katmanı bunu bekleyen kayda alır.
-      if v_set = '' then v_set := 'id = t.id'; end if;
-      v_sql := format('update public.%I t set %s from jsonb_populate_record(null::public.%I, $1) r '
-                      || 'where t.id::text = $4 returning t.id::text', p_tablo, v_set, p_tablo);
+    elsif v_eski is null then
+      -- YENİ SATIR: gönderilen bütün alanlarla eklenir (gönderilmeyen sütun tablo varsayılanı). `insert … on conflict do update`
+      -- KULLANILMAZ: PostgreSQL NOT NULL denetimini çakışma çözülmeden önce önerilen ekleme satırında yapar (g70t'de ölçüldü). İki istemci
+      -- aynı yeni kimliği aynı anda eklerse ikincisi benzersizlik hatasıyla DÜŞER (sessiz üzerine yazma yok).
+      v_ins := (select string_agg(format('%I', k), ', ') from unnest(array_prepend('id', coalesce(v_kolonlar, '{}'::text[]))) k);
+      v_sql := format('insert into public.%I (%s%s) select %s%s from jsonb_populate_record(null::public.%I, $1) r returning id::text',
+                      p_tablo, v_ins, case when v_ek_var then ', ek' end,
+                      (select string_agg(format('r.%I', k), ', ') from unnest(array_prepend('id', coalesce(v_kolonlar, '{}'::text[]))) k),
+                      case when v_ek_var then ', public.korumali_ek(null, $2, $3)' end,
+                      p_tablo);
       v_donen := null;
-      execute v_sql into v_donen using v_alanlar, v_yama, v_sil, v_id;
-      if v_donen is null then
-        v_ins := (select string_agg(format('%I', k), ', ') from unnest(array_prepend('id', coalesce(v_kolonlar, '{}'::text[]))) k);
-        v_sql := format('insert into public.%I (%s%s) select %s%s from jsonb_populate_record(null::public.%I, $1) r returning id::text',
-                        p_tablo, v_ins, case when v_ek_var then ', ek' end,
-                        (select string_agg(format('r.%I', k), ', ') from unnest(array_prepend('id', coalesce(v_kolonlar, '{}'::text[]))) k),
-                        case when v_ek_var then ', public.korumali_ek(null, $2, $3)' end,
-                        p_tablo);
-        execute v_sql into v_donen using v_alanlar, v_yama, v_sil;
+      execute v_sql into v_donen using v_alanlar, v_yama, v_sil;
+    else
+      -- VAR OLAN SATIR, SÜRÜMÜ BİLİNMİYOR — ALAN DÜZEYİNDE (7-0a tamamlama, kullanıcı 15 Aralık: "bayat mali yazma güncel fiyatı ezmemeli";
+      -- g70c ölçümü: sürümsüz yolda istemci satırın TAMAMINI gönderiyordu, iki istemci yarışında 12 senaryonun 8'inde başkasının adı / güncel
+      -- fiyatı bayat değerle ezildi). Kural, her aday sütun / `ek` anahtarı için ayrı:
+      --   · güncel = gönderilen  → zaten yazılmış (yanıtı kaybolan kendi yazmamız ya da aynı değişiklik): DOKUNULMAZ;
+      --   · güncel = istemcinin dayandığı eski değer (`beklenen`) → yazılır;
+      --   · ikisi de değil → başka biri değiştirmiş: satır HİÇ YAZILMAZ, kimlik DÖNMEZ (istemci çakışma yolunu izler — ezme yok).
+      -- `beklenen`de olmayan aday (istemcinin tabanı yok) eski kuralla yazılır (güncelden farklıysa). Aday listesi `degisen` / `ek_degisen`
+      -- verilmediyse gönderilen bütün sütunlar / yama anahtarlarıdır (eski 1.744.923 biçimi). Hiçbir aday yazılmayacaksa UPDATE ÇALIŞMAZ:
+      -- aynı içeriğin ikinci kez gönderilmesi sürümü, değişiklik sayacını ve tetikleyicileri bir daha işletmez (g70c R': sürüm +2, sayaç +2).
+      execute format('select to_jsonb(jsonb_populate_record(null::public.%I, $1))', p_tablo) into v_yeni_t using v_alanlar;
+      v_bek_var := jsonb_typeof(v_satir -> 'beklenen') = 'object';
+      if v_bek_var then
+        execute format('select to_jsonb(jsonb_populate_record(null::public.%I, $1))', p_tablo) into v_bek using v_satir -> 'beklenen';
+      end if;
+      v_degisen := case when jsonb_typeof(v_satir -> 'degisen') = 'array'
+                        then array(select jsonb_array_elements_text(v_satir -> 'degisen')) else coalesce(v_kolonlar, '{}'::text[]) end;
+      v_ek_degisen := case when jsonb_typeof(v_satir -> 'ek_degisen') = 'array'
+                           then array(select jsonb_array_elements_text(v_satir -> 'ek_degisen')) else array(select jsonb_object_keys(v_yama)) end;
+      v_ek_bek := case when jsonb_typeof(v_satir -> 'ek_beklenen') = 'object' then v_satir -> 'ek_beklenen' end;
+      v_uygula := '{}'; v_ek_uygula := '{}'::jsonb; v_sil_uygula := '{}'; v_cakisma := false;
+      foreach v_k in array v_degisen loop
+        continue when v_k = 'id' or not (v_alanlar ? v_k);
+        v_su := coalesce(v_eski -> v_k, 'null'::jsonb); v_ye := coalesce(v_yeni_t -> v_k, 'null'::jsonb);
+        continue when v_su = v_ye;
+        if v_bek_var and (v_satir -> 'beklenen') ? v_k then
+          v_es := coalesce(v_bek -> v_k, 'null'::jsonb);
+          if v_su <> v_es then v_cakisma := true; exit; end if;
+        end if;
+        v_uygula := v_uygula || v_k;
+      end loop;
+      if not v_cakisma then
+        foreach v_k in array v_ek_degisen loop
+          continue when not (v_yama ? v_k);
+          v_su := coalesce(v_eski -> 'ek' -> v_k, 'null'::jsonb); v_ye := coalesce(v_yama -> v_k, 'null'::jsonb);
+          -- Yazım kimliği (`__yz`) içerik değildir: tek başına güncelleme sebebi olmaz, karşılaştırılmaz (aşağıda içerikle birlikte yazılır).
+          continue when v_k = '__yz' or v_su = v_ye;
+          if v_ek_bek is not null and v_ek_bek ? v_k and v_su <> coalesce(v_ek_bek -> v_k, 'null'::jsonb) then v_cakisma := true; exit; end if;
+          v_ek_uygula := v_ek_uygula || jsonb_build_object(v_k, v_yama -> v_k);
+        end loop;
+      end if;
+      if not v_cakisma then
+        foreach v_k in array v_sil loop
+          continue when not coalesce((v_eski -> 'ek') ? v_k, false);
+          if v_ek_bek is not null and v_ek_bek ? v_k and (v_eski -> 'ek' -> v_k) <> coalesce(v_ek_bek -> v_k, 'null'::jsonb) then v_cakisma := true; exit; end if;
+          v_sil_uygula := v_sil_uygula || v_k;
+        end loop;
+      end if;
+      if v_cakisma then continue; end if;   -- başkası değiştirmiş: yazılmaz, kimlik dönmez
+      if cardinality(v_uygula) = 0 and v_ek_uygula = '{}'::jsonb and cardinality(v_sil_uygula) = 0 then
+        v_donen := v_id;                    -- değişecek bir şey yok: UPDATE yok, yan etki yok
+      else
+        if v_yama ? '__yz' then v_ek_uygula := v_ek_uygula || jsonb_build_object('__yz', v_yama -> '__yz'); end if;
+        v_set := concat_ws(', ',
+          (select string_agg(format('%I = r.%I', k, k), ', ') from unnest(v_uygula) k),
+          case when v_ek_uygula <> '{}'::jsonb or cardinality(v_sil_uygula) > 0 then 'ek = public.korumali_ek(t.ek, $2, $3)' end);
+        v_sql := format('update public.%I t set %s from jsonb_populate_record(null::public.%I, $1) r '
+                        || 'where t.id::text = $4 returning t.id::text', p_tablo, v_set, p_tablo);
+        v_donen := null;
+        execute v_sql into v_donen using v_alanlar, v_ek_uygula, v_sil_uygula, v_id;
       end if;
     end if;
     if v_donen is not null then

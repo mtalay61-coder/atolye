@@ -101,6 +101,23 @@ function korumaliYazOgesi(tablo, kayit, satir, oncekiSatir, kosulSurum, yazimKim
   if (kosulSurum != null) o.kosul_surum = kosulSurum;
   if (Object.keys(ekYama).length) o.ek_yama = ekYama;
   if (ekSil.length) o.ek_sil = ekSil;
+  // SÜRÜMSÜZ ÖĞE + BİLİNEN ÖNCEKİ HÂL → ALAN DÜZEYİNDE YAZMA (7-0a tamamlama, kullanıcı 15 Aralık: "bayat mali yazma güncel fiyatı
+  // ezmemeli"). Sürümü bilinmeyen kayıt (040 `yeniler`: fark belleği sürümü tutmuyor) sunucuda koşulsuz yazılıyordu; iki istemci yarışında
+  // (test/inceleme/g70c) bayat istemcinin TAM satırı başkasının yeni adını / güncel fiyatını eziyordu. Artık sunucuya hangi sütunun /
+  // `ek` anahtarının DEĞİŞTİĞİ (`degisen`, `ek_degisen`) ve bu cihazın dayandığı ESKİ değeri (`beklenen`, `ek_beklenen`) gider; sunucu
+  // (M7-0a) güncel değer eskiyle aynıysa yazar, yeniyle aynıysa dokunmaz (yanıt kaybı / ikinci gönderim yan etkisiz), ikisi de değilse
+  // satırı yazmaz ve kimlik döndürmez → 040 çakışma yolu. `alanlar` yine TAMDIR: satır sunucuda yoksa ekleme onunla yapılır.
+  // Önceki hâl bilinmiyorsa (gerçekten yeni kayıt ya da fark belleği sıfırlanmış) aday listesi gönderilmez — sunucu gönderilen sütunu
+  // yazar (eski kural; sınır, 239 §6.8: fark belleğinin sıfırlandığı yollar tam tablo yollarıdır ve gizlilik geçişinde kapalı — 036 aşağıda).
+  if (kosulSurum == null && oncekiSatir) {
+    const ayni = (a, b) => satirIcerikAyni({ d: a }, { d: b });
+    const degisen = Object.keys(alanlar).filter((k) => k !== "id" && !ayni(alanlar[k], oncekiSatir[k]));
+    o.degisen = degisen;
+    o.beklenen = Object.fromEntries(degisen.map((k) => [k, oncekiSatir[k] === undefined ? null : oncekiSatir[k]]));
+    const ekDegisen = Object.keys(yeniEk).filter((a) => a !== YAZIM_KIMLIK_ALANI && !ayni(yeniEk[a], eskiEk[a]));
+    o.ek_degisen = ekDegisen;
+    o.ek_beklenen = Object.fromEntries([...ekDegisen, ...ekSil].map((a) => [a, eskiEk[a] === undefined ? null : eskiEk[a]]));
+  }
   return o;
 }
 
@@ -119,4 +136,48 @@ function eskiYolKorunanEkKaybiVarMi(tablo, kayit) {
   if (!tanim) return false;
   const g = gizliAlanKumesi(kayit);
   return (tanim.ek || []).some((a) => g.has(a) || g.has(`ek.${a}`));
+}
+
+// =============================================================================================================
+// MASKELEME SÖZLEŞMESİ + TAM TABLO YOLLARI (7-0a tamamlama — kullanıcı 15 Aralık)
+// =============================================================================================================
+// SÖZLEŞME (7-0b sunucu maskelemesinin uyması gereken biçim; bugün hiçbir okuma maskelenmiyor):
+//   · Gizli değer ÇIPLAK `null` olarak DÖNMEZ. Alan yanıttan KALDIRILIR ve satır `gizli_alanlar` listesini taşır (045 `kayitaCevir` →
+//     `gizliAlanlar`). Tanımlar'da (tek satır jsonb) gizlenen anahtar kaldırılır ve `veri.__gizliAlanlar` (yol listesi, ör.
+//     "bolumler[<id>].personel[<cariId>].maas") eklenir.
+//   · Gerçek `null` YALNIZ açık temizleme anlamına gelir (yetkili kullanıcının boşaltması) ve yazılır. Listesiz null'u istemci gizli
+//     SAYMAZ (g70a/g70b "gizliNull" biçimi: listeli null korunur, listesiz null açık temizlemedir) — bu yüzden sunucu gizli alanı null
+//     diye döndürürse veri kaybı sözleşme ihlalidir, istemci ayırt edemez. g70a'daki üç "null'lı maske" satırı bu sözleşmeye bağlı
+//     İSTİSNADIR ("korundu" değil).
+//   · Listesiz eksik alan ("eksik" biçimi) yazma yolunda korunur (gönderilmez) ama aşağıdaki tam tablo kapısı onu GÖREMEZ: sözleşme
+//     listeyi zorunlu tutar.
+// TAM TABLO YOLLARI normal kayıttan AYRIDIR: yedekten geri yükleme (093), veritabanı sıfırlama (100), arşiv görüntüsüne dönüş (130),
+// birleştirmesiz tekil yazma (030 `birlestirme: false`) ve toplu silme izniyle tablo yazma (040 `topluSilmeIzni`). Bunlar bir tablonun
+// tamamını elindeki kopyayla değiştirir; maskeli bir oturumun kopyası gizli alanları TAŞIMAZ (ya da eski yedekteki değeri taşır), satır
+// silme / anahtarsız `ek` yazımı gizli değeri yok edebilir. Bu yollar için yazma koruması (korumali_yaz alan düzeyi) yeterli DEĞİL ve
+// sunucu tarafı kapanış henüz yok (239 §7-0b önkoşulu). Karar (kullanıcı): "Koruma hazır değilse gizlilik geçişinde bu yollar açıkça
+// kapalı kalsın." Kapı: bu oturumda sunucu herhangi bir kayıtta gizli alan bildirdiyse ya da işlenecek veri gizli işaret taşıyorsa yol
+// REDDEDİLİR (KR165, hiçbir şey yazılmaz). Bugün (maskeleme yok) hiçbir işaret gelmez: davranış değişmez.
+let _gizlilikGoruldu = false;
+function gizlilikGorulduIsaretle() { _gizlilikGoruldu = true; }
+function gizlilikEtkinMi() { return _gizlilikGoruldu; }
+function gizlilikSifirla() { _gizlilikGoruldu = false; }   // sınama ve oturum değişimi içindir
+// Verinin herhangi bir yerinde gizlilik işareti var mı (kayıt `gizliAlanlar` / `gizli_alanlar` dolu, Tanımlar `__gizliAlanlar` dolu).
+// Derinlik sınırlı (yedek dosyası: tablo → kayıt → alt kayıt); büyük yedekte de doğrusal.
+function veriGizliIsaretliMi(v, derinlik = 0) {
+  if (!v || typeof v !== "object" || derinlik > 4) return false;
+  if (Array.isArray(v)) return v.some((x) => veriGizliIsaretliMi(x, derinlik + 1));
+  const dolu = (l) => Array.isArray(l) && l.length > 0;
+  if (dolu(v[GIZLI_ALAN_ADI]) || dolu(v.gizli_alanlar) || dolu(v.__gizliAlanlar)) return true;
+  return Object.keys(v).some((k) => v[k] && typeof v[k] === "object" && veriGizliIsaretliMi(v[k], derinlik + 1));
+}
+const TAM_TABLO_YOL_ADI = { yedek: "Yedekten geri yükleme", sifirlama: "Veritabanı sıfırlama", arsivDonusu: "Arşiv görüntüsüne dönüş",
+  birlestirmesiz: "Birleştirmesiz tablo yazması", topluSilme: "Toplu silme izinli tablo yazması" };
+// Döner null (yol açık) ya da Error (KR165). Çağıran hatayı kullanıcıya gösterir ve HİÇBİR ŞEY yazmaz.
+function tamTabloYoluEngeli(yol, ...veriler) {
+  if (!gizlilikEtkinMi() && !veriler.some((v) => veriGizliIsaretliMi(v))) return null;
+  const e = new Error(`${TAM_TABLO_YOL_ADI[yol] || yol} mali gizlilik geçişinde kapalı: bu veride gizli (bu kullanıcıya gösterilmeyen) mali alanlar var `
+    + `ve tam tablo yazması onları silebilir. Hiçbir şey değiştirilmedi. Bu işlem için yöneticinize başvurun. [KR165]`);
+  e.kod = "KR165"; e.kaliciRet = true;
+  return e;
 }

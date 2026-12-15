@@ -142,7 +142,9 @@ useEffect(() => {
                 if (!bulut.tanimlar) bulut.tanimlar = tanimlarUzlastir(yerelT, bulut.tanimlar, undefined, tanimSilinenleriOku()).tanimlar;
                 else {
                   const sakli = tanimBekleyenTabanOku();
-                  const tb = sakli !== undefined ? sakli : (tanimTabanKayipMi() ? tanimKayipTaban(yerelT, bulut.tanimlar) : tabansizTaban(yerelT, bulut.tanimlar));
+                  // Saklı taban YOKSA bekleyen kaydın tabanı bilinmiyor: taban kayıp kuralı (7-0a tamamlama T0 — 030 `tanimSurumlu` ile aynı; ortak
+                  // öğedeki fark sessizce sunucuya bırakılmaz, çakışma olarak sorulur).
+                  const tb = sakli !== undefined ? sakli : tanimKayipTaban(yerelT, bulut.tanimlar);
                   if (tanimCakismalari(yerelT, bulut.tanimlar, tb).length > 0) { bulut.tanimlar = yerelT; tekilTabanAyarla("tanimlar", tb); }
                   else bulut.tanimlar = tanimlarUzlastir(yerelT, bulut.tanimlar, tb, tanimSilinenleriOku()).tanimlar;
                 }
