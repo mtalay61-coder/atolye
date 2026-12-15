@@ -303,6 +303,21 @@ K-9…K-14 (7-0a uygulamasından önce).
   eşzamanlı iki istemci.
 - B6 (maaş sunucuda yetkiyle korunmuyor; b3a2 `bolumler`i atlar) **AÇIK** kalır: M7-0a tetikleyicisi yalnız anahtarı gönderilmeyen maaşı
   geri koyar; yetkisiz kullanıcının açıkça yazdığı maaşı reddetmez (yeni yetki kuralı K-14 gereği eklenmedi).
-- T0 (Tanımlar tabansız yazmada "yazıldı" ama uygulanmadı) ayrı açık hata (239 §6.6).
+- T0 (Tanımlar tabansız yazmada "yazıldı" ama uygulanmadı) ayrı açık hata (239 §6.6) — 1.744.924'te istemcide düzeltildi (§11.1).
 - 7-0b kuralı (seçim): maskeleme çıplak null vermez — Tanımlar'da anahtar silinir, öteki tablolarda anahtar silinir ya da `gizliAlanlar`
   listesi eklenir (listesiz null istemcide açık temizleme sayılır ve yazılır).
+
+### 11.1 7-0a tamamlama (15 Aralık, 1.744.924 — 239 §6.9)
+
+- **Durum: 7-0a ölçülen kısmi yazma yolları için başarılı; 7-0b'ye geçiş için henüz eksik.** "Mali gizlilik tamamlandı" ya da
+  "7-0b açılabilir" DENMEZ. Okuma hakları hâlâ değişmedi.
+- "Gerçek eşzamanlı iki istemci" artık `urunler` için **ölçüldü** (g70c Y): yeni istemci + yeni SQL'de kayıp / sessiz ezme 0, gizli alanlar
+  korundu, bayat mali yazma güncel fiyatı ezmedi. cariler / uretim için yarış **ölçülmedi**.
+- `birlestirme:false` ve öteki tam tablo yolları (yedek geri yükleme, sıfırlama, arşiv dönüşü, toplu silme izni) istemcide KR165 kapısına
+  bağlandı: gizlilik etkinken / veri gizli işaretliyken kapalı. Sunucu tarafı kapanış yok → 7-0b ön koşulu.
+- T0 istemcide düzeltildi (tabansız ortak kimlik farkı → inceleme); bedeli 239 §6.9.3.
+- Sürümsüz yanıtta ikinci yazma: değer kadar sayaç / sürüm / gunluk / tetikleyici etkisi de ölçüldü; 923'teki çift artış yeni paketle tek.
+- §11 son maddedeki kural **kesinleşti** (seçim değil, sözleşme): gizli değer çıplak `null` dönmez; alan kaldırılır + `gizli_alanlar` /
+  `__gizliAlanlar`. Gerçek `null` yalnız açık temizleme. g70a'daki üç satır "korundu" değil, bu sözleşmeye bağlı istisna.
+- Hâlâ açık: B6 maaş yetkisi, indirim / maliyet / kâr alanları (7c), gerçek sunucu maskelemesi, sunucu tarafı tam tablo kapanışı,
+  eski istemci yazmasının engellenmesi (sürüm kapısı).

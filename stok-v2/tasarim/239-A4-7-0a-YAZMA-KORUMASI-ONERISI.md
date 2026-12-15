@@ -284,8 +284,8 @@ Ayrıntılı sonuç: `test/inceleme/g70b-yazma-korumasi-sonuc.txt`; g70a yeniden
 
 **Tanımlar tabansız yazma "yazıldı" gösterir ama düzenleme uygulanmaz.** Her koşuda 4/4 (`yazildi=false`, istemci "yazıldı"). Neden:
 v1.744.66 tanı 81 — taban yokken ortak kimlikte sunucu hâli esas alınır (030 `tanimSurumlu`, 091 `tabansizTaban`). Mali kayıp yok; ama
-kullanıcıya yanlış başarı gösterir. **Düzeltilmedi; açık bulgu.** (İlk turda §1'de "tasarım gereği" diye not edilmişti; kullanıcı kararıyla
-ayrı hata olarak kayıtta.)
+kullanıcıya yanlış başarı gösterir. (İlk turda §1'de "tasarım gereği" diye not edilmişti; kullanıcı kararıyla ayrı hata olarak kayıtta.)
+**1.744.924'te istemcide düzeltildi — bkz. §6.9.3** (g70c T0: yeni istemcide yanlış "yazıldı" 0 / 4, yerel kayıp 0 / 4).
 
 ### 6.7 Kabul ölçütleri durumu (§3)
 
@@ -309,3 +309,74 @@ ayrı hata olarak kayıtta.)
 1. M7-0a canlıda kurulu olmalı (ayrı onay). 2. Eski istemcilerin yazması engellenmiş olmalı (K-12, sürüm kapısı ayrı onay).
 3. Maskeleme Tanımlar'da anahtarı SİLER (null değil); öteki tablolarda ya siler ya `gizliAlanlar` listesi ekler — çıplak null asla.
 4. T0 hatası ayrı ele alınır. 5. `birlestirme:false` yolları ölçülür. 6. K-11 (fiyat bekliyor) 7c'de tasarlanır.
+(1.744.924 güncellemesi: 4 istemcide düzeltildi; 5 istemci tarafında kapıya bağlandı ama sunucu tarafı kapanış hâlâ gereksinim — §6.9.)
+
+### 6.9 7-0a tamamlama (1.744.924, yerel) — DURUM
+
+**7-0a, ölçülen kısmi yazma yolları için başarılıdır; 7-0b'ye geçiş için henüz EKSİKTİR.** Mali gizlilik tamamlanmadı; 7-0b açılamaz
+(açık kalanlar §6.9.8). Okuma hakları kapatılmadı. Canlı, main, yayın, ücret taşıma kapsam dışı; hepsi yalnız yerel şablonlarda ölçüldü.
+
+#### 6.9.1 Sunucu: `korumali_yaz` alan düzeyi (seçim)
+- Satır önce `select … for update` ile kilitlenir. `kosul_surum` tutmazsa ya da satır yoksa UPDATE **yapılmaz** (önceki gövdede 0 satırlık
+  UPDATE bile `degisiklik_izle` deyim tetikleyicisi yüzünden sayacı artırıyordu). Satır yoksa tam `alanlar` ile INSERT.
+- Sürümsüz öğe `degisen` / `beklenen` / `ek_degisen` / `ek_beklenen` taşır; her aday alan için: güncel = yeni → atla; güncel = beklenen
+  eski → uygula; ikisi de değil → çakışma (hiçbir şey yazılmaz, kimlik dönmez). Uygulanacak değişiklik yoksa UPDATE yok, kimlik döner.
+  `__yz` karşılaştırılmaz.
+- Eski (923) istemci `degisen` göndermez: gönderdiği her sütun aday, beklenen denetimi yok; boş-yazma (no-op) koruması yine geçerli.
+- İstemci (036 `korumaliYazOgesi`): kayıtta olmayan korumalı mali sütun gönderilmez (null olarak da) — K-10.
+- 040: `degisen` taşıyan öğenin kimliği dönmezse `alanCakisan` → normal çakışma yolu (belleği geri al, inceleme).
+
+#### 6.9.2 Gerçek iki istemci yarışı (g70c Y, `test/inceleme/g70c-iki-istemci.js`)
+İki ayrı tarayıcı istemcisi aynı `urunler` satırında: biri mali olmayan alanı (ad), öteki fiyatı (alış) değiştirir; araya bayat okuma girer.
+
+| Koşu | İstemci + SQL | Kayıp / sessiz ezme | T0 yanlış "yazıldı" / yerel kayıp | R sürümlü (aynı içerik 2. yazma) | R' sürümsüz | TT maske altında kapanmayan |
+|---|---|---|---|---|---|---|
+| K1 | 923 + 923 SQL | 6 / 6 (önceki koşu 8) | 4 / 4 | sayaç +2, gunluk +2 | sürüm +2, sayaç +2 | 4 |
+| K2 | **924 + yeni SQL** | **0 / 0** | **0 / 0** | sürüm +1, sayaç +1 | +1 / +1 | **0** |
+| K3 | 923 + yeni SQL | 7 | 4 / 4 | sayaç +1 | +1 / +1 | 4 |
+| K4 | 924 + 923 SQL | 7 | 0 | sayaç +2 | +2 / +2 | 0 |
+
+Gizli / dokunulmayan alanlar (satış, proses_ucretleri, ek.araProsesUcretleri, ek.notG70) dört koşunun 96 yarışında da değişmedi; kayıplar yalnız
+ad ve alış. Bayat mali yazma güncel fiyatı yalnız K2'de hiç ezmedi. Sonuç: koruma ancak **yeni istemci + yeni SQL birlikte** sağlanır
+(K3 / K4 → sürüm kapısı gereksinimi, K-12).
+
+#### 6.9.3 T0 düzeltmesi ve bedeli (seçim)
+030 `tanimSurumlu`, 090 ve 091 kayıtlı taban yokken `tabansizTaban` yerine `tanimKayipTaban` kullanır: ortak kimlikte fark → ÇAKIŞMA →
+bekleyen "inceleme". Kayıt korunur; sunucu okuması ve uzlaştırma tamamlanmadan "yazıldı" gösterilmez.
+**Bedel:** sistemin kendi tabansız kayıtları da (ör. açılışta sunucu okunamadığında düşen başlangıç yazması) artık kullanıcı kararı ister.
+İki senaryonun altın çıktısı bu yüzden bilerek değişti: `tanim-is-sirasi` (K1) ve `yazma-kapisi` (A) — tanım POST'u yok, kayıt incelemede,
+yerel değer kaybolmadı, otomatik işçilik kartı yazması yapılmadı. İleride sistem kaynaklı kayıtları işaretleyerek inceltilebilir (açık).
+
+#### 6.9.4 Sürümsüz yanıtta ikinci yazma — yan etkiler (g70c R / R')
+Yalnız değer değil sayaç, sürüm, gunluk ve tetikleyici etkileri ölçüldü. 923'te aynı içerik iki kez yazıldığında sayaç / sürüm **çift** arttı
+(kayıp yoktu ama çift yan etki vardı). K2'de tek: sürüm +1, sayaç +1. K2'deki gunluk +2 = istemcinin bilgi kaydı ("Yanıtı kaybolan yazma
+tanındı … çakışma sayılmadı") + tetikleyicinin "Ürün güncellendi" kaydı; çift iş kaydı değildir. Yanıt alındıktan sonra aynı içerik (R2): ikinci
+istek gitmez, tüm koşularda +1. Tablo farkı yalnız gunluk.
+
+#### 6.9.5 Tam tablo yolları ayrı kapı (KR165)
+036 `tamTabloYoluEngeli(yol, …veriler)`; `gizlilikEtkinMi()` (045 `kayitaCevir` boş olmayan `gizli_alanlar` görünce ya da 030 `tekilTabanAyarla`
+`__gizliAlanlar` görünce açılır) veya verinin derinde gizli işareti varsa `kod: KR165`, kalıcı ret döner. Bağlandığı yollar: 030 `tekilYaz`
+(`birlestirme:false`), 040 `tabloYaz` (`topluSilmeIzni`), 093 `yedegiUygula`, 100 `veritabaniSifirla`, 130 arşiv dönüşü.
+Fişsiz eski sistemdeki mamul renk kodlaması (100, `topluSilmeIzni` kullanan yol) da maske altında kapanır — bilinçli; o yol ayrıca ele alınmalı.
+g70c TT: K2'de maskesiz tam yollar açık ve kayıp 0; maske işaretiyle hepsi KR165 ile kapalı. **Sunucu tarafında tam tablo kapanışı yok**;
+bu 7-0b'den önce zorunlu gereksinim.
+
+#### 6.9.6 Maskeleme sözleşmesi (kesin)
+Gizli değer **asla çıplak `null` dönmez.** Olağan tablolarda alan kaldırılır ve satır `gizli_alanlar` listesi taşır; Tanımlar'da anahtar silinir,
+`veri.__gizliAlanlar` eklenir. Gerçek `null` yalnız **açık temizleme** anlamına gelir. Sunucu maskelemesi henüz yok; sözleşme istemci kapısı ve
+sınamalarla sabitlendi.
+**g70a'daki üç satır (den210_m70a) "korundu" DEĞİLDİR**: gizli değerin çıplak null gelmesi durumunda yazılan null'un açık temizleme sayıldığı
+satırlardır; bu sözleşmeye bağlı **istisnadır** — sözleşme sunucuda uygulanınca bu biçim hiç oluşmamalı.
+
+#### 6.9.7 Ölçümler (hepsi rc=0, yalnız ilgili sınamalar)
+- g70b (924): K1 0, K2 0 kayıp; K3 14 (923'te 15), K4 20, K5 20, K6 27 — eski istemci / eski SQL karışımları (sürüm kapısı gereksinimi).
+- g70a: den210 9 satır; den210_m70a 3 satır (§6.9.6 istisnası).
+- Sunucu takımları iki şablonda: a1 184 ✓ / 0 ✗ / 2 ⚠, a4o 85 ✓, a4d 95 ✓, a4s3 141 ✓; iki şablon arasında ✓ satırı farkı 0.
+- Birim: yeni `birim-yazma-korumasi-70a` 8 geçti; `birim-yedek-fis-kilidi` 5 ✓ (KR165 durumu eklendi); öteki ilgili birim testleri temiz.
+- Tarayıcı senaryoları (ilgili 20): 18 AYNI; `tanim-is-sirasi` ve `yazma-kapisi` bilerek FARKLI, altın güncellendi (§6.9.3).
+- **Ölçülmedi:** tam `kosu.sh`; cariler / uretim iki istemci yarışı; gerçek ağ gecikmesi; a2 / a3 / a4h M7-0a şablonuyla.
+
+#### 6.9.8 Hâlâ açık (7-0b'ye geçişi engeller)
+1. Maaş yetkisi (B6). 2. Fiş indirim / maliyet / kâr alanları (7c). 3. Gerçek sunucu maskelemesi (§6.9.6 sözleşmesiyle). 4. Sunucu tarafı tam
+tablo kapanışı (§6.9.5). 5. Eski istemci yazmasının engellenmesi (sürüm kapısı, ayrı onay). 6. M7-0a canlı kurulumu (ayrı onay).
+7. §6.9.7'de "ölçülmedi" denenler. 8. T0 bedelinin inceltilmesi (sistem kaynaklı kayıtlar).
