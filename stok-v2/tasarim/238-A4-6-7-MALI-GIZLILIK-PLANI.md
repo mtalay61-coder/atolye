@@ -290,3 +290,19 @@ K-9…K-14 (7-0a uygulamasından önce).
   eski istemci + maskeleyen sunucu, taban maskesiz + yerel maskeli Tanımlar (K-9), fiş indirim / maliyet / kâr alanları.
 - Sütun hakkı yerine görünüm seçiminin toplu okuma, değişiklik dinleme ve yazma yollarıyla uyumu **ölçülmedi** (7-0'ın ilk işi).
 - Gizlilik açılışının canlı / yayın / sürüm kapısı planı bu belgenin kapsamı dışında. Ücret taşıma kapsam dışında.
+
+## 11. 7-0a uygulama notu (15 Aralık, ikinci tur — K-9…K-14)
+
+- 7-0a yazma koruması **yerelde uygulandı ve sınandı** (239 §6; `claude/model2-yerel`, istemci 1.744.923 adayı, SQL `M7-0a-yazma-korumasi`).
+  Okuma hakları DEĞİŞMEDİ; canlı / main / yayın / ücret taşıma yok.
+- §8 satır 1a'daki "`gorebilir` işlevi ve görme anahtarları bu dilimde doğar" **uygulanmadı**: K-14 kararıyla yeni mali görme şartı okuma
+  geçişiyle (7-0b, tablo tablo) etkinleşecek. 7-0a yalnız veri kaybını önler; mevcut b3a / b3a2 düzenleme reddi değişmeden çalışır.
+- §10'da "ölçülmedi" denen yollardan **ölçülenler**: `uretim.ek.bolumTahakkuklari` / `prosesUcretleri`, `uretim_atamalari.tamir_ucret`,
+  `siparis_kalemleri.fiyat` (alt_yaz ve REST), eski istemci + maskeli okuma (K-12: kayıp çıkar → 7-0b ön koşulu), karışık Tanımlar
+  tabanı (K-9: kayıp 0), yanıt kaybı. **Hâlâ ölçülmedi:** `birlestirme:false` yolları, fiş indirim / maliyet / kâr alanları, gerçek
+  eşzamanlı iki istemci.
+- B6 (maaş sunucuda yetkiyle korunmuyor; b3a2 `bolumler`i atlar) **AÇIK** kalır: M7-0a tetikleyicisi yalnız anahtarı gönderilmeyen maaşı
+  geri koyar; yetkisiz kullanıcının açıkça yazdığı maaşı reddetmez (yeni yetki kuralı K-14 gereği eklenmedi).
+- T0 (Tanımlar tabansız yazmada "yazıldı" ama uygulanmadı) ayrı açık hata (239 §6.6).
+- 7-0b kuralı (seçim): maskeleme çıplak null vermez — Tanımlar'da anahtar silinir, öteki tablolarda anahtar silinir ya da `gizliAlanlar`
+  listesi eklenir (listesiz null istemcide açık temizleme sayılır ve yazılır).

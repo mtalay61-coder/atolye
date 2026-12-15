@@ -1,6 +1,9 @@
 # 239 — A4 dilim 7-0a: ortak yazma koruması ÖNERİSİ ve kabul ölçütleri (15 Aralık 2026)
 
-**Belge — kod yok, okuma hakları kapatılmadı, gizlilik kodu uygulanmadı.** Kullanıcı (15 Aralık): "Önce yalnız veri kaybı ölçümünü
+**Güncelleme (15 Aralık, ikinci tur): K-9…K-14 kararlarıyla 7-0a yazma koruması YEREL uygulandı ve sınandı — bkz. §6. Okuma hakları
+hâlâ kapatılmadı; 7-0b (maskeleme) yok.** Aşağıdaki §1–§5 ilk turun öneri metnidir, değiştirilmedi.
+
+**Belge (ilk tur) — kod yok, okuma hakları kapatılmadı, gizlilik kodu uygulanmadı.** Kullanıcı (15 Aralık): "Önce yalnız veri kaybı ölçümünü
 yap: normal kayıt, bekleyen yazmanın tekrarı ve Tanımlar birleştirmesinde gizli/eksik alanların etkisini göster. Ardından ortak yazma
 korumasını ve kabul ölçütlerini öner; henüz okuma haklarını kapatma veya gizlilik kodunu uygulama. … Önce veriyi koruyacağız, sonra
 görünürlüğü daraltacağız." Canlı, main, yayın ve ücret taşıma kapsam dışı.
@@ -186,3 +189,123 @@ olanlar (indirim oranı, maliyet sabitlemesi varsa) envanterde ayrılır.
   canlı veri dağılımı ölçülmedi.
 - "Kayıp yok" Tanımlar sonucu yalnız ölçülen biçimler için (taban ve yerel aynı maskeli); genel güvence değildir.
 - Gizlilik açılışının canlı / yayın / sürüm kapısı planı, ücret taşıma kapsam dışı.
+
+---
+
+## 6. Uygulama — 7-0a yazma koruması (YEREL, 15 Aralık 2026, istemci 1.744.923 adayı)
+
+Kullanıcı (15 Aralık, K-9…K-14): "Bu kararlarla yalnız 7-0a yazma korumasını yerelde uygula ve sına. Ölçülmeyen yazma yollarını da dahil
+et; eski ve yeni ölçümde kayıp sıfır, yetkili temizleme başarılı olsun. Okuma haklarını henüz kapatma. … Tanımlar'ın yazılmadığı hâlde
+'yazıldı' göstermesi de ayrı, somut hata olarak kayıtta kalsın; koruma çalışmasının başarısı gibi sayılmasın."
+
+Dal `claude/model2-yerel`. Canlı, main, yayın, surum.json, ücret taşıma YOK. Okuma hakları DEĞİŞMEDİ. Yeni yetki kuralı YOK (K-14).
+
+### 6.1 Kararlar (kullanıcı, 15 Aralık)
+
+| # | Karar | Uygulamadaki karşılığı |
+|---|---|---|
+| K-9 | Karışık Tanımlar tabanı mutlaka ölçülsün; yeniden okuma gerekirse bekleyen mali olmayan değişiklik kaybolmadan uzlaştırılsın, yerel kayıt körlemesine değiştirilmesin | Ölçüldü (g70b K9: taban tam / bulut eksik ve tersi) — bekleyen bölüm adı yazıldı, maaş / ücret / marj kaybı 0 (M7-0a ile). Taban sıfırlaması gerekmedi; yapılmadı |
+| K-10 | Gizli alan listesi istemcide ayrı; yazma yükünde gönderilmesin; sunucu "gizli" beyanını yetki yerine kullanmasın | İstemci: kayıt üstünde `gizliAlanlar` (035 `semaDisiAlanlar` onu `ek`e taşımaz); listede ya da istemcide tanımsız olan korunan alan GÖNDERİLMEZ. Sunucu (`korumali_yaz`) listeyi hiç görmez; yetki b3a2'de (KR040) değişmedi |
+| K-11 | Fiziksel mal kabulü fiyat yüzünden durmasın ("fiyat bekliyor"); fiyat gerektiren kesin mali belge fiyatsız kesinleşmesin; irsaliyeli sevk–sonradan fatura ayrımı korunsun | **7-0a'da uygulanmadı** — fiyat belirleme 7c kapsamı; bu karar 7c tasarımına girdi olarak kaydedildi |
+| K-12 | Eski istemcilerin yazması engellenmeden okuma gizlenmesin; yayın ve sürüm kapısı ayrıca onaylanacak | Ölçüldü: eski istemci (1.744.922 kodu) maskeli okumada 20 kayıp üretir (§6.4 K4) → 7-0b ön koşulu. Sürüm kapısı UYGULANMADI (ayrı onay) |
+| K-13 | Stokçunun yetkili olduğu mali olmayan düzenleme, gizli mali alanları değiştirmeden kaydedilebilsin | Uygulandı: stokçu "eksik / gizli / gizliNull" biçimlerinde ürün adını yazabildi (ilk ölçümde KR040 ile duruyordu); mali alan değişmedi |
+| K-14 | Yeni mali görme şartı okuma geçişiyle tablo bazında; ilk aşamada düzenleme korumaları ve veri kaybı kontrolleri çalışsın; yetkisiz değişiklik yalnız günlüğe yazılıp kabul edilmesin | Yeni görme şartı EKLENMEDİ. Mevcut b3a2 reddi çalışıyor (X satırları: stokçunun alış 999'u reddedildi, satır değişmedi) |
+| Ek sınır | Sunucu "gönderilmedi" ile "açık null"u ayırabilmeli; normal güncelleme ayıramıyorsa alan bilgisi taşıyan kontrollü yazma işlevi; tetikleyicinin kendiliğinden ayırt ettiği varsayılmasın; JSON'daki gönderilmeyen diğer anahtarlar korunsun | `korumali_yaz(p_tablo, p_satirlar)`: her öğe `alanlar` (yalnız gönderilen sütunlar) + `ek_yama` + `ek_sil` (açık silinen anahtarlar) taşır; `ek` bütün olarak yazılamaz (KR164). Tanımlar tek JSON belge olduğundan tetikleyici yalnız ANAHTARI TÜMDEN YOK olanı geri koyar; açık null / 0 korunur (yetkili temizleme) |
+
+### 6.2 Uygulanan tasarım
+
+**Sunucu — `stok-v2/model2/M7-0a-yazma-korumasi.sql` (+ `…-geri-al.sql`), yerel:**
+- `korumali_ek(eski, yama, sil)` — `ek`i anahtar düzeyinde birleştirir: yamadaki anahtar yazılır, `sil` listesindeki ve null değerli anahtar
+  düşer, yamada olmayan anahtar KORUNUR.
+- `korumali_yaz(p_tablo, p_satirlar)` (SECURITY INVOKER — RLS ve b3a / b3a2 tetikleyicileri aynen çalışır; anon'a kapalı, authenticated'a
+  açık): yalnız `urunler / cariler / uretim`; tanınmayan sütun, `ek` bütünü, kimliksiz satır → KR164 (sessiz atlama yok).
+  Sürüm koşullu öğe → `update … where id and surum` (PATCH karşılığı; dönen boşsa koşul tutmadı). Koşulsuz öğe (sürümü bilinmeyen) →
+  önce güncelle, satır yoksa ekle (`insert … on conflict` KULLANILMADI: NOT NULL önerilen satırda denetlendiği için kısmi güncellemeyi
+  reddediyordu — g70t'de ölçüldü). Gönderilmeyen sütun DEĞİŞMEZ.
+- `tanim_eksik_anahtar_koru` + `a0_tanim_gizli_anahtar_koru` (BEFORE UPDATE, `tanimlar`): `bolumler[].personel[].maas`,
+  `araProsesler[].ucret`, `fiyatGruplari[].marj` için eski kayıtta olan ama yeni gövdede ANAHTARI hiç olmayan değeri geri koyar; açık
+  null / 0 ve yeni eklenen öğe olduğu gibi kalır. Eski istemciyi de korur (K4: Tanımlar maskeli biçimde kayıp 0).
+
+**İstemci — `src/036-yazma-korumasi.jsx` (yeni), `035`, `040`:**
+- `YAZMA_KORUNAN_ALANLAR`: urunler (alis_fiyati, satis_fiyati, fiyat_kurallari, proses_ucretleri; ek.araProsesUcretleri), cariler
+  (fiyat_grubu; ek.fiyatGrubuId), uretim (ek.bolumTahakkuklari, ek.prosesUcretleri), siparis_kalemleri.fiyat, uretim_atamalari.tamir_ucret.
+- Korunan alan istemcide TANIMSIZ ya da `gizliAlanlar`da ise gönderilmez; null / 0 / "" GÖNDERİLİR (açık temizleme — 238 karar 2).
+- Çocuk satırlarda süzgeç merkezde (035 `cikar` → `korunanAltSutun`): REST, alt_yaz, fis_kes, plan, teslim aynı kuralla. REST toplu POST
+  korunan sütun imzasına göre paketlenir (`korunanImzayaGorePaketle`) — PostgREST eksik sütunu null'la doldurmasın.
+- Ana tablolar `rpc/korumali_yaz` ile; işlev yoksa (404 / PGRST202 — bugünkü canlı) bir kez günlüğe yazılır, eski PATCH / POST süzülmüş
+  satırla gider. Eski yolda korunan `ek` anahtarı gizli listesindeyse yazma KR164 ile BEKLETİLİR (eski yol `ek`i bütün yazar → kayıp olurdu).
+- Koşulsuz öğede işlev satır başına kimlik döndürmezse "yazıldı" SAYILMAZ (hata → bekleyen defter; Jut v1.556 korunur).
+- Yazım özü (D2) ve ön kayıt (`_yazmaOnKaydi`) gönderilen süzülmüş gövdeden hesaplanır (regresyonda bulundu — §6.5).
+
+### 6.3 Sınama — `test/inceleme/g70b-yazma-korumasi.js` (gerçek PG + gerçek istemci kodu)
+
+84 senaryo, sınama kimlikleri (rol "Kullanıcı": fiyatlı / stokçu / geniş). Biçimler: tam, eksik (anahtar yok), gizli (anahtar yok + liste),
+gizliNull (null + liste); Tanımlar'da maskeleme anahtar silme. Yollar: N (sürümlü PATCH/RPC), P (sürümsüz), B (çevrimdışı bekleyen tekrarı),
+B' (bayat), cariler N, T (Tanımlar 4 değişiklik), T0 (tabansız), TB (bekleyen), K9 (karışık taban), U (uretim ek + atama tamir ücreti +
+sipariş kalemi fiyatı; alt_yaz ve REST), R / R' (yanıt kaybı), Y (yetkili açık temizleme), X (yetkisiz açık değişiklik).
+Ayrıntılı sonuç: `test/inceleme/g70b-yazma-korumasi-sonuc.txt`; g70a yeniden koşusu `g70a-veri-kaybi-sonuc.txt` sonu.
+
+### 6.4 Sonuçlar
+
+| Koşu | Kayıp | Yetkili temizleme başarısız | Yetkisiz kabul |
+|---|---|---|---|
+| K1 yeni istemci + M7-0a | **0** | 0 | 0 |
+| K2 yeni istemci + M7-0a + çocuk REST izni (yalnız sınamada) | **0** | 0 | 0 |
+| K3 yeni istemci, M7-0a YOK | 15 (yalnız "eksik" biçim: ek anahtarları + Tanımlar) | 0 | 0 |
+| K4 eski istemci + M7-0a | 20 (yalnız maskeli biçimler, 2'si yanıt kaybı R/R'; "tam" 0) | 0 | 0 |
+| K5 eski istemci + M7-0a + çocuk REST izni | 20 (maskeli biçimler; çocuk sütunları dahil) | 0 | 0 |
+| K6 eski istemci, M7-0a YOK (= bugünkü canlı düzen) | 27 (maskeli biçimler, 2'si R/R'; "tam" 0) | 0 | 0 |
+| g70a 54 senaryo, yeni istemci + M7-0a | "null" biçiminde 3 değer değişimi = açık temizleme (aşağıda) | — | — |
+
+- **"Yeni ölçümde kayıp sıfır"**: K1 / K2'de sağlandı (yeni istemci + M7-0a). Yanıt kaybında (R) kendi yazma tanındı, sürüm tam +1, defter
+  temiz; sürümsüz yolda (R') aynı içerik ikinci kez yazılır (sürüm +2, eski POST ile aynı davranış), kayıp yok. Diğer koşularda R/R':
+  K3 gizli biçimde KR164 bekletmesi (4 satır yazılmadı, kayıp 0); K4–K6 eski istemci fiyatlı gizli biçimde maskeli değerleri yazar
+  (2 kayıp, maskeli biçim bulgusunun karşılığı), stokçu gizli biçimde KR040 ret (2 satır, yetkisiz kabul 0).
+- **"Eski ölçümde kayıp sıfır"**: g70a'nın 54 senaryosu yeni istemci + M7-0a ile: "eksik" biçimdeki kayıplar 0. Kalan 3 satır "null"
+  biçimi — gizli listesi OLMADAN açık null → karar 2 / K-10 gereği açık temizleme, kayıp sayılmadı (g70b gizliNull biçimi, yani listeli
+  null, kayıpsız). **7-0b kuralı (seçim): maskeleme asla çıplak null vermez; ya anahtarı siler ya `gizliAlanlar` listesi ekler.**
+- **Eski istemci**: bugünkü okuma düzeninde ("tam") her koşuda kayıp 0. Maskeli okumada kayıp → K-12: 7-0b, eski istemcinin yazması
+  engellenmeden açılamaz.
+- **M7-0a ön koşulu**: K3 — istemci tek başına sütunları korur ama `ek` anahtarlarını ve Tanımlar alanlarını koruyamaz → 7-0b ön koşulu.
+- **Yetkili temizleme** (Y): ürün (alış 0, satış null, proses {}, ek.araProsesUcretleri null), cari (fiyat grubu null), Tanımlar (maaş 0,
+  ara proses ücreti null, marj 0), üretim + kalem (ek.bolumTahakkuklari null, tamir ücreti 0, kalem fiyatı 0) — her koşuda yazıldı.
+- **REST çocuk yolu**: canlıya hizalı tabanda authenticated'ın çocuk tablolarda yalnız SELECT'i var → yazma reddedilir (kapalı yol,
+  kayıp 0). İstemci süzgeci yine de K2'de (izin yalnız sınamada açık) ölçüldü: kayıp 0.
+
+### 6.5 Regresyonda bulunup düzeltilen
+
+- **Birim sahte sunucuları** her POST'a `200 []` dönüyordu; korumalı yol bunu "koşul tutmadı" sanıyordu. Gerçek sunucu işlev yokken 404
+  döner. 12 birim dosyasının sahte sunucusu `rpc/korumali_yaz` için 404 PGRST202 döndürecek şekilde güncellendi (bugünkü canlıyı temsil
+  eder; geri düşüş yolu sınanır). İstemciye ek sağlamlık: koşulsuz öğede eksik kimlik yanıtı = hata.
+- **Yazım özü uyuşmazlığı**: ön kayıt özü süzülmemiş, gönderim süzülmüş satırdan → yanıt kaybında yanlış "içerik değişti" → fazladan
+  yazma (`birim-yazim-kimligi`, `birim-on-kayit` kırıldı). Öz artık gönderilen gövdeden. Kayıp üretmiyordu.
+
+### 6.6 Ayrı açık hata — T0 (koruma başarısı SAYILMAZ)
+
+**Tanımlar tabansız yazma "yazıldı" gösterir ama düzenleme uygulanmaz.** Her koşuda 4/4 (`yazildi=false`, istemci "yazıldı"). Neden:
+v1.744.66 tanı 81 — taban yokken ortak kimlikte sunucu hâli esas alınır (030 `tanimSurumlu`, 091 `tabansizTaban`). Mali kayıp yok; ama
+kullanıcıya yanlış başarı gösterir. **Düzeltilmedi; açık bulgu.** (İlk turda §1'de "tasarım gereği" diye not edilmişti; kullanıcı kararıyla
+ayrı hata olarak kayıtta.)
+
+### 6.7 Kabul ölçütleri durumu (§3)
+
+| # | Durum |
+|---|---|
+| 1 | Yeni istemci + M7-0a: kayıp 0 (g70a 54 + g70b 84). **Ölçülmedi:** `birlestirme:false` (yedek geri yükleme / sıfırlama), fiş alanları (indirim / maliyet / kâr — 7c) |
+| 2 | Sağlandı (K-13): stokçu ad düzenlemesi gizli / eksik biçimde yazıldı. Stokçunun yetkisi olmayan Tanımlar değişiklikleri ve cari kartı bugünkü gibi reddedilir (yetki eksikliği, gizlilik değil) |
+| 3 | Sağlandı: X satırları reddedildi (KR040), satır değişmedi |
+| 4 | Sağlandı: Y 4/4, her koşuda |
+| 5 | Sağlandı: gizli / gizliNull biçimleri kayıp 0 (K1 / K2) |
+| 6 | Sağlandı: B kayıp 0; B' incelemeye düştü, başkasının alış 120'si korundu |
+| 7 | T / TB / K9 kayıp 0. T0 ayrı hata (§6.6). `birlestirme:false` ölçülmedi |
+| 8 | Ölçüldü ve sürüm kapısı gereksinimi olarak kaydedildi (K4–K6) — "geçti" denmez |
+| 9 | `kosu.sh` (1.744.923, KOSU_IS=6, `PW_CHROMIUM`): birim testleri temiz, **285 senaryo AYNI**, 0 ✗, rc=0 |
+| 10 | Birim testleri temiz (düzeltmelerden sonra). Sunucu takımları den210 ve den210_m70a (M4…M4-5b ekli) yan yana: a1 184 ✓ / 0 ✗ / 2 ⚠, a4o 85 ✓ / 0 ✗ (Tanımlar kilidi + M7-0a tetikleyicisi birlikte), a4d 95 ✓ / 0 ✗, a4s3 141 ✓ / 0 ✗ — iki şablonda ölçüt kümesi birebir aynı; ⚠'ler önceden bilinen S-3 / REZ SINIR. a2 / a3 / a4h ve ekran sınamaları M7-0a kurulu şablonla **ölçülmedi** (M7-0a yalnız urunler / cariler / uretim / tanimlar'a dokunur; seçim) |
+| 11 | İki cihaz eşzamanlı aynı satır: B' (bayat) ile ölçüldü — ikinci yazma incelemeye düşer, ezme yok; otomatik birleştirme yok. Gerçek eşzamanlı iki istemci **ölçülmedi** |
+| 12 | Geri al betiği yerelde uygulandı: 4 işlev + tetikleyici kalktı, yeniden kurulum tekrarlanabilir. Geri alındıktan sonra istemci K3 davranışına düşer |
+
+### 6.8 7-0b'ye geçmeden önce (gereksinim listesi, seçim)
+
+1. M7-0a canlıda kurulu olmalı (ayrı onay). 2. Eski istemcilerin yazması engellenmiş olmalı (K-12, sürüm kapısı ayrı onay).
+3. Maskeleme Tanımlar'da anahtarı SİLER (null değil); öteki tablolarda ya siler ya `gizliAlanlar` listesi ekler — çıplak null asla.
+4. T0 hatası ayrı ele alınır. 5. `birlestirme:false` yolları ölçülür. 6. K-11 (fiyat bekliyor) 7c'de tasarlanır.
