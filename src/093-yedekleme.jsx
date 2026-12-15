@@ -55,7 +55,7 @@ const YEDEK_GUN_SAYISI = 3;
 
 function useYedekleme(d) {
   // Açılışta bir kez denensin: yükleme bitmeden yedek almak yarım veriyi yedeklemek olurdu.
-  const yedekDenendi = useRef(false);
+  const yedekDenendi = useRef("");
   const {
     loading,
     stok, cariler, siparisler, uretim, muhasebe, tanimlar, gorevler, mesajlar, koliler, faturalar,
@@ -67,6 +67,9 @@ function useYedekleme(d) {
     stokRezervasyonlari, onaylar, fisDefteri, modeller,
     setStokRezervasyonlari, setOnaylar, setFisDefteri, setModeller,
     teklifler, setTeklifler,   // v1.715.0
+    // GÜNLÜK YEDEĞİN SAHİBİ (1.744.927, 049 `gunlukYedekSahipligiUygula`): giriş ekranındayken `null` → yedek alınmaz (sahibi olmayan
+    // bellek yedeklenmez); girişsiz çalışan firmada "girissiz"; aksi hâlde oturumdaki uygulama kullanıcısının kimliği.
+    yedekKullanici,
   } = d;
 
 const otomatikYedekAl = useCallback(async (sessiz) => {
@@ -74,7 +77,8 @@ const otomatikYedekAl = useCallback(async (sessiz) => {
   // "yedek" adıyla kaydetmek, sağlam bir yedeği eksik olanla değiştirme riski taşır.
   if (VERI_KILIDI.aktif) return false;
   if (stok.length === 0 && cariler.length === 0 && siparisler.length === 0) return false;
-
+  // Giriş ekranında yedek yok (1.744.927): bellekte bir önceki kullanıcının ya da açılışın verisi olabilir; sahibi belli değil.
+  if (!yedekKullanici) return false;
   const bugun = bugunYerel();
 
   // GÖRSELLER YEDEĞE ALINMAZ. Ürün görselleri base64 olarak kayıtların içinde duruyor ve verinin
@@ -103,6 +107,11 @@ const otomatikYedekAl = useCallback(async (sessiz) => {
     return false;
   }
 
+  // SAHİPLİK ÖNCE (1.744.927, kullanıcı kararı 16 Aralık): etiket başka kullanıcı / firma ya da daha geniş görme gösteriyorsa ESKİ
+  // günlük yedeklerin hepsi silinir, sonra bu kullanıcının bellekteki (okuyabildiği) veriden yenisi yazılır. Anlık görüntü (yukarıda)
+  // beklemeden ÖNCE alındı. Temizlik başarısızsa yedek YAZILMAZ — eski kullanıcının yedekleri yeni etiketle örtülmesin.
+  try { await gunlukYedekSahipligiUygula(gunlukYedekSahibiHesapla(tanimlar, yedekKullanici)); }
+  catch (e) { if (!sessiz) showToast("Yedek alınamadı — eski yedekler temizlenemedi"); return false; }
   try {
     await guvenliYaz(`yedek:${bugun}`, yedekMetni, true);
 
@@ -124,15 +133,21 @@ const otomatikYedekAl = useCallback(async (sessiz) => {
     if (!sessiz) showToast("Yedek alınamadı");
     return false;
   }
-}, [stok, siparisler, uretim, cariler, tanimlar, muhasebe, koliler, gorevler, mesajlar, faturalar, showToast, stokRezervasyonlari, onaylar, fisDefteri, modeller, teklifler]);
+}, [stok, siparisler, uretim, cariler, tanimlar, muhasebe, koliler, gorevler, mesajlar, faturalar, showToast, stokRezervasyonlari, onaylar, fisDefteri, modeller, teklifler, yedekKullanici]);
 
 // Günde BİR kez, veriler yüklendikten sonra. Ref ile korunuyor: her render'da tekrar denemek
 // gereksiz yazma trafiği üretirdi.
+// SAHİP DEĞİŞİNCE YENİDEN (1.744.927): ref artık tek bir "denendi" değil, en son denenen SAHİP anahtarı (kullanıcı | görme). Aynı
+// sekmede başka kullanıcı girer ya da görme yetkisi değişirse sahiplik yeniden uygulanır: eski yedekler silinir, bugünün yedeği bu
+// kullanıcının verisinden yeniden alınır (bugünkü anahtar o an silinmiş olduğundan aşağıdaki "zaten var" denetimi takılmaz).
+const yedekSahipAnahtari = yedekKullanici ? `${yedekKullanici}|${tanimlar ? maliGormeOzeti(tanimlar) : "?"}` : "";
 useEffect(() => {
-  if (loading || yedekDenendi.current || VERI_KILIDI.aktif) return;
-  yedekDenendi.current = true;
+  if (loading || !yedekSahipAnahtari || yedekDenendi.current === yedekSahipAnahtari || VERI_KILIDI.aktif) return;
+  yedekDenendi.current = yedekSahipAnahtari;
   (async () => {
     const bugun = bugunYerel();
+    // Önce sahiplik: bugünkü yedek başka kullanıcınınsa "zaten var" sayılmasın.
+    try { await gunlukYedekSahipligiUygula(gunlukYedekSahibiHesapla(tanimlar, yedekKullanici)); } catch (e) { return; }
     try {
       const liste = await window.storage.list("yedek:", true);
       const anahtarlar = (liste && liste.keys ? liste.keys : []).filter((k) => k.startsWith("yedek:")).sort();
@@ -142,7 +157,7 @@ useEffect(() => {
     otomatikYedekAl(true);
   })();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-}, [loading]);
+}, [loading, yedekSahipAnahtari]);
 
 // Bir yedeği geri yükler. Mevcut veriyi TAMAMEN değiştirir — bu yüzden çağıran taraf açık onay
 // almalıdır (Tanımlar ekranındaki panel iki aşamalı onay uygular).

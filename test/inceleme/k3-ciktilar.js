@@ -214,13 +214,10 @@ async function ciktilar(s, etiket) {
   // Çıktılara dokunmadan ÖNCE cihazdaki günlük yedek (Yönetici oturumunda alınmıştı): H girişinde ne kaldı?
   const dh0 = await dokum(sayfa);
   not(`     H giriş sonrası (çıktılardan önce) günlük yedek anahtarları ${JSON.stringify(dh0.yedekAnahtar)} · kart fiyatı tohumu ${JSON.stringify(bul(dh0.yedek))}`);
-  // AÇIK BULGU (16 Aralık ölçümü, düzeltilmedi — karar gerekir): 093 `otomatikYedekAl` günlük cihaz yedeği kullanıcıdan BAĞIMSIZ tam
-  // anlık görüntü; Yönetici oturumunda alınan `yedek:<gün>` fiyatsız kullanıcı girişinden sonra da kart fiyatlarıyla cihaz deposunda durur
-  // (aynı gün yeni yedek alınınca üstüne yazılır; önceki günlerinki saklama süresince kalır). Uygulama içeriği GÖSTERMEZ (panel yalnız tarih),
-  // geri yükleme bu kullanıcıda 036 `tamTabloYoluEngeli` (KR165) ile kapalı OLMALI — koddan çıkarım, bu sınamada ÖLÇÜLMEDİ. Yedek kurtarma kopyasıdır (yeniden okunabilir önbellek değil): silmek / maskelemek /
-  // sahibine bağlamak veri koruma kararıdır — kullanıcıya soruldu. Bu satır başarısız sayılmaz, AYRI sayılır (sonuçta görünür).
-  if (bul(dh0.yedek).length) { acikBulgu += 1; not(`  ⚠ [AÇIK BULGU: Yönetici oturumundan kalan günlük cihaz yedeği kart fiyatı taşıyor] ${JSON.stringify(bul(dh0.yedek))}`); }
-  else k_("H girişinde cihazdaki (Yönetici oturumundan kalan) günlük yedekte kart fiyatı tohumu yok", bul(dh0.yedek), []);
+  // ESKİ AÇIK BULGU (16 Aralık, 1.744.926 ölçümü): Yönetici oturumunda alınan `yedek:<gün>` fiyatsız kullanıcı girişinden sonra kart
+  // fiyatlarıyla cihazda kalıyordu (8 tohum). 1.744.927 (049 `gunlukYedekSahipligiUygula`, kullanıcı kararı 16 Aralık): günlük yedek yeniden
+  // üretilebilir yerel kopya — çıkışta / kullanıcı değişiminde / görme daralınca HEPSİ silinir. Artık olağan denetimdir (ayrıntı: k5-gunluk-yedek).
+  k_("H girişinde cihazdaki (Yönetici oturumundan kalan) günlük yedekte kart fiyatı tohumu yok", bul(dh0.yedek), []);
   const ch = await ciktilar(sayfa, "H");
   // Her çıktı için OLUMLU DENETİM şartı: aynı çıktı Yönetici'de tohum taşımıyorsa H'deki "tohum yok" bir şey kanıtlamaz → "ölçülmedi".
   const olcumsuz = [];
@@ -243,7 +240,7 @@ async function ciktilar(s, etiket) {
   k_("H cihaz: açık depo (park ve günlük yedek hariç) tohum yok", bul(dh.acik), []);
   k_("H cihaz: localStorage (park hariç) tohum yok", bul(dh.ls), []);
   k_("H ekran metni tohum yok", bul(dh.ekran), []);
-  // Günlük cihaz yedeği (093 `otomatikYedekAl`, `yedek:<gün>`) kullanıcıdan BAĞIMSIZ tam anlık görüntü — açık madde (K1 ölçümü). Ölçülür, yazılır.
+  // Günlük cihaz yedeği (093 `otomatikYedekAl`, `yedek:<gün>`): H oturumunda Şimdi yedekle ile alınan — H'nin gördüğü veriden (1.744.927).
   not(`     H cihaz günlük yedek anahtarları: ${JSON.stringify(dh.yedekAnahtar)} · yedeklerde kart fiyatı tohumu: ${JSON.stringify(bul(dh.yedek))}`);
   k_("H cihaz günlük yedeklerinde kart fiyatı tohumu yok", bul(dh.yedek), []);
 

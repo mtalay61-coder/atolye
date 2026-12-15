@@ -3465,6 +3465,8 @@ function AtolyeUygulamasi() {
     setMesajlar, setKoliler, setFaturalar, setCekGorselleri, setSonYedekTarihi,
     stokRezervasyonlari, onaylar, fisDefteri, modeller, setStokRezervasyonlari, setOnaylar, setFisDefteri, setModeller,
     teklifler, setTeklifler,
+    // 1.744.927: günlük yedeğin sahibi — giriş ekranındayken yok (yedek alınmaz).
+    yedekKullanici: girisGerekli ? (girisYapildi ? String(aktifKullanici.id) : null) : "girissiz",
   });
 
 
@@ -4903,6 +4905,10 @@ function AtolyeUygulamasi() {
     setBulutAyrintiAcik(false);
     setAktifKullanici(null);
     try { window.localStorage.removeItem("oturum:sonEtkinlik"); } catch (e) { /* */ }
+    // GÜNLÜK CİHAZ YEDEKLERİ (1.744.927, 049): çıkışta hepsi silinir — yeniden üretilebilir yerel kopya, bu kullanıcının gördüğü
+    // fiyatlarla alınmış olabilir. Bekleyen demeti / parklar / belirsiz işlemler bu temizliğe GİRMEZ. Yeniden yükleme temizlik bitince
+    // (en çok 3 sn beklenir; bitmezse sonraki açılışta etiket yok sayılıp yine temizlenir).
+    const _yedekTemizligi = Promise.race([gunlukYedekleriCikistaTemizle(), new Promise((r) => setTimeout(r, 3000))]);
     // MALİ GİZLİLİK (7-0b-1, 240 §9.1): mali gizlilik yolu görüldüyse bellekte bu kullanıcının görme yetkisine göre okunmuş veri var
     // (Yönetici ise TAM fiyatlar). Sonraki kullanıcı aynı sekmede girerse o bellek ona açılırdı. Sayfa yeniden yüklenir: bellek boşalır,
     // açılış 049 sahiplik denetiminden geçer. Bayrak hiç görülmediyse bugünkü davranış (yeniden yükleme yok).
@@ -4910,7 +4916,7 @@ function AtolyeUygulamasi() {
     // sonraki kullanıcının oturumuna taşınmasın; açılış onu sahibi adına park eder.
     if ((typeof maskeliOkumaKullaniliyorMu === "function" && maskeliOkumaKullaniliyorMu("urunler")) || (typeof gizlilikEtkinMi === "function" && gizlilikEtkinMi())
       || bekleyenDemetiDoluMu()) {
-      setTimeout(() => { try { window.location.reload(); } catch (e) { /* */ } }, 50);
+      _yedekTemizligi.then(() => setTimeout(() => { try { window.location.reload(); } catch (e) { /* */ } }, 50));
     }
   };
   const [onayPaneliAcik, setOnayPaneliAcik] = useState(false);

@@ -1,0 +1,52 @@
+# K5 günlük cihaz yedeği sahipliği, istemci 1.744.927
+# Yalnız yerel PG (şablon den210_m70a + M7-0b1), kimlikler sentetik (@atolye.local). Canlı / main / yayın yok. Koşu 2026-12-16, istemci 1.744.927.
+k5-gunluk-yedek · veritabanı k5_1924 (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+
+■ Y · g7yon (Yönetici) — açılış yedeği (olumlu denetim), eski günler, bekleyen sipariş düzeltmesi
+  ✓ [Y yüklendi] "hazir"
+     Y günlük yedekler ["yedek:2026-12-15"] · tohum ["1234.56","3456.78","6789.12","2468.13","2345.67","4567.89","7891.23","3579.24"] · yedek sahibi ["g7yon@atolye.local"]
+  ✓ [Y olumlu denetim: açılışta bugünün yedeği alındı ve alış + satış tohumu taşıyor] [1,true,true]
+  ✓ [Y bekleyen bırakıldıktan sonra yüklendi] "hazir"
+     Y günlük yedekler ["yedek:2026-12-01","yedek:2026-12-02","yedek:2026-12-15"] · tohum içeren ["yedek:2026-12-01","yedek:2026-12-02","yedek:2026-12-15"]
+  ✓ [Y çıkış öncesi: 3 günlük yedek tohumlu; bekleyen siparis:data defterde, etiket g7yon, sunucu değişmedi] [3,true,["g7yon@atolye.local"],"<boş>"]
+
+■ C · Çıkış
+  ✓ [C çıkış → giriş ekranı] "giris"
+  ✓ [C günlük yedeklerin HEPSİ silindi (eski günler dahil)] []
+  ✓ [C bekleyen demeti ve sahip etiketi korundu (siparis:data defterde, etiket g7yon)] [true,["g7yon@atolye.local"]]
+  ✓ [C yedek sahip etiketi kaldırıldı] []
+
+■ H · g7hic (fiyat izni yok) girer
+  ✓ [H yüklendi] "hazir"
+     H günlük yedekler ["yedek:2026-12-15"] · parklar ["g7yon@atolye.local"] · yedek sahibi ["g7hic@atolye.local"]
+  ✓ [H yeni günlük yedek ALINDI (ölçüm boş değil) ve hiçbir günlük yedekte kart fiyatı tohumu yok] [true,[]]
+  ✓ [H eski günlerin yedekleri geri gelmedi] []
+  ✓ [H Yönetici'nin bekleyeni g7yon adına park, içerik parkta, hic oturumuyla gönderilmedi, ekranda yok, sunucu değişmedi] [true,true,0,false,"<boş>"]
+
+■ R · Yeniden açılış (g7hic)
+  ✓ [R yüklendi] "hazir"
+  ✓ [R günlük yedeklerde tohum yok; park duruyor; gönderilmedi] [[],true,0]
+
+■ E · Çıkış yolu atlanmış kullanıcı değişimi (yedek etiketi önceki Yönetici + eski günün tohumlu yedeği, hic girer)
+  ✓ [E hazırlık: tohumlu eski yedek cihazda] true
+  ✓ [E yüklendi] "hazir"
+  ✓ [E etiket uyuşmadı → eski yedek silindi, günlük yedeklerde tohum yok, park duruyor] [false,[],true]
+
+■ G · Aynı kullanıcıda görme daralması (g7fiy)
+  ✓ [G hic çıkış] "giris"
+  ✓ [G g7fiy yüklendi] "hazir"
+     G (görme AS) günlük yedekler ["yedek:2026-12-15"] · tohum ["1234.56","3456.78","6789.12","2468.13","2345.67","4567.89","7891.23","3579.24"]
+  ✓ [G olumlu denetim: fiyat gören g7fiy'in yedeğinde tohum VAR] true
+  ✓ [G yetki daraltıldıktan sonra yeniden açıldı] "hazir"
+     G (görme '') günlük yedekler ["yedek:2026-12-15"] · yedek sahibi ["g7fiy@atolye.local"]
+  ✓ [G görme daraldı → eski yedekler silindi, günlük yedeklerde tohum yok] [false,[]]
+
+■ S · g7yon döner — kendi bekleyeni
+  ✓ [S g7fiy çıkış] "giris"
+  ✓ [S yüklendi] "hazir"
+  ✓ [S g7yon'un parkı geri kondu ve yazma g7yon oturumuyla gitti; sunucuda düzeltme] [false,true,"K5 Yönetici bekleyen sipariş düzeltmesi"]
+
+  ⚠ [AÇIK MADDE — seçim: temizliğe girmez] yedek:geri-yukleme-oncesi cihazda DURUYOR, kart fiyatı tohumu ["1234.56","3456.78","6789.12","2468.13","2345.67","4567.89","7891.23","3579.24"]
+  ✓ [sayfa hatası yok] []
+
+SONUÇ: 26 geçti, 0 kaldı

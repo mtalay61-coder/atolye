@@ -357,3 +357,67 @@ function yerelMaliKopyaKullanilabilirMi() {
   try { kullanici = stk2OturumKullanicisi() || "oturumsuz"; } catch (e) { /* */ }
   return eski.firma === _yerelFirma() && eski.kullanici === kullanici;
 }
+
+// ═════════════ GÜNLÜK CİHAZ YEDEĞİNİN SAHİBİ (1.744.927, 16 Aralık; yalnız yerel dal) ═════════════
+// SORUN (K3 açık bulgusu, test/inceleme/k3-ciktilar): 093 `otomatikYedekAl` günde bir TAM anlık görüntüyü `yedek:<gün>` adıyla cihaz
+// deposuna yazar (son 3 gün). Kullanıcıdan bağımsızdı: Yönetici oturumunda alınan yedek, fiyat görmeyen kullanıcı aynı cihazda girdikten
+// sonra da kart fiyatlarıyla dururdu (ölçüldü: 8 tohum).
+// KURAL (kullanıcı kararı, 16 Aralık — aynen yönler):
+//  · Günlük otomatik cihaz yedeği kalıcı arşiv DEĞİLDİR; yeniden üretilebilir yerel kopyadır.
+//  · Kullanıcı / firma değişiminde, çıkışta ve mali görme yetkisi daraldığında ESKİ günlük yedeklerin HEPSİ silinir (yalnız bugünkü değil:
+//    `yedek:YYYY-AA-GG` deseninin tamamı). Sonraki yedek o anki kullanıcının bellekteki — yani okuyabildiği (bayrak açıksa maskeli) —
+//    verisinden alınır.
+//  · Bekleyen yazmalar ve sonucu belirsiz işlemler bu temizliğin DIŞINDADIR: yalnız `yedek:<tarih>` anahtarları silinir; bekleyen demeti,
+//    parklar (`bekleyen:park@…`, `…@park:…`), stk2 belirsiz kovası ve inceleme defteri hiç okunmaz / yazılmaz.
+//  · SINIR: dışarı İNDİRİLMİŞ yedek dosyaları (JSON / Excel) cihaz deposunda değildir; bu temizlik onlara ulaşmaz, geri alınamazlar.
+//  · DIŞI (seçim): `yedek:geri-yukleme-oncesi` — geri yüklemeden hemen önce alınan kurtarma kopyası; geri yükleme buluttaki veriyi
+//    değiştirdiği için yeniden üretilemeyebilir (veri koruma). Ayrı açık madde (240 §15).
+// SAHİP ETİKETİ: localStorage `gunlukYedek:sahip@<firma>` = { firma, kullanici, gor } — mali önbellek (`yerel:sahip@`) ve bekleyen demeti
+// (`bekleyen:sahip@`) etiketlerinden AYRI (birinin güncellenmesi ötekinin kararını değiştirmesin; 16 Aralık tasarım dersi).
+// Etiket YOKSA (bu sürümden önce alınmış yedekler) sahibi bilinmez → bir kez temizlenir.
+const GUNLUK_YEDEK_DESENI = /^yedek:\d{4}-\d{2}-\d{2}$/;
+const GUNLUK_YEDEK_SAHIP_TABAN = "gunlukYedek:sahip";
+function gunlukYedekSahipAnahtari() { return `${GUNLUK_YEDEK_SAHIP_TABAN}@${_yerelFirma()}`; }
+function gunlukYedekSahipOku() {
+  try { const v = JSON.parse(window.localStorage.getItem(gunlukYedekSahipAnahtari()) || "null"); return v && typeof v === "object" ? v : null; } catch (e) { return null; }
+}
+// Şimdiki günlük yedek sahibi: firma + oturum kimliği (mali önbellekle aynı kaynak, jetonun `sub`'ı) + mali görme özeti. Jeton yoksa
+// (bulutsuz giriş) uygulama kullanıcısının kimliği kullanılır (seçim) — yoksa o cihazdaki herkes "oturumsuz" diye aynı sahip sayılırdı.
+function gunlukYedekSahibiHesapla(tanimlar, uygulamaKullanicisi) {
+  const s = yerelSahipSimdiki(tanimlar, false);
+  if (s.kullanici === "oturumsuz" && uygulamaKullanicisi) s.kullanici = "uygulama:" + uygulamaKullanicisi;
+  return s;
+}
+// SAF KARAR (birim sınaması birim-gunluk-yedek): "tut" | "temizle".
+function gunlukYedekKarari(eski, simdiki) {
+  if (!eski) return "temizle";
+  if (eski.firma !== simdiki.firma || eski.kullanici !== simdiki.kullanici) return "temizle";
+  if (_gormeDaraldiMi(eski.gor, simdiki.gor)) return "temizle";
+  return "tut";
+}
+// Cihazdaki bütün günlük yedekleri siler; silinen anahtar listesini döner. Liste alınamazsa hata yukarı çıkar (çağıran yedek ALMAZ).
+async function gunlukYedekleriTemizle() {
+  const liste = await window.storage.list("yedek:", true);
+  const silinen = [];
+  for (const k of ((liste && liste.keys) || [])) {
+    if (!GUNLUK_YEDEK_DESENI.test(k)) continue;
+    try { await window.storage.delete(k, true); silinen.push(k); } catch (e) { /* yoksa zaten silinmiş */ }
+  }
+  return silinen;
+}
+// Açılış / giriş / yetki değişiminde ve her yedek almadan önce: etiket şimdiki sahiple uyuşmuyorsa temizle, etiketi yaz.
+// Temizlik başarısızsa etiket YAZILMAZ ve hata yukarı çıkar: yedek alınmaz (eski kullanıcının yedeğinin üstüne "yeni sahip" etiketi
+// konmasın).
+async function gunlukYedekSahipligiUygula(simdiki) {
+  const eski = gunlukYedekSahipOku();
+  const karar = gunlukYedekKarari(eski, simdiki);
+  const silinen = karar === "temizle" ? await gunlukYedekleriTemizle() : [];
+  try { window.localStorage.setItem(gunlukYedekSahipAnahtari(), JSON.stringify({ firma: simdiki.firma, kullanici: simdiki.kullanici, gor: simdiki.gor })); } catch (e) { /* depo yok */ }
+  return { karar, silinen };
+}
+// Çıkış ve firma değişimi: günlük yedekler silinir, etiket kaldırılır (sonraki açılış kendi kararını verir). Hata yutulur ama döner:
+// çıkış akışı durdurulmaz; etiket kalmazsa sonraki açılış "sahibi bilinmiyor" sayıp yine temizler.
+async function gunlukYedekleriCikistaTemizle() {
+  try { window.localStorage.removeItem(gunlukYedekSahipAnahtari()); } catch (e) { /* */ }
+  try { return await gunlukYedekleriTemizle(); } catch (e) { console.error("Günlük yedek temizliği başarısız (sonraki açılışta tekrarlanır):", e); return null; }
+}

@@ -1,0 +1,64 @@
+# K3 yeniden koşu, istemci 1.744.927 (günlük yedek sahipliği sonrası; 926 kaydı: k3-ciktilar-sonuc.txt, 1 açık bulgu)
+# Yalnız yerel PG (şablon den210_m70a + M7-0b1), kimlikler sentetik (@atolye.local). Canlı / main / yayın yok. Koşu 2026-12-16, istemci 1.744.927.
+k3-ciktilar · veritabanı k3_2178 (şablon den210_m70a + M7-0b1, bayrak AÇIK yalnız bu kopyada)
+
+■ Y · Yönetici (g7yon) — olumlu denetim: tohum çıktılarda GÖRÜNMELİ
+  ✓ [Y yüklendi] "hazir"
+     Y Fiyat Listesi kaynakları: ["Genel satış fiyatı","Genel alış fiyatı","Maliyet (reçete / alış)","K3 Grup Satış · Satış · ₺"]
+     Y Fiyat Listesi ekranı [Genel satış fiyatı]: tohum ["2345.67"]
+     Y Fiyat Listesi Excel [Genel satış fiyatı]: tohum ["2345.67"]
+     Y Fiyat Listesi Yazdır [Genel satış fiyatı]: tohum ["2345.67"]
+     Y Fiyat Listesi ekranı [Genel alış fiyatı]: tohum ["1234.56"]
+     Y Fiyat Listesi Excel [Genel alış fiyatı]: tohum ["1234.56"]
+     Y Fiyat Listesi Yazdır [Genel alış fiyatı]: tohum ["1234.56"]
+     Y Fiyat Listesi ekranı [Maliyet (reçete / alış)]: tohum []
+     Y Fiyat Listesi Excel [Maliyet (reçete / alış)]: ULAŞILAMADI: devre dışı
+     Y Fiyat Listesi Yazdır [Maliyet (reçete / alış)]: ULAŞILAMADI: devre dışı
+     Y Fiyat Listesi ekranı [K3 Grup Satış · Satış · ₺]: tohum ["4567.89"]
+     Y Fiyat Listesi Excel [K3 Grup Satış · Satış · ₺]: tohum ["4567.89"]
+     Y Fiyat Listesi Yazdır [K3 Grup Satış · Satış · ₺]: tohum ["4567.89"]
+     Y JSON yedek: tohum ["1234.56","3456.78","6789.12","2468.13","2345.67","4567.89","7891.23","3579.24"]
+     Y Excel özeti: tohum ["1234.56","2345.67"]
+     Y Günlük cihaz yedeği: tohum ["1234.56","3456.78","6789.12","2468.13","2345.67","4567.89","7891.23","3579.24"]
+  ✓ [Y olumlu denetim: Yönetici çıktılarında alış VE satış tohumu var (ölçüm düzeneği fiyatı yakalayabiliyor)] [true,true]
+  ✓ [Y JSON yedek Yönetici'de alış tohumu taşıyor] true
+     Y cihaz yedek anahtarları: ["yedek:2026-12-15"]
+
+■ H · Çıkış → g7hic (fiyat izni yok; Fiyat Listesi ve Tanımlar görüntüleme var)
+  ✓ [H yüklendi] "hazir"
+     H giriş sonrası (çıktılardan önce) günlük yedek anahtarları ["yedek:2026-12-15"] · kart fiyatı tohumu []
+  ✓ [H girişinde cihazdaki (Yönetici oturumundan kalan) günlük yedekte kart fiyatı tohumu yok] []
+     H Fiyat Listesi kaynakları: ["Genel satış fiyatı","Genel alış fiyatı","Maliyet (reçete / alış)","K3 Grup Satış · Satış · ₺"]
+  ✓ [H Fiyat Listesi ekranı [Genel satış fiyatı]: tohum yok (Yönetici'de ["2345.67"])] []
+  ✓ [H Fiyat Listesi Excel [Genel satış fiyatı]: tohum yok (Yönetici'de ["2345.67"])] []
+  ✓ [H Fiyat Listesi Yazdır [Genel satış fiyatı]: tohum yok (Yönetici'de ["2345.67"])] []
+  ✓ [H Fiyat Listesi ekranı [Genel alış fiyatı]: tohum yok (Yönetici'de ["1234.56"])] []
+  ✓ [H Fiyat Listesi Excel [Genel alış fiyatı]: tohum yok (Yönetici'de ["1234.56"])] []
+  ✓ [H Fiyat Listesi Yazdır [Genel alış fiyatı]: tohum yok (Yönetici'de ["1234.56"])] []
+     H Fiyat Listesi ekranı [Maliyet (reçete / alış)]: tohum [] — Yönetici'de aynı çıktıda tohum yok (olumlu denetim yok → ölçülmedi)
+     H Fiyat Listesi Excel [Maliyet (reçete / alış)]: ULAŞILAMADI: devre dışı (ölçülmedi — temiz sayılmaz)
+     H Fiyat Listesi Yazdır [Maliyet (reçete / alış)]: ULAŞILAMADI: devre dışı (ölçülmedi — temiz sayılmaz)
+  ✓ [H Fiyat Listesi ekranı [K3 Grup Satış · Satış · ₺]: tohum yok (Yönetici'de ["4567.89"])] []
+  ✓ [H Fiyat Listesi Excel [K3 Grup Satış · Satış · ₺]: tohum yok (Yönetici'de ["4567.89"])] []
+  ✓ [H Fiyat Listesi Yazdır [K3 Grup Satış · Satış · ₺]: tohum yok (Yönetici'de ["4567.89"])] []
+  ✓ [H JSON yedek: tohum yok (Yönetici'de ["1234.56","3456.78","6789.12","2468.13","2345.67","4567.89","7891.23","3579.24"])] []
+  ✓ [H Excel özeti: tohum yok (Yönetici'de ["1234.56","2345.67"])] []
+  ✓ [H Günlük cihaz yedeği: tohum yok (Yönetici'de ["1234.56","3456.78","6789.12","2468.13","2345.67","4567.89","7891.23","3579.24"])] []
+     H ölçülemeyen çıktılar: ["Fiyat Listesi ekranı [Maliyet (reçete / alış)]","Fiyat Listesi Excel [Maliyet (reçete / alış)]","Fiyat Listesi Yazdır [Maliyet (reçete / alış)]"]
+  ✓ [H Fiyat Listesi Excel ve Yazdır en az bir kaynakta ÜRETİLDİ (boş ölçüm değil)] true
+  ✓ [H JSON yedek ve Excel özeti ÜRETİLDİ] [true,true]
+  ✓ [H cihaz: açık depo (park ve günlük yedek hariç) tohum yok] []
+  ✓ [H cihaz: localStorage (park hariç) tohum yok] []
+  ✓ [H ekran metni tohum yok] []
+     H cihaz günlük yedek anahtarları: ["yedek:2026-12-15"] · yedeklerde kart fiyatı tohumu: []
+  ✓ [H cihaz günlük yedeklerinde kart fiyatı tohumu yok] []
+
+■ D · Çevrimdışı açılış — oturum g7hic, ağ yok
+     D ekran (ilk 300): Atölye ERP Kullanıcı Adı Şifre Giriş Yap Firma: nds Değiştir
+  ✓ [D ekran metni tohum yok] []
+  ✓ [D cihaz açık depo tohum yok] []
+  ✓ [D cihaz kopyası üstüne yazılmadı] true
+     D Fiyat Listesi menüsü yok (çevrimdışı kilit) — çıktı üretilemez
+  ✓ [sayfa hatası yok] []
+
+SONUÇ: 27 geçti, 0 kaldı, 0 açık bulgu (ayrı sayılır)

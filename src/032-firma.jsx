@@ -148,7 +148,14 @@ function firmaDegistirVeYenile(yeni) {
     const u = new URL(location.href);
     if (u.searchParams.has("firma")) { u.searchParams.delete("firma"); history.replaceState(null, "", u.toString()); }
   } catch (e) { /* file:// ya da eski tarayıcı: parametre kalır, kod aynı olduğu için pencere yeniden açılmaz */ }
-  if (degisti) location.reload();
+  // FİRMA DEĞİŞİNCE GÜNLÜK YEDEKLER (1.744.927, 049): eski firmanın deposundaki günlük cihaz yedekleri yenilemeden ÖNCE silinir (depo
+  // firmaya özel; AKTIF_FIRMA yüklemede sabit olduğundan bu çağrı hâlâ ESKİ firmanın deposunu görür). Bekleyen demeti ve belirsiz
+  // işlemler dokunulmaz. En çok 3 sn beklenir; bitmezse o firmaya dönüldüğünde etiket bulunmaz ve açılış temizliği yapar.
+  if (degisti) {
+    let temizlik = Promise.resolve();
+    try { if (typeof gunlukYedekleriCikistaTemizle === "function") temizlik = gunlukYedekleriCikistaTemizle(); } catch (e) { /* */ }
+    Promise.race([temizlik, new Promise((r) => setTimeout(r, 3000))]).then(() => location.reload(), () => location.reload());
+  }
   return degisti;
 }
 // Ekranda görünen ad: girilen kod; elle (Gelişmiş) bağlanıldıysa proje kimliği.
