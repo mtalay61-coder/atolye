@@ -420,7 +420,7 @@ YAPI SEÇİMİ (§9.3'ten bilerek ayrılış): taban hakları tamamen kaldırıl
 | Ö-4 kullanıcı değişimi / cihaz | Bayrak açık: 24/24 (yerel kopya sahip etiketi, park, yetkisize fiyat tohumu 0, giriş ekranında kopya ezilmez). Bayrak kapalı: 14/14, 924 ile aynı davranış | `test/inceleme/o4-yerel-kopya-sonuc.txt`. Kilit (çevrimdışı) dalının 049'da çalıştığı ÖLÇÜLMEDİ |
 | Ö-5 eski istemci / sürüm beyanı | Sunucu yetkiye bakar, sürüm beyanına bakmaz (O5 10 satır) | g7b2 O5 |
 | Ö-7 yan etkiler | sürüm / günlük artışı O3 satırlarında ölçüldü; geri-al döngüsü: şema farkı yalnız bilerek tutulan iki tablo, ürün verisi md5 aynı | g7b2 + geri-al döngüsü (sonuç dosyası başlığı) |
-| Ö-8 regresyon | birim-mali-gizlilik TEMİZ; g7b1, g70a (den210 9 / den210_m70a 3 — kayıtla aynı), g70b 84/0, g70c kayıp 0; tam `kosu.sh` birim ✗ 0, senaryo 279 AYNI + 6 FARKLI → altısı tek başına AYNI (paralel oynaklık) | a1 / a2 / a3 / a4h / a4o / a4d / a4s3 M7-0b1 üstünde ÖLÇÜLMEDİ (şablona M7-0a + M7-0b1 zinciri gerekir) |
+| Ö-8 regresyon | birim-mali-gizlilik TEMİZ; g7b1, g70a (den210 9 / den210_m70a 3 — kayıtla aynı), g70b 84/0, g70c kayıp 0; tam `kosu.sh` birim ✗ 0, senaryo **279 aynı + altı başarılı tekrar** (ilk tam koşuda 6 FARKLI; altısı tek başına yeniden koşuda AYNI). "Tam ilk koşu temiz" DEĞİLDİR; FARKLI çıkışların nedeni kanıtlanmadı (paralellik olası, kesin neden yazılmaz) | a1 / a2 / a3 / a4h / a4o / a4d / a4s3 bu tabloda ölçülmedi → §14 K2'de M7-0a + M7-0b1 kurulu şablonda ölçüldü |
 
 **Bulgu (bu turda bulundu, düzeltildi; 924'te VAR, canlı 485'te büyük olasılıkla var — canlıda ÖLÇÜLMEDİ):** giriş ekranında sayfa
 yenilenince anonim açılış 401/403 alır, Tanımlar varsayılan kalır (`girisAktifMi` yok) → `yazmaOturumu` "acik" sayılır → dakikalık
@@ -437,3 +437,99 @@ alındı (maskeli okuma + KR167).
 var); gerçek Supabase PostgREST sütun hakları, Realtime, Auth ayarı, uçtan uca dışa aktarım, canlı `urunler.ek` anahtar taraması ÖLÇÜLMEDİ.
 Bu nedenle "fiyat gizli" kabulü VERİLMEZ; canlıda bayrak açılmaz (ayrı onay; ilgili bütün okuma yolları kapanmadan değil).
 Canlı / main / yayın / sürüm kapısı / ücret taşıma: YOK.
+
+## 14. Kabul eksikleri K1–K4 (16 Aralık, istemci 1.744.926, paket M7-0b1; YALNIZ YEREL — yerel kapanış VERİLMEDİ)
+
+Kullanıcı (16 Aralık): yeni kapsam açılmadan dört eksik tamamlansın; sonuç yalnız **kart fiyatı ve kapsanan kopyalarının korunması**
+olarak raporlansın. Sipariş / fiş fiyatları (Y7), maaş (B6) ve maliyet açıkken genel bir mali gizlilik kabulü yazılmaz. Canlı, main,
+yayın ve sürüm kapısı kapsam dışı. Kod: wm2 `claude/model2-yerel`; kayıtlar `test/inceleme/`.
+
+### 14.1 K1 — başkasının bekleyen yazması (bayraktan BAĞIMSIZ)
+
+İstemci 049 (`bekleyenSahiplikKarari`, `bekleyenSahiplikUygula`) + 090 / 100. Kural: bekleyen yazma demeti (tablo defteri, kayıt defteri,
+içerik kopyası) yazanın etiketiyle (`bekleyen:sahip@<firma>`) durur. Başka bir kullanıcı girince demet **sahibi adına park edilir**
+(`<anahtar>@park:<sahip>#<damga>` + `bekleyen:park@<firma>/<sahip>#<damga>`), gönderim kapısı (`bekleyenGonderimKapaliMi`) karar verilene
+kadar kapalıdır; yeni oturum başkasının yazmasını göndermez, içeriğini göstermez. Sahibi dönünce park geri konur ve yazma **sahibinin
+kendi jetonu ve güncel yetkisiyle** gider (sunucu `b3a_yazma_koru` → yetki kalktıysa 42501; kayıt silinmez, defterde / incelemede kalır).
+Etiketsiz (eski istemciden kalmış) demet "sahipsiz" adına park edilir; **hiçbir kullanıcı otomatik sahiplenmez**, gönderilmez, cihazda durur.
+
+| Ölçüm | Önce (1.744.925) | Sonra (1.744.926) | Kayıt |
+|---|---|---|---|
+| Sipariş (mali olmayan) yazması, hic oturumu: gönderilmedi, park, ekranda / açık depoda yok; sahibi dönünce kendi jetonuyla (A/B/C) | ✗ (hic jetonuyla gitti, sunucu değişti) | ✓ | `k1-siparis-bekleyen-once-925.txt` 20/14 · `-sonuc.txt` 34/0 |
+| R güncel yetki: sahibin yazma yetkisi kaldırıldıktan sonra dönüş → sunucu reddi, kayıp yok, başkasının jetonuyla gitmedi | ✗ | ✓ | aynı |
+| S sahipsiz eski kayıt: kimse sahiplenmedi, gönderilmedi, park cihazda | ✗ | ✓ | aynı |
+| Ö-4 bayrak açık / kapalı (stok kartı) | — | açık 24/24 · kapalı 15/15 (üç tekrar) | `o4-yerel-kopya-acik-sonuc.txt`, `-kapali-sonuc.txt` |
+| Birim: karar tablosu + kapı (U1–U9) | — | tümü geçti | `test/birim-bekleyen-sahip.js` |
+
+Bu turda bulunan ve düzeltilen yan hata (bayrak kapalı Ö-4 C aşaması, ilk koşuda kayıp): GİRİŞ yolunda park geri konup onay hemen
+verilince, sayfa yenilenmeden önceki ~50 ms içinde dakikalık gönderim BELLEKTEKİ eski stok kopyasını `tabloYaz` ile yazıp defteri
+temizliyordu. Düzeltme: `bekleyenSahiplikUygula(…, { yenidenYuklenecek: true })` demet değiştiyse onay VERMEZ; kapı yenilemeye kadar kapalı
+kalır (açılış yolunda bellek bu çağrıdan sonra kurulduğu için onay hemen verilir). Park sırası: içerik kopyası → park kaydı → canlı defter
+→ canlı içerik silinir (Tanımlar `tanimlar:data` canlı kopyası SİLİNMEZ — uygulama açılışı ona dayanır; bu kopyanın başka kullanıcıya
+gösterdiği içerik ÖLÇÜLMEDİ).
+
+### 14.2 K2 — paketli regresyon (M7-0a + M7-0b1 kurulu şablon, bayrak AÇIK)
+
+| Takım | Sonuç |
+|---|---|
+| a1 (stok çekirdeği) | 184 ✓ / 0 ✗ / 2 ⚠ (S-3 SINIR, REZ SINIR — önceden kayıtlı güvence sınırları, geçti sayılmaz) |
+| a2 / a2R (ayırma, tartım) | 79 ✓ / 0 ✗ · 9 ✓ / 0 ✗ / 1 ⚠ (A2-R5 yönetici erişimi sınırı) |
+| a3 (üretim, reçete, planlama yolları) | 260 ✓ / 0 ✗ |
+| a4h / a4o / a4d / a4s3 (hakediş taslak / onay / düzeltme / S-3) | 95 / 85 / 95 / 141 ✓, 0 ✗ |
+| g7b3 işlev + tablo/görünüm dönüşü tohum taraması | 177 çalıştırılabilir işlev, 144 okunur tablo/görünüm: yetkisiz rollerde görülen kart fiyatı tohumu **0**; düzeltme öncesi **sorun=9** (aşağıda), sonrası 0 |
+
+Kayıt: `test/inceleme/k2-paketli-regresyon-sonuc.txt`, `g7b3-islev-donusu-once.txt` / `-sonuc.txt`. Değişen tablo hakları (fiyat
+sütunlarında SELECT / UPDATE hakkı kapalı) stok, reçete, planlama ve hakediş takımlarında 0 ✗ verdi.
+
+**K2'de bulunan ve düzeltilen: eşitlik kâhini.** Fiyat görme yetkisi olmayan kullanıcı, gizli fiyatı tahmin edip gönderdiğinde doğru ve
+yanlış tahmin FARKLI yanıt alıyordu (`korumali_yaz` alan düzeyi karşılaştırması, doğrudan PATCH, çöp UPDATE, liste alt kümeleri — 9 yol).
+Düzeltme (M7-0a kanca + M7-0b1): gizli tekil alanı anan istek değere bakılmadan KR167; sıfır / boş yok sayılır; gizli liste öğeleri her
+zaman yok sayılıp eskisi geri konur; fiyat sütunlarında doğrudan UPDATE hakkı kapalı; karşılaştırma maskeli güncel hâlle yapılır. Çöp
+kaydının gerçek biçimi (`veri.veri` altında ürün kopyası) ayrıca düzeltildi — ilk sürümde gerçek biçimde fiyat açık dönüyordu (ölçüldü).
+
+### 14.3 K3 — çıktılar ve çevrimdışı açılış (yetkisiz kullanıcı, uçtan uca ekran)
+
+`test/inceleme/k3-ciktilar.js` → `k3-ciktilar-sonuc.txt`: **26 geçti, 0 kaldı, 1 açık bulgu.** Her çıktı için önce Yönetici'de aynı
+çıktının tohum fiyatı taşıdığı kanıtlandı (olumlu denetim); taşımadıysa yetkisiz satır "ölçülmedi" sayılır.
+
+- Fiyat Listesi (Genel satış / Genel alış / grup fiyatı): ekran, Excel, Yazdır — yetkisizde tohum yok.
+- Tanımlar › Yedek: JSON yedek indirme, Excel özeti, "Şimdi yedekle" günlük cihaz yedeği (yetkisiz oturumda alınan) — tohum yok.
+- Cihaz: açık depo, localStorage, ekran — tohum yok. Çevrimdışı yeniden açılış: giriş ekranı, tohum yok, cihaz kopyası ezilmedi, Fiyat
+  Listesi menüsü yok.
+- Maliyet kaynağı: Excel / Yazdır düğmeleri kapalı → ÖLÇÜLMEDİ (maliyet bu dilimin dışında, açık).
+- **AÇIK BULGU (kapanmadı, karar bekliyor):** Yönetici oturumunda alınan günlük cihaz yedeği (`yedek:<gün>`, 093 `otomatikYedekAl`,
+  kullanıcıdan bağımsız tam anlık görüntü) yetkisiz kullanıcı girdikten sonra cihazda 8 tohumla durur; ancak o kullanıcının aynı gün
+  yedeği alınınca üzerine yazılır. Ekranda gösterilmedi; içerik cihaz deposunda. Seçenekler: silmek / maskelemek / sahibine bağlamak
+  (kullanıcı kararı). Geri yüklemenin bayrak açıkken KR165 ile durduğu koddan çıkarımdır (036 `tamTabloYoluEngeli`), ÖLÇÜLMEDİ; geri yükle
+  sekmesi Yönetici'ye özel değil.
+- Ölçülmedi: Reçete yazdırma, rapor Excel'leri, gün sonu (264), sipariş / fiş fiyatlı çıktılar (Y7 — açık).
+
+### 14.4 K4 — müşteri portalı (başka müşteri / grup kimliğiyle fiyat)
+
+`test/inceleme/k4-portal.js` → `k4-portal-sonuc.txt`: **24 geçti, 0 kaldı.** A (grup G1) ve B (grup G2 + cari kuralı) iki müşteri.
+- A yalnız kendi G1 fiyatını, B yalnız kendi cari kural fiyatını görür; alış, genel satış ve diğer grubun fiyatı görünmez.
+- `portal` çağrısına ek `p_grup` / `p_cari_id` / `p_cari` / `p_fiyat_grubu` → yine yalnız A'nın fiyatı; A'nın cari kimliği ya da kullanıcı
+  adı kod olarak → GECERSIZ_KOD; geçersiz / süresi dolmuş / boş / null / uydurma 64 hane kod reddedilir.
+- `portal_siparis` istemci fiyatı / grubu / carisi / para birimiyle → talep A adına, birim fiyat sunucudan (G1); kalem anahtarları süzülür.
+- `portal_hesap(A)` B'nin verisini taşımaz (olumlu denetim: B kendi kaleminde G2 fiyatını görür).
+- `site_modeller` / `site_kod_cari` anon ve authenticated için 42501; `site_hesap_bilgi` fiyat döndürmez.
+- Sınır: yerel köprü bilinmeyen adlı bağımsız değişkenleri yok sayar; gerçek PostgREST PGRST202 verir — ÖLÇÜLMEDİ.
+
+### 14.5 Supabase'e özgü önkoşullar (AÇIK, canlıda deneme YOK)
+
+- Sütun düzeyi haklar gerçek PostgREST'te (select=*, HEAD, sütun listesi, PATCH): yalnız yerel PG + köprüde ölçüldü → **ölçülmedi**.
+- Realtime (`urunler` yayın üyeliği, postgres_changes yükü): yerelde `urunler` yayında değil; canlı / gerçek Supabase → **ölçülmedi**.
+- Auth ayarları (açık kayıt, e-posta değiştirme), canlı `urunler.ek` anahtar taraması → **ölçülmedi**.
+Bunlar ölçülmeden canlı bayrak açılmaz; ölçüm ayrı onayla ve canlı dışında bir Supabase projesinde yapılır.
+
+### 14.6 Regresyon ve ifade
+
+Tam `kosu.sh` (1.744.926): tam `kosu.sh` (KOSU_IS=6) birim ✗ 0; senaryo 285 içinde 284 AYNI + 1 FARKLI (`otomatik-cikis`). Bu FARKLI oynaklık DEĞİL: tek başına 3/3 FARKLI. Neden ölçüldü: 926 çıkışta gönderilmemiş kayıt varsa sayfayı yeniden yükler (bilinçli); düzenekte sunucu yazmaları gitmediği için bekleyen kayıt hep var, test sayfası yenilemeden sonra kendini çizmez. Senaryo yenilemeden sonra uygulamayı elle kuracak şekilde uyarlandı; altında yalnız `anahtarSilindi` true→false değişti (çıkış anahtarı yenilemeden önce siler — izle doğrulandı; yeni açılış onu yeniden yazar, taze açılışta yazma 1.744.925'te de var). Uyarlanan senaryo tek başına AYNI. Tam koşu bu düzeltmeyle yeniden koşulmadı. Önceki tur (1.744.925) kaydı: **279 aynı + altı başarılı tekrar** — "tam ilk koşu temiz" değil;
+FARKLI çıkışların nedeni kanıtlanmadı.
+
+### 14.7 Söylenebilen / söylenemeyen
+
+Söylenebilen (yalnız yerel, bayrak sınama kopyasında açık): stok kartı fiyatı ve bu belgede sayılan kopyaları (arşiv, çöp, günlük,
+yerel kopya, Fiyat Listesi çıktıları, JSON / Excel yedek, portal) yetkisiz kullanıcıya ölçülen yollarda verilmedi; başkasının bekleyen
+yazması yeni oturumla gönderilmiyor. Söylenemeyen: sipariş / fiş fiyatları (Y7), maaş (B6), maliyet / türetilmiş tutarlar açık; günlük
+cihaz yedeği açık bulgusu kararsız; §14.5 ölçülmedi. Yerel kapanış verilmedi; canlı bayrak ayrı onay.
