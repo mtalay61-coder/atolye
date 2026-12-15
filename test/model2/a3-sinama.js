@@ -292,6 +292,8 @@ async function hazirla() {
     psql(FIKS, ["-f", path.join(KOK, "stok-v2/model2", f)]);
   // A4 dilim 5 regresyonu: A3_M45=1 (A3_M44 ile birlikte) M4-5'i (S-3 bağ defteri + stk2_hareket geri alma tetikleyicisi) de kurar.
   if (process.env.A3_M4 && process.env.A3_M44 && process.env.A3_M45) psql(FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql")]);
+  // Pasif varyant kuralı regresyonu: A3_M45B=1 (A3_M45 ile) M4-5b'yi de kurar — etkin varyantta A3 davranışı tetikleyicilerle aynı mı.
+  if (process.env.A3_M4 && process.env.A3_M44 && process.env.A3_M45 && process.env.A3_M45B) psql(FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5b-pasif-varyant.sql")]);
 }
 async function kopya(ad) { const db = yeniDb(ad, FIKS); return { db, c: await baglan(db) }; }
 

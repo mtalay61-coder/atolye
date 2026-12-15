@@ -12,7 +12,8 @@
 // Gruplar: K (kurulum / geri alma / erişim), A (atomiklik), S (S-3 kapısı: ayrı mali yarı), Y (yetki / sahiplik), T (tekrar gönderim),
 //          E (eşzamanlılık), B (bağımsız mali işlemler), D (sonradan fatura), G (geri alma / iade / bekleyen), M (MB-7 denetimi),
 //          H (hakediş cari kaydı: eski görünüm / ekstre / bakiye tek kez), C (aynı kaynağa eşzamanlı iki geri alma),
-//          R (ret nedenlerinde bütün grubun değişmezliği; pasif varyant BULGU olarak ölçülür).
+//          R (ret nedenlerinde bütün grubun değişmezliği; pasif varyant M4-5b kurulu kopyada), P / U (pasif varyant kuralı M4-5b: fiş / sevk /
+//          iade / geri alma / eşzamanlılık; ayırma / ustaya verme / aktarma / teslim / mal kabul / iade / çözme).
 // Tek tek seçilir: node a4s3-sinama.js A,S
 process.env.A3_M4 = "1";
 const path = require("path");
@@ -26,7 +27,7 @@ const { deger, tek, kodu, ist, PER, KUL, V, subOf } = A3;
 const KOK = path.join(__dirname, "../..");
 const M45 = path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql");
 const M45G = path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk-geri-al.sql");
-const SECIM = (process.argv[2] || "K,A,S,Y,T,E,B,D,G,M,H,C,R").split(",");
+const SECIM = (process.argv[2] || "K,A,S,Y,T,E,B,D,G,M,H,C,R,P,U").split(",");
 const M44_IZ = "0804273908275a4a110e88861a2697e9";
 const IZ_SQL = (haric) => `select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%'${haric ? " and p.proname not like 'stk2\\_s3\\_%'" : ""}`;
 
@@ -175,8 +176,9 @@ async function S5(c, eposta, sql, p = [], { kesinlestir = true, rol = "sinama5_r
   await c.query("begin");
   if (eposta) await c.query("select set_config('request.jwt.claims', $1, true)", [claims(eposta)]);
   if (rol) await c.query(`set local role ${rol}`);
-  const r = await deneTx(c, sql, p);
-  await c.query(r.ok && kesinlestir ? "commit" : "rollback");
+  let r = await deneTx(c, sql, p);
+  // Ertelenmiş kısıt (M4-5b pasif varyant GİR denetimi) COMMIT anında hata verebilir: istemci bunu işlemin reddi olarak alır.
+  if (r.ok && kesinlestir) { const k = await dene(c, "commit"); if (!k.ok) { r = k; await dene(c, "rollback"); } } else await c.query("rollback");
   if (r.ok) r.s = r.rows[0] && Object.values(r.rows[0])[0];
   return r;
 }
@@ -789,7 +791,7 @@ async function grupC() {
 // sonra bütün public tabloları + sinama5.mali_belge aynı (ayna).
 async function grupR() {
   yaz("\n── R — yetersiz stok / durdurulmuş yazma / kapalı dönem / pasif cari / pasif varyant: ret ve bütün grubun değişmezliği");
-  const { db, c } = await kopya5("r");
+  const { db, c } = await kopyaP("r");
   const bos = (o) => farklar(o, ayna(db)).length === 0;
   try {
     let o = ayna(db);
@@ -814,15 +816,13 @@ async function grupR() {
     const ac = await S5(c, U.yon, "select stk2_durdurma(false) r", [], { rol: "authenticated" });
     const r3d = await w(c, U.h, "sonradan_fatura", { tur: "satis_faturasi", belge: "r3", satirlar: [{ stok_hareket_id: hi, miktar: 1 }] });
     ok("5-R-3b durdurma kaldırılınca aynı sonradan fatura yazılır (ret geçici durumdan; kalıcı iz bırakmadı)", ac.ok && r3d.ok, `${kd(ac)} ${kd(r3d)}`);
-    // Pasif varyant — ÖLÇÜM (beklenen davranış model 2 sunucusunda tanımlı değil; bkz. rapor).
+    // Pasif varyant (M4-5b kurulu; 15 Aralık kararı): yeni çıkış / giriş sunucuda reddedilir, BÜTÜN grup değişmeden kalır.
     await c.query("update stk_varyant set aktif = false where id = $1", [V.S41]);
-    const say0 = await sayilar(c);
-    const r4a = await w(c, U.h, "sevk_fatura_yaz", { ...sevkYuk(1, { fatura: FAT() }), satirlar: [{ varyant_id: V.S41, depo_id: FXD.D.C, girilen_miktar: 1 }] });
+    o = ayna(db);
+    const r4a = await w(c, U.h, "sevk_fatura_yaz", { ...sevkYuk(1, { fatura: FAT(), tahsilat: { tutar: 10 } }), satirlar: [{ varyant_id: V.S41, depo_id: FXD.D.C, girilen_miktar: 1 }] });
     const r4b = await fisYaz(c, U.s, girYuk(1, V.S41));
-    const say1 = await sayilar(c);
-    bulgu("5-R-4 BULGU pasif varyant: model 2 stok fişi (stk2_fis_yaz) pasif varyantı REDDETMİYOR — ÇIK (sevk + fatura grubu) ve GİR ikisi de yazıldı. "
-      + "Model 1 kuralı (KR074): pasif varyanta giriş yok, çıkış serbest. Sunucu reddi olmadığı için «ret + grup değişmezliği» ölçülemedi; karar gerekiyor (değiştirilmedi)",
-      r4a.ok && r4b.ok, `ÇIK grup ${kd(r4a)} · GİR ${kd(r4b)} · fiş ${say0.fis}→${say1.fis} bağ ${say0.bag}→${say1.bag}`);
+    ok("5-R-4 pasif varyant (M4-5b): sevk + fatura + tahsilat grubu ve bağsız GİR M2043; fiş, bağ, grup isteği, fatura, tahsilat yok — bütün tablolar aynı",
+      m43(r4a) && m43(r4b) && bos(o), `${kd(r4a)} ${kd(r4b)}`);
     await c.query("update stk_varyant set aktif = true where id = $1", [V.S41]);
     const dt = await denetimTemiz(c);
     ok("5-R-5 MB-7 denetimi temiz", dt.temiz, dt.d);
@@ -848,6 +848,187 @@ async function grupR() {
   } finally { await k.c.end(); }
 }
 
+// ════════════════ P / U — PASİF VARYANT KURALI (M4-5b, 15 Aralık kullanıcı kararı) ════════════════
+// Yeni normal işlem (giriş, çıkış / sevk, transfer, ayırma, ustaya verme …) pasif varyantta sunucuda reddedilir ve HİÇBİR kayıt kalmaz
+// (ayna: bütün public tablolar + sinama5.mali_belge). Geri alma, ayırma çözme ve gerçek malzeme iadesi (kaynağa bağlı, miktarla sınırlı)
+// pasiflik nedeniyle engellenmez. Yeniden etkinleştirince normal işlem döner. Pasifleştirme ↔ yazma eşzamanlılığı iki sırada ölçülür.
+const MPV = path.join(KOK, "stok-v2/model2/M4-5b-pasif-varyant.sql");
+const MPVG = path.join(KOK, "stok-v2/model2/M4-5b-pasif-varyant-geri-al.sql");
+const PASIF = "update stk_varyant set aktif = $2 where id = $1";
+const pasif = (c, v, aktif = false) => c.query(PASIF, [v, aktif]);
+async function kopyaP(ad) { const k = await kopya5(ad); psql(k.db, ["-f", MPV]); return k; }
+const m43 = (r) => kodu(r) === "M2043" && /Varyant pasif/.test(r.ileti || "");
+
+async function grupP() {
+  yaz("\n── P — pasif varyant (M4-5b): fiş / sevk + fatura / satış iadesi / geri alma / yeniden etkinleştirme / eşzamanlılık");
+  // Kurulum: M4-5 üstüne kurulur; geri al + yeniden kur; işlevler hiçbir uygulama rolüne açık değil; M4-5 geri alması M4-5b kuruluyken durur.
+  const kk = await kopya5("pk");
+  try {
+    const t1 = psqlDene(kk.db, ["-f", MPV]);
+    const t2 = psqlDene(kk.db, ["-f", MPV]);
+    const g1 = psqlDene(kk.db, ["-f", M45G]);
+    const tet = await deger(kk.c, "select string_agg(tgrelid::regclass::text || ':' || tgname, ',' order by tgrelid::regclass::text, tgname) from pg_trigger where tgname like 'stk2_pv%'");
+    const izin = await deger(kk.c, "select count(*)::int from pg_proc p, unnest(array['anon','authenticated','service_role']) r where p.proname like 'stk2\\_pv\\_%' and has_function_privilege(r, p.oid, 'execute')");
+    const g2 = psqlDene(kk.db, ["-f", MPVG]);
+    const kalan = await deger(kk.c, "select count(*)::int from pg_trigger where tgname like 'stk2_pv%'");
+    const t3 = psqlDene(kk.db, ["-f", MPV]);
+    ok("5b-P-0 kurulum: M4-5 üstüne kurulur; ikinci kurulum önkoşulda durur; M4-5b kuruluyken M4-5 geri alması durur (işlev izi) ; beş tetikleyici (4 anında + 1 ertelenmiş); iç işlevler anon / authenticated / service_role'e kapalı; geri al temiz kaldırır; yeniden kurulur",
+      t1.ok && !t2.ok && /zaten kurulu/.test(t2.hata || "") && !g1.ok && izin === 0 && g2.ok && kalan === 0 && t3.ok
+      && tet === "stk2_hareket:stk2_pv_iade_denetle,stk2_hareket:stk2_pv_koru,stk2_usta_hareket:stk2_pv_koru,stk_tahsis:stk2_pv_koru,stk_yolda_bag:stk2_pv_koru",
+      `t1 ${t1.ok} t2 ${t2.ok} g1 ${g1.ok} izin ${izin} g2 ${g2.ok} kalan ${kalan} t3 ${t3.ok} · ${tet}`);
+  } finally { await kk.c.end(); }
+
+  const { db, c } = await kopyaP("p");
+  const bos = (o) => farklar(o, ayna(db)).length === 0;
+  const net = (v) => deger(c, "select trim_scale(coalesce(sum(miktar), 0))::text from stk2_hareket where varyant_id = $1 and depo_id = $2 and not iptal", [v, FXD.D.C]);
+  try {
+    // Pasifleştirmeden ÖNCE yazılmış geçmiş: S41 sevk 10 (iade kaynağı), sevk 2 (geri alınacak).
+    const sv = await fisYaz(c, U.s, cikYuk(10, V.S41)); const h1 = await hid(c, sv.s.fis_id);
+    const gx = await fisYaz(c, U.s, cikYuk(2, V.S41));
+    await pasif(c, V.S41);
+    let o = ayna(db);
+    const p1 = await fisYaz(c, U.s, girYuk(1, V.S41));
+    ok("5b-P-1 pasif varyanta GİR (bağsız giriş) M2043; bütün tablolar aynı", sv.ok && gx.ok && m43(p1) && bos(o), kd(p1));
+    const p2a = await fisYaz(c, U.s, cikYuk(1, V.S41));
+    const p2b = await fisYaz(c, U.s, { istek: ist("tr"), tur: "TRF", kaynak_depo_id: FXD.D.C, hedef_depo_id: FXD.D.A, satirlar: [{ varyant_id: V.S41, girilen_miktar: 1 }] });
+    const p2c = await w(c, U.h, "sevk_fatura_yaz", { ...sevkYuk(1, { fatura: FAT(), tahsilat: { tutar: 10 } }), satirlar: [{ varyant_id: V.S41, depo_id: FXD.D.C, girilen_miktar: 1 }] });
+    ok("5b-P-2 pasif varyanta ÇIK, TRF ve sevk + fatura + tahsilat grubu M2043; fiş, bağ, fatura, tahsilat yok — bütün tablolar aynı",
+      m43(p2a) && m43(p2b) && m43(p2c) && bos(o), `${kd(p2a)} ${kd(p2b)} ${kd(p2c)}`);
+    const p3 = await w(c, U.h, "iade_yaz", { istek: ist("ia"), satirlar: [{ kaynak_hareket_id: h1, varyant_id: V.S41, depo_id: FXD.D.C, miktar: 2, bag_miktar: 1 }] });
+    ok("5b-P-3 pasif varyantta EKSİK bağlı iade (giriş 2, kaynağa bağlı 1): işlem sonunda M2043, iade fişi ve bağ geri döner — bütün tablolar aynı", m43(p3) && bos(o), kd(p3));
+    const n0 = await net(V.S41), k0 = await kalan(c, h1);
+    const p4 = await w(c, U.h, "iade_yaz", { istek: ist("ia"), satirlar: [{ kaynak_hareket_id: h1, varyant_id: V.S41, depo_id: FXD.D.C, miktar: 3 }] });
+    const n1 = await net(V.S41), k1 = await kalan(c, h1);
+    ok("5b-P-4 pasif varyantta kaynak sevke bağlı satış iadesi (3) yazılır: iade bağı tam, kaynak kalanı 10→7, depo +3", p4.ok && k0 === "10" && k1 === "7"
+      && Number(n1) - Number(n0) === 3, `${kd(p4)} kalan ${k0}→${k1} net ${n0}→${n1}`);
+    o = ayna(db);
+    const p5 = await w(c, U.h, "iade_yaz", { istek: ist("ia"), satirlar: [{ kaynak_hareket_id: h1, varyant_id: V.S41, depo_id: FXD.D.C, miktar: 8 }] });
+    ok("5b-P-5 iade miktarla sınırlı: kalan 7'yi aşan iade (8) M2511 — bütün tablolar aynı", kodu(p5) === "M2511" && bos(o), kd(p5));
+    const p6a = await geriAl(c, U.s, gx.s.fis_id);
+    const p6b = await geriAl(c, U.s, p4.s.fis_id);
+    const k2 = await kalan(c, h1);
+    const ib = await tek(c, "select count(*) filter (where cozuldu)::int coz, count(*)::int n from stk2_s3_iade_bag where kaynak_hareket_id = $1", [h1]);
+    ok("5b-P-6 pasif varyantta geri alma serbest: önceki sevk (2) geri alınır; iade fişi geri alınır, iade bağı çözülür, kaynak kalanı 7→10",
+      p6a.ok && p6b.ok && k2 === "10" && ib.n === 1 && ib.coz === 1, `${kd(p6a)} ${kd(p6b)} kalan ${k2} ${JSON.stringify(ib)}`);
+    await pasif(c, V.S41, true);
+    const p7a = await fisYaz(c, U.s, girYuk(1, V.S41)), p7b = await fisYaz(c, U.s, cikYuk(1, V.S41));
+    ok("5b-P-7 yetkili açıkça yeniden etkinleştirince aynı GİR ve ÇIK yazılır (kural kalıcı iz bırakmadı)", p7a.ok && p7b.ok, `${kd(p7a)} ${kd(p7b)}`);
+
+    // Eşzamanlılık: pasifleştirme (stk_varyant UPDATE) ↔ yazma, iki sıra. Yazıcı ayrı bağlantıda, oturum kimliği işlem içinde.
+    const OL = "select sinama5.olarak($1::jsonb, $2, $3::jsonb) r";
+    const ol = (e, fn, yuk) => [claims(e), fn, JSON.stringify(yuk)];
+    const tum = [];
+    const fisSay = (v) => deger(c, "select count(*)::int from stk2_hareket where varyant_id = $1", [v]);
+    const aktif = (v) => deger(c, "select aktif from stk_varyant where id = $1", [v]);
+    // E1: GİR (ertelenmiş denetimli) önce, pasifleştirme sonra.
+    let f0 = await fisSay(V.S41);
+    const e1 = await ikili(db, OL, ol(U.s, "public.stk2_fis_yaz", girYuk(2, V.S41)), PASIF, [V.S41, false]); tum.push(e1.a, e1.b);
+    ok("5b-P-8 yazma önce (bağsız GİR, varyant etkin) ↔ pasifleştirme: pasifleştirme yazma kesinleşene kadar bekler; ikisi de geçer, giriş pasiflikten ÖNCE yazılmış",
+      e1.bekledi && e1.a.ok && e1.b.ok && (await fisSay(V.S41)) - f0 === 1 && (await aktif(V.S41)) === false, `${kd(e1.a)} ${kd(e1.b)}`);
+    await pasif(c, V.S41, true);
+    f0 = await fisSay(V.S41);
+    let oo = ayna(db);
+    const e2 = await ikili(db, PASIF, [V.S41, false], OL, ol(U.s, "public.stk2_fis_yaz", cikYuk(1, V.S41))); tum.push(e2.a, e2.b);
+    ok("5b-P-9 pasifleştirme önce ↔ yazma (ÇIK): yazma bekler, pasifleştirme kesinleşince M2043; hiçbir hareket eklenmez",
+      e2.bekledi && e2.a.ok && m43(e2.b) && (await fisSay(V.S41)) === f0, `${kd(e2.a)} ${kd(e2.b)}`);
+    await pasif(c, V.S41, true);
+    f0 = await fisSay(V.S41);
+    const e3 = await ikili(db, PASIF, [V.S41, false], OL, ol(U.s, "public.stk2_fis_yaz", girYuk(1, V.S41))); tum.push(e3.a, e3.b);
+    ok("5b-P-10 pasifleştirme önce ↔ bağsız GİR: yazma bekler, işlem sonunda (ertelenmiş denetim) M2043; hiçbir hareket eklenmez",
+      e3.bekledi && e3.a.ok && m43(e3.b) && (await fisSay(V.S41)) === f0, `${kd(e3.a)} ${kd(e3.b)}`);
+    await pasif(c, V.S41, true);
+    const sv2 = await fisYaz(c, U.s, cikYuk(4, V.S41)); const h2 = await hid(c, sv2.s.fis_id);
+    const e4 = await ikili(db, PASIF, [V.S41, false], OL, ol(U.h, "sinama5.iade_yaz", { istek: ist("ia"), satirlar: [{ kaynak_hareket_id: h2, varyant_id: V.S41, depo_id: FXD.D.C, miktar: 1 }] })); tum.push(e4.a, e4.b);
+    ok("5b-P-11 pasifleştirme önce ↔ kaynağa bağlı iade: iade bekler, sonra YAZILIR (pasiflik iadeyi engellemez); kaynak kalanı 4→3",
+      e4.bekledi && e4.a.ok && e4.b.ok && (await kalan(c, h2)) === "3", `${kd(e4.a)} ${kd(e4.b)} kalan ${await kalan(c, h2)}`);
+    await pasif(c, V.S41, true);
+    f0 = await fisSay(V.S41);
+    const e5 = await ikili(db, OL, ol(U.s, "public.stk2_fis_yaz", cikYuk(1, V.S41)), PASIF, [V.S41, false], { aSonu: "rollback" }); tum.push(e5.a, e5.b);
+    ok("5b-P-12 yazma açıkken geri dönerse (yanıt kaybı / iptal): bekleyen pasifleştirme sonra geçer; yarım hareket yok",
+      e5.bekledi && e5.a.ok && e5.b.ok && (await fisSay(V.S41)) === f0 && (await aktif(V.S41)) === false, `${kd(e5.a)} ${kd(e5.b)}`);
+    const kil = tum.filter((r) => kodu(r) === "40P01").length;
+    ok("5b-P-13 P yarışlarında kilitlenme (40P01) sayısı 0", kil === 0, `40P01: ${kil} / ${tum.length}`);
+    void oo;
+    const dt = await denetimTemiz(c);
+    ok("5b-P-14 MB-7 denetimi temiz", dt.temiz, dt.d);
+  } finally { await c.end(); }
+}
+
+async function grupU() {
+  yaz("\n── U — pasif varyant (M4-5b): ayırma / ustaya verme / aktarma / teslim tüketimi / mal kabul RET; iade / çözme / üretim geri alma SERBEST");
+  const { db, c } = await kopyaP("u");
+  const bos = (o) => farklar(o, ayna(db)).length === 0;
+  const { D } = FXD;
+  const { F_, BAS, VER, VER_EK, TES, GERI, ihler, adimlar, temizMi, UE, cagir } = A3;
+  const usta = (at) => deger(c, "select trim_scale(coalesce(sum(miktar), 0))::text from stk2_usta_bakiye where atama_id = $1", [at]);
+  const ayr = (ih) => deger(c, "select trim_scale(coalesce(sum(miktar), 0))::text from stk2_tahsis_bakiye where ihtiyac_id = $1", [ih]);
+  const yol = (ih) => deger(c, "select trim_scale(coalesce(sum(miktar), 0))::text from stk2_yolda_bakiye where ihtiyac_id = $1", [ih]);
+  const atOf = (r) => deger(c, "select atama_id from stk2_uretim_islem where id = $1", [r.s.islem_id]);
+  const tah = (y) => cagir(c, "stk2_tahsis_yaz", y);
+  try {
+    // Pasifleştirmeden ÖNCE (ihtiyaç 40): üretim başlat (S40 ayırma 30), iş 1'e 25 (ayrılmıştan), iş 2 (malzemesiz) + ek 2, alıştan yolda 5.
+    const b = await F_.bas(c, BAS("ur-1", { ayirma: [{ ihtiyac_sira: 1, depo_id: D.A, girilen_miktar: 30 }] }));
+    const [I1] = await ihler(c, "ur-1"); const [A1] = await adimlar(c, "ur-1");
+    const v1 = await F_.ver(c, VER(A1, PER.u1, 10, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 25 }]));
+    const at1 = await atOf(v1);
+    const v2 = await F_.ver(c, VER(A1, PER.u2, 4)); const at2 = await atOf(v2);
+    const a5 = { ok: true };
+    const v3 = await F_.ver(c, VER_EK(at2, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 2 }]));
+    await c.query(`insert into siparisler (id, tip, siparis_no, cari_id, durum) values ('as-pv', 'Alış', 'AS-PV-1', 'inc-musteri', 'Onaylandı') on conflict (id) do nothing`);
+    await c.query(`insert into siparis_kalemleri (id, siparis_id, urun_id, urun_ad, renk, beden, miktar, birim, ek) values ('kk-pv', 'as-pv', '${UE}', 'Ekran Bot', 'Siyah', '40', 10, 'Çift', $1::jsonb)`,
+      [JSON.stringify({ stk2: { varyant_id: V.S40, birim_id: FXD.B.cf } })]);
+    const y1 = await cagir(c, "stk2_yolda_yaz", { istek: ist("yol"), satirlar: [{ alis_kalem_id: "kk-pv", ihtiyac_id: I1, yon: "bagla", girilen_miktar: 5 }] });
+    const b2 = await F_.bas(c, BAS("ur-2", { ihtiyaclar: [{ adim_sira: 1, varyant_id: V.S40, girilen_miktar: 10 }], adimlar: [{ sira: 1, proses_id: A3.PR.kesim }] }));
+    const [J1] = await ihler(c, "ur-2");
+    const hz = [b, v1, v2, a5, v3, y1, b2].map((r) => r.ok ? "+" : kd(r)).join(" ");
+    ok("5b-U-0 hazırlık (varyant etkin): başlat + ayır 30, iş 1'e 25, iş 2 + ek 2 (kalan ayrılmış 3), alıştan yolda 5; ikinci üretim (ur-2) aynı varyantta ayırmasız ihtiyaç 10",
+      [b, v1, v2, a5, v3, y1, b2].every((r) => r.ok) && (await usta(at1)) === "25" && (await usta(at2)) === "2" && (await ayr(I1)) === "3" && (await yol(I1)) === "5",
+      `${hz} us ${await usta(at1)}/${await usta(at2)} ay ${await ayr(I1)} yol ${await yol(I1)}`);
+    await pasif(c, V.S40);
+    const o = ayna(db);
+    const r1 = await tah({ istek: ist("ayr"), tur: "AYR", satirlar: [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 1 }] });
+    const r2 = await F_.ver(c, VER(A1, PER.u1, 1, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 1 }]));
+    const r3 = await F_.ver(c, VER_EK(at1, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 1 }]));
+    const r4 = await F_.akt(c, { istek: ist("akt"), kaynak_atama_id: at1, hedef_atama_id: at2, satirlar: [{ ihtiyac_id: I1, hedef_ihtiyac_id: I1, girilen_miktar: 2 }] });
+    const r5 = await F_.tes(c, TES(at1, 1, [{ ihtiyac_id: I1, tur: "tuketim", girilen_miktar: 2 }]));
+    const r6 = await cagir(c, "stk2_kabul_yaz", { istek: ist("kbl"), tur: "siparisli", siparis_id: "as-pv", cari_id: "inc-musteri", depo_id: D.A,
+      satirlar: [{ alis_kalem_id: "kk-pv", varyant_id: V.S40, kaynak: "sayim", kabul: { girilen_miktar: 5 } }] });
+    const r7 = await tah({ istek: ist("dev"), tur: "DEV", neden_id: FXD.N.devir, satirlar: [{ ihtiyac_id: I1, hedef_ihtiyac_id: J1, depo_id: D.A, girilen_miktar: 1 }] });
+    const kodlar = [r1, r2, r3, r4, r5, r6].map(kd).join(" ");
+    ok("5b-U-1 pasif varyantta yeni normal işlem M2043: ayırma (AYR), ustaya verme (yeni iş + ek malzeme), ustadan ustaya aktarma, Teslim Al tüketimi, mal kabul (ALG) — bütün tablolar aynı",
+      m43(r1) && m43(r2) && m43(r3) && m43(r4) && m43(r5) && m43(r6) && bos(o), kodlar);
+    ok("5b-U-1b ayırma devri (DEV, nedenli, ur-1 → ur-2): kaynaktan çözme serbest ama hedefe yeni ayırma M2043 → bütün fiş geri döner; bütün tablolar aynı", m43(r7) && bos(o), kd(r7));
+    const i1 = await F_.iad(c, { istek: ist("iad"), atama_id: at1, satirlar: [{ ihtiyac_id: I1, girilen_miktar: 2, depo_id: D.B, hedef: "serbest", geldi: true }] });
+    const i2 = await F_.iad(c, { istek: ist("iad"), atama_id: at1, satirlar: [{ ihtiyac_id: I1, girilen_miktar: 1, depo_id: D.A, hedef: "ihtiyac", geldi: true }] });
+    ok("5b-U-2 pasif varyantta ustadan gerçek malzeme iadesi serbest: 2 serbest depoya, 1 aynı ihtiyaca (yeniden ayrılır); ustada 25→22, ayrılmış 3→4",
+      i1.ok && i2.ok && (await usta(at1)) === "22" && (await ayr(I1)) === "4", `${kd(i1)} ${kd(i2)} us ${await usta(at1)} ay ${await ayr(I1)}`);
+    const i3 = await F_.iad(c, { istek: ist("iad"), atama_id: at1, satirlar: [{ ihtiyac_id: I1, girilen_miktar: 23, depo_id: D.B, hedef: "serbest", geldi: true }] });
+    ok("5b-U-3 iade miktarla sınırlı: ustadaki 22'yi aşan iade reddedilir (pasiflik değil, mevcut sınır)", !i3.ok && !m43(i3) && (await usta(at1)) === "22", kd(i3));
+    const c1 = await tah({ istek: ist("coz"), tur: "COZ", satirlar: [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 4 }] });
+    const c2 = await cagir(c, "stk2_yolda_yaz", { istek: ist("yol"), satirlar: [{ alis_kalem_id: "kk-pv", ihtiyac_id: I1, yon: "coz", girilen_miktar: 5 }] });
+    ok("5b-U-4 pasif varyantta ayırma çözme serbest: depo ayırması 4→0 (ÇÖZ), alıştan yolda ayırma 5→0", c1.ok && c2.ok && (await ayr(I1)) === "0" && (await yol(I1)) === "0",
+      `${kd(c1)} ${kd(c2)} ay ${await ayr(I1)} yol ${await yol(I1)}`);
+    const g1 = await F_.geri(c, GERI(v3.s.islem_id));
+    ok("5b-U-5 pasif varyantta üretim geri alma serbest: iş 2'ye ek malzeme (2) geri alınır, ustada 0", g1.ok && (await usta(at2)) === "0", `${kd(g1)} us ${await usta(at2)}`);
+    await pasif(c, V.S40, true);
+    const t2 = await tah({ istek: ist("ayr"), tur: "AYR", satirlar: [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 3 }] });
+    const t1 = await F_.ver(c, VER_EK(at1, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 1 }]));
+    ok("5b-U-6 yeniden etkinleştirince ayırma (3) ve ustaya verme (1, ayrılmıştan) yazılır; ustada 22→23", t1.ok && t2.ok && (await usta(at1)) === "23", `${kd(t1)} ${kd(t2)}`);
+    // Ustaya verme ↔ pasifleştirme (iki sıra).
+    const VS = "select stk2_is_ver($1::jsonb) r";
+    const u1 = await ikili(db, VS, [JSON.stringify(VER_EK(at1, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 1 }]))], PASIF, [V.S40, false]);
+    const us1 = await usta(at1);
+    await pasif(c, V.S40, true);
+    const u2 = await ikili(db, PASIF, [V.S40, false], VS, [JSON.stringify(VER_EK(at1, [{ ihtiyac_id: I1, depo_id: D.A, girilen_miktar: 1 }]))]);
+    const us2 = await usta(at1);
+    ok("5b-U-7 ustaya verme ↔ pasifleştirme: verme önce → pasifleştirme bekler, ikisi geçer (ustada 23→24); pasifleştirme önce → verme bekler, M2043, ustada aynı (24)",
+      u1.bekledi && u1.a.ok && u1.b.ok && us1 === "24" && u2.bekledi && u2.a.ok && m43(u2.b) && us2 === "24" && [u1.a, u1.b, u2.a, u2.b].every((r) => kodu(r) !== "40P01"),
+      `${kd(u1.a)} ${kd(u1.b)} ${us1} · ${kd(u2.a)} ${kd(u2.b)} ${us2}`);
+    const tz = await temizMi(c);
+    ok("5b-U-8 A1–A3 denetimi temiz", tz.temiz, tz.d);
+  } finally { await c.end(); }
+}
+
 if (require.main === module) (async () => {
   const bas = Date.now();
   yaz(`A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıcısı yok; sınama yazıcıları yalnız bu dosyada) — gruplar ${SECIM.join(",")} (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5; şablon ${process.env.M2_SABLON || "den210"})`);
@@ -857,7 +1038,7 @@ if (require.main === module) (async () => {
     M44DB = A3.yeniDb("m44", A3.FIKS);
     psql(A3.FIKS, ["-f", M45]);
     FXD = A3.FX;
-    const G = { K: grupK, A: grupA, S: grupS, Y: grupY, T: grupT, E: grupE, B: grupB, D: grupD, G: grupG, M: grupM, H: grupH, C: grupC, R: grupR };
+    const G = { K: grupK, A: grupA, S: grupS, Y: grupY, T: grupT, E: grupE, B: grupB, D: grupD, G: grupG, M: grupM, H: grupH, C: grupC, R: grupR, P: grupP, U: grupU };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
     kal++; kalanlar.push("BEKLENMEYEN HATA");

@@ -1,4 +1,4 @@
-A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıcısı yok; sınama yazıcıları yalnız bu dosyada) — gruplar K,A,S,Y,T,E,B,D,G,M,H,C,R (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5; şablon den210_208)
+A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıcısı yok; sınama yazıcıları yalnız bu dosyada) — gruplar K,A,S,Y,T,E,B,D,G,M,H,C,R,P,U (A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5; şablon den210_208)
 
 ── K — kurulum önkoşulu, geri alma, erişim (sınama yazıcıları pakette ve uygulama rollerinde yok)
 ✓ 5-K-1a M4-5 kuruluyken ikinci kurulum reddedilir (zaten var) — ERROR: M4-5 önkoşulu: stk2_s3_bag zaten var — kurulum yapılmadı CONTEXT: PL/pgSQL function inline_code_block line 11 at 
@@ -28,9 +28,9 @@ A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıc
 ✓ 5-A-10 MB-7 denetimi temiz — []
 
 ── S — S-3 kapısı: mali yarı ayrıca / sahte işaretle / başka grupla gönderilemez
-✓ 5-S-1 önceki işlemde yazılmış grubun mali yarısı ayrıca gönderilir → M2080; bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-9727-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
-✓ 5-S-2 sahte işlem işaretiyle (stk2.grup_yazildi elle) → M2080 (fiş bu işlemde yazılmadı); bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-9727-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
-✓ 5-S-3 bu işlemde BAŞKA grubun fişi yazılıp eski grupla bağlanır → M2080; bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-9727-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
+✓ 5-S-1 önceki işlemde yazılmış grubun mali yarısı ayrıca gönderilir → M2080; bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-1339-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
+✓ 5-S-2 sahte işlem işaretiyle (stk2.grup_yazildi elle) → M2080 (fiş bu işlemde yazılmadı); bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-1339-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
+✓ 5-S-3 bu işlemde BAŞKA grubun fişi yazılıp eski grupla bağlanır → M2080; bütün tablolar aynı — M2080 «Stok satırı içeren işlem grubunun (sg:sv-1339-23) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya» 
 ✓ 5-S-4 bu işlemde yeni grubun fişi yazılıp ESKİ satıra o grupla bağlanır → M2507; bütün tablolar aynı — M2507 «Stok satırı 6 bu işlemde yazılan «sx-2» grubunun fişinde değil — birlikte bağ kurulamaz» 
 ✓ 5-S-5 işlem grubu boş → M2080; bütün tablolar aynı — M2080 «Mali yarı için işlem grubu kimliği zorunlu — kayıt yapılmadı» 
 ✓ 5-S-6b aynı işlemde yazılan satıra «sonradan» bağ kurulamaz (M2508) — M2508 «Stok satırı 9 bu işlemde yazıldı: sonradan bağ kurulamaz, birlikte bağ (işlem grubu + kapı) kullanılır»
@@ -45,15 +45,15 @@ A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıc
 ✓ 5-Y-3 yalnız stok yetkili kullanıcı FATURASIZ sevk yazabilir (stok yarısı tek başına cari yetkisi istemez) — KABUL
 ✓ 5-Y-4 iki yetkisi olan kullanıcı yazar — KABUL
 ✓ 5-Y-5 başka kullanıcının yazdığı stok fişine birlikte bağ kurulamaz (M2507) — M2507 «Stok fişi CIK-261215000009 başka kullanıcının işlemi — birlikte bağ kurulamaz»
-✓ 5-Y-6 aynı grup isteğini başka kullanıcı (aynı içerikle) gönderirse kayıtlı sonuç ona verilmez (M2513), hiçbir şey yazılmaz — M2513 «Aynı grup isteği (sv-9727-42) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
+✓ 5-Y-6 aynı grup isteğini başka kullanıcı (aynı içerikle) gönderirse kayıtlı sonuç ona verilmez (M2513), hiçbir şey yazılmaz — M2513 «Aynı grup isteği (sv-1339-42) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
 ✓ 5-Y-7 başka kullanıcının işlemindeki giriş satırı iade olarak bağlanamaz (M2510) — M2510 «İade fişi GIR-261215000012 başka kullanıcının işlemi — iade bağı kurulamaz»
 ✓ 5-Y-8 stok silme yetkisi olmayan kullanıcı faturalı sevki geri alamaz (42501 — stok yetkisi M2501'den önce) — 42501 «Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde silme)»
 
 ── T — tekrar gönderim (grup isteği)
 ✓ 5-T-1 yanıt kaybı sonrası aynı istek + aynı içerik: kayıtlı sonuç + zaten_var; ikinci stok fişi / fatura / tahsilat / bağ YOK (bütün tablolar aynı) — KABUL 
-✓ 5-T-2 aynı istek, farklı içerik (tutar) → M2513, hiçbir şey — M2513 «Aynı grup isteği (sv-9727-48) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
-✓ 5-T-3 aynı istek, farklı stok satırı → M2513, hiçbir şey — M2513 «Aynı grup isteği (sv-9727-48) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
-✓ 5-T-4 yalnız stok isteğinin tekrarı kayıtlı sonucu döndürür ama kapıyı AÇMAZ (M2080): bütün işlemin tekrarı grup isteğiyle yapılmalı — KABUL M2080 «Stok satırı içeren işlem grubunun (sg:sv-9727-48) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya»
+✓ 5-T-2 aynı istek, farklı içerik (tutar) → M2513, hiçbir şey — M2513 «Aynı grup isteği (sv-1339-48) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
+✓ 5-T-3 aynı istek, farklı stok satırı → M2513, hiçbir şey — M2513 «Aynı grup isteği (sv-1339-48) farklı içerikle ya da başka kullanıcıdan geldi — kayıt yapılmadı»
+✓ 5-T-4 yalnız stok isteğinin tekrarı kayıtlı sonucu döndürür ama kapıyı AÇMAZ (M2080): bütün işlemin tekrarı grup isteğiyle yapılmalı — KABUL M2080 «Stok satırı içeren işlem grubunun (sg:sv-1339-48) mali yarısı ayrıca yazılamaz: bu işlemde grubun stok fişi ya»
 ✓ 5-T-5 reddedilen isteğin kimliği kayıtlı kalmaz: düzeltilmiş içerikle aynı kimlik yazılır — S5001 «Sınama yazıcısı: cari yok ya da pasif» KABUL
 ✓ 5-T-6 grup isteği defterinde yalnız başarılı işlemler (2) — 2
 
@@ -119,7 +119,7 @@ A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıc
 ✓ 5-H-3 istemcinin ekstre kuralı (cariDefterHareketleri, Genel) bu kaydı bir kez listeler; görünümdeki satır sayısı tam 1 arttı — ekstre 1 · satır 0→1
 ✓ 5-H-4 istemcinin bakiye kuralı (cariBakiyeleri, Genel): fark = −tutar (çalışan lehine Alacak, bir kez) — yön Alacak tutar 25 bakiye {}→{"TRY":-25}
 ✓ 5-H-5 sunucunun bakiye hesabı (stk2_a4d_bakiye) istemcinin görünüm üstündeki hesabıyla aynı — {"once":-25,"bakis":"Genel","durum":"hesaplandi","para_birimi":"TRY"} / {"TRY":-25}
-✓ 5-H-6 aynı hakedişin yeniden onayı ikinci cari kaydı oluşturmaz (ret ya da kayıtlı sonuç); görünümdeki satır sayısı değişmez — M2440 «Hakediş hkd-f074795d93ae4f14beae1e0b0ec4a7b6 zaten onaylandı (kesin; fiş İŞ-261215001): onaylanamaz — kayıt ya» satır 1
+✓ 5-H-6 aynı hakedişin yeniden onayı ikinci cari kaydı oluşturmaz (ret ya da kayıtlı sonuç); görünümdeki satır sayısı değişmez — M2440 «Hakediş hkd-f5f61b0322704dd0a1f53c11ee065df3 zaten onaylandı (kesin; fiş İŞ-261215001): onaylanamaz — kayıt ya» satır 1
 
 ── C — aynı kaynağa eşzamanlı iki geri alma (iki bağlantı, iki ayrı istek)
 ✓ 5-C-1 faturasız irsaliyeye eşzamanlı iki geri alma: ikinci fiş kilidinde bekler, ilki kesinleşince M2072 (zaten geri alınmış); stok bir kez döner (+5) — M2072 «Fiş zaten geri alınmış: CIK-261215000006» net 195→200 {"f":true,"h":1}
@@ -137,10 +137,39 @@ A4 dilim 5 — S-3 bütünlük ALTYAPI SINAMASI (gerçek satış / fatura yazıc
 ✓ 5-R-2 pasif cari: mali yarı stok fişinden SONRA reddedilir (S5001, sınama yazıcısının cari denetimi); işlem içinde yazılmış stok fişi de geri alınır — bütün tablolar aynı — S5001 «Sınama yazıcısı: cari yok ya da pasif»
 ✓ 5-R-3 stok yazmaları durdurulmuşken birlikte yazım, sonradan fatura ve kaynağa bağlı iade M2002; bütün tablolar aynı — KABUL M2002 «Stok yazmaları durduruldu: sınama: durdurma — işlem kaydedilmedi» M2002 «Stok yazmaları durduruldu: sınama: durdurma — işlem kaydedilmedi» M2002 «Stok yazmaları durduruldu: sınama: durdurma — işlem kaydedilmedi»
 ✓ 5-R-3b durdurma kaldırılınca aynı sonradan fatura yazılır (ret geçici durumdan; kalıcı iz bırakmadı) — KABUL KABUL
-⚠ 5-R-4 BULGU pasif varyant: model 2 stok fişi (stk2_fis_yaz) pasif varyantı REDDETMİYOR — ÇIK (sevk + fatura grubu) ve GİR ikisi de yazıldı. Model 1 kuralı (KR074): pasif varyanta giriş yok, çıkış serbest. Sunucu reddi olmadığı için «ret + grup değişmezliği» ölçülemedi; karar gerekiyor (değiştirilmedi) — ölçüm: kabul edildi · ÇIK grup KABUL · GİR KABUL · fiş 6→8 bağ 1→2
+✓ 5-R-4 pasif varyant (M4-5b): sevk + fatura + tahsilat grubu ve bağsız GİR M2043; fiş, bağ, grup isteği, fatura, tahsilat yok — bütün tablolar aynı — M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyantla yeni işlem (çıkış / sevk) yapılmaz; geri alma, ayırm» M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyanta giriş yalnız kaynak sevke bağlı iade olarak yazılır (»
 ✓ 5-R-5 MB-7 denetimi temiz — []
 ✓ 5-R-6 kapalı dönem (D1 kapandı, D2 açık): D1 irsaliyesinin geri alınması M2071; bekleyen faturalı D1 kabulünde «bekleyen çöz + geri al» M2071 ve bekleyen bağ ÇÖZÜLMEMİŞ, fatura durumu aynı — bütün tablolar aynı — KABUL M2071 «Kapalı dönemin (D1) fişi geri alınamaz — ileri düzeltme fişi kesin» M2071 «Kapalı dönemin (D1) fişi geri alınamaz — ileri düzeltme fişi kesin» {"durum":"bekleyen","md":"bekleyen"}
 ✓ 5-R-7 yeni birlikte yazım açık döneme (D2) düşer — kapalı döneme yazılmaz — KABUL KABUL dönem D2
 
-SONUÇ (altyapı sınaması): 115 ✓ / 0 ✗ / 1 ⚠ (31 sn)
-Bulgular (karar gerekiyor, geçti / kaldı sayılmadı): 5-R-4
+── P — pasif varyant (M4-5b): fiş / sevk + fatura / satış iadesi / geri alma / yeniden etkinleştirme / eşzamanlılık
+✓ 5b-P-0 kurulum: M4-5 üstüne kurulur; ikinci kurulum önkoşulda durur; M4-5b kuruluyken M4-5 geri alması durur (işlev izi) ; beş tetikleyici (4 anında + 1 ertelenmiş); iç işlevler anon / authenticated / service_role'e kapalı; geri al temiz kaldırır; yeniden kurulur — t1 true t2 false g1 false izin 0 g2 true kalan 0 t3 true · stk2_hareket:stk2_pv_iade_denetle,stk2_hareket:stk2_pv_koru,stk2_usta_hareket:stk2_pv_koru,stk_tahsis:stk2_pv_koru,stk_yolda_bag:stk2_pv_koru
+✓ 5b-P-1 pasif varyanta GİR (bağsız giriş) M2043; bütün tablolar aynı — M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyanta giriş yalnız kaynak sevke bağlı iade olarak yazılır (»
+✓ 5b-P-2 pasif varyanta ÇIK, TRF ve sevk + fatura + tahsilat grubu M2043; fiş, bağ, fatura, tahsilat yok — bütün tablolar aynı — M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyantla yeni işlem (çıkış / sevk) yapılmaz; geri alma, ayırm» M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyantla yeni işlem (transfer) yapılmaz; geri alma, ayırma çö» M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyantla yeni işlem (çıkış / sevk) yapılmaz; geri alma, ayırm»
+✓ 5b-P-3 pasif varyantta EKSİK bağlı iade (giriş 2, kaynağa bağlı 1): işlem sonunda M2043, iade fişi ve bağ geri döner — bütün tablolar aynı — M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyanta giriş yalnız kaynak sevke bağlı iade olarak yazılır (»
+✓ 5b-P-4 pasif varyantta kaynak sevke bağlı satış iadesi (3) yazılır: iade bağı tam, kaynak kalanı 10→7, depo +3 — KABUL kalan 10→7 net 38→41
+✓ 5b-P-5 iade miktarla sınırlı: kalan 7'yi aşan iade (8) M2511 — bütün tablolar aynı — M2511 «Sevk satırı 6 (fiş CIK-261215000006) faturalanmamış ve iade edilmemiş kalan 7 — istenen 8: faturalanmış miktar»
+✓ 5b-P-6 pasif varyantta geri alma serbest: önceki sevk (2) geri alınır; iade fişi geri alınır, iade bağı çözülür, kaynak kalanı 7→10 — KABUL KABUL kalan 10 {"coz":1,"n":1}
+✓ 5b-P-7 yetkili açıkça yeniden etkinleştirince aynı GİR ve ÇIK yazılır (kural kalıcı iz bırakmadı) — KABUL KABUL
+✓ 5b-P-8 yazma önce (bağsız GİR, varyant etkin) ↔ pasifleştirme: pasifleştirme yazma kesinleşene kadar bekler; ikisi de geçer, giriş pasiflikten ÖNCE yazılmış — KABUL KABUL
+✓ 5b-P-9 pasifleştirme önce ↔ yazma (ÇIK): yazma bekler, pasifleştirme kesinleşince M2043; hiçbir hareket eklenmez — KABUL M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyantla yeni işlem (çıkış / sevk) yapılmaz; geri alma, ayırm»
+✓ 5b-P-10 pasifleştirme önce ↔ bağsız GİR: yazma bekler, işlem sonunda (ertelenmiş denetim) M2043; hiçbir hareket eklenmez — KABUL M2043 «Varyant pasif: «Ekran Bot / Siyah / 41» — pasif varyanta giriş yalnız kaynak sevke bağlı iade olarak yazılır (»
+✓ 5b-P-11 pasifleştirme önce ↔ kaynağa bağlı iade: iade bekler, sonra YAZILIR (pasiflik iadeyi engellemez); kaynak kalanı 4→3 — KABUL KABUL kalan 3
+✓ 5b-P-12 yazma açıkken geri dönerse (yanıt kaybı / iptal): bekleyen pasifleştirme sonra geçer; yarım hareket yok — KABUL KABUL
+✓ 5b-P-13 P yarışlarında kilitlenme (40P01) sayısı 0 — 40P01: 0 / 10
+✓ 5b-P-14 MB-7 denetimi temiz — []
+
+── U — pasif varyant (M4-5b): ayırma / ustaya verme / aktarma / teslim tüketimi / mal kabul RET; iade / çözme / üretim geri alma SERBEST
+✓ 5b-U-0 hazırlık (varyant etkin): başlat + ayır 30, iş 1'e 25, iş 2 + ek 2 (kalan ayrılmış 3), alıştan yolda 5; ikinci üretim (ur-2) aynı varyantta ayırmasız ihtiyaç 10 — + + + + + + + us 25/2 ay 3 yol 5
+✓ 5b-U-1 pasif varyantta yeni normal işlem M2043: ayırma (AYR), ustaya verme (yeni iş + ek malzeme), ustadan ustaya aktarma, Teslim Al tüketimi, mal kabul (ALG) — bütün tablolar aynı — M2043 «Varyant pasif: «Ekran Bot / Siyah / 40» — pasif varyantla yeni işlem (ayırma) yapılmaz; geri alma, ayırma çözm» M2043 «Varyant pasif: «Ekran Bot / Siyah / 40» — pasif varyantla yeni işlem (ustaya verme) yapılmaz; geri alma, ayırm» M2043 «Varyant pasif: «Ekran Bot / Siyah / 40» — pasif varyantla yeni işlem (ustaya verme) yapılmaz; geri alma, ayırm» M2043 «Varyant pasif: «Ekran Bot / Siyah / 40» — pasif varyantla yeni işlem (ustadan ustaya aktarma) yapılmaz; geri a» M2043 «Varyant pasif: «Ekran Bot / Siyah / 40» — pasif varyantla yeni işlem (teslimde tüketim) yapılmaz; geri alma, a» M2043 «Varyant pasif: «Ekran Bot / Siyah / 40» — pasif varyantla yeni işlem (mal kabul girişi) yapılmaz; geri alma, a»
+✓ 5b-U-1b ayırma devri (DEV, nedenli, ur-1 → ur-2): kaynaktan çözme serbest ama hedefe yeni ayırma M2043 → bütün fiş geri döner; bütün tablolar aynı — M2043 «Varyant pasif: «Ekran Bot / Siyah / 40» — pasif varyantla yeni işlem (ayırma devri) yapılmaz; geri alma, ayırm»
+✓ 5b-U-2 pasif varyantta ustadan gerçek malzeme iadesi serbest: 2 serbest depoya, 1 aynı ihtiyaca (yeniden ayrılır); ustada 25→22, ayrılmış 3→4 — KABUL KABUL us 22 ay 4
+✓ 5b-U-3 iade miktarla sınırlı: ustadaki 22'yi aşan iade reddedilir (pasiflik değil, mevcut sınır) — M2220 ««SNM-1» (üretim ur-1) adım 1, iş atm-55b5206a20a7411ba22d77866601dba1 ustasında «Ekran Bot / Siyah / 40» ihtiy»
+✓ 5b-U-4 pasif varyantta ayırma çözme serbest: depo ayırması 4→0 (ÇÖZ), alıştan yolda ayırma 5→0 — KABUL KABUL ay 0 yol 0
+✓ 5b-U-5 pasif varyantta üretim geri alma serbest: iş 2'ye ek malzeme (2) geri alınır, ustada 0 — KABUL us 0
+✓ 5b-U-6 yeniden etkinleştirince ayırma (3) ve ustaya verme (1, ayrılmıştan) yazılır; ustada 22→23 — KABUL KABUL
+✓ 5b-U-7 ustaya verme ↔ pasifleştirme: verme önce → pasifleştirme bekler, ikisi geçer (ustada 23→24); pasifleştirme önce → verme bekler, M2043, ustada aynı (24) — KABUL KABUL 24 · KABUL M2043 «Varyant pasif: «Ekran Bot / Siyah / 40» — pasif varyantla yeni işlem (ustaya verme) yapılmaz; geri alma, ayırm» 24
+✓ 5b-U-8 A1–A3 denetimi temiz — []
+
+SONUÇ (altyapı sınaması): 141 ✓ / 0 ✗ / 0 ⚠ (41 sn)
+rc=0

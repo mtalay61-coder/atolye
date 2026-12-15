@@ -191,10 +191,90 @@ Sınama çıktısı "⚠" satırını geçti / kaldı saymaz; SONUÇ satırında
   bu altyapıyı kapıdan geçerek kullanıyor mu (5-K1: "kapıyı atlayan A yazıcısı = 0"); fatura **kur / defter** kuralları; yeni fatura /
   makbuzun **cari kartı, ekstre ve bakiyeye bir kez yansıması** (5-K12; bu turda yalnız hakediş için ölçüldü); mal taşıyan bağsız fatura
   satırının reddi (5-K6).
-- **Açık bulgu (karar bekliyor):** pasif varyant (5-R-4). Bu kabul pasif varyant kuralını içermez; kural sunucuya eklenene kadar
-  "pasif varyant reddinde grup değişmezliği" ölçülmüş sayılmaz.
-- **Açık sınama notu:** a4o O-B8 ilk koşudaki tek seferlik ayna farkı (nedeni belirlenmedi).
+- **Pasif varyant ölçütü bu kabulde GEÇMEDİ** (15 Aralık 5. tur kullanıcı kararı: "bu ret ölçütünü geçti göstermeyelim"). 5-R-4
+  ölçümünde model 2 sunucusu pasif varyantı reddetmiyordu; dilim 5 kabul ölçütlerinden "pasif varyant reddinde bütün grubun
+  değişmezliği" bu kabulün içinde KARŞILANMAMIŞ olarak kalır. Açık, **ayrı ve ZORUNLU düzeltme** olarak kaydedildi; düzeltme §10'da
+  (M4-5b) ayrı paket olarak yerelde uygulandı ve ölçüldü — bu, dilim 5 kabulünü geriye dönük "geçti"ye çevirmez; M4-5b'nin kabulü
+  kullanıcının ayrı kararıdır.
+- **Açık sınama notu:** a4o O-B8 ilk koşudaki tek seferlik ayna farkı — nedeni BELİRLENMEDİ ve AÇIK. Sonraki temiz geçişler (B-yalnız
+  ×2 M4-5, B-yalnız ×1 M4-4, tam ×1 M4-5; §10'daki M4-5b'li tam koşu da dahil) kök neden çözümü SAYILMAZ.
 - Başka firma (5-K4 v) tek firmalı fikstürde ölçülmedi. Alış iadesi sonraki kapsam.
 
 Bu kayıt "genel stok denetimi tamamlandı", "A3 tamamlandı", "hakediş tamamlandı" ya da "mali düzeltme tamamlandı" anlamına gelmez;
 canlı uygunluğu iddia etmez. Canlı / main / yayın / ücret taşıma yok.
+
+## 10. Pasif varyant kuralı — ayrı ve zorunlu düzeltme (M4-5b, 15 Aralık 5. tur; YALNIZ YEREL)
+
+**Karar (kullanıcı, 15 Aralık):** yeni modelde pasif varyantla yeni normal işlem başlatılmaz — giriş, çıkış / sevk, transfer, ayırma ve
+ustaya verme sunucuda reddedilir. Geçmişi sonuçlandıran geri alma, ayırmayı çözme ve gerçek malzeme iadesi yalnız pasiflik nedeniyle
+engellenmez; bunlar kaynak belgeye bağlı ve miktarla sınırlıdır. Eski bir işi pasif varyantla sürdürmek gerekiyorsa yetkili kişi açıkça
+yeniden etkinleştirir. Kontrol ortak sunucu katmanında; model 1'in davranışı bu turda değişmez.
+
+### 10.1 Teslim edilenler
+
+| Dosya | md5 (ilk 8) | Ne |
+|---|---|---|
+| `stok-v2/model2/M4-5b-pasif-varyant.sql` | `b3f816f3` | Önkoşul M4-5; dört satır defterine BEFORE INSERT `stk2_pv_koru` + `stk2_hareket`'e ertelenmiş `stk2_pv_iade_denetle`; hata M2043 |
+| `stok-v2/model2/M4-5b-pasif-varyant-geri-al.sql` | `bf9b69a3` | Tetikleyici + iki iç işlevi kaldırır (veri tablosu yok) |
+| `test/model2/a4s3-sinama.js` | `7f06f6ce` | Yeni P ve U grupları; R-4 artık bulgu değil, M4-5b kurulu kopyada ret + ayna sınaması |
+| `test/model2/ortak.js` | `7e77854c` | `ikili`: COMMIT anındaki hata (ertelenmiş kısıt) o tarafın sonucu olarak döner (önceden fırlatırdı); geriye uyumlu |
+| `a1` / `a3` / `a4d` / `a4o` sınamaları | — | M4-5b regresyon kancası (`M4_EK` listesi, `A3_M45B`, `A4_M45B`); a1 beklenen tetikleyici listesine iki satır |
+
+**Neden ortak katman = satır defterleri:** model 2'nin bütün yazıcıları (stk2_fis_yaz, tahsis_yaz / transfer, yolda_yaz, kabul_onay → ALG,
+uretim_baslat, is_ver, teslim_al, iade_al, aktar, malzeme_kapat, yolda_bayat_coz; ileride dilim 8 / A5 yazıcıları) varyant taşıyan dört
+defterden birine (stk2_hareket, stk_tahsis, stk_yolda_bag, stk2_usta_hareket) satır ekleyerek yazar. Geri alma yolları satır EKLEMEZ,
+var olanı iptal eder (UPDATE) → tetikleyiciye hiç uğramaz. Hiçbir yazıcı gövdesi değişmedi; yeni yazıcı eklendiğinde kural kendiliğinden
+uygulanır. Model 1 tablolarına tetikleyici eklenmedi, model 1 işlevi değişmedi.
+
+### 10.2 Sınıflama (yalnız varyant PASİFSE)
+
+| Yol | Sonuç | Sınır |
+|---|---|---|
+| Fiziksel defterde GİR (bağsız), ÇIK / sevk, TRF, SAY, ACL, ACD, ALG (mal kabul), UST, TUK, MAM, AKT | **M2043** | — |
+| Ayırma defterlerinde ARTIRAN satır: AYR, DEV hedefi, TRF hedefi, YOL «bağla», ALG | **M2043** | — |
+| Usta defterinde ust, ust_fazla, akt_giris / akt_cikis, tuketim, fire | **M2043** | — |
+| Ayırma defterlerinde AZALTAN satır (ÇÖZ, YOL «çöz», YCZ, KAP içi çözme) | serbest | bakiye ≥ 0 + kaynak bağı |
+| IAD (İade al / Teslim Al içindeki iade) ve KAP'ın depo girişi / yeniden ayırması; usta defterinde `iade` | serbest | usta bakiyesi ≥ 0 + usta kaynak bağı |
+| GİR **yalnız** satırın TAMAMI aynı işlemde M4-5 iade bağıyla geri alınmamış, aynı varyantlı sevk satırına bağlıysa (satış iadesi) | serbest | iade ≤ faturalanmamış kalan (M2511) |
+| Geri alma (stk2_geri_al, stk2_uretim_geri_al, bekleyen çöz + geri al) | serbest | mevcut kurallar (M2071–M2074, M2501–M2503 …) |
+
+Bir fişte hem serbest hem reddedilen satır varsa (ör. DEV: kaynaktan çözme + hedefe ayırma) BÜTÜN fiş düşer.
+
+**Seçimler (Claude'un; onayınıza sunulur):** (a) SAY / ACL / ACD (sayım, açılış) da "yeni hareket" sayıldı; (b) DEV yeni ayırma sayıldı;
+(c) AKT (ustadan ustaya) transfer sayıldı; (d) Teslim Al tüketimi (TUK) ve mamul girişi (MAM) "işi sürdürmek" sayıldı; (e) malzeme
+kapatmadaki **fire** iade sayılmadı (reddedilir). Hepsinde yol: yetkili kişi varyantı yeniden etkinleştirir. (f) Yeni bir etkinleştirme
+işlevi açılmadı — mevcut model 1 yolu ve yetkisi geçerli; sınamada etkinleştirme doğrudan tablo güncellemesiyle yapıldı.
+
+**Eşzamanlılık tasarımı:** tetikleyici varyant satırını FOR SHARE kilitler (etkin varyantta da). Pasifleştirme yazma kesinleşene kadar bekler;
+pasifleştirme önce kilitlediyse yazma bekler ve kesinleşmiş pasif değeri görür. **Model 1'e yan etkisi:** model 1'in aynı varyant satırını
+güncellemesi, o varyantı yazan bir model 2 işlemi bitene kadar (milisaniyeler) bekler; ret ya da davranış değişikliği yoktur.
+
+### 10.3 Sonuçlar (`a4s3-sinama.js`, den210_208 ve den210: ikisi de **141 ✓ / 0 ✗ / 0 ⚠**, önceki 115/0/1⚠)
+
+| Kod | Ölçüm | Sonuç |
+|---|---|---|
+| 5b-P-0 | kurulum / ikinci kurulum durur / M4-5 geri alması M4-5b kuruluyken durur / 5 tetikleyici / iç işlevler 3 role kapalı / geri al temiz / yeniden kur | ✓ |
+| 5b-P-1, P-2 | GİR, ÇIK, TRF, sevk + fatura + tahsilat grubu → M2043; **bütün public tablolar + mali belge aynı** | ✓ |
+| 5b-P-3 | eksik bağlı iade (giriş 2, bağ 1) → işlem sonunda M2043; iade fişi ve bağ geri döner, bütün tablolar aynı | ✓ |
+| 5b-P-4, P-5 | kaynak sevke bağlı satış iadesi (3) yazılır, kalan 10→7; kalanı aşan iade (8) M2511, tablolar aynı | ✓ |
+| 5b-P-6 | pasifken önceki sevkin geri alınması ve iade fişinin geri alınması (bağ çözülür, kalan 7→10) | ✓ |
+| 5b-P-7 | yeniden etkinleştirince GİR ve ÇIK yazılır | ✓ |
+| 5b-P-8…P-12 | **eşzamanlılık:** yazma önce → pasifleştirme bekler, ikisi geçer; pasifleştirme önce → ÇIK bekler + M2043, bağsız GİR bekler + işlem sonunda M2043 (hareket eklenmez); pasifleştirme önce → kaynağa bağlı iade bekler ve YAZILIR; yazma geri dönerse bekleyen pasifleştirme geçer, yarım hareket yok | ✓ |
+| 5b-P-13 / U-7 | 40P01 = 0 | ✓ |
+| 5b-U-1, U-1b | AYR, yeni iş + ek malzeme (UST), AKT, Teslim Al tüketimi, mal kabul (ALG), nedenli DEV → M2043; bütün tablolar aynı | ✓ |
+| 5b-U-2, U-3 | ustadan iade (serbest + aynı ihtiyaca) serbest; ustadakini aşan iade mevcut sınırla (M2220) reddedilir | ✓ |
+| 5b-U-4, U-5 | ayırma çözme (ÇÖZ 4→0), alıştan yolda çözme (5→0), üretim geri alma (ek malzeme) serbest | ✓ |
+| 5b-U-6, U-7 | yeniden etkinleştirince ayırma + ustaya verme; ustaya verme ↔ pasifleştirme iki sıra | ✓ |
+| 5-R-4 | (eskiden ⚠ BULGU) sevk + fatura + tahsilat grubu ve bağsız GİR → M2043, bütün tablolar aynı | ✓ |
+
+**Regresyon (M4…M4-5 + M4-5b kurulu):** a1 184 ✓ / 0 ✗ / 2 ⚠ (⚠'ler önceki koşuyla aynı), a2 (R hariç, önceki düzen) 79 / 0, a3 260 / 0,
+a4d 95 / 0, a4o 85 / 0 — çıktılar `cikti/*-m45b*.txt`. a4o'nun bu temiz geçişi O-B8'in ilk başarısızlığını AÇIKLAMAZ (§9.5).
+
+### 10.4 Ölçülmeyenler
+
+- Yazıcı yoluyla ölçülmedi (sınıflama tetikleyicide var, yazıcı sınaması yok): SAY / ACL / ACD, MAM (mamul girişi), KAP içindeki fire,
+  YCZ (bayat kalem çözme).
+- Model 1 ile birlikte çalışırken varyant satırı kilidinin model 1 ekranlarına süre etkisi (yük altında) ölçülmedi.
+- Başka firma (5-K4 v) ve canlıya hizalı taban ölçülmedi.
+
+Bu bölüm M4-5b'nin yerel ölçümüdür; kabul kararı kullanıcınındır. Canlı / main / yayın / ücret taşıma yok.

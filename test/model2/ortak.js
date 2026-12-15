@@ -62,10 +62,12 @@ async function ikili(db, sqlA, pA, sqlB, pB, { aSonu = "commit" } = {}) {
       if (w && w.t === "Lock") { bekledi = true; break; }
       await uyu(30);
     }
-    await a.query(ra.ok && aSonu === "commit" ? "commit" : "rollback");
-    const rb = await pb;
-    await b.query(rb.ok ? "commit" : "rollback");
-    return { a: ra, b: rb, bekledi };
+    // COMMIT hatası (ertelenmiş kısıt) o tarafın sonucudur: başarı sayılmaz, hata olarak döner.
+    let sa = ra;
+    if (ra.ok && aSonu === "commit") { const k = await dene(a, "commit"); if (!k.ok) { sa = k; await dene(a, "rollback"); } } else await a.query("rollback");
+    let rb = await pb;
+    if (rb.ok) { const k = await dene(b, "commit"); if (!k.ok) { rb = k; await dene(b, "rollback"); } } else await b.query("rollback");
+    return { a: sa, b: rb, bekledi };
   } finally { await a.end(); await b.end(); await g.end(); }
 }
 

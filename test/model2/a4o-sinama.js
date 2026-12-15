@@ -905,6 +905,8 @@ async function grupD() {
     if (process.env.A4_M44) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-4-hakedis-duzeltme.sql")]);
     // A4 dilim 5 regresyonu: A4_M45=1 (A4_M44 ile) M4-5'i de kurar — hakediş onayı S-3 bağ defteri / stk2_hareket tetikleyicisiyle aynı mı.
     if (process.env.A4_M44 && process.env.A4_M45) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql")]);
+    // Pasif varyant kuralı regresyonu: A4_M45B=1 (A4_M45 ile) M4-5b'yi de kurar.
+    if (process.env.A4_M44 && process.env.A4_M45 && process.env.A4_M45B) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5b-pasif-varyant.sql")]);
     const G = { K: grupK, O: grupO, T: grupT, Y: grupY, B: grupB, G: grupG, R: grupR, E: grupE, D: grupD, P: grupP };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {

@@ -936,6 +936,8 @@ if (require.main === module) (async () => {
     psql(A3.FIKS, ["-f", M44]);
     // A4 dilim 5 regresyonu: A4_M45=1 M4-5'i de kurar (düzeltme / teslim geri alma yolları S-3 tetikleyicisiyle aynı mı).
     if (process.env.A4_M45) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql")]);
+    // Pasif varyant kuralı regresyonu: A4_M45B=1 (A4_M45 ile) M4-5b'yi de kurar.
+    if (process.env.A4_M45 && process.env.A4_M45B) psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M4-5b-pasif-varyant.sql")]);
     const G = { K: grupK, Y: grupY, S: grupS, D: grupD, M: grupM, G: grupG, T: grupT, I: grupI, E: grupE, B: grupB };
     for (const g of SECIM) if (G[g]) await G[g]();
   } catch (e) {
