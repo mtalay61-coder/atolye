@@ -43,6 +43,9 @@ Tek senaryo: `cd test && node derle.js && node paket-test.js && node senaryo-<ad
 Bilinen test boşlukları: paralel koşuda birkaç senaryo oynak — FARKLI çıkanı tek başına yeniden koş. (`tedarik-girisleri`
 eskiden hep FARKLI'ydı: senaryo WhatsApp penceresinin adresini gezinme bitmeden okuyordu; 17 Kasım'da düzeltildi.) (Taşımada kaybolan 15 senaryo 27 Eylül'de
 yeniden yazıldı; bkz. DEVAM-NOTU v1.505.0.)
+Yenileme / gezinme yapıp kalıcı depoya bakan YENİ sınama https test kökeninden açılır (`uygulamaAc(..., { adres: TEST_KOK + "test.html" })`):
+Playwright Chromium'da file:// + başlangıç betiği ilk okunan depoyu zaman zaman boş gösterir (wplan 240 §18; `test/kok-denetim.js`
+kosu.sh'ta denetler; eski 19 dosya listede — ölçülmedi, çözülmüş sayılmaz).
 `src/137`, `237` derlenmiş (React.createElement) hâlde; dokunulursa JSX'e çevir.
 
 ## Değişiklik akışı

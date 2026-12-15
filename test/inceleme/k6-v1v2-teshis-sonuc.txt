@@ -1,4 +1,6 @@
 # k6 V-1/V-2 teşhisi — sonuç özeti (16 Aralık; yerel; yollar/kişisel bilgi yok)
+# https koşusu: 13 = h0 (ilk doğrulama) + 12 toplu ölçüm (hy1–hy6, hg1–hg6); hepsi temiz.
+# Sonuç: sınama kökeni sorunu güçlü biçimde desteklendi (929 bağı doğrudan izlenmedi).
 # yukleme_ilk > 1 → o koşuda sessionStorage boş gelen yükleme var (ilk değer 1 olağan).
 
 ## Yeni düzenek, file://

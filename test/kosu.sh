@@ -8,6 +8,8 @@ cd "$KOK"
 node derle.js
 node paket-test.js
 HATA=0
+# KÖKEN DENETİMİ (16 Aralık): yenileme/gezinme yapan yeni sınama file:// kökeninde açılmasın (wplan 240 §18; kok-denetim.js).
+node kok-denetim.js || HATA=1
 node birim-toplu-silme-kilidi.js || HATA=1
 node birim-yazma-dayaniklilik.js || HATA=1
 node birim-tekil-birlestir.js || HATA=1
