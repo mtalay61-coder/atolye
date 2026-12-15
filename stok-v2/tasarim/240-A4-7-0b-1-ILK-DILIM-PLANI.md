@@ -497,7 +497,7 @@ kaydının gerçek biçimi (`veri.veri` altında ürün kopyası) ayrıca düzel
 - Cihaz: açık depo, localStorage, ekran — tohum yok. Çevrimdışı yeniden açılış: giriş ekranı, tohum yok, cihaz kopyası ezilmedi, Fiyat
   Listesi menüsü yok.
 - Maliyet kaynağı: Excel / Yazdır düğmeleri kapalı → ÖLÇÜLMEDİ (maliyet bu dilimin dışında, açık).
-- **AÇIK BULGU (kapanmadı, karar bekliyor):** Yönetici oturumunda alınan günlük cihaz yedeği (`yedek:<gün>`, 093 `otomatikYedekAl`,
+- **AÇIK BULGU (926 ölçümü; 1.744.927'de kullanıcı kararıyla ele alındı — §15):** Yönetici oturumunda alınan günlük cihaz yedeği (`yedek:<gün>`, 093 `otomatikYedekAl`,
   kullanıcıdan bağımsız tam anlık görüntü) yetkisiz kullanıcı girdikten sonra cihazda 8 tohumla durur; ancak o kullanıcının aynı gün
   yedeği alınınca üzerine yazılır. Ekranda gösterilmedi; içerik cihaz deposunda. Seçenekler: silmek / maskelemek / sahibine bağlamak
   (kullanıcı kararı). Geri yüklemenin bayrak açıkken KR165 ile durduğu koddan çıkarımdır (036 `tamTabloYoluEngeli`), ÖLÇÜLMEDİ; geri yükle
@@ -533,3 +533,55 @@ Söylenebilen (yalnız yerel, bayrak sınama kopyasında açık): stok kartı fi
 yerel kopya, Fiyat Listesi çıktıları, JSON / Excel yedek, portal) yetkisiz kullanıcıya ölçülen yollarda verilmedi; başkasının bekleyen
 yazması yeni oturumla gönderilmiyor. Söylenemeyen: sipariş / fiş fiyatları (Y7), maaş (B6), maliyet / türetilmiş tutarlar açık; günlük
 cihaz yedeği açık bulgusu kararsız; §14.5 ölçülmedi. Yerel kapanış verilmedi; canlı bayrak ayrı onay.
+
+## 15. Günlük cihaz yedeği sahipliği (16 Aralık, istemci 1.744.927; YALNIZ YEREL)
+
+Kullanıcı kararı (16 Aralık): günlük otomatik cihaz yedeği (`yedek:YYYY-AA-GG`, 093 `otomatikYedekAl`) kalıcı arşiv DEĞİL, yeniden
+üretilebilir yerel kopyadır. Kullanıcı / firma değişiminde, çıkışta ve mali görme yetkisi daraldığında eski günlük yedeklerin HEPSİ
+(yalnız bugünkü değil) silinir; sonraki yedek o anki kullanıcının bellekteki — okuyabildiği — veriden alınır. Bekleyen yazmalar ve sonucu
+belirsiz işlemler temizliğe girmez, sahiplerine bağlı kalır.
+
+### 15.1 Uygulama
+- 049: sahip etiketi `gunlukYedek:sahip@<firma>` = {firma, kullanıcı, görme özeti} — mali önbellek ve bekleyen demeti etiketlerinden AYRI.
+  `gunlukYedekKarari` (etiket yok / başka kullanıcı / başka firma / görme daraldı → temizle), `gunlukYedekleriTemizle` (yalnız
+  `^yedek:\d{4}-\d{2}-\d{2}$`), `gunlukYedekSahipligiUygula` (temizlik başarısızsa etiket yazılmaz, hata yukarı çıkar),
+  `gunlukYedekleriCikistaTemizle`. Kullanıcı kimliği oturum jetonunun `sub`'ı; jeton yoksa uygulama kullanıcısının kimliği (seçim).
+- 093: yedek almadan önce sahiplik uygulanır (anlık görüntü beklemeden önce alınır); temizlik başarısızsa yedek YAZILMAZ. Giriş
+  ekranındayken yedek alınmaz (seçim). Açılış etkisi artık tek seferlik değil, `kullanıcı | görme` anahtarı değişince yeniden çalışır.
+- 100 çıkış: günlük yedekler silinir, etiket kaldırılır; yeniden yükleme temizliği en çok 3 sn bekler (bitmezse sonraki açılışta etiket
+  bulunmaz → yine temizlenir). 032 firma değişimi: eski firmanın deposundaki günlük yedekler yenilemeden önce silinir (aynı bekleme).
+- DOKUNULMAYAN: bekleyen demeti (`bekleyen:*`, `tanimlar:bekleyen-taban*`, `fis:dogrulanacak`), parklar, stk2 belirsiz işlemler, veri
+  anahtarları. **`yedek:geri-yukleme-oncesi`** (geri yüklemeden hemen önceki kurtarma kopyası) temizliğe GİRMEZ — seçim (veri koruma:
+  geri yükleme bulutu değiştirdiği için yeniden üretilemeyebilir); Yönetici geri yükleme yaptıysa kart fiyatıyla cihazda kalır. AÇIK MADDE
+  (k5'te ölçüldü, 8 tohum; karar kullanıcıda).
+
+### 15.2 Ölçüm (yalnız yerel PG, şablon den210_m70a + M7-0b1, bayrak yalnız sınama kopyasında açık)
+- `test/birim-gunluk-yedek.js` (kosu.sh'a eklendi): karar 8, sahip hesabı 2, sahte pencerede uygulama 9 — tümü geçti. Liste alınamazsa
+  hata yukarı çıkar, etiket eski kalır; çıkışta liste alınamazsa etiket yine kaldırılır.
+- `test/inceleme/k5-gunluk-yedek.js` → `k5-gunluk-yedek-sonuc.txt`: **26 geçti, 0 kaldı.** Y Yönetici açılış yedeği 8 tohum (olumlu
+  denetim) + iki eski gün aynı tohumla + gönderilemeyen sipariş düzeltmesi → C çıkış: üç günlük yedek de silindi, bekleyen demeti ve
+  sahip etiketi yerinde → H yetkisiz kullanıcı: yeni yedek alındı, tohum yok; Yönetici'nin bekleyeni onun adına park, gönderilmedi, ekranda
+  yok → R yeniden açılış: tohum yok, park duruyor → E çıkış yolu atlanmış kullanıcı değişimi (etiket önceki Yönetici + tohumlu eski gün):
+  temizlendi → G aynı kullanıcıda görme daralması (gerçek yetki değişikliği): olumlu denetim 8 tohum, daraltma sonrası eski yedekler
+  silindi, yenisinde tohum yok → S Yönetici döndü: kendi parkı geri kondu, kendi oturumuyla gönderildi.
+- `k3-ciktilar` yeniden: **27 geçti, 0 kaldı, 0 açık bulgu** (926'daki açık bulgu satırı olağan denetime çevrildi ve geçti).
+- `k1-siparis-bekleyen` 34/0; Ö-4 bayrak açık 24/24, kapalı 15/15 (her biri tek koşu).
+- İlgili senaryolar (altın karşılaştırması): bekleyen-birak, yazma-kapisi, otomatik-cikis, firma-secimi, json-yedek, oturum, oturum-dustu,
+  bekleyen-yazma, cevrimdisi-kilit, bulut-kullanici, kullanici-kisit, demo-firma, kurulum-sihirbazi — 13/13 AYNI. Tam `kosu.sh`
+  bu sürümle KOŞULMADI (kullanıcı: yalnız ilgili sınamalar). `otomatik-cikis` kaydı değişmez: 926 tam koşusunda 284 AYNI + gerekçeli
+  değişiklik (altın güncellendi) ve başarılı tekil tekrar; 927'de tekil olarak yine AYNI.
+- ÖLÇÜLMEDİ: firma değişimi uçtan uca (yalnız birim "başka firma → temizle"); 3 sn bekleme aşıldığında davranış; gerçek tarayıcı
+  IndexedDB deposu (düzenek localStorage üzerinde taklit depo kullanır).
+
+### 15.3 Sınır
+Bu temizlik yalnız cihaz deposundaki günlük kopyalara ulaşır. Daha önce dışarı İNDİRİLMİŞ JSON / Excel yedek dosyaları kullanıcının
+dosya sisteminde ya da paylaşıldığı yerdedir; silinemez, geri alınamaz, geri çağrılamaz. Bu turdan önce başka cihazlarda alınmış günlük
+yedekler, o cihazda yeni sürüm ilk açıldığında (etiket yok → temizle) silinir; o ana dek durur.
+
+### 15.4 Söylenebilen / söylenemeyen (§14.7'nin güncellemesi)
+Söylenebilen (yalnız yerel, bayrak sınama kopyasında açık): stok kartı fiyatı ve §14'te sayılan kopyaları + günlük cihaz yedekleri,
+ölçülen yollarda yetkisiz kullanıcıya verilmedi / cihazda bırakılmadı; bekleyen yazmalar sahibine bağlı korundu. Söylenemeyen: sipariş /
+fiş fiyatları ve işlem belgeleri (Y7), maaş (B6), maliyet / türetilmiş tutarlar AÇIK; `yedek:geri-yukleme-oncesi` açık madde; §14.5
+Supabase önkoşulları (PostgREST sütun hakları, Realtime, Auth) ÖLÇÜLMEDİ; dışarı indirilmiş dosyalar kapsam dışı. Kart fiyatı ve
+kapsanan kopyaların yerel gizlilik dilimi kabule SUNULDU — kabul kullanıcıda; canlı bayrak, main, yayın, sürüm kapısı ayrı onay.
+
