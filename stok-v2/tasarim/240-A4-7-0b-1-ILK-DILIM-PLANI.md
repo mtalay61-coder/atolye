@@ -719,7 +719,7 @@ olarak kalır. Kart fiyatı diliminin dar yerel kabulü korunabilir; tüm cihaz 
   düzenekten mi (Chromium `file://` deposu / Playwright) üründen mi olduğu AYRILMADI. Sıklık: 929 boyunca 4 kez (2 teşhis koşusu, t2 [T], t7 [H]); son üç tam koşuda 0. Sonraki koşular için yükleme izi
   (her yüklemede anahtar sayısı, işaret, bekleyen anahtarları; ayrılışta aynısı) k6'ya eklendi; olay tekrar görülünce hangi geçişte
   boşaldığı okunabilecek.
-- **16 Aralık teşhisi (§18):** V-1 ve V-2'nin kaynağı DÜZENEK / ORTAM bulundu (Playwright Chromium, file:// kökeni + belge başı
+- **16 Aralık teşhisi (§18):** V-1 ve V-2 için sınama kökeni (düzenek / ortam) sorunu GÜÇLÜ BİÇİMDE DESTEKLENDİ (Playwright Chromium, file:// kökeni + belge başı
   başlangıç betiği → ilk okunan depo zaman zaman boş ve kalıcı boş); ürün kodu olmadan yeniden üretildi, https test kökeninde
   görülmedi. 929 örnekleriyle bağ çıkarımdır (o koşularda iz yoktu). Ürün kodu değişmedi.
 
@@ -736,13 +736,13 @@ olarak kalır. Kart fiyatı diliminin dar yerel kabulü korunabilir; tüm cihaz 
 ### 17.5 Durum
 Bu özel kurtarma yolu yukarıdaki sınırlarla kaydedildi; **AÇIK KABUL SINIRI** olarak kalır. Kart fiyatı diliminin dar yerel kabulü
 (§14) korunabilir; **tüm cihaz verilerinin güvenliği kabul edilmiş SAYILMAZ** (V-1, V-2 açık; üç temiz tekrar nedeni bilinmeyen kaybın giderildiğini kanıtlamaz). Canlı, main, yayın, sürüm kapısı kapsam dışı.
-16 Aralık ek (§18): V-1 / V-2 düzenek / ortam kaynaklı bulundu; kart fiyatı dar yerel kabulü korunur, tüm cihaz verilerinin
+16 Aralık ek (§18): V-1 / V-2 için sınama kökeni sorunu güçlü biçimde desteklendi; kullanıcı kararıyla bu kanıt ve sınırlarla TEŞHİS EDİLDİ; kart fiyatı dar yerel kabulü korunur, tüm cihaz verilerinin
 güvenliği yine kabul edilmiş SAYILMAZ (bu karar kullanıcınındır).
 
 ### 17.6 7a / 7b / 7c — kalanlar, tek öncelik listesi (öneri; sıra seçimdir)
 | # | İş | Dilim | Neden bu sırada |
 |---|---|---|---|
-| 0 | V-1 / V-2 nedeninin bulunması (cihaz verisi; yükleme izi hazır) — **16 Aralık: düzenek / ortam kaynaklı, §18** | önkoşul | Her dilimin yerel kopya ölçümleri bu iki bulgu açıkken güvenilmez; yeni dilimden önce |
+| 0 | V-1 / V-2 nedeninin bulunması (cihaz verisi; yükleme izi hazır) — **16 Aralık: teşhis edildi — sınama kökeni sorunu güçlü biçimde desteklendi, §18; durdurma kaldırıldı (kullanıcı)** | önkoşul | Her dilimin yerel kopya ölçümleri bu iki bulgu açıkken güvenilmez; yeni dilimden önce |
 | 1 | Hakediş / düzeltme cari satırı tutarı + `car_hareket.tutar/ek` okuma kapanışı; bakiyenin sunucu işlevinden okunması | 7b | Bugün yetkisize açık ana delik (238 §3.3); model 2 mali kayıtları bunun üzerinde |
 | 2 | `car_hareket.aciklama` içindeki tutar metni (K-6/7-4) | 7b | Sütun kapansa da metinden okunur; 1 ile birlikte karar |
 | 3 | İşlem belgelerindeki fiyat (Y7): `siparis_kalemleri.fiyat`, hareket kalemi `ek.birimFiyat`, `sonAlisFiyatlari`, `stk_fis` tutar/kalem | 7c + 7b | Kart fiyatıyla çoğu zaman aynı değer; açıkken "ürün fiyatı gizli" denemez |
@@ -807,13 +807,16 @@ Hepsi bu turda, yerelde; "koşu" = tam k6 akışı (Y → R1 → R2 → L1 → T
 | 12 | Yeni düzenek | **https test kökeni** | h0 + hy1–hy6: 7 koşu, hepsi 68 geçti / 0 kaldı; iz: her koşuda YUKLEME-ILK 1, KAYIP 0 | 0 | 0 |
 | 13 | Eski düzenek + iz (`K6_KOKEN=https`) | **https test kökeni** | hg1–hg6: 6 koşu, hepsi 67 geçti / 0 kaldı; iz: her koşuda YUKLEME-ILK 1, KAYIP 0 | 0 | 0 |
 
+https koşu sayısı (satır 12–13): **13** = h0 (ilk doğrulama, tek koşu) + 12 toplu ölçüm (hy1–hy6, hg1–hg6). Ara raporlardaki
+"12/12 temiz" yalnız toplu ölçümü sayar; h0 ile birlikte 13/13 temiz (rc 0, iz kaybı 0, sessionStorage boş yükleme 0).
+
 Negatif kontroller (dedektör çalışıyor mu): file:// — `ls` → KAYIP-LS · R2, `idb` → KAYIP-IDB · R2, `ssls` → KAYIP-LS (Node
 aynasıyla) · R2; https — `ls` → KAYIP-LS · R2, `ssls` → KAYIP-LS (Node aynasıyla) · R2. Hepsinde çıkış 3, depo + iz dökümü alındı.
 Kanıt dizinleri çalışma alanında (`<calisma>/v12/…`); seçilmiş maskeli özet `test/inceleme/k6-v1v2-teshis-sonuc.txt`.
 Ürünün sessionStorage kullanımı tarandı: yalnız sürüm geçişi (030), açık pencereler (095), kilit yeniden açılış zamanı (100); hiçbiri
 bekleyen kayıtlara / kurtarma kopyasına dokunmuyor. Ürün kodunda localStorage'ı toplu silen yol yok (§17.3 taraması geçerli).
 
-### 18.3 Kök neden — DÜZENEK / ORTAM (önce / sonra)
+### 18.3 Kök neden — sınama kökeni (düzenek / ortam) sorunu güçlü biçimde desteklendi (önce / sonra)
 - **Olgu (ürün kodu olmadan yeniden üretildi, satır 8–11):** Playwright Chromium'da file:// kökeninde, gezinmeden sonra belge
   başında çalışan bir başlangıç betiği (`addInitScript`) bir depoya İLK kez eriştiğinde o depo (localStorage YA DA sessionStorage —
   hangisine önce erişildiyse) zaman zaman BOŞ görünür ve sonraki yenilemede de boş kalır. Başlangıç betiği yoksa ya da köken
@@ -831,21 +834,110 @@ bekleyen kayıtlara / kurtarma kopyasına dokunmuyor. Ürün kodunda localStorag
   `K6_KOKEN=https` ile aynı karşılaştırmayı yapar.
 
 ### 18.4 Durum
-- V-1 / V-2'nin kaynağı: DÜZENEK / ORTAM (file:// + Playwright başlangıç betiği) — ürün kodu olmadan yeniden üretildi, https
-  kökeninde görülmedi. Ürün kodunda değişiklik GEREKMEDİ ve YAPILMADI (src, sürüm, HTML değişmedi).
+- V-1 / V-2: sınama kökeni sorunu (file:// + Playwright başlangıç betiği) GÜÇLÜ BİÇİMDE DESTEKLENDİ — olgu ürün kodu olmadan yeniden
+  üretildi, https kökeninde görülmedi. "Kesin ürün hatası değildi" DENMEZ: 929 örnekleriyle bağ doğrudan izlenmedi. Ürün kodunda değişiklik GEREKMEDİ ve YAPILMADI (src, sürüm, HTML değişmedi).
 - Sınırlar: (a) 929'daki somut V-1/V-2 örneklerinin bu olaydan geldiği izle doğrudan gösterilemez (o koşularda iz yoktu) — güçlü
-  çıkarım; (b) https "sonra" ölçümü 13 tam koşu (7 yeni + 6 eski düzenek) tam koşu + 40 yineleme: seyrek bir olayın yokluğu bu sayıyla sınırlı güvence verir;
+  çıkarım; (b) https "sonra" ölçümü 13 tam koşu (7 yeni + 6 eski düzenek) + 40 yineleme: seyrek bir olayın yokluğu bu sayıyla sınırlı güvence verir;
   (c) Safari / Firefox / mobil tarayıcılar ve gerçek kullanıcı tarayıcısı ÖLÇÜLMEDİ (gerçek uygulama https'ten, başlangıç betiği
   olmadan açılır; olgunun ön koşulu orada yok — bu da bir çıkarım).
 - Yan etki (açık iş, bu turun dışında): `ortak.uygulamaAc` varsayılanı file:// ve firma başlangıç betiği localStorage'ı ilk okur →
   gezinme / yenileme içeren öteki senaryolar da aynı olguya açık (CLAUDE.md'deki "paralel koşuda oynak senaryolar"ın bir kısmını
   açıklayabilir; ÖLÇÜLMEDİ).
 - Kart fiyatı diliminin dar yerel kabulü korunur. TÜM cihaz verilerinin güvenliği kabul edilmiş SAYILMAZ (bu karar kullanıcınındır;
-  bu tur yalnız V-1/V-2'nin ürün kaynaklı olmadığını gösterdi). 7b'ye geçilmedi. Canlı, main, yayın, sürüm kapısı kapsam dışı.
+  bu tur V-1/V-2 için yalnız sınama kökeni sorununu güçlü biçimde destekledi). 7b'ye geçilmedi. Canlı, main, yayın, sürüm kapısı kapsam dışı.
+
+### 18.4a Kullanıcı kaydı (16 Aralık)
+Kullanıcı: teşhis V-1/V-2'nin geliştirmeyi durdurmasını kaldırmak için yeterli; ifade "kesin ürün hatası değildi" değil,
+"sınama kökeni sorunu güçlü biçimde desteklendi". **V-1 / V-2 bu kanıt ve 18.4 sınırlarıyla TEŞHİS EDİLMİŞ kaydedildi.** Ek tekrar
+koşusu AÇILMAYACAK. Yenileme ve kalıcı depo kullanan sonraki sınamalar https test kökeninden açılır (§19.1). Tüm cihaz verileri için
+genel güvenlik kabulü VERİLMEDİ; kart fiyatı diliminin dar yerel kabulü korunur; kalan mali gizlilik işlerine ilerlenebilir.
 
 ### 18.5 Ayrı açık kayıt — boş bulut yanıtında girişsiz açılış (KANITLANMADI, ÖLÇÜLMEDİ)
 - Gözlem (929 düzenek geliştirmesi sırasında): sınama düzeneği her bulut okumasına boş liste (`[]`) döndürürken, çıkıştan sonra
   uygulama GİRİŞ EKRANI GÖSTERMEDEN açıldı; IndexedDB'deki tanımlar sağlamdı (giriş açık, 2 kullanıcı).
 - Gereken davranış (kullanıcı): gerçek firma boş veriden kendiliğinden "giriş gerekmiyor" sonucuna GEÇMEMELİ.
-- Durum: bu davranışın ürün davranışı olarak VARLIĞI KANITLANMADI; nedeni izlenmedi; tek gözlem düzenek kurgusunda (her okuma boş).
+- **16 Aralık güncellemesi: hedefli ölçüm yapıldı — §19.2; mevcut firmada VAR (M-BOS).** Aşağıdaki ilk satır tarihsel kayıttır.
+- Durum (ilk kayıt): bu davranışın ürün davranışı olarak VARLIĞI KANITLANMADI; nedeni izlenmedi; tek gözlem düzenek kurgusunda (her okuma boş).
   Ürün kodu değiştirilmedi. Ayrı iş: boş bulut yanıtı + yerel tanımlar sağlam hâlinde açılış kararının hedefli ölçümü.
+
+
+## 19. Sınama kökeni kuralı, boş bulut yanıtında açılış ölçümü, 7b ilk dilim önerisi (16 Aralık; YALNIZ YEREL — ürün kodu DEĞİŞMEDİ)
+
+### 19.1 Sınama kökeni kuralı (kullanıcı kararı, §18.4a)
+- Yenileme / gezinme yapıp kalıcı depoyu (IndexedDB, localStorage) denetleyen YENİ sınamalar https test kökeninden açılır
+  (`ortak.uygulamaAc({adres: TEST_KOK+"test.html"})`; ortak yardımcının varsayılanı DEĞİŞMEDİ, file:// kalır).
+- `test/kok-denetim.js` (kosu.sh başında; rc≠0 → koşu HATA): `reload` / `.goto(` içeren ve https / http kökeni kullanmayan dosyayı
+  yakalar; bilinçli istisna `// kok-denetim: file-gerekli <neden>`. Bugünkü 19 eski dosya ESKİ listesinde: **ÖLÇÜLMEDİ, çözülmüş
+  SAYILMAZ**; liste yalnız küçülür (listeden çıkan / silinen dosya denetimi düşürür). CLAUDE.md'ye 3 satır kural.
+- İlgili regresyon (yalnız bu değişiklik): 8 senaryo (firma-secimi, oturum, bekleyen-yazma, yenileme-ekran, depo-koprusu,
+  cevrimdisi-kilit, surum-duyuru, oturum-dustu) çıkış 0, altınla AYNI. Eski oynaklıkların hiçbiri bununla çözülmüş SAYILMAZ.
+
+### 19.2 Boş / hatalı bulut okumasında açılış — tek, sınırlı hedefli ölçüm
+Betik `test/inceleme/k8-bos-bulut-acilis.js`, çıktı `test/inceleme/k8-bos-bulut-acilis-sonuc.txt` (https kökeni; istemci 1.744.929
+paketi; bulut REST taklidi; tek koşu, tekrar yok). Hazırlık her çeşitte aynı: mevcut firma (tanımlarda giriş AÇIK), Yönetici olmayan
+test kullanıcısı girer; bulut okumaları düşerken uygulamanın kendi yazma yolu bir ürün adı değişikliğini bekleyen deftere düşürür.
+**Düzenek müdahalesi (seçim, betikte yazılı):** M-BOS / M-HATA / M-BOS-O'da defterde yalnız `stok:items` bırakıldı (tanım / fiş defteri
+yeniden gönderimi sunucu okuması istediği için kendiliğinden boşalmıyor); 929 gözlemine benzer koşul budur. M-BOS-T özgün defteri korur.
+Sonra çıkış (M-BOS-O hariç), bulut okuması boş (`200 []`) ya da hata (`500`), yazmalar açık, yenile, `online` olayı.
+
+| Çeşit | Koşul | Açılış | GET dışı istekler (oturum jetonu) | Sonuç |
+|---|---|---|---|---|
+| **M-BOS** | mevcut firma, oturum yok, okuma `[]`, defter = `stok:items` | **GİRİŞSİZ açıldı** (menü + "TK"; giriş ekranı YOK) | `rpc/site_kayit_listesi` ×2, `gunluk` (onarım kaydı, kullanıcı "Bilinmeyen"), **`rpc/korumali_yaz` tablo `urunler`, 1 satır, satır bekleyen ad değişikliğini TAŞIYOR** — hepsi JETONSUZ (anon anahtar) | **İHLAL** (açılış, ürün yazması, veri yazması, günlük — 4 ölçüt kaldı; bekleyen cihazda duruyor geçti): yetkili oturum varmış gibi açıldı ve bekleyen yazma oturumsuz GÖNDERİLDİ. Defterde kayıt kaldı (taklit `[]` döndürdü; gerçek sunucunun anon `korumali_yaz`'ı kabul edip etmeyeceği ÖLÇÜLMEDİ) |
+| M-BOS-T | aynı, defterde tanımlar da bekliyor | giriş ekranı | yalnız `gunluk` (onarım, jetonsuz) | açılış ve veri yazması doğru; oturumsuz günlük yazması var |
+| M-HATA | okuma `500` | giriş ekranı | yalnız `gunluk` (onarım, jetonsuz) | açılış ve veri yazması doğru; oturumsuz günlük yazması var. Açılıştan sonra deftere `tanimlar:data` eklendi — hangi yazmanın düştüğü İZLENMEDİ |
+| M-BOS-O | kayıtlı oturum (jeton) ile, okuma `[]` | açıldı (oturum var) | aynı istekler JETONLU; bekleyen ürün satırı jetonla gönderildi | ölçüt (tanımlar `girisAktifMi=false` ile buluta YAZILMADI) geçti; oturumlu gönderim beklenen davranış |
+| YENİ | boş cihaz + boş bulut (yeni firma kurulumu) | girişsiz açıldı | yalnız `rpc/site_kayit_listesi` ×4 (okuma); veri yazması yok | **ayrı durum** — yeni firma kurulumu; ihlal sayılmadı, kural kararı kullanıcının |
+
+Toplam 18 geçti / 6 kaldı (rc=1, temiz DEĞİL): M-BOS'ta 4 ölçüt; M-BOS-T ve M-HATA'da birer ölçüt ("oturumsuz günlük yazması yok").
+- **Neden (koddan çıkarım, ölçümle tutarlı; satır satır izlenmedi):** `090-yukleme` bulut `tanimlar` okuması boş dizi dönünce
+  `bulut.tanimlar` null kalır, yerel IndexedDB tanımları yalnız `bekleyenler["tanimlar:data"]` varsa kullanılır; yoksa varsayılan
+  `t` (`girisAktifMi:false`) ile `yazmaGirisDurumuBildir(false)` → `girisGerekli` false → `yazmaOturumu` "acik" → bekleyen ve açılış
+  yazmaları oturumsuz gider. Hata (500) yolu yerel kopyaya düştüğü için giriş korunuyor; ayrım yalnız "başarılı ama boş" yanıtta.
+- Gerçekçi risk (çıkarım, ölçülmedi): RLS'nin anon / süresi geçmiş oturuma hata değil `200 []` döndürmesi bu yolu canlıda açar.
+- Ayrı küçük bulgu: açılıştaki "Fiş defterinden eksik alan onarımı" günlük kaydı (`100-app.jsx:959-968`) giriş beklenirken
+  oturumsuz ve "Bilinmeyen" adıyla yazılıyor (mevcut firmanın tüm çeşitlerinde).
+- **Dar düzeltme önerisi (UYGULANMADI; ayrı onay, sürüm artışı + tam akış ister):** (a) bulut tanımlar okuması başarılı ama BOŞ
+  döner ve cihazda bu firmanın yerel tanımları giriş AÇIK gösteriyorsa (ya da `_girisAktifIpucu` daha önce true idiyse) açılış
+  varsayılana DÜŞMEZ: giriş kararı yerel tanımlardan verilir (giriş ekranı), yazma kapısı gerçek giriş olana kadar kapalı kalır;
+  bulut "boş" yanıtı firma verisini silmiş gibi yorumlanmaz. (b) Yerelde tanım hiç yoksa (YENİ) bugünkü kurulum davranışı değişmez.
+  (c) Onarım günlük kaydı oturum açılana kadar bekletilir (yazma kapısından geçer). Sınama: k8 çeşitleri sonrası ölçüt, ilgili
+  senaryolar (oturum, firma-secimi, bekleyen-yazma, cevrimdisi-kilit, acilis-giris).
+
+### 19.3 7b — ilk dar uygulama dilimi ÖNERİSİ (7b-1; kod yok, yalnız öneri — kullanıcı onayı bekler)
+Kaynak yalnız mevcut envanter: 238 §3.3, §5, §7, §8 sıra 5, §9 (K-6/7-4, K-6/7-5); 237 K-5-5 / 5-K12; 239 §2 (yazma koruması
+tablosu: fiş / `car_hareket` "alan bekçisi yok, ölçülmedi"); §17.6 satır 1–2. Yeni kapsam eklenmedi.
+
+**Kapsam (yalnız `car_hareket` tutarı — §17.6 satır 1 + 2):**
+1. **Önce ölçüm (238 §0.4 kuralı: okuma, yazma koruması sınanmadan kapanmaz):** `car_hareket` yazma yolları — model 1 fiş yazımı
+   (`078-fisyaz.jsx:243-251`), bekleyen defter (Jut) yeniden gönderimi, model 2 hakediş / düzeltme işlevleri — tutar / `ek` tutar
+   anahtarları (`resmiTutar`, `birimFiyat`, `miktar`) EKSİK / boş gelen tam satırla siliniyor mu (§2.2 (i)–(v), yerel PG).
+2. **Yazma bekçisi** (7-0a deseni): `car_hareket.tutar` + `ek` tutar anahtarları; `gor.cari` izni bu dilimde doğar, Yönetici dışına
+   kapalı (K-6/7-1).
+3. **Okuma kapanışı (bayrakla, 7-0b-1 deseni):** taban `car_hareket` okuması kapanır; istemcinin okuduğu `cari_hareketleri` /
+   `car_eski_hareketler_g` maskeli olur (`gorebilir('gor.cari')` değilse tutar / `ek` tutar anahtarları null + `gizli_alanlar`).
+   Model 2 hakediş / düzeltme satırları aynı görünümden geçtiği için ana delik (§17.6 satır 1) burada kapanır.
+4. **Açıklama (K-6/7-4):** yetkisiz okumada tutar sızdıran eski açıklama gizlenir, metin veritabanında aynen kalır; yeni kayıtta tutar
+   açıklamaya yazılmaz. Tespit biçimi KARAR İSTER (aşağıda S-1).
+5. **Bakiye:** sunucu işlevinden (emsal `stk2_a4d_bakiye`); yetkiliye tutar, yetkisize "—, yetkiniz yok". İstemci bakiye hesabı
+   (`200-cari-sabit.jsx:251`) yetkisizde çalıştırılmaz; yetkilide sunucu ile aynı sonuç ölçütü.
+6. **Aynı dilimdeki yan kanallar (238 §5, §7 — yalnız `car_hareket` için):** değişiklik dinleme, çöp / silinen arşiv kopyası, IndexedDB
+   okuma önbelleği (7-0b-1 sahipliği üstünde), günlük yedek, Excel özeti cari bakiyesi (`093:331-377`), cari ekstre yazdırma / Excel,
+   `fis_listesi`'nin cari satırı, gün sonu cari içeriği (K-6/7-8).
+
+**Dilim DIŞI (sonraki dilimler, sıra §17.6):** `stk_fis` tutar / KDV / kur ve kalem fiyatı, `siparis_kalemleri.fiyat`,
+`ek.birimFiyat` (hareket kalemi), `sonAlisFiyatlari` (satır 3); `teklifler` / `faturalar` (4); kasa / `muhasebe` (6); indirim /
+maliyet / kâr (10); canlı bayrak, sürüm kapısı, main, yayın.
+
+**Kabul ölçütleri (yerel; rol rol):** yetkisiz rol REST ve istemciyle `car_hareket` tutarını / tutarlı açıklamayı alamaz; yetkili alır;
+yetkilide her mali kayıt (hakediş, düzeltme) ekstre ve bakiyede **bir kez** (5-K12), sunucu bakiyesi = istemci bakiyesi; yetkisiz
+okuyup geri yazınca tutar değişmez, farklı tutar → açık ret, bekleyen defter tekrarında ezilmez (§2.2 (i)–(v)); yan kanalların her
+birinde yetkisizde gizli değer = 0 (biri ölçülmezse "ölçülmedi" ile sunulur); eski istemci + maskeli sunucu ayrıca ölçülür;
+A1–A4 takımları + ilgili ekranlar + `kosu.sh` AYNI.
+
+**Kullanıcı kararı gereken sorular:**
+- S-1 Açıklama: (a) yetkisize `car_hareket.aciklama` tümden gizli (en az sızıntı; tutarsız açıklama da kaybolur — öneri, seçim) mi,
+  (b) yalnız tutar kalıbı ("× … ₺", "İndirim %N") eşleşen açıklama mı gizlensin (kalıp kaçırabilir)?
+- S-2 Yetkisiz cari ekranı: hareket listesi tutarsız ("—") gösterilsin mi (öneri), yoksa ekstre bütünüyle kapalı mı?
+- S-3 Fiş kaynaklı `car_hareket` satırı tutarı (fiş toplamı) K-6/7-5 gereği `gor.cari` VE ilgili fiyat izni ister; 7b-1'de yalnız
+  `gor.cari` ile maskelenip fiyat izni koşulu satır 3 dilimine mi bırakılsın (öneri), yoksa birlikte mi?
+
