@@ -719,6 +719,9 @@ olarak kalır. Kart fiyatı diliminin dar yerel kabulü korunabilir; tüm cihaz 
   düzenekten mi (Chromium `file://` deposu / Playwright) üründen mi olduğu AYRILMADI. Sıklık: 929 boyunca 4 kez (2 teşhis koşusu, t2 [T], t7 [H]); son üç tam koşuda 0. Sonraki koşular için yükleme izi
   (her yüklemede anahtar sayısı, işaret, bekleyen anahtarları; ayrılışta aynısı) k6'ya eklendi; olay tekrar görülünce hangi geçişte
   boşaldığı okunabilecek.
+- **16 Aralık teşhisi (§18):** V-1 ve V-2'nin kaynağı DÜZENEK / ORTAM bulundu (Playwright Chromium, file:// kökeni + belge başı
+  başlangıç betiği → ilk okunan depo zaman zaman boş ve kalıcı boş); ürün kodu olmadan yeniden üretildi, https test kökeninde
+  görülmedi. 929 örnekleriyle bağ çıkarımdır (o koşularda iz yoktu). Ürün kodu değişmedi.
 
 ### 17.4 Açık sınırlar (bu yolun kalıcı sınırları)
 - Sahipsiz eski kopya cihazda DÜZ METİN kalır: otomatik silme yolu yok (sahibi bilinmediği için seçim); yalnız açık işlemle açılır.
@@ -733,11 +736,13 @@ olarak kalır. Kart fiyatı diliminin dar yerel kabulü korunabilir; tüm cihaz 
 ### 17.5 Durum
 Bu özel kurtarma yolu yukarıdaki sınırlarla kaydedildi; **AÇIK KABUL SINIRI** olarak kalır. Kart fiyatı diliminin dar yerel kabulü
 (§14) korunabilir; **tüm cihaz verilerinin güvenliği kabul edilmiş SAYILMAZ** (V-1, V-2 açık; üç temiz tekrar nedeni bilinmeyen kaybın giderildiğini kanıtlamaz). Canlı, main, yayın, sürüm kapısı kapsam dışı.
+16 Aralık ek (§18): V-1 / V-2 düzenek / ortam kaynaklı bulundu; kart fiyatı dar yerel kabulü korunur, tüm cihaz verilerinin
+güvenliği yine kabul edilmiş SAYILMAZ (bu karar kullanıcınındır).
 
 ### 17.6 7a / 7b / 7c — kalanlar, tek öncelik listesi (öneri; sıra seçimdir)
 | # | İş | Dilim | Neden bu sırada |
 |---|---|---|---|
-| 0 | V-1 / V-2 nedeninin bulunması (cihaz verisi; yükleme izi hazır) | önkoşul | Her dilimin yerel kopya ölçümleri bu iki bulgu açıkken güvenilmez; yeni dilimden önce |
+| 0 | V-1 / V-2 nedeninin bulunması (cihaz verisi; yükleme izi hazır) — **16 Aralık: düzenek / ortam kaynaklı, §18** | önkoşul | Her dilimin yerel kopya ölçümleri bu iki bulgu açıkken güvenilmez; yeni dilimden önce |
 | 1 | Hakediş / düzeltme cari satırı tutarı + `car_hareket.tutar/ek` okuma kapanışı; bakiyenin sunucu işlevinden okunması | 7b | Bugün yetkisize açık ana delik (238 §3.3); model 2 mali kayıtları bunun üzerinde |
 | 2 | `car_hareket.aciklama` içindeki tutar metni (K-6/7-4) | 7b | Sütun kapansa da metinden okunur; 1 ile birlikte karar |
 | 3 | İşlem belgelerindeki fiyat (Y7): `siparis_kalemleri.fiyat`, hareket kalemi `ek.birimFiyat`, `sonAlisFiyatlari`, `stk_fis` tutar/kalem | 7c + 7b | Kart fiyatıyla çoğu zaman aynı değer; açıkken "ürün fiyatı gizli" denemez |
@@ -749,3 +754,98 @@ Bu özel kurtarma yolu yukarıdaki sınırlarla kaydedildi; **AÇIK KABUL SINIRI
 | 9 | Sunucu tarafı tam tablo kapanışı (KR165 yalnız istemcide) | 7a–7c ortak | Eski istemci / doğrudan REST yolunu kapatır |
 | 10 | İndirim / maliyet / kâr alanları | 7c | Envanter eksik; önce kaynak taraması |
 Canlı bayrak, sürüm kapısı, main, yayın bu listenin dışında ve ayrı onay ister.
+
+
+## 18. V-1 / V-2 teşhisi (16 Aralık; YALNIZ YEREL, yalnız sınama düzeneği — ürün kodu DEĞİŞMEDİ)
+
+Kullanıcı (aynen özet): kart fiyatı diliminin dar yerel kabulü korunsun; yalnız V-1/V-2 teşhisi, 7b'ye geçilmez. Başlangıç verisi
+bir kez kurulsun, sonraki yüklemelerde kendiliğinden yeniden tohumlama olmasın. Bekleyen kayıtların ve kurtarma kopyasının bütün
+yazma/silme yolları, firma taşıma ve depo işlemleri kimlikleriyle izlensin; aynı kaydın hangi adımda kaybolduğu gösterilsin. İlk
+kayıpta koşu durup tarayıcı deposu ve izler korunsun; temiz tekrarlar başarısız kanıtın üstünü örtmesin. Kök neden düzenekten
+çıkarsa önce/sonra kanıtlansın; ürün hatasıysa yalnız gerekli düzeltme. Boş bulut yanıtında girişsiz açılma ayrı açık kayıtta.
+
+### 18.1 Düzenek değişikliği (test/inceleme)
+- **Tohum bir kez:** `k6-kurtarma-kopyasi.js` başlangıç verisini YALNIZ bir kez, uygulama açılmadan önce boş bir sayfada
+  (`ortak.uygulamaAc` yeni `ilkKanca` seçeneği) localStorage'a yazar; yükleme başına tohum betiği ve "eksikse yeniden yaz" KALDIRILDI.
+  `yerelKipDenetle` artık iyileştirmez: `atolye:` kaydı belirirse koşu DURUR (V-2).
+- **İz (`test/inceleme/k6-iz.js`, yeni):** `Storage.prototype` (yalnız localStorage) setItem/removeItem/clear; IndexedDB
+  `put/add/delete/clear` (`atolye-depo*`), `deleteDatabase`. Her yüklemede sayfanın hiçbir betiği çalışmadan ÖNCE beklenen hâl ile
+  gerçek karşılaştırılır (localStorage eşzamanlı, IndexedDB 1,5 sn sonra yeniden). Olaysız eksilme → `KAYIP-LS` / `KAYIP-IDB`;
+  toplu silme → `LS-CLEAR` / `IDB-DELETEDB`. Bekleyen kimlikleri (`Y:<tablo anahtarı>`, `K:tablo/id`, `K:tablo/alt/id`)
+  `bekleyen:yazma`, `bekleyen:kayitlar`, `bekleyen:park…` ve `firma:sakli:…` değerlerinden çıkarılır; her kimliğin hangi anahtara
+  hangi adımda girdiği / çıktığı ve çıkaran işlevin yığını "kimlik çizelgesi"ne yazılır.
+- **Durma ve kanıt:** ilk kayıpta koşu durur (çıkış kodu 3), `kanitAl`: `neden.json`, localStorage / sessionStorage / IndexedDB
+  dökümü, ekran görüntüsü, `iz.jsonl`, `kimlik-cizelgesi.txt`.
+- **sessionStorage sıfırlanması kör noktası (bu turda kapatıldı):** iz beklenen hâli sessionStorage'da tutar; sessionStorage boş
+  gelen yüklemede (18.3) sayfa içi karşılaştırma yapılamıyordu. Node tarafına ayna eklendi (ilgili anahtar → özet, LS olaylarından);
+  böyle bir yüklemede karşılaştırmayı ayna yapar. sessionStorage sıfırlanması DÜZENEK OLAYI olarak ayrı sayılır, koşuyu durdurmaz
+  (seçim: veri kaybı değildir; durdurmak V-1 avını kısaltırdı).
+- **Negatif kontroller** (`K6_SINAMA_KAYIP`, tarayıcı tarafından CDP ile, sayfa JS'i atlanarak silip yenileme):
+  `ls` (`bekleyen:yazma`) → "KAYIP-LS · adım R2", çizelgede "OLAYSIZ KAYBOLDU"; `idb` (kurtarma kopyası) → "KAYIP-IDB · adım R2";
+  `ssls` (sessionStorage + `bekleyen:yazma` birlikte) → "KAYIP-LS · sessionStorage sıfırlanan yüklemede Node aynasıyla · adım R2".
+  Üçünde de çıkış 3, kanıt dizini dolu.
+- **Köken:** k6 varsayılanı https test kökeni (`https://atolye-test.invalid/`, ortak `TEST_KOK`; k5 ile aynı) — bkz. 18.3.
+- `test/inceleme/k6-eski-iz.js` (teşhis aracı): 663bd990'daki eski düzenek AYNEN (yükleme başına koşullu yeniden tohum, iyileştiren
+  `yerelKipDenetle`) + yalnız edilgen iz. V-1/V-2'nin ilk görüldüğü düzenekte avlamak için.
+
+### 18.2 Ölçümler (hepsi yerel; Playwright Chromium, kalıcı olmayan bağlam; köken satır satır)
+Hepsi bu turda, yerelde; "koşu" = tam k6 akışı (Y → R1 → R2 → L1 → T → … → F2), "geçiş" = tek gezinme denemesi.
+
+| # | Düzenek | Köken | Ölçüm | localStorage kaybı | sessionStorage boş gelen yükleme |
+|---|---|---|---|---|---|
+| 1 | Yeni (tohum bir kez + iz) | file:// | 18 koşu (a1–a18) + 1 (k1): hepsi 68 geçti / 0 kaldı | 0 | 3 (a7, a8, a18 — hepsi boş sayfa → test.html İLK geçişi) |
+| 2 | Eski (663bd990, yükleme başına koşullu tohum) + edilgen iz | file:// | 12 koşu (e1–e6, f1–f6): 11 × 67/0; e6 DURDU | 0 | 1 (e6 — T çıkışının uygulama yenilemesinde; o sürümde iz eşiği bunu "kayıp" sayıp durdurdu; localStorage 10 anahtar SAĞLAM) |
+| 3 | Uygulamasız, başlangıç betiksiz (iki boş sayfa) | file:// / http | 900 geçiş (goto / reload / JS reload) | 0 | 0 |
+| 4 | ortak başlangıç betikleri + köprü + iz, gerçek test.html, uygulama çizilmeden | file:// | 480 geçiş (3×40 yineleme × 4) | 0 | 17 (hepsi boş sayfa → test.html) |
+| 5 | 4 ile aynı, hedef UYGULAMA KODSUZ ikinci boş dosya | file:// | 320 geçiş | 0 | 7 |
+| 6 | 4 ile aynı, yazma ile gezinme arasında 500 ms bekleme | file:// | 320 geçiş | 0 | 10 (bekleme düzeltmiyor → yazma-gezinme yarışı DEĞİL) |
+| 7 | 5 ile aynı ama İZ YOK (yalnız ortak + köprü) | file:// | 320 geçiş | **13** | 0 |
+| 8 | **ÜRÜN KODU YOK** (`k6-depo-koken.js`: köprü/ortak/uygulama yok), başlangıç betiği önce localStorage okur | file:// | 40 yineleme | **7/40, sonraki yenilemede de YOK (kalıcı)** | 0 |
+| 9 | 8 ile aynı, başlangıç betiği önce sessionStorage okur | file:// | 40 | 0 | **6/40, kalıcı** |
+| 10 | 8 ile aynı, başlangıç betiği YOK | file:// | 40 | 0 | 0 |
+| 11 | 8 ile aynı | **http** (127.0.0.1) | 40 | 0 | 0 |
+| 12 | Yeni düzenek | **https test kökeni** | h0 + hy1–hy6: 7 koşu, hepsi 68 geçti / 0 kaldı; iz: her koşuda YUKLEME-ILK 1, KAYIP 0 | 0 | 0 |
+| 13 | Eski düzenek + iz (`K6_KOKEN=https`) | **https test kökeni** | hg1–hg6: 6 koşu, hepsi 67 geçti / 0 kaldı; iz: her koşuda YUKLEME-ILK 1, KAYIP 0 | 0 | 0 |
+
+Negatif kontroller (dedektör çalışıyor mu): file:// — `ls` → KAYIP-LS · R2, `idb` → KAYIP-IDB · R2, `ssls` → KAYIP-LS (Node
+aynasıyla) · R2; https — `ls` → KAYIP-LS · R2, `ssls` → KAYIP-LS (Node aynasıyla) · R2. Hepsinde çıkış 3, depo + iz dökümü alındı.
+Kanıt dizinleri çalışma alanında (`<calisma>/v12/…`); seçilmiş maskeli özet `test/inceleme/k6-v1v2-teshis-sonuc.txt`.
+Ürünün sessionStorage kullanımı tarandı: yalnız sürüm geçişi (030), açık pencereler (095), kilit yeniden açılış zamanı (100); hiçbiri
+bekleyen kayıtlara / kurtarma kopyasına dokunmuyor. Ürün kodunda localStorage'ı toplu silen yol yok (§17.3 taraması geçerli).
+
+### 18.3 Kök neden — DÜZENEK / ORTAM (önce / sonra)
+- **Olgu (ürün kodu olmadan yeniden üretildi, satır 8–11):** Playwright Chromium'da file:// kökeninde, gezinmeden sonra belge
+  başında çalışan bir başlangıç betiği (`addInitScript`) bir depoya İLK kez eriştiğinde o depo (localStorage YA DA sessionStorage —
+  hangisine önce erişildiyse) zaman zaman BOŞ görünür ve sonraki yenilemede de boş kalır. Başlangıç betiği yoksa ya da köken
+  http(s) ise görülmedi. Bekleme süresi düzeltmiyor (satır 6).
+- **Bu projede zaten bilinen olgu:** `test/ortak.js` 17 Kasım notu (v1.744.24) "file:// kökeninde Chromium, taze tarayıcının ilk
+  belgesinin yerel depo yazmalarını … bazen tümüyle düşürüyor — https'te 0" der ve `TEST_KOK` (https test kökeni) getirir; k5 bu
+  kökeni kullanır. **k6 (928'de k5'ten türetilirken) file:// ile yazıldı — düzenek hatası.**
+- **V-1 / V-2 ile ilişki (çıkarım — 929 koşularında iz yoktu, doğrudan gözlenmedi):** 929 düzeneğinde her yüklemenin ilk başlangıç
+  betikleri localStorage'ı okuyordu (yükleme izi + tohum işareti). Olgu localStorage'a denk gelince: işaret yok → tohum yeniden
+  yazıldı (V-2'nin 9 `atolye:` anahtarı) ve `bekleyen:*` gitti, açılış sahibi "oturumsuz" yazdı (V-1). Bu turdaki izli düzeneklerde
+  ilk erişilen depo sessionStorage olduğundan olgu sessionStorage'a düştü (satır 1, 2, 4–6); iz kaldırılınca yine localStorage'a
+  döndü (satır 7). Belirtiler, yer (yükleme başı) ve sıklık V-1/V-2 ile uyumlu.
+- **Önce / sonra:** önce = file:// (satır 1, 2, 4–9: olgu var); sonra = https test kökeni (satır 11–13: olgu yok). Düzeltme yalnız
+  düzenekte: k6 varsayılanı https test kökeni (`K6_KOKEN=file` eski düzeni yeniden üretmek için kalır); `k6-eski-iz.js`
+  `K6_KOKEN=https` ile aynı karşılaştırmayı yapar.
+
+### 18.4 Durum
+- V-1 / V-2'nin kaynağı: DÜZENEK / ORTAM (file:// + Playwright başlangıç betiği) — ürün kodu olmadan yeniden üretildi, https
+  kökeninde görülmedi. Ürün kodunda değişiklik GEREKMEDİ ve YAPILMADI (src, sürüm, HTML değişmedi).
+- Sınırlar: (a) 929'daki somut V-1/V-2 örneklerinin bu olaydan geldiği izle doğrudan gösterilemez (o koşularda iz yoktu) — güçlü
+  çıkarım; (b) https "sonra" ölçümü 13 tam koşu (7 yeni + 6 eski düzenek) tam koşu + 40 yineleme: seyrek bir olayın yokluğu bu sayıyla sınırlı güvence verir;
+  (c) Safari / Firefox / mobil tarayıcılar ve gerçek kullanıcı tarayıcısı ÖLÇÜLMEDİ (gerçek uygulama https'ten, başlangıç betiği
+  olmadan açılır; olgunun ön koşulu orada yok — bu da bir çıkarım).
+- Yan etki (açık iş, bu turun dışında): `ortak.uygulamaAc` varsayılanı file:// ve firma başlangıç betiği localStorage'ı ilk okur →
+  gezinme / yenileme içeren öteki senaryolar da aynı olguya açık (CLAUDE.md'deki "paralel koşuda oynak senaryolar"ın bir kısmını
+  açıklayabilir; ÖLÇÜLMEDİ).
+- Kart fiyatı diliminin dar yerel kabulü korunur. TÜM cihaz verilerinin güvenliği kabul edilmiş SAYILMAZ (bu karar kullanıcınındır;
+  bu tur yalnız V-1/V-2'nin ürün kaynaklı olmadığını gösterdi). 7b'ye geçilmedi. Canlı, main, yayın, sürüm kapısı kapsam dışı.
+
+### 18.5 Ayrı açık kayıt — boş bulut yanıtında girişsiz açılış (KANITLANMADI, ÖLÇÜLMEDİ)
+- Gözlem (929 düzenek geliştirmesi sırasında): sınama düzeneği her bulut okumasına boş liste (`[]`) döndürürken, çıkıştan sonra
+  uygulama GİRİŞ EKRANI GÖSTERMEDEN açıldı; IndexedDB'deki tanımlar sağlamdı (giriş açık, 2 kullanıcı).
+- Gereken davranış (kullanıcı): gerçek firma boş veriden kendiliğinden "giriş gerekmiyor" sonucuna GEÇMEMELİ.
+- Durum: bu davranışın ürün davranışı olarak VARLIĞI KANITLANMADI; nedeni izlenmedi; tek gözlem düzenek kurgusunda (her okuma boş).
+  Ürün kodu değiştirilmedi. Ayrı iş: boş bulut yanıtı + yerel tanımlar sağlam hâlinde açılış kararının hedefli ölçümü.
