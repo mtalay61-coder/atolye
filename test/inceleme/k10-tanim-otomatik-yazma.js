@@ -104,8 +104,14 @@ async function cihaz(db) {
         if (!/\/rest\/v1\/tanimlar/.test(u) || q.method() === "GET" || q.method() === "HEAD") return;
         let govde = null; try { govde = JSON.parse(q.postData() || "null"); } catch (e) { /* */ }
         const veri = Array.isArray(govde) ? (govde[0] && govde[0].veri) : (govde && govde.veri);
-        ag.yazmalar.push({ yontem: q.method(), kosul: /surum=eq\./.test(u) ? "surum" : "yok", durum: y.status(), jeton: jetonlu(q), yuk: yukOzeti(veri) }); });
+        // kosul: PATCH için sürüm koşulu; POST için Prefer çözümü (932: ilk oluşturma `resolution=ignore-duplicates` = mevcut kaydı değiştirmez).
+        const cozum = ((q.headers().prefer || "").match(/resolution=[a-z-]+/) || [])[0];
+        ag.yazmalar.push({ yontem: q.method(), kosul: /surum=eq\./.test(u) ? "surum" : (cozum || "yok"), durum: y.status(), jeton: jetonlu(q), yuk: yukOzeti(veri) }); });
     } });
+  // Yanıtı hiç gelmeyen Tanımlar yazmaları da kaydedilir (yalnız `response` dinlenirse düşen istek görünmez).
+  sayfa.on("requestfailed", (q) => { if (/\/rest\/v1\/tanimlar/.test(q.url()) && q.method() !== "GET" && q.method() !== "HEAD")
+    ag.yazmalar.push({ yontem: q.method(), kosul: ((q.headers().prefer || "").match(/resolution=[a-z-]+/) || ["yok"])[0], durum: "düştü " + ((q.failure() && q.failure().errorText) || ""), jeton: jetonlu(q), yuk: null }); });
+  const konsol = []; sayfa.on("console", (m) => { const t = m.text(); if (/Tanımlar|tanimlar/.test(t)) konsol.push(t.slice(0, 200)); });
   const hatalar = []; sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
   sayfa.on("dialog", (d) => d.accept().catch(() => {}));
   const sifreGorunur = () => sayfa.evaluate(() => [...document.querySelectorAll('input[type="password"]')].some((x) => x.offsetParent !== null)).catch(() => false);
@@ -130,7 +136,7 @@ async function cihaz(db) {
     const metin = document.body.innerText.replace(/\s+/g, " ");
     return { yazma, inceleme, yerel, basari: /Tanımlar.{0,40}(kaydedildi|yazıldı|gönderildi)/i.test(metin), serit: (metin.match(/Tanımlar[^.]{0,120}(çakış|bekletil|doğrulan|inceleme)[^.]{0,80}/i) || [""])[0].slice(0, 200) };
   }).then((x) => ({ ...x, yerel: yukOzeti(x.yerel) }));
-  return { k, tarayici, sayfa, ag, hatalar, gir, basla, durum, menuVar, sifreGorunur, bekle };
+  return { k, tarayici, sayfa, ag, hatalar, konsol, gir, basla, durum, menuVar, sifreGorunur, bekle };
 }
 
 async function hazirlik(c, d) {
@@ -199,6 +205,84 @@ async function olc(ad, c, d, kip, { kullaniciRengi } = {}) {
   return { A: yA.map((x) => `${x.yontem}/${x.kosul} ${x.durum}`), B: yB.map((x) => `${x.yontem}/${x.kosul} ${x.durum}`), C: yC.map((x) => `${x.yontem}/${x.kosul} ${x.durum}`) };
 }
 
+// YENİ CİHAZ (932 dar koruma): sunucu S1'deyken HİÇ yerel kopyası olmayan tarayıcı; tüm okumalar 200 [] (taklit, seçim) — "satır yok"
+// görünür. Oturum `supabaseGiris` ile açılır (gerçek kimlik akışı; giriş ekranı yerel kullanıcı listesi olmadan açılamaz). Kullanıcı
+// yeni bir renk ekler (030 `tekilYaz`). 931'de bu yol merge-duplicates ile sunucudaki S1'i yeni cihazın kopyasıyla DEĞİŞTİRİYORDU (k10
+// 931b ölçümü, tarihsel gözlem); 932'de ilk oluşturma koşullu (ignore-duplicates) olmalı: sunucu S1 aynen kalır, değişiklik defterde bekler.
+async function yeniCihaz(c, d) {
+  sunucuyuDegistir(d);
+  const s1md5 = d.md5();
+  not(`     T-YENI · S1 (başka cihaz) ${JSON.stringify(d.ozet())} · ${s1md5}`);
+  c.ag.bos = "hepsi"; c.ag.yazmalar.length = 0;
+  await c.basla();
+  await c.bekle(async () => (await c.sifreGorunur()) || (await c.menuVar()), 25000);
+  const giris = await c.sayfa.evaluate(async () => { try { await window.__erp.supabaseGiris("g7yon@atolye.local", "yerel-sinama"); return "oturum"; } catch (e) { return "hata " + e.message; } });
+  k_("T-YENI yeni cihazda bulut oturumu açıldı", giris, "oturum");
+  await c.sayfa.waitForTimeout(3000);
+  const yA = c.ag.yazmalar.splice(0);
+  not(`     T-YENI · (A) açılış Tanımlar yazmaları ${JSON.stringify(yA)} · sunucu ${d.md5()}`);
+  const sonuc = await c.sayfa.evaluate(async () => {
+    const e = window.__erp; let t = {};
+    try { const o = await window.storage.get("tanimlar:data"); t = JSON.parse((o && o.value) || "{}"); } catch (x) { /* yerel kopya yok */ }
+    const yeni = { ...t, renkler: [...(t.renkler || []), { id: "r-yeni", ad: "K10 Yeni Cihaz Rengi", barkodKodu: "78" }] };
+    let hata = null; try { await e.tekilYaz("tanimlar:data", "tanimlar", yeni, { tetikleyen: "kayıt" }); } catch (x) { hata = x.message; }
+    await new Promise((r) => setTimeout(r, 2500));
+    return { hata, defter: Object.keys(e.bekleyenYazmalariOku()) };
+  });
+  const yA2 = c.ag.yazmalar.splice(0); const dA = await c.durum(); const sA = d.ozet(); const mA = d.md5();
+  not(`     T-YENI · (A2) kullanıcı değişikliği: Tanımlar yazmaları ${JSON.stringify(yA2)} · hata ${JSON.stringify(sonuc.hata)} · defter ${JSON.stringify(sonuc.defter)}`);
+  not(`     T-YENI · (A2) sunucu ${JSON.stringify(sA)} · ${mA} · başarı iletisi ${dA.basari} · şerit ${JSON.stringify(dA.serit)}`);
+  k_("T-YENI (A2) Tanımlar POST koşulları", yA2.filter((x) => x.yontem === "POST").map((x) => x.kosul), ["resolution=ignore-duplicates"]);
+  k_("T-YENI (A2) sunucu Tanımlar içeriği = S1 (md5)", mA === s1md5, true);
+  k_("T-YENI (A2) kullanıcı / yetki / ücret / marj / yeni tanım korundu", korundu(sA), KORUNDU_BEKLENEN);
+  k_("T-YENI (A2) yeni cihazın rengi taban doğrulanmadan sunucuya YAZILMADI", sA.renkler.includes("r-yeni"), false);
+  k_("T-YENI (A2) kullanıcının değişikliği bekleyen defterde", sonuc.defter.includes("tanimlar:data"), true);
+  k_("T-YENI (A2) başarı iletisi gösterilmedi", dA.basari, false);
+  c.ag.yazmalar.length = 0; c.ag.bos = null;
+  await c.sayfa.evaluate(() => window.dispatchEvent(new Event("online"))).catch(() => {});
+  await c.sayfa.waitForTimeout(10000);
+  const yB = c.ag.yazmalar.splice(0); const dB = await c.durum(); const sB = d.ozet();
+  not(`     T-YENI · (B) iyileşme: Tanımlar yazmaları ${JSON.stringify(yB)}`);
+  not(`     T-YENI · (B) sunucu ${JSON.stringify(sB)} · defter ${JSON.stringify(dB.yazma)} · inceleme ${JSON.stringify(dB.inceleme)} · başarı iletisi ${dB.basari}`);
+  k_("T-YENI (B) iyileşmeden sonra kullanıcı / yetki / ücret / marj / yeni tanım korundu", korundu(sB), KORUNDU_BEKLENEN);
+  k_("T-YENI (B) yeni cihazın değişikliği kaybolmadı (sunucuda ya da defterde)", sB.renkler.includes("r-yeni") || dB.yazma.some((x) => /^tanimlar:data/.test(x)), true);
+  return { A: yA.map((x) => `${x.yontem}/${x.kosul} ${x.durum}`), A2: yA2.map((x) => `${x.yontem}/${x.kosul} ${x.durum}`), B: yB.map((x) => `${x.yontem}/${x.kosul} ${x.durum}`) };
+}
+
+// YENİ FİRMA (sınır çeşidi): sunucuda Tanımlar satırı GERÇEKTEN yok (replica rolüyle silinir). İlk oluşturma POST'u yine koşullu
+// gitmeli. Sunucu sonucu 931 ile aynı beklenir: b3a INSERT'i reddeder (hesap ERP kullanıcı listesinde değil) — 932 bunu değiştirmez.
+// Satır, tarayıcı AÇILMADAN önce silinir (ONCE_DB): sayfa satırı bir kez görürse 931 işareti ("sunucuda var") konur ve ilk oluşturma
+// hiç denenmez — o, bu çeşidin değil T-YENI'nin sorusudur.
+// Açılış T-YENI ile aynı (okumalar 200 [] — açılış kararı "yeni"; sunucuda satır zaten yok). Yazmadan ÖNCE okumalar gerçeğe döner:
+// tekilYaz'ın kendi okuması gerçek sunucudan satırsız döner, ilk oluşturma gerçek sunucuya gider.
+async function yeniFirma(c, d) {
+  c.ag.bos = "hepsi"; c.ag.yazmalar.length = 0;
+  await c.basla();
+  await c.bekle(async () => (await c.sifreGorunur()) || (await c.menuVar()), 25000);
+  const giris = await c.sayfa.evaluate(async () => { try { await window.__erp.supabaseGiris("g7yon@atolye.local", "yerel-sinama"); return "oturum"; } catch (e) { return "hata " + e.message; } });
+  k_("T-YENI-BOS bulut oturumu açıldı", giris, "oturum");
+  await c.sayfa.waitForTimeout(3000);
+  c.ag.yazmalar.length = 0; c.ag.bos = null;
+  const sonuc = await c.sayfa.evaluate(async () => {
+    const e = window.__erp;
+    const yeni = { renkler: [{ id: "r-ilk", ad: "K10 İlk Renk", barkodKodu: "79" }] };
+    let hata = null; try { await e.tekilYaz("tanimlar:data", "tanimlar", yeni, { tetikleyen: "kayıt" }); } catch (x) { hata = x.message; }
+    await new Promise((r) => setTimeout(r, 2500));
+    return { hata, defter: Object.keys(e.bekleyenYazmalariOku()) };
+  });
+  const y = c.ag.yazmalar.splice(0); const dA = await c.durum();
+  const sunucu = d.sql(`select count(*) || ' ' || coalesce(max(veri->>'renkler'), 'yok') from public.tanimlar where id='tekil'`);
+  not(`     T-YENI-BOS · konsol (Tanımlar) ${JSON.stringify(c.konsol.slice(-4))}`);
+  not(`     T-YENI-BOS · Tanımlar yazmaları ${JSON.stringify(y)} · hata ${JSON.stringify(sonuc.hata)} · defter ${JSON.stringify(sonuc.defter)} · sunucu ${JSON.stringify(sunucu)} · başarı ${dA.basari}`);
+  k_("T-YENI-BOS POST koşulları", y.filter((x) => x.yontem === "POST").map((x) => x.kosul), ["resolution=ignore-duplicates"]);
+  k_("T-YENI-BOS sunucu sonucu (931 ile aynı: b3a INSERT reddi)", [y.filter((x) => x.yontem === "POST").map((x) => x.durum), sunucu], [[403], "0 yok"]);
+  k_("T-YENI-BOS değişiklik bekleyen defterde", sonuc.defter.includes("tanimlar:data"), true);
+  k_("T-YENI-BOS başarı iletisi gösterilmedi", dA.basari, false);
+  return { A: y.map((x) => `${x.yontem}/${x.kosul} ${x.durum}`) };
+}
+
+const ONCE_DB = { "T-YENI-BOS": (d) => d.sql(`set session_replication_role = replica; delete from public.tanimlar where id='tekil';`) };
+
 const CESIT = {
   "T-BOS": async (c, d) => { await hazirlik(c, d); return olc("T-BOS", c, d, "hepsi"); },
   "T-HATA": async (c, d) => { await hazirlik(c, d); return olc("T-HATA", c, d, "hata"); },
@@ -218,6 +302,8 @@ const CESIT = {
     k_("T-BEK kullanıcının tanım değişikliği bekleyen defterde", sonuc.includes("tanimlar:data"), true);
     return olc("T-BEK", c, d, "hepsi", { kullaniciRengi: true });
   },
+  "T-YENI": (c, d) => yeniCihaz(c, d),
+  "T-YENI-BOS": (c, d) => yeniFirma(c, d),
 };
 
 (async () => {
@@ -229,6 +315,7 @@ const CESIT = {
   for (const ad of kipler) {
     not(`\n■ ${ad}`);
     const d = dbKur(ad);
+    if (ONCE_DB[ad]) ONCE_DB[ad](d);
     const c = await cihaz(d.db);
     try { ozet[ad] = (await CESIT[ad](c, d)) || "bitti"; }
     catch (e) { not(`     ✗ ${ad} akış hatası: ${e.message.split("\n")[0]}`); kalan += 1; }

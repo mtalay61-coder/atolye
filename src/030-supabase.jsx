@@ -1063,8 +1063,22 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
           await new Promise((ok) => setTimeout(ok, 60 * (deneme + 1)));
           continue;
         }
+      } else if (!satir) {
+        // İLK OLUŞTURMA KOŞULLU (v1.744.932; kullanıcı 16 Aralık: "Yeni cihazdan ilk Tanımlar oluşturmanın sunucuda mevcut kaydı
+        // değiştiremeyen koşullu oluşturma olduğunu doğrula"). Ölçüm (k10 T-YENI, 931): yeni cihazda 931'in üç koşulu (090 "yeni" kararı,
+        // taban yok, "sunucuda görüldü" işareti yok) birlikte sağlanıyor; okuma satırsız döndüğü hâlde sunucuda kayıt VARSA eski
+        // `POST resolution=merge-duplicates` (upsert) o kaydı bu cihazın kopyasıyla DEĞİŞTİRİYORDU (kullanıcılar / yetkiler / ücret / marj
+        // gidiyordu). Artık `resolution=ignore-duplicates`: kayıt yoksa oluşur, varsa sunucu DOKUNMAZ (`on conflict do nothing`) ve
+        // `return=representation` boş dizi döner. Boş dönüş = "sunucuda kayıt var ama okuma göremedi" → işaret konur, döngü yeniden okur;
+        // okuma yine satırsızsa 931 kapısı (`tanimIlkYazmaSerbestMi`) yazmayı TABAN_DOGRULANAMADI ile durdurur, kayıt bekleyen defterde kalır.
+        const olusan = await supabaseIstek("tanimlar", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify([{ id: "tekil", veri: v }]) });
+        if (!Array.isArray(olusan) || olusan.length === 0) {
+          tanimSunucudaGoruldu();
+          console.warn("Tanımlar: okuma satırsız döndü ama sunucuda kayıt VAR — ilk oluşturma yapılmadı (mevcut kayıt değişmedi); yeniden okunuyor");
+          continue;
+        }
       } else {
-        // Satır hiç yok (ilk kurulum) ya da sürüm sütunu yok: tek satırı ilk kez yazan.
+        // Satır var ama sürüm sütunu yok (eski şema): birleşik hâl yazılır.
         await supabaseIstek("tanimlar", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ id: "tekil", veri: v }]) });
       }
       if (u.toplam !== 0 || v !== u.tanimlar) {

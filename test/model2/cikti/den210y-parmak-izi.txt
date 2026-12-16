@@ -1,0 +1,43 @@
+# den210y parmak izi (16 Aralık) — test/model2/den210y-kur.sh çıktısı üzerinde; yerel PG 16. 'canlının aynısı' DEĞİL; ölçülen yakınlık.
+## fis_satir_koru md5(prosrc) | md5(pg_get_functiondef) — eski den210: 2c49eb4b… | 4cf33854…
+2c49eb4bf03967bd9e3eaf4851831f93 | 4cf338541a76c4626ef96801ba29f347
+## surum_arttir md5(prosrc) — canlı envanter b390a9be…
+b390a9be4ab76b930bc037d10e2b31b8
+## 209-canli-b4-paket-durum-salt-okur.sql
+1 | public.fis_kes(jsonb) kodu | AYNI (canlı)
+2 | public.fis_iptal(jsonb) kodu | AYNI (208 öncesi)
+3 | public.fis_iptal_toplu(jsonb) kodu | AYNI (208 öncesi)
+4 | public.b4_teslim_denetle(jsonb) kodu | AYNI (canlı)
+5 | public.b4_iptal_denetle(jsonb,text[]) kodu | AYNI (canlı)
+6 | public.uretim_sil(jsonb) kodu | FARKLI — DUR: e3fdacf8c483e3fcc83374737770d2d1
+7 | public.uretim_plan_geri_al(jsonb) kodu | AYNI (208 öncesi)
+8 | public.fis_bag_coz(jsonb) kodu | AYNI (208 öncesi)
+9 | public.b3a_yazma_koru() kodu | AYNI (canlı)
+10 | public.b3a2_bos(jsonb) kodu | AYNI (canlı)
+11 | public.b3a2_cariler() kodu | AYNI (canlı)
+12 | public.b3a2_kurallar(jsonb,boolean) kodu | AYNI (canlı)
+13 | public.b3a2_liste_fark(jsonb,jsonb) kodu | AYNI (canlı)
+14 | public.b3a2_red(text,text) kodu | AYNI (canlı)
+15 | public.b3a2_serbest() kodu | AYNI (canlı)
+16 | public.b3a2_tanimlar() kodu | AYNI (canlı)
+17 | public.b3a2_urunler() kodu | AYNI (canlı)
+18 | public.b3a2_y(text,text) kodu | AYNI (canlı)
+19 | public.b3a2_yazar() kodu | AYNI (canlı)
+20 | public.stk_yetki(text[],text) kodu | AYNI (canlı (yeni ileti))
+30 | 208 kilit sırası: beş işlev aynı durumda | YARIM — DUR: 0 işlev 208, 4 işlev 208 öncesi, 1 işlev ikisi de değil
+31 | B3a tetikleyicisi: 15 tabloda, hepsi etkin | FARKLI — DUR: 12 etkin / 12 · cariler,cek_gorselleri,cop,onaylar,siparis_kalemleri,siparisler,stok_rezervasyonlari,tanimlar,uretim,uretim_atamalari,urun_renk_gorselleri,urunler
+32 | B3a-2 tetikleyicisi (cariler, tanimlar, urunler): 3, hepsi etkin | evet
+33 | fis_kes / fis_iptal / fis_iptal_toplu: authenticated çalıştırabilir, anon çalıştıramaz | evet
+34 | b4_* / b3a* iç işlevleri: authenticated ve anon doğrudan çağıramaz | evet
+35 | önkoşul: yetki_var_mi(text[], text) ve yonetici_mi() | var
+36 | G-25 nesnesi (canlıda 0 olmalı) | 0
+37 | giriş sistemi (true olmalı) | true
+40 | BİLGİ — kullanıcılar: Yönetici · Yönetici olmayan | 1 · 1
+41 | BİLGİ — public işlev sayısı (yerel: 197 = 206 öncesi, 200 = 206 sonrası; 208 sayıyı değiştirmez) | 173
+99 | GENEL | DUR — yukarıdaki satırı incele
+## 207-427-canli-on-kontrol-salt-okur.sql (KOŞULAMADI: yerel gunluk.zaman text — sema-tamamla taklidi; canlı türü depoda yok)
+psql:stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql:186: ERROR:  operator does not exist: text > timestamp with time zone
+LINE 28:     from public.gunluk k, ayar a where k.zaman > now() - a.p...
+## stk_ayar
+min 1.744.485 · fis_aktif true · rez_tuketim_kurulum dolu (kurulum anı)
+## BİLİNEN FARKLAR: uretim_sil gövdesi (canlı f4944ad2… kaynağı depoda bulunamadı: 12'nin 16 sürümü, editor/18 ve fis-defteri.sql tarandı); B3a 15 değil 12 tabloda (canlıdaki eski / site tabloları yerel tabanda yok, uydurulmadı); public işlev sayısı 172 (site işlevleri yok).
