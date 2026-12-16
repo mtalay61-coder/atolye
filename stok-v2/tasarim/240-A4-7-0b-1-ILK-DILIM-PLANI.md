@@ -1298,3 +1298,86 @@ ve tekil belge yollarının kapatılması (yetkili kullanıcının fiş defteri 
 ekranlarda hesaplanamayan toplamın "gizli" gösterilmesi, `cariGor` düzenleyicisi, günlükte sınıflandırılamayan mali metnin tümden gizlenmesi
 (ilk ':' kesmesi güvenlik garantisi SAYILMAZ), açık ek alanların türetilmiş tutar bakımından denetimi, `eski_cari_hareketleri` kör yazmasının
 hedefli ölçümü; ardından sunucu + gerçek ekran ölçümleri ve son kodla tam regresyon.
+
+## 25. 7b-1 devamı (17 Aralık): aynı tutarın fiş / kasa / fiş defteri / tekil belge yolları + yanlış toplam — ARA AŞAMA
+
+**Durum: ARA AŞAMA. 7b-1 kabulü VERİLMEDİ.** 935 ara aşama kanıtı olarak tutulur (§24.7). Bütün sonuçlar **depodan yeniden üretilmiş,
+farkları belgeli yerel tabanda** (den210y_m7c / den210y_m7d); canlıya hizalı SAYILMAZ. Canlı SQL, main, yayın, `surum.json`, sürüm kapısı YOK;
+bayrak yalnız sınama kopyalarında açıldı. Yeni kapsam açılmadı.
+
+Şablon zinciri: `den210y_m7c` = m7b + `test/model2/taban-cop-olusturma.sql` + `M7b1-cari-tutar-gizliligi.sql`;
+`den210y_m7d` = m7c + `M7b1-cari-fis-kasa-gizliligi.sql`.
+
+### 25.1 Sunucu paketi — `stok-v2/model2/M7b1-cari-fis-kasa-gizliligi.sql` (+ `-geri-al.sql`)
+- **Önkoşul:** M7b1-cari kurulu (gorebilir işaretli, `car_yaz__m7b1c`, `mg_cari_satir_gorur`); `mg__cari_haklari_uygula`, `gunluk_oku`,
+  `lst_belge` gövdeleri M7b1-cari hâlinde (md5) ya da M7b1-fk işareti; hiçbir mali bayrak açık değil. Aksi hâlde hiçbir şey değişmez.
+- **Sütun hakları** (cari bayrağı açıkken authenticated / anon): `stk_fis` tutar, kdv, kur, kalemler, aciklama, ek, iptal_sebebi;
+  `kas_hareket.veri`; `kas_cek.veri` (önceki car_hareket / eski_cari_hareketleri aynen). Görünümler `security_invoker` → doğrudan
+  `fis_listesi` / `muhasebe` okuması 42501 (Yönetici dahil); okuma maskeli işlevlerle.
+- **Maskeli okuma işlevleri:** `fis_listesi_oku(p_sinir, p_atla)`, `muhasebe_oku()`, `fis_defteri_oku()`. Güvenli anahtar listeleri
+  (fiş başlığı, kalem, stok hareketi, kasa hareketi, çek, cari kopyası); listede olmayan her anahtar gizli → `gizliAlanlar` (ek içi `ek.<ad>`).
+- **Satır kuralı (S-3, korunur):** kasa hareketi `mg_cari_satir_gorur(fis_id | fisNo)` — cari ∧ ilgili alış / satış birlikte aranır;
+  fiş defteri kaydı: cari ∧ (Alış → alış, Satış → satış, diğer → ikisi); çek: cari.
+- **Fiş defteri:** `lst_kayit` RLS `lst_okuma` = `tablo <> 'fis_defteri' or mg_fis_defteri_tam()` (bayrak kapalı / JWT yok / service_role /
+  c∧a∧s → tam). Tam görmeyen REST'ten boş liste alır, `fis_defteri_oku` ile maskeli okur. **Yetkili (c∧a∧s) kullanıcının fiş defteri
+  doğrudan çalışmaya devam eder** (K12E: yon doğrudan 200).
+- **Tekil belge:** `lst_belge('fis_defteri')` tam görmeyen için 42501 (görünümler OID ile bağlı olduğundan yerinde değiştirildi).
+- **Yazma kapıları (KR168, değerden bağımsız — tahmin kâhini kapalı):** `kas_yaz` (gizli hareket, cari yetkisizken çek / çek iptali),
+  `lst_yaz` (gizli defter kaydı), `fis_bilgi` (gizli fişte açıklama / güvenli olmayan ek), `eski_cari_hareketleri` BEFORE UPDATE OR DELETE
+  tetikleyicisi. Asıllar `__m7b1fk` adıyla saklanır (çalışma anında adla çağrıldıkları için sarıcı).
+- **Günlük (madde 4):** "ilk iki noktadan kesme" güvenlik garantisi SAYILMAZ. Cari görmeyen kullanıcıda kapsamı izin listesinde
+  OLMAYAN (`oturum`, `tanimlar`, `modelhane`, `koli` dışındaki) her kayıtta eylem `(ayrıntı gizli)`, ayrıntı null — sınıflandırılamayan
+  mali metin tümden gizli. İzin listesi bugünkü kod envanterinden (SEÇİM); eski istemci sürümlerinin kapsamları envanterlenmedi.
+
+### 25.2 `cariGor` = `gor.cari` (madde 3)
+Tek izin: `yetkiler.fiyat.cariGor`. Planlarda geçen `gor.cari` bu iznin **adıdır, ayrı bir izin değildir**; sunucu `gorebilir('cari')`
+yalnız `fiyat.cariGor`'u okur (K12F F7: `yetkiler.gor.cari=true` etkisiz, `fiyat.cariGor=true` etkili). Düzenleyici: Tanımlar ›
+Kullanıcılar › Yetkiler, Yönetici olmayan kullanıcıda "Cari tutarlarını görebilir" kutusu; varsayılan KAPALI (K-6), Yönetici satırında kutu
+yok, rol şablonu uygulanınca kalkar. Kullanıcı kendine veremez (tanımlar koruması 42501). K12E: kutu var / kapalı / işaretle → sunucuda true /
+kaldır → false.
+
+### 25.3 Ölçümler (son kod)
+| Ölçüm | Sonuç | Dosya |
+|---|---|---|
+| Kurulum / geri alma (tekrar kurulum aynı iz; geri alma m7c ile birebir; bayrak açıkken kurulum ve geri alma reddi; değiştirilmiş `lst_belge` ve M7b1-cari'siz taban reddi, hiçbir şey değişmedi) | 8/8 | `test/inceleme/k12f-fis-kasa-gizliligi-sonuc-kurulum.txt` (`test/model2/m7b1fk-kurulum-sina.sh`) |
+| K12F sunucu (9 rol; F1 doğrudan okuma, F2 maskeli işlev = yetkiliye maskesiz tabanla aynı, F3 yazma kapıları ve kâhin, F4 günlük, F5 eski kör yazma, F6 diğer listeler, F7 izin) | 447 satır · sızıntı 0 · sorun 0 · rc 0 | `test/inceleme/k12f-fis-kasa-gizliligi-sonuc-sunucu.txt` |
+| K12 (cari, m7d tabanında) | 333 · sızıntı 0 · sorun 0 · kapsam dışı açık 0 (m7c'de 32) | `test/inceleme/k12-cari-tutar-gizliligi-sonuc-sunucu-m7d.txt` |
+| K12E gerçek istemci 936 (yon / cg / c / cs; Cari, Kasa & Banka hesap ayrıntısı, Çek & Senet, Fişler, Finans Raporu; kısmi toplam yasağı; yerel kopya; KR168 / bekleyen yazma yok; cariGor kutusu) | 118/0 | `test/inceleme/k12e-cari-gizli-ekran-sonuc-936.txt` |
+| Birim (tümü) | hepsi geçti | — |
+| Tam regresyon `./test/kosu.sh` (KOSU_IS=3, 936) | birim temiz · 285 senaryo AYNI · 0 FARKLI · altın dosyası değişmedi | `test/inceleme/kosu-sonuc-936.txt` |
+
+**Madde 5 (`eski_cari_hareketleri` kör yazma), hedefli:** ÖNCE (m7c, paket yok): maskeli okuma altında cg'nin kör `PATCH tutar=null`
+isteği **başarılı (204) ve tutarı sildi**, `DELETE` başarılı → değer kaybı KANITLANDI. SONRA: KR168, değer değişmedi. Okuma kapatılmadı.
+
+### 25.4 İstemci 1.744.936 (ADAY, yalnız yerel)
+045 maskeli okuma üç işleve; 030 yazma kapısı muafiyeti (salt okuma işlevleri); 200 `alanGizliMi` / `cariMaliAlanGizliMi` (036
+`maliAlanGizliMi` ile ad çakışması önlendi — tek kapsam); 130 cariGor kutusu; 077 defter onarımı maskeli kopyadan tamamlamaz (KR168 ile takılı
+bekleyen önlenir). Madde 2: 077-alis-ortalama, 080, 093, 125, 160, 205, 210, 211, 239, 247, 248, 250, 263, 264, 320, 340 — gizli kayıt
+girdiği toplam / bakiye NaN taşınır, ekranda "gizli"; gizli kayıtta düzenle / sil / çek işlemi / mutabakat gönderimi / fatura kesimi
+yerine neden. Gizli yokken hesap aynen.
+
+### 25.5 Kalan açıklıklar — TEK LİSTE (kabul engeli sayılır; hiçbiri "tamamlandı" değildir)
+Sunucu / veri yolu:
+1. Türetilmiş tutar — `faturalar` / `teklifler` listeleri açık; güvenli ek'teki `faturaId` / `faturaNo` oraya bağlar. Ölçülmedi.
+2. Türetilmiş tutar — sipariş kalem birim fiyatı (`siparisler`) × miktar → satış fişi tutarı; satış yetkili, cari yetkisiz kullanıcıda
+   `miktar` × liste fiyatı. `miktar` açık bırakıldı (SEÇİM: stok buna dayanır).
+3. Serbest metin: irsaliye adresi, hesap / kart adları gibi kullanıcı yazısı tutar içerebilir; sınıflandırılmıyor.
+4. `stk_hareket.ek` / `aciklama`: bugünkü yazıcılar tutar taşımıyor; eski satırlar ölçülmedi.
+5. Gün sonu sunucu işlevi (service_role) maskesiz — kapsam dışı. Realtime ölçülmedi.
+6. `kas_hesap.veri` / `kas_ayar` açık (SEÇİM; tutar alanı görülmedi).
+7. Günlük izin listesi bugünkü koddan; eski istemcilerin kapsamları envanterlenmedi.
+8. Aşırı maskeleme: carisiz stok fişi c∧a∧s ister; fiş bulunamadı → a∧s.
+9. Gizli fişte `fis_bilgi` irsaliye değişikliğine, gizli defter kaydında `lst_yaz` iptaline izin var (değer taşımaz; SEÇİM).
+10. 078:723 `car_hareket?select=ek,iptal` bayrak açıkken `ek` alamaz — ekran etkisi ölçülmedi.
+İstemci:
+11. 049 yerel kopya: `cari:data` / `muhasebe:data` / `fisdefter:data` `MALI_YEREL_ANAHTARLAR`'da yok; `maliGormeOzeti` C'yi bilmiyor; 090
+    tetikleyicisi yalnız urunler. Yetkisi DARALAN cihazdaki eski tam kopya temizlenmez (yeni okuma maskeli, eski kopya ölçülmedi).
+12. Yetki daralınca bekleyen yazma ölçülmedi.
+13. `alisGor` / `satisGor` düzenleyicisi yok (yalnız cariGor eklendi); rol şablonu fiyat izinlerini kaldırır.
+14. Bağlanmamış yerler (ajan raporu, ölçülmedi): 075 sipariş çıktısı ve 262 cari raporu `siparisOdemeOzeti` NaN'ını gösterebilir;
+    277 fatura taslağı "NaN" (fatura kesilemez); 275:661 / 390:515 `hammaddeBirimFiyati` gizlide NaN; 156 bunu "fiyatı yok" sayar;
+    200 `tumFisleriTopla` `f.toplam` 0 sayar (yalnız 250 ekranı düzeltildi); 075 `FisKalemMatrisi` "—"; 246 `stokManuelToplamlari`,
+    `donemAmortismani`, `bolumKarZarar`; 250 / 239 tutar sütun süzgeci gizliyi 0 gibi değerlendirir; 247 gider kartı kümesi belirsiz;
+    210 / 211 gizli olmayan bozuk NaN da "gizli" yazar.
+15. Gerçek ekranda ölçülmeyenler: kâr-zarar, gün sonu, mutabakat, e-fatura, ürün kartı, Excel / PDF içerikleri, sipariş kartı ödemeleri.
+16. 049 / 090 / Realtime / gün sonu dışında, ölçülmeyen her yol "ölçülmedi"dir.
