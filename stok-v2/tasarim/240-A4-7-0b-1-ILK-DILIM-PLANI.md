@@ -1208,7 +1208,7 @@ Açılış konusu bu ölçülen kapsamla kapandı; yeni açılış turu açılma
 açıklama, bakiye, yan kanallar) yapılmadı. Sıradaki: 7b-1 cari tutar maskeli okuması, yalnız yerel sınama kopyalarında bayrakla
 (§24). Canlı, main, yayın ve sürüm kapısı kapsam dışı.
 
-## 24. 7b-1 — cari hareketi tutar gizliliği, okuma tarafı (16 Aralık; sunucu M7b1-cari + istemci 1.744.935 ADAYI; YALNIZ YEREL)
+## 24. 7b-1 — cari hareketi tutar gizliliği, okuma tarafı (16 Aralık; sunucu M7b1-cari + istemci 1.744.935 ADAYI; YALNIZ YEREL) — ARA AŞAMA, KABUL DEĞİL
 Uygulama dalı `claude/model2-yerel`: sunucu commit `a0c22687`, istemci commit `7eb1d868`. Bayrak yalnız sınama kopyalarında açıldı. Bütün
 sonuçlar **depodan yeniden üretilmiş, farkları belgeli yerel tabanda**; canlıya hizalı SAYILMAZ. Canlı / main / yayın / sürüm kapısı yok.
 
@@ -1289,3 +1289,12 @@ regresyon (`kosu.sh` senaryoları) bu turda koşulmadı.
 Cari hareketi okuma yolu, bakiye ve ana gösterimler yerelde maskeli; sunucu yan kanallarından çöp / arşiv / günlük / gece denetimi kapandı.
 Fiş bağlantısı (stk_fis, fis_listesi), kasa aynası ve 24.5'teki istemci yerleri AÇIK — mali gizlilik tamamlanmadı, mali okuma kapatılmadı.
 Sıradaki önerilen dilim: fiş başlığı ve fiş defteri maskeli okuması (`fis_listesi_oku`), ardından açık istemci yerleri; sonra tam regresyon.
+
+### 24.7 Kullanıcı değerlendirmesi (16 Aralık) — ARA AŞAMA
+Kullanıcı: "Mevcut sonuçları ara aşama kanıtı olarak kaydet; 7b-1 kabulü verme." Gerekçe: aynı tutar fiş başlığından (`stk_fis`) ve kasadan
+alınabiliyor → 7b-1 kabul edilecek bütünlükte değil. Olumlu bulunan: boş tutar–sıfır ayrımı (934), cari hareketlerin maskeli okunması,
+gizli satırı sıfır saymak yerine bakiyeyi "gizli" göstermek. 935 ara aşama olarak tutulur. Sonraki tur (§25): `stk_fis`, kasa, fiş defteri
+ve tekil belge yollarının kapatılması (yetkili kullanıcının fiş defteri çalışmaya devam eder; cari ∧ alış/satış birlikte aranır), bağlanmamış
+ekranlarda hesaplanamayan toplamın "gizli" gösterilmesi, `cariGor` düzenleyicisi, günlükte sınıflandırılamayan mali metnin tümden gizlenmesi
+(ilk ':' kesmesi güvenlik garantisi SAYILMAZ), açık ek alanların türetilmiş tutar bakımından denetimi, `eski_cari_hareketleri` kör yazmasının
+hedefli ölçümü; ardından sunucu + gerçek ekran ölçümleri ve son kodla tam regresyon.
