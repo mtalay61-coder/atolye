@@ -14,7 +14,7 @@ SAB=tk_birlesik_m70a
 yaz() { echo "$*" | tee -a "$IS/c"; }
 yaz "# E-10 takımları birleşik şablonda — $(grep -o 'const SURUM = "[0-9.]*"' src/015-sabitler.jsx | cut -d'"' -f2) · şablon $SAB"
 if [ "$(psql -X -At -d postgres -c "select count(*) from pg_database where datname = '$SAB'")" != "1" ] || [ "${E10_SABLON_YENI:-0}" = 1 ]; then
-  bash test/temiz-kurulum/birlesik-sablon.sh $SAB > "$IS/sablon.txt" 2>&1 || { yaz "KALDI şablon — $(tail -2 "$IS/sablon.txt")"; sed "s#$PWD#<depo>#g" "$IS/c" > "$CIKTI"; exit 1; }
+  bash test/temiz-kurulum/birlesik-sablon.sh $SAB > "$IS/sablon.txt" 2>&1 || { yaz "KALDI şablon — $(tail -2 "$IS/sablon.txt")"; sed -E "s#$PWD#<depo>#g; s#/tmp/claude-0[^ |]*#<S>#g" "$IS/c" > "$CIKTI"; exit 1; }
   yaz "$(tail -1 "$IS/sablon.txt")"
 else
   yaz "ŞABLON VAR: $SAB (birlesik-sablon.sh ile kurulmuş; yeniden kurmak için E10_SABLON_YENI=1)"
@@ -42,8 +42,11 @@ for g in ${E10_SEC:-a4K a4h a4o a4d a4s3}; do
     a4he) kos "a4h ekran" node test/model2/a4h-ekran.js ;;
     a4oe) kos "a4o ekran" node test/model2/a4o-ekran.js ;;
     a4de) kos "a4d ekran" node test/model2/a4d-ekran.js ;;
+    # S grubu (H4E-14 kullanıcı değişimi) 1.744.926'dan beri çıkışta sayfa yenilemesi yapıyor; bu düzenek yenilemeden sonra çizmiyor
+    # (241 §10.8.1 teşhis) → S çökünce sonraki gruplar da koşmuyordu. a4deS: S hariç bütün gruplar.
+    a4deS) kos "a4d ekran (S hariç)" node test/model2/a4d-ekran.js Y,H,K,M,E,T,B,I,C,U,A,F,D,R ;;
   esac
 done
 yaz "# GENEL: $([ $TOPLAM_KALAN = 0 ] && echo 'bütün takımlar rc=0' || echo 'KALAN VAR')"
-sed "s#$PWD#<depo>#g" "$IS/c" > "$CIKTI"
+sed -E "s#$PWD#<depo>#g; s#/tmp/claude-0[^ |]*#<S>#g" "$IS/c" > "$CIKTI"
 exit $TOPLAM_KALAN

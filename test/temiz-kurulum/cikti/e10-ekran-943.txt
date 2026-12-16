@@ -1,0 +1,9 @@
+# E-10 takımları birleşik şablonda — 1.744.943 · şablon tk_birlesik_m70a
+ŞABLON VAR: tk_birlesik_m70a (birlesik-sablon.sh ile kurulmuş; yeniden kurmak için E10_SABLON_YENI=1)
+a1e ekran rc=0 · SONUÇ: 53 ✓ / 0 ✗
+a2e ekran rc=0 · SONUÇ: 41 ✓ / 0 ✗
+a3e ekran rc=0 · SONUÇ: 33 ✓ / 0 ✗
+a4e1 ekran rc=0 · SONUÇ: 55 ✓ / 0 ✗
+a4h ekran rc=0 · SONUÇ: 57 ✓ / 0 ✗
+a4o ekran rc=0 · SONUÇ: 80 ✓ / 0 ✗
+# GENEL: bütün takımlar rc=0
