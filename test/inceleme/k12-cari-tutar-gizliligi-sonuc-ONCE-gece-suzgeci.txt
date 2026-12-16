@@ -1,0 +1,334 @@
+{"grup":"G","kim":"yon","ad":"gorebilir('cari')","status":200,"deger":true,"beklenen":true}
+{"grup":"G","kim":"cg","ad":"gorebilir('cari')","status":200,"deger":false,"beklenen":false}
+{"grup":"G","kim":"c","ad":"gorebilir('cari')","status":200,"deger":true,"beklenen":true}
+{"grup":"G","kim":"ca","ad":"gorebilir('cari')","status":200,"deger":true,"beklenen":true}
+{"grup":"G","kim":"cs","ad":"gorebilir('cari')","status":200,"deger":true,"beklenen":true}
+{"grup":"G","kim":"cas","ad":"gorebilir('cari')","status":200,"deger":true,"beklenen":true}
+{"grup":"G","kim":"as","ad":"gorebilir('cari')","status":200,"deger":false,"beklenen":false}
+{"grup":"G","kim":"anon","ad":"gorebilir('cari') — SQL, iddia role=anon","deger":"false","beklenen":"false"}
+{"grup":"K","kim":"yon","ad":"bayrak kapalı: fis_listesi okunur","status":200,"satir":4}
+{"grup":"K","kim":"cg","ad":"bayrak kapalı: cari_hareketleri.tutar okunur (bugünkü davranış)","status":200,"satir":6}
+{"grup":"K","kim":"c","ad":"bayrak kapalı: cari_hareketleri.tutar okunur (bugünkü davranış)","status":200,"satir":6}
+{"grup":"-","ad":"cari bayrağı açıldı (yalnız bu sınama kopyası)","veritabani":"k12_<pid>","sablon":"den210y_m7c","surum":"1.744.934"}
+{"grup":"O1","kim":"yon","ad":"car_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"car_hareket tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"car_hareket aciklama","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"car_hareket ek","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"süzgeç tutar=gt","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"süzgeç aciklama=like","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"sıralama order=tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"cari_hareketleri tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"cari_hareketleri istemci sorgusu (045:619)","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"car_eski_hareketler_g select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"eski_cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"eski_cari_hareketleri süzgeç tutar","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"yon","ad":"car_hareket güvenli sütunlar","status":200,"sizan":[],"beklenen":"200, 6 satır"}
+{"grup":"O1","kim":"cg","ad":"car_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"car_hareket tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"car_hareket aciklama","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"car_hareket ek","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"süzgeç tutar=gt","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"süzgeç aciklama=like","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"sıralama order=tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"cari_hareketleri tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"cari_hareketleri istemci sorgusu (045:619)","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"car_eski_hareketler_g select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"eski_cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"eski_cari_hareketleri süzgeç tutar","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cg","ad":"car_hareket güvenli sütunlar","status":200,"sizan":[],"beklenen":"200, 6 satır"}
+{"grup":"O1","kim":"c","ad":"car_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"car_hareket tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"car_hareket aciklama","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"car_hareket ek","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"süzgeç tutar=gt","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"süzgeç aciklama=like","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"sıralama order=tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"cari_hareketleri tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"cari_hareketleri istemci sorgusu (045:619)","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"car_eski_hareketler_g select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"eski_cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"eski_cari_hareketleri süzgeç tutar","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"c","ad":"car_hareket güvenli sütunlar","status":200,"sizan":[],"beklenen":"200, 6 satır"}
+{"grup":"O1","kim":"ca","ad":"car_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"car_hareket tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"car_hareket aciklama","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"car_hareket ek","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"süzgeç tutar=gt","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"süzgeç aciklama=like","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"sıralama order=tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"cari_hareketleri tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"cari_hareketleri istemci sorgusu (045:619)","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"car_eski_hareketler_g select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"eski_cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"eski_cari_hareketleri süzgeç tutar","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"ca","ad":"car_hareket güvenli sütunlar","status":200,"sizan":[],"beklenen":"200, 6 satır"}
+{"grup":"O1","kim":"cs","ad":"car_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"car_hareket tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"car_hareket aciklama","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"car_hareket ek","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"süzgeç tutar=gt","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"süzgeç aciklama=like","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"sıralama order=tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"cari_hareketleri tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"cari_hareketleri istemci sorgusu (045:619)","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"car_eski_hareketler_g select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"eski_cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"eski_cari_hareketleri süzgeç tutar","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cs","ad":"car_hareket güvenli sütunlar","status":200,"sizan":[],"beklenen":"200, 6 satır"}
+{"grup":"O1","kim":"cas","ad":"car_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"car_hareket tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"car_hareket aciklama","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"car_hareket ek","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"süzgeç tutar=gt","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"süzgeç aciklama=like","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"sıralama order=tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"cari_hareketleri tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"cari_hareketleri istemci sorgusu (045:619)","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"car_eski_hareketler_g select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"eski_cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"eski_cari_hareketleri süzgeç tutar","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"cas","ad":"car_hareket güvenli sütunlar","status":200,"sizan":[],"beklenen":"200, 6 satır"}
+{"grup":"O1","kim":"as","ad":"car_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"car_hareket tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"car_hareket aciklama","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"car_hareket ek","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"süzgeç tutar=gt","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"süzgeç aciklama=like","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"sıralama order=tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"cari_hareketleri tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"cari_hareketleri istemci sorgusu (045:619)","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"car_eski_hareketler_g select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"eski_cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"eski_cari_hareketleri süzgeç tutar","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"42501"}
+{"grup":"O1","kim":"as","ad":"car_hareket güvenli sütunlar","status":200,"sizan":[],"beklenen":"200, 6 satır"}
+{"grup":"O1","kim":"anon","ad":"car_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"car_hareket tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"car_hareket aciklama","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"car_hareket ek","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"süzgeç tutar=gt","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"süzgeç aciklama=like","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"sıralama order=tutar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for view cari_hareketleri","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"cari_hareketleri tutar","status":403,"kod":"42501","ileti":"permission denied for view cari_hareketleri","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"cari_hareketleri istemci sorgusu (045:619)","status":403,"kod":"42501","ileti":"permission denied for view cari_hareketleri","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"car_eski_hareketler_g select=*","status":403,"kod":"42501","ileti":"permission denied for view car_eski_hareketler_g","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"eski_cari_hareketleri select=*","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"eski_cari_hareketleri süzgeç tutar","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri","sizan":[],"beklenen":"ret"}
+{"grup":"O1","kim":"anon","ad":"car_hareket güvenli sütunlar","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"O2","kim":"yon","ad":"cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"yon","ad":"satır h1 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["beden","cariAd","kdvTutari","resmiTutar"]}
+{"grup":"O2","kim":"yon","ad":"satır h2 (c∧s)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["kur","matrah","kdvTutari","birimFiyat"]}
+{"grup":"O2","kim":"yon","ad":"satır h3 (c∧a)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["kdvTutari","hamBirimFiyat"]}
+{"grup":"O2","kim":"yon","ad":"satır h4 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["hesapAd","hesapTutar"]}
+{"grup":"O2","kim":"yon","ad":"satır h5 (c∧a)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":[]}
+{"grup":"O2","kim":"yon","ad":"satır h6 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":[]}
+{"grup":"O2","kim":"yon","ad":"cari_bakiye_oku","status":200,"sizan":[],"yanit":[{"gizli":false,"bakiye":{"TRY":-1111.03},"cari_id":"k12-c1"},{"gizli":false,"bakiye":{"TRY":-10000.04},"cari_id":"k12-c2"},{"gizli":false,"bakiye":{"TRY":9191.19},"cari_id":"k12-c3"}]}
+{"grup":"O2","kim":"cg","ad":"cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"cg","ad":"satır h1 (c)","gorunur":false,"gizli_alanlar":["tutar","ek.kdvTutari","ek.resmiTutar","aciklama"],"ek_anahtar":["beden","cariAd"]}
+{"grup":"O2","kim":"cg","ad":"satır h2 (c∧s)","gorunur":false,"gizli_alanlar":["tutar","ek.birimFiyat","ek.kdvTutari","ek.kur","ek.matrah","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"cg","ad":"satır h3 (c∧a)","gorunur":false,"gizli_alanlar":["tutar","ek.hamBirimFiyat","ek.kdvTutari","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"cg","ad":"satır h4 (c)","gorunur":false,"gizli_alanlar":["tutar","ek.hesapTutar","aciklama"],"ek_anahtar":["hesapAd"]}
+{"grup":"O2","kim":"cg","ad":"satır h5 (c∧a)","gorunur":false,"gizli_alanlar":["tutar","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"cg","ad":"satır h6 (c)","gorunur":false,"gizli_alanlar":["tutar","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"cg","ad":"cari_bakiye_oku","status":200,"sizan":[],"yanit":[{"gizli":true,"cari_id":"k12-c1"},{"gizli":true,"cari_id":"k12-c2"},{"gizli":true,"cari_id":"k12-c3"}]}
+{"grup":"O2","kim":"c","ad":"cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"c","ad":"satır h1 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["beden","cariAd","kdvTutari","resmiTutar"]}
+{"grup":"O2","kim":"c","ad":"satır h2 (c∧s)","gorunur":false,"gizli_alanlar":["tutar","ek.birimFiyat","ek.kdvTutari","ek.kur","ek.matrah","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"c","ad":"satır h3 (c∧a)","gorunur":false,"gizli_alanlar":["tutar","ek.hamBirimFiyat","ek.kdvTutari","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"c","ad":"satır h4 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["hesapAd","hesapTutar"]}
+{"grup":"O2","kim":"c","ad":"satır h5 (c∧a)","gorunur":false,"gizli_alanlar":["tutar","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"c","ad":"satır h6 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":[]}
+{"grup":"O2","kim":"c","ad":"cari_bakiye_oku","status":200,"sizan":[],"yanit":[{"gizli":true,"cari_id":"k12-c1"},{"gizli":true,"cari_id":"k12-c2"},{"gizli":false,"bakiye":{"TRY":9191.19},"cari_id":"k12-c3"}]}
+{"grup":"O2","kim":"ca","ad":"cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"ca","ad":"satır h1 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["beden","cariAd","kdvTutari","resmiTutar"]}
+{"grup":"O2","kim":"ca","ad":"satır h2 (c∧s)","gorunur":false,"gizli_alanlar":["tutar","ek.birimFiyat","ek.kdvTutari","ek.kur","ek.matrah","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"ca","ad":"satır h3 (c∧a)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["kdvTutari","hamBirimFiyat"]}
+{"grup":"O2","kim":"ca","ad":"satır h4 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["hesapAd","hesapTutar"]}
+{"grup":"O2","kim":"ca","ad":"satır h5 (c∧a)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":[]}
+{"grup":"O2","kim":"ca","ad":"satır h6 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":[]}
+{"grup":"O2","kim":"ca","ad":"cari_bakiye_oku","status":200,"sizan":[],"yanit":[{"gizli":true,"cari_id":"k12-c1"},{"gizli":false,"bakiye":{"TRY":-10000.04},"cari_id":"k12-c2"},{"gizli":false,"bakiye":{"TRY":9191.19},"cari_id":"k12-c3"}]}
+{"grup":"O2","kim":"cs","ad":"cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"cs","ad":"satır h1 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["beden","cariAd","kdvTutari","resmiTutar"]}
+{"grup":"O2","kim":"cs","ad":"satır h2 (c∧s)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["kur","matrah","kdvTutari","birimFiyat"]}
+{"grup":"O2","kim":"cs","ad":"satır h3 (c∧a)","gorunur":false,"gizli_alanlar":["tutar","ek.hamBirimFiyat","ek.kdvTutari","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"cs","ad":"satır h4 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["hesapAd","hesapTutar"]}
+{"grup":"O2","kim":"cs","ad":"satır h5 (c∧a)","gorunur":false,"gizli_alanlar":["tutar","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"cs","ad":"satır h6 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":[]}
+{"grup":"O2","kim":"cs","ad":"cari_bakiye_oku","status":200,"sizan":[],"yanit":[{"gizli":false,"bakiye":{"TRY":-1111.03},"cari_id":"k12-c1"},{"gizli":true,"cari_id":"k12-c2"},{"gizli":false,"bakiye":{"TRY":9191.19},"cari_id":"k12-c3"}]}
+{"grup":"O2","kim":"cas","ad":"cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"cas","ad":"satır h1 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["beden","cariAd","kdvTutari","resmiTutar"]}
+{"grup":"O2","kim":"cas","ad":"satır h2 (c∧s)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["kur","matrah","kdvTutari","birimFiyat"]}
+{"grup":"O2","kim":"cas","ad":"satır h3 (c∧a)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["kdvTutari","hamBirimFiyat"]}
+{"grup":"O2","kim":"cas","ad":"satır h4 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":["hesapAd","hesapTutar"]}
+{"grup":"O2","kim":"cas","ad":"satır h5 (c∧a)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":[]}
+{"grup":"O2","kim":"cas","ad":"satır h6 (c)","gorunur":true,"gizli_alanlar":[],"ek_anahtar":[]}
+{"grup":"O2","kim":"cas","ad":"cari_bakiye_oku","status":200,"sizan":[],"yanit":[{"gizli":false,"bakiye":{"TRY":-1111.03},"cari_id":"k12-c1"},{"gizli":false,"bakiye":{"TRY":-10000.04},"cari_id":"k12-c2"},{"gizli":false,"bakiye":{"TRY":9191.19},"cari_id":"k12-c3"}]}
+{"grup":"O2","kim":"as","ad":"cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O2","kim":"as","ad":"satır h1 (c)","gorunur":false,"gizli_alanlar":["tutar","ek.kdvTutari","ek.resmiTutar","aciklama"],"ek_anahtar":["beden","cariAd"]}
+{"grup":"O2","kim":"as","ad":"satır h2 (c∧s)","gorunur":false,"gizli_alanlar":["tutar","ek.birimFiyat","ek.kdvTutari","ek.kur","ek.matrah","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"as","ad":"satır h3 (c∧a)","gorunur":false,"gizli_alanlar":["tutar","ek.hamBirimFiyat","ek.kdvTutari","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"as","ad":"satır h4 (c)","gorunur":false,"gizli_alanlar":["tutar","ek.hesapTutar","aciklama"],"ek_anahtar":["hesapAd"]}
+{"grup":"O2","kim":"as","ad":"satır h5 (c∧a)","gorunur":false,"gizli_alanlar":["tutar","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"as","ad":"satır h6 (c)","gorunur":false,"gizli_alanlar":["tutar","aciklama"],"ek_anahtar":[]}
+{"grup":"O2","kim":"as","ad":"cari_bakiye_oku","status":200,"sizan":[],"yanit":[{"gizli":true,"cari_id":"k12-c1"},{"gizli":true,"cari_id":"k12-c2"},{"gizli":true,"cari_id":"k12-c3"}]}
+{"grup":"O2","kim":"anon","ad":"cari_hareketleri_oku","status":403,"kod":"42501","ileti":"permission denied for function cari_hareketleri_oku","sizan":[]}
+{"grup":"O2","kim":"anon","ad":"cari_bakiye_oku","status":403,"kod":"42501","ileti":"permission denied for function cari_bakiye_oku","sizan":[]}
+{"grup":"O3","kim":"yon","ad":"cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O3","kim":"yon","ad":"cop_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"yon","ad":"silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O3","kim":"yon","ad":"arsiv_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"yon","ad":"arsiv_oku car_hareket","status":200,"sizan":[]}
+{"grup":"O3","kim":"yon","ad":"gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O3","kim":"yon","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"yon","ad":"fis_gece_denetimi","status":200,"sizan":[],"tohum_tutarFarki":true}
+{"grup":"O3","kim":"cg","ad":"cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O3","kim":"cg","ad":"cop_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cg","ad":"silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O3","kim":"cg","ad":"arsiv_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cg","ad":"arsiv_oku car_hareket","status":200,"sizan":[]}
+{"grup":"O3","kim":"cg","ad":"gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O3","kim":"cg","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cg","ad":"fis_gece_denetimi","status":200,"sizan":[]}
+{"grup":"O3","kim":"c","ad":"cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O3","kim":"c","ad":"cop_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"c","ad":"silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O3","kim":"c","ad":"arsiv_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"c","ad":"arsiv_oku car_hareket","status":200,"sizan":[]}
+{"grup":"O3","kim":"c","ad":"gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O3","kim":"c","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"c","ad":"fis_gece_denetimi","status":200,"sizan":["6666.67"],"SORUN":"gizli tohum yanıtta"}
+{"grup":"O3","kim":"ca","ad":"cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O3","kim":"ca","ad":"cop_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"ca","ad":"silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O3","kim":"ca","ad":"arsiv_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"ca","ad":"arsiv_oku car_hareket","status":200,"sizan":[]}
+{"grup":"O3","kim":"ca","ad":"gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O3","kim":"ca","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"ca","ad":"fis_gece_denetimi","status":200,"sizan":[]}
+{"grup":"O3","kim":"cs","ad":"cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O3","kim":"cs","ad":"cop_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cs","ad":"silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O3","kim":"cs","ad":"arsiv_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cs","ad":"arsiv_oku car_hareket","status":200,"sizan":[]}
+{"grup":"O3","kim":"cs","ad":"gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O3","kim":"cs","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cs","ad":"fis_gece_denetimi","status":200,"sizan":["6666.67"],"SORUN":"gizli tohum yanıtta"}
+{"grup":"O3","kim":"cas","ad":"cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O3","kim":"cas","ad":"cop_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cas","ad":"silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O3","kim":"cas","ad":"arsiv_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cas","ad":"arsiv_oku car_hareket","status":200,"sizan":[]}
+{"grup":"O3","kim":"cas","ad":"gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O3","kim":"cas","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"cas","ad":"fis_gece_denetimi","status":200,"sizan":[]}
+{"grup":"O3","kim":"as","ad":"cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O3","kim":"as","ad":"cop_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"as","ad":"silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O3","kim":"as","ad":"arsiv_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"as","ad":"arsiv_oku car_hareket","status":200,"sizan":[]}
+{"grup":"O3","kim":"as","ad":"gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O3","kim":"as","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"O3","kim":"as","ad":"fis_gece_denetimi","status":200,"sizan":[]}
+{"grup":"O3","kim":"anon","ad":"cop select=*","status":403,"kod":"42501","ileti":"permission denied for table cop","sizan":[]}
+{"grup":"O3","kim":"anon","ad":"cop_oku","status":403,"kod":"42501","ileti":"permission denied for function cop_oku","sizan":[]}
+{"grup":"O3","kim":"anon","ad":"silinen_arsiv select=*","status":403,"kod":"42501","ileti":"permission denied for table silinen_arsiv","sizan":[]}
+{"grup":"O3","kim":"anon","ad":"arsiv_oku","status":403,"kod":"42501","ileti":"permission denied for function arsiv_oku","sizan":[]}
+{"grup":"O3","kim":"anon","ad":"arsiv_oku car_hareket","status":403,"kod":"42501","ileti":"permission denied for function arsiv_oku","sizan":[]}
+{"grup":"O3","kim":"anon","ad":"gunluk select=*","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[]}
+{"grup":"O3","kim":"anon","ad":"gunluk_oku","status":403,"kod":"42501","ileti":"permission denied for function gunluk_oku","sizan":[]}
+{"grup":"O3","kim":"anon","ad":"fis_gece_denetimi","status":403,"kod":"42501","ileti":"permission denied for function fis_gece_denetimi","sizan":[]}
+{"grup":"O4","kim":"yon","ad":"stk_fis tutar/kdv/kalemler/kur","status":200,"sizan":[]}
+{"grup":"O4","kim":"yon","ad":"fis_listesi","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O4","kim":"yon","ad":"fis_defteri (tekil)","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"yon","ad":"kas_hareket","status":200,"sizan":[]}
+{"grup":"O4","kim":"yon","ad":"muhasebe","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"cg","ad":"stk_fis tutar/kdv/kalemler/kur","status":200,"sizan":["2222.27","370.37","1851.93","1.0007","3333.37","555.57","4444.47"],"ACIK":"kapsam dışı yol (240 §24); geçti SAYILMAZ"}
+{"grup":"O4","kim":"cg","ad":"fis_listesi","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O4","kim":"cg","ad":"fis_defteri (tekil)","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"cg","ad":"kas_hareket","status":200,"sizan":["4444.47","K12NOT-DELTA"],"ACIK":"kapsam dışı yol (240 §24); geçti SAYILMAZ"}
+{"grup":"O4","kim":"cg","ad":"muhasebe","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"c","ad":"stk_fis tutar/kdv/kalemler/kur","status":200,"sizan":["2222.27","370.37","1851.93","1.0007","3333.37","555.57"],"ACIK":"kapsam dışı yol (240 §24); geçti SAYILMAZ"}
+{"grup":"O4","kim":"c","ad":"fis_listesi","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O4","kim":"c","ad":"fis_defteri (tekil)","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"c","ad":"kas_hareket","status":200,"sizan":[]}
+{"grup":"O4","kim":"c","ad":"muhasebe","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"ca","ad":"stk_fis tutar/kdv/kalemler/kur","status":200,"sizan":["2222.27","370.37","1851.93","1.0007"],"ACIK":"kapsam dışı yol (240 §24); geçti SAYILMAZ"}
+{"grup":"O4","kim":"ca","ad":"fis_listesi","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O4","kim":"ca","ad":"fis_defteri (tekil)","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"ca","ad":"kas_hareket","status":200,"sizan":[]}
+{"grup":"O4","kim":"ca","ad":"muhasebe","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"cs","ad":"stk_fis tutar/kdv/kalemler/kur","status":200,"sizan":["3333.37","555.57"],"ACIK":"kapsam dışı yol (240 §24); geçti SAYILMAZ"}
+{"grup":"O4","kim":"cs","ad":"fis_listesi","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O4","kim":"cs","ad":"fis_defteri (tekil)","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"cs","ad":"kas_hareket","status":200,"sizan":[]}
+{"grup":"O4","kim":"cs","ad":"muhasebe","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"cas","ad":"stk_fis tutar/kdv/kalemler/kur","status":200,"sizan":[]}
+{"grup":"O4","kim":"cas","ad":"fis_listesi","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O4","kim":"cas","ad":"fis_defteri (tekil)","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"cas","ad":"kas_hareket","status":200,"sizan":[]}
+{"grup":"O4","kim":"cas","ad":"muhasebe","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"as","ad":"stk_fis tutar/kdv/kalemler/kur","status":200,"sizan":["2222.27","370.37","1851.93","1.0007","3333.37","555.57","4444.47"],"ACIK":"kapsam dışı yol (240 §24); geçti SAYILMAZ"}
+{"grup":"O4","kim":"as","ad":"fis_listesi","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O4","kim":"as","ad":"fis_defteri (tekil)","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"as","ad":"kas_hareket","status":200,"sizan":["4444.47","K12NOT-DELTA"],"ACIK":"kapsam dışı yol (240 §24); geçti SAYILMAZ"}
+{"grup":"O4","kim":"as","ad":"muhasebe","status":200,"sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"anon","ad":"stk_fis tutar/kdv/kalemler/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[]}
+{"grup":"O4","kim":"anon","ad":"fis_listesi","status":403,"kod":"42501","ileti":"permission denied for view fis_listesi","sizan":[]}
+{"grup":"O4","kim":"anon","ad":"fis_defteri (tekil)","status":403,"kod":"42501","ileti":"permission denied for view fis_defteri","sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"anon","ad":"kas_hareket","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[]}
+{"grup":"O4","kim":"anon","ad":"muhasebe","status":403,"kod":"42501","ileti":"permission denied for view muhasebe","sizan":[],"olcum":"tohumsuz — ölçülmedi"}
+{"grup":"O4","kim":"yon","ad":"fis_listesi Yönetici okuması (işlev)","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","ACIK":"bayrak açıkken fiş defteri görünümü Yönetici dahil okunamıyor — istemci / sunucu dilimi"}
+{"grup":"O5","kim":"cg","ad":"maskeli h2 satırı olduğu gibi geri (tutarsız)","status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme","h2_gorunur":false}
+{"grup":"O5","kim":"c","ad":"maskeli h2 satırı olduğu gibi geri (tutarsız)","status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme","h2_gorunur":false}
+{"grup":"O5","kim":"ca","ad":"maskeli h2 satırı olduğu gibi geri (tutarsız)","status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme","h2_gorunur":false}
+{"grup":"O5","kim":"cs","ad":"maskeli h2 satırı olduğu gibi geri (tutarsız)","status":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (car_hareket k12-h2) — eski yazma yolu kapalı","h2_gorunur":true}
+{"grup":"O5","kim":"as","ad":"maskeli h2 satırı olduğu gibi geri (tutarsız)","status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme","h2_gorunur":false}
+{"grup":"O5","kim":"cg","ad":"kâhin: doğru / yanlış tahmin aynı yanıt","dogru":{"status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme"}}
+{"grup":"O5","kim":"cg","ad":"kâhin: fişsiz h1 doğru tahmin","status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h1). Hiçbir şey değişme","h1_gorunur":false,"koruma":"KR168"}
+{"grup":"O5","kim":"c","ad":"kâhin: doğru / yanlış tahmin aynı yanıt","dogru":{"status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme"}}
+{"grup":"O5","kim":"c","ad":"kâhin: fişsiz h1 doğru tahmin","status":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (car_hareket k12-h1) — eski yazma yolu kapalı","h1_gorunur":true,"koruma":"KR009 (fiş kuralı)"}
+{"grup":"O5","kim":"c","ad":"toplu: yeni + görünmeyen → hepsi reddedilir","status":400,"kod":"KR168","ileti":"Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (k12-h2). Hiçbir şey değişme","yeni_satir":"0"}
+{"grup":"O5","kim":"cg","ad":"yeni fişsiz satır: KR168 değil, bugünkü fiş kuralı","status":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (car_hareket k12-yeni2) — eski yazma yolu kapalı","koruma":"KR009 (fiş kuralı)"}
+{"grup":"O5","kim":"cg","ad":"eksik tutarlı yeni satır → KR010 (934)","status":400,"kod":"KR010","ileti":"Cari hareket tutarı sonlu bir sayı olmalı","koruma":"KR010"}
+{"grup":"O5","kim":"yon","ad":"Yönetici fişli satır tutarını değiştirmek ister (mevcut koruma; yeni yol açılmadı)","status":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (car_hareket k12-h2) — eski yazma yolu kapalı"}
+{"grup":"O5","kim":"cg","ad":"eski_cari_hareketleri PATCH süzgeç tutar (kâhin denemesi)","status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri"}
+{"grup":"O5","kim":"cg","ad":"eski_cari_hareketleri PATCH tutar (kör yazma)","status":204,"AÇIK":"eski tablo yazma hakkı açık (bugünkü hâl; bu dilimde değişmedi)"}
+{"grup":"O5","kim":"-","ad":"mevcut hareketlerin tutar / açıklama / ek / iptal durumu","degisen":[]}
+{"grup":"O6","kim":"cg","ad":"sürüm başlığı yok: cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O6","kim":"cg","ad":"eski sürüm: cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O6","kim":"cg","ad":"sürüm başlığı yok: cari_hareketleri","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O6","kim":"cg","ad":"çıktılar özdeş mi (başlıklı / başlıksız / eski)","ayni":true,"durumlar":[200,200,200]}
+{"grup":"O6","kim":"c","ad":"sürüm başlığı yok: cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O6","kim":"c","ad":"eski sürüm: cari_hareketleri_oku","status":200,"sizan":[]}
+{"grup":"O6","kim":"c","ad":"sürüm başlığı yok: cari_hareketleri","status":403,"kod":"42501","ileti":"permission denied for table car_hareket","sizan":[]}
+{"grup":"O6","kim":"c","ad":"çıktılar özdeş mi (başlıklı / başlıksız / eski)","ayni":true,"durumlar":[200,200,200]}
+{"grup":"O7","kim":"cas","ad":"Yönetici olmayan bayrağı kapatamaz","status":403,"kod":"42501","ileti":"Mali gizlilik ayarını yalnız Yönetici değiştirebilir. Hiçbir şey değişmedi."}
+{"grup":"O7","kim":"cg","ad":"kendine izin verme (tanimlar doğrudan PATCH)","status":400,"kod":"KR040","ileti":"Bu değişiklik için yetkiniz yok: renkler listesinden öğe silme (2) (gereken: tanımlar: silme). Hiçbir şey kayd"}
+{"grup":"O7","kim":"-","ad":"bayrak hâlâ açık","durum":"t"}
+{"grup":"K","kim":"yon","ad":"bayrak kapalı: fis_listesi okunur","status":200,"satir":4}
+{"grup":"K","kim":"cg","ad":"bayrak kapalı: cari_hareketleri.tutar okunur (bugünkü davranış)","status":200,"satir":6}
+{"grup":"K","kim":"c","ad":"bayrak kapalı: cari_hareketleri.tutar okunur (bugünkü davranış)","status":200,"satir":6}
+# özet: satır 333 · sızıntı 2 · sorun 2 · kapsam dışı açık (geçti sayılmaz) 32

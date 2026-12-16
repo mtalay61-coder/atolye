@@ -1,0 +1,22 @@
+# M7b1-cari kurulum / geri alma / önkoşul (yerel; şablon den210y_m7b + test/model2/taban-cop-olusturma.sql)
+kur-1 rc=0
+kur-2 rc=0
+kur-2 = kur-1 (idempotent)
+geri-al rc=0
+geri-al sonrası işlev gövdesi/ACL/sütun hakları/kısıt/bayrak = kurulum öncesi (birebir)
+geri-al-2 rc=0
+geri-al-2 birebir
+ERROR:  M7b1-cari geri al: cari bayrağı açık; önce kapatın. Hiçbir şey değişmedi.
+bayrak açıkken geri-al: yukarıdaki ret
+aç → kapa → geri-al birebir (bayrak geçişi hak izi bırakmadı)
+ERROR:  M7b1-cari önkoşulu: gunluk_oku gövdesi M7-0b1 hâlinden farklı (md5 558d1ff98723b4209737f53c50c7d289). Hiçbir şey değişmedi.
+önkoşul reddinden sonra eklenen işlev sayısı: 0
+şablon den210y_m7c rc=0
+
+# bayrak etkileşimi (urunler × cari; cop.veri SELECT hakkı)
+ikisi kapalı: cop.veri hakkı=[INSERT:veri,REFERENCES:veri,SELECT:veri,UPDATE:veri]
+urunler açık: cop.veri=[INSERT:veri,REFERENCES:veri,UPDATE:veri]
++cari açık: cop.veri=[INSERT:veri,REFERENCES:veri,UPDATE:veri]
+cari kapandı, urunler açık: cop.veri=[INSERT:veri,REFERENCES:veri,UPDATE:veri] (kapalı kalmalı)
+urunler kapandı, cari açık: cop.veri=[INSERT:veri,REFERENCES:veri,UPDATE:veri] (kapalı kalmalı); urunler.alis_fiyati=[UPDATE,SELECT,REFERENCES,INSERT]
+ikisi kapalı: cop.veri=[INSERT:veri,REFERENCES:veri,SELECT:veri,UPDATE:veri]
