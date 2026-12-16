@@ -1,0 +1,95 @@
+# 243 — Dilim 8: alış / satış faturası kapsamı (17 Aralık 2026; YALNIZ YEREL, belge — kod yok)
+
+Bağlam: temiz kurulum D1 ile başlar (K-T1). D1'de mal kabulü ve satış sevki cari yazmaz (K-5-2, 220 S2); eski `fis_kes` stok yolu M2003 ile
+kapalıdır. Bu yüzden ürünlü alış / satış bugün **cariye hiçbir yoldan işlenemiyor** (241 Z-8, P-3: `sina.js` "fatura işlevi yok"). Dilim 8
+zorunludur. Bu belge mevcut kararları kurala bağlar; kararları yeniden açmaz. Yeni karar gereken yerler §6'da ayrı listelidir.
+
+Altyapı hazır: bağ defteri `stk2_s3_bag` (M4-5; tür `satis_faturasi` / `alis_faturasi`, `birlikte` / `sonradan`, `bekleyen` / `kesin` /
+`cozuldu`), `stk2_s3_bagla`, `stk2_s3_bag_kesinlestir`, `stk2_s3_bag_coz`, `stk2_s3_kalan` (satırın faturalanmamış miktarı), grup kapısı
+`stk2_mali_grup_kapi`, grup istek defteri `stk2_s3_grup_istek`. A5 sevk satırı (`stk2_sevk_satir_v.faturalanabilir`) bu defterden okur.
+
+## 1. Kararlar → kurallar
+
+| Karar | Kural (dilim 8'de) |
+|---|---|
+| K-5-3 | Satış faturası iki girişli: **A1 birlikte** (sevk + fatura aynı işlem, tek `islem_grubu`, kapı zorunlu) ve **D1 sonradan** (kesin irsaliye satırlarına bağ; kısmi faturalama, çok irsaliye tek faturada). Σ faturalanan ≤ sevk satırı. Sonradan faturada yeni stok hareketi YOK. |
+| K-5-2 | **D2 alış faturası** ayrı mali belge; mal kabul (ALG) satırlarına kimlikle bağlanır; ikinci stok girişi yok; Σ faturalanan (kesin + bekleyen) ≤ kabul miktarı (MB-8). |
+| S1 (220) | Alış faturası cariye **yalnız muhasebe onayı izniyle** kesin yazılır; onay bekleyen fatura kesin bakiyeye katılmaz. Satış faturası onay istemez (237 §2 A1). |
+| K-5-1 | Peşin tahsilat ayrı belge (makbuz); aynı işlemde seçilirse gruba girer, stok satırına bağlanmaz. |
+| K-5-4 | Kesin faturaya bağlı sevk sıradan geri almayla iptal edilmez (A5 M2529 kalıbı); fiziksel iade ve mali düzeltme ayrı bağlı belgelerle. |
+| K-5-5 | Fatura cariye **bir kez** yansır; yetkili kullanıcının cari kartı / ekstre / bakiyesinde görünür. Cari dışı borç yok. |
+| Z-8 fiyat kuralı (17 Aralık) | Fiyatı görmeyen kullanıcı fiziksel işlemi yapar; **fiyat gerektiren mali belgede fiyatı sunucu kaynak kalemden alır**, istemci gizli fiyat göndermez ve yanıttan öğrenmez; fiyat gerçekten yoksa belge **fiyatsız kesinleşmez** (sessiz sıfır yok; eski `fisYaz` `birimFiyat || 0` davranışı yeni yazıcıya taşınmaz). |
+| 237 §2 B | Bağımsız mali belge (tahsilat, ödeme, gider …) stok satırına bağlanamaz (M2504) — fatura yazıcısı bu ayrımı kullanır. |
+| K-T3 | Eski yola (081 / `fis_kes`) sunucu fiyat doldurma yazılmaz. |
+
+## 2. Veri (öneri — seçim)
+
+- `stk2_fatura` (başlık): `id`, `no` (sunucu numarası; seri ayrı §6 K-8-5), `tur` (`satis` / `alis`), `cari_id`, `durum`
+  (`bekleyen` yalnız alışta / `kesin` / `iptal`), `islem_grubu`, `para_birimi`, `kur`, `tarih`, belge bilgisi (karşı tarafın fatura no'su
+  — alışta), iz sütunları (`olusturan`, `onaylayan`, zamanlar).
+- `stk2_fatura_satir`: `fatura_id`, `satir_no`, kaynak (`stok_hareket_id` — sevk / kabul satırı; bağ `stk2_s3_bag`'de), `kalem_id`
+  (sipariş kalemi — fiyatın kaynağı), `miktar` (ana birim), `birim_fiyat`, `kdv_orani`, `matrah`, `kdv_tutari` — **tutarlar sunucuda hesaplanır**.
+- Cari kaydı: A4 hakediş kalıbı (`stk2_a4o_fis_yaz`): `stk_fis` (aile `para`) + `car_hareket` tek satır (fatura toplamı), `ek` fatura
+  kimliğiyle. Mevcut cari ekranları bu tabloları okuduğu için K-5-5 ek okuma yolu istemez. Gizlilik: M7b1 cari / fiş tutarı maskesi
+  aynen uygulanır (yeni istisna yok — b3a / S-3 gevşetilmez).
+- Fatura tabloları ve görünümleri tutar taşır → okuma, cari tutar görme izni + satış / alış fiyat görme izniyle (M7 kalıbı); izin yoksa
+  tutar sütunları maskeli (sıfır değil, "gizli").
+
+## 3. İşlevler (öneri)
+
+| İşlev | Ne yapar | Yetki |
+|---|---|---|
+| `stk2_satis_faturasi_yaz` | D1: kesin sevk satırlarından (kısmi) fatura; fiyat kaynak kalemden; bağ `sonradan` + `kesin`; cari tek satır | yeni `fatura.satis` (§6 K-8-6) + satış fiyatı görme |
+| `stk2_sevk_yaz` genişletmesi ya da `stk2_sevk_faturali_yaz` | A1: sevk + fatura aynı işlem, `islem_grubu`, kapı | `stok.sevk` + fatura yetkisi |
+| `stk2_alis_faturasi_yaz` | D2: kabul satırlarından fatura `bekleyen`; bağ `bekleyen` (Σ'ya sayılır) | `fatura.alis` |
+| `stk2_alis_faturasi_onayla` | S1: bekleyen → kesin; bağ kesinleşir; cari satırı yazılır | S1 "muhasebe onayı" — kodda bugün yalnız hakediş için `hakedis.onayla` var; alış faturası onayının adı K-8-6 |
+| `stk2_fatura_iptal` | yalnız bekleyen alış faturası ve (§6 K-8-4'e göre) kesin fatura | ilgili silme yetkisi |
+| görünümler | fatura listesi / satırlar / "faturalanmayı bekliyor" (sevk ve kabul satırı) | §2 okuma kuralı |
+
+Hepsi istek kimlikli (`stk2_istek` / `stk2_s3_grup_istek` kalıbı), belirsiz sonuç istemcide önce kaydedilir (`gonder` yolu).
+
+## 4. Fiyat, KDV, kur — sunucu hesabı
+
+- Satış: birim fiyat = sevk satırının bağlı olduğu satış kaleminin `siparis_kalemleri.fiyat`'ı (M7b2 korumalı sütun; okuma sunucuda
+  security definer). Alış: kabul satırının bağlı olduğu alış kaleminin fiyatı. Kalem bağı A2 / A5 eşlemesinden (`stk2_kalem_esleme`).
+- Fiyat yoksa (null) belge kesinleşmez: ret + hangi satır (fiyat değeri iletiye yazılmaz).
+- Birim dönüşümü: fiyat kalemin biriminde; fatura miktarı ana birimde → `katsayi` eşlemeden.
+- KDV oranı ve kur kaynağı §6'da (karar).
+
+## 5. Kapsam dışı (bu dilimde)
+
+- E-fatura / e-arşiv entegrasyonu (dışarıya veri gönderen servis — 7a kuralı gereği önerilmez).
+- Satış iadesi faturası ve fiziksel iade girişi (K-5-4'ün iade belgesi) — ayrı adım; bu dilimde yalnız "kesin faturalı sevk geri alınamaz" ölçülür.
+- Eski `faturalar` listesi (lst_kayit; 7b-3) — yeni faturayla karıştırılmaz; eski liste salt okur kalır.
+- İskonto / satır dışı masraf (§6 K-8-7'ye göre).
+
+## 6. Yeni karar gereken noktalar (mevcut kararlarla belirlenmemiş)
+
+| Kod | Soru | Öneri (seçim) |
+|---|---|---|
+| K-8-1 | Kaynak kalemde fiyat yoksa ne olur? | Fatura yazılmaz; fiyat görme + sipariş düzenleme yetkili kullanıcı önce kalem fiyatını girer (fatura ekranında fiyat GİRİLMEZ — tek kaynak kalem) |
+| K-8-2 | KDV oranı kaynağı | Kalem `ek.kdvOrani` (sipariş formunun yazdığı) → yoksa ürün `kdv_orani` → yoksa ret (firma varsayılanı tahmin sayılır) |
+| K-8-3 | Döviz | Fatura para birimi = kalem para birimi; tek faturada tek para birimi; kur fatura anında kullanıcı girer, cari TRY karşılığı sunucu hesaplar |
+| K-8-4 | Kesin satış faturası iptali | Bu dilimde yok (K-5-4: mali düzeltme belgesi sonraki adım); yalnız bekleyen alış faturası iptal edilir |
+| K-8-5 | Fatura numarası | Sunucu sırası (`SF-` / `AF-` + yıl + sıra); alışta karşı tarafın numarası ayrı alan ve aynı cari için tekil |
+| K-8-6 | Yetki adları | `fatura.satis`, `fatura.alis` (kesme), `fatura.alis_onay` (S1 onayı; `hakedis.onayla`'dan ayrı — hakediş onaylayan alış faturası onaylamasın diye); rol şablonlarında açık (K-T4) |
+| K-8-7 | İskonto / satır dışı masraf | Bu dilimde yok; kalem fiyatı net kabul edilir |
+
+## 7. Sınama ölçütleri (yerel; taze zincir üstünde, oturumlu)
+
+| No | Ölçüt |
+|---|---|
+| F8-1 | D1 kısmi satış faturası: Σ faturalanan ≤ sevk; ikinci fatura kalanı aşamaz; çok irsaliye tek fatura; yeni stok hareketi yok |
+| F8-2 | A1 birlikte: sevk + fatura tek işlem; biri reddedilirse hiçbiri yazılmaz; aynı istek tekrarında tek kayıt |
+| F8-3 | Fiyat sunucudan: yükte fiyat alanı reddedilir; fiyatsız kalem → ret; fiyatı görmeyen kullanıcı faturayı kesemez ama sevk eder |
+| F8-4 | D2 alış: bekleyen fatura Σ'ya sayılır, cariye yazılmaz; onaysız kullanıcı onaylayamaz; onayla cari tek satır |
+| F8-5 | Cari tek kayıt: fatura başına bir `car_hareket`; tutar sunucu hesabı (matrah + KDV, kur); gizlilikte maskeli |
+| F8-6 | Kesin faturalı sevk geri alınamaz (M2529 kalıbı); bekleyen alış faturalı kabul satırı geri alınamaz (237 §7 açık maddesi) |
+| F8-7 | Yarışma: aynı satıra iki eşzamanlı fatura kalanı aşmaz |
+| F8-8 | Denetim görünümleri temiz (`stk2_s3_denetim_v`, `stk2_denetim_v`); dar kullanıcı iç işlevle aşamaz (dar-yetki kalıbı) |
+| F8-9 | Ekran: fiyat görmeyen kullanıcıyla sevk + "faturalanmayı bekliyor"; yetkiliyle kısmi fatura; yazdırma; regresyon 285 AYNI |
+
+## 8. Sıra
+
+1. §6 kararları (kullanıcı). 2. Sunucu paketi `M8-fatura.sql` + geri alma + sınama (F8-1…F8-8). 3. Ekran + F8-9. 4. Zincire ekleme
+(kur.sh §4b'den sonra), sina / dar-yetki yeniden. 208 eşdeğeri (241 A-2) dilim 8'den bağımsız açık iştir.
