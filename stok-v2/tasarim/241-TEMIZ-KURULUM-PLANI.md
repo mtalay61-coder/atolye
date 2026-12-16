@@ -451,7 +451,7 @@ sürer. Kesin fatura yine değişmez / iptal edilmez; düzeltme ayrı belgedir.
 
 | No | İş | Durum (17 Aralık, 6. tur) |
 |---|---|---|
-| E-1 | Kesin fatura mali düzeltme / iade yolu (yukarıdaki engel) | **yerelde uygulandı ve ölçüldü (17 Aralık, 7. tur; 244 §7)** — kabul kullanıcının; 244 §5 seçimleri (9 madde) kullanıcı aksini derse değişir; canlı / yayın yok |
+| E-1 | Kesin fatura mali düzeltme / iade yolu (yukarıdaki engel) | **satış düzeltme kapsamı YERELDE KABUL EDİLDİ (kullanıcı, 17 Aralık)**; kapanış ölçümleri (alış iadesi reddinde mali yazılmaz, iade geri alma zinciri, alış / döviz ekranı, Resmi / Muhasebe defter) yerelde temiz — 244 §8 (e1-kapanis 16/0, e1-ekran 24/0). Kullanım sınırı açık: yazdırma yok, yalnız depo kullanıcısı iadeye erişemez. Canlı / yayın yok |
 | E-2 | B-13: Supabase / Realtime önkoşulları + eski istemci dışlamanın gerçek ortamda ölçümü (Z-2, Z-4) | açık — deneme projesi ayrı onay; yalnız yerel taklitle ölçüldü |
 | E-3 | B-15: §8 sıfırlama / kurulum provası (yedek, salt okur envanter, Supabase'de kurulum sırası) | açık — plan var, prova yapılmadı |
 | E-4 | B-3: 7b-2 kapanışı (görev 13: teslim sunucu fiyatıyla, park kilidi, ekran ölçümleri, KDV gerekçesi) ve dar kabul | açık |

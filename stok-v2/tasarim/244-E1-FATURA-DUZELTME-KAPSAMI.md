@@ -82,10 +82,9 @@ hiç açılmıyordu (e1-ekran E-3). Sunucu izi (`stk2_m9_iz`) gerekçeyi kapsama
 
 **Kapsam dışı / ölçülmedi:**
 - Ödeme satırı fikstürde yok: ölçülen, düzeltme dışı bütün cari satırlarının değişmediği ve M9'un ödeme / eşleştirme yazmadığıdır.
-- Resmi / Muhasebe defterli düzeltme ve Resmi tutarlı cari satırı ölçülmedi (bakiye işlevi M4-4 kuralını izler; "hesaplanamıyor" yolu ölçülmedi).
-- Tahsisli mala alış iadesi engeli (M2838, ayrılmış mal) kodda var, ölçülmedi.
-- Alış düzeltmesinin EKRAN zinciri (hazırlayan ≠ onaylayan) ve döviz faturanın ekranı ölçülmedi; ikisi sunucuda ölçüldü (e1.js E1-10a–c alış, E1-7 USD).
-- Yazdırma / PDF: düzeltme belgesinin çıktısı YOK (ekranda liste; yazdırma ayrı iş).
+- ~~Resmi / Muhasebe defter, "hesaplanamıyor" yolu, tahsisli mal (M2838), alış ve döviz EKRAN zinciri ölçülmedi~~ → §8 kapanış ölçümlerinde ölçüldü.
+- **Kullanım sınırı (açık kalır, kullanıcı 17 Aralık):** yazdırma / PDF — düzeltme belgesinin çıktısı YOK (ekranda liste); yalnız depo
+  yetkili kullanıcı iade ekranına ulaşamaz (yukarıda). Mali gizlilik izinleri bu yüzden gevşetilmez.
 - Cari kartı ekstresinde düzeltme satırı sıradan Alacak / Borç satırı olarak görünür (`kaynak` fatura_duzeltme); ekstrede ayrı gösterim ölçülmedi.
 
 ## 7. Sonuç (17 Aralık; YALNIZ YEREL)
@@ -106,3 +105,24 @@ eski sürümle (1.744.941) derlendiği içindi (sürüm kapısı AT001); paket y
 
 **Durum:** E-1 YALNIZ YERELDE uygulandı ve ölçüldü; kabul kullanıcının. Canlıda / yayında YOK — gerçek kullanımda hatalı kesin fatura bugün de
 düzeltilemez (241 §10.6 engeli canlı için açık). Ölçülmeyenler §6'da. Resmî e-fatura / e-arşiv iade-iptal entegrasyonu değildir.
+
+## 8. Yerel kabul ve kapanış ölçümleri (17 Aralık, 8. tur)
+
+**Kullanıcı (17 Aralık):** "E-1'in ölçülen satış düzeltme kapsamını yerelde kabul edildi olarak kaydet. Kaynak belge değişmezliği, kaynak kur,
+ayrı fiziksel iade ve ödeme kayıtlarına dokunmama kararları aynen geçerli." → **E-1 satış düzeltme kapsamı YERELDE KABUL EDİLDİ** (canlı / yayın
+yok). §5'in 9 seçimi bu kabulle değişmedi; ayrıca açılmaz.
+
+Kapanış için istenen hedefli ölçümler (tam gerileme yeniden açılmadı — kullanıcı kararı). Sunucu ve istemci kodu DEĞİŞMEDİ (M9 ve 1.744.942
+aynı); yalnız sınamalar eklendi. Her ikisi taze `kur.sh` tabanında:
+
+| İstek | Sınama | Sonuç | Ölçülen |
+|---|---|---|---|
+| 1. Alış iadesinde ayrılmış / tüketilmiş / aktarılmış stok nedeniyle ret → mali düzeltme yazılmaz | `test/temiz-kurulum/e1-kapanis.js` K1 | GEÇTİ | 20 çiftlik kabul deposunda: 15 çift ayrılmış (M2838), 15 çift fire çıkışı (M2060), 15 çift başka depoya transfer (M2060). Üçünde de birlikte onay reddedildi; düzeltme bekleyen kaldı; cari, para fişi, iade bağı, stok ve bütün mali kayıtların md5'i aynı; ayrı iade de reddedildi. Denetim örneği: stok geri gelince aynı bekleyen düzeltme onaylandı (Borç 960 + CIK −8) |
+| 2. İade geri alma → yeniden iade zincirinde sınır korunur, mali kayıt değişmez | `e1-kapanis.js` K2 | GEÇTİ | 20 çiftlik satış satırı: düzeltmeye bağlı iade 5 + ayrı iade 15 = 20, fazlası M2838. Ayrı iade geri alınınca 15 açıldı (16 ret, 15 kabul). Düzeltmeye bağlı iade geri alınınca 5 açıldı (6 ret, 5 kabul). Düzeltme kesin kaldı; cari, düzeltme ve para fişi md5'i zincir boyunca aynı; net 15 / 3.750 aynı |
+| 3a. Alış düzeltmesi ekrandan | `e1-ekran.js` E-18 … E-21 | GEÇTİ | AlisHaz (yalnız fatura.alis) önizledi (Borç, bakiye −2.400 → −1.920) ve hazırladı; onay düğmesi görünmedi. AlisOnay (yalnız alis_onay; hazırlama formu yok) onayladı: kesin, iz hazırlayan ≠ onaylayan, tek Borç 480; sayfa hatası yok |
+| 3b. Döviz düzeltmesi ekrandan | `e1-ekran.js` E-15 … E-17 | GEÇTİ | USD fatura (kur 32,5): önizlemede USD ve kaynak kuru; bakiye USD bakışında 48 → 36. Onayda 12 $, TRY karşılığı 390, tek Alacak 12 USD; net 3 / 30 $ |
+| 3c. Resmi / Muhasebe defter — kaynak defter korunması | `e1-kapanis.js` K3 | GEÇTİ | Resmi kaynak: düzeltme ve cari satırı Resmi; bakiye etkisi yalnız Resmi bakışta; Genel'e sızma yok; yük `defter` taşıyamaz (M2831). Muhasebe kaynak: düzeltme ve cari satırı Muhasebe; iki bakışta da etki. Resmi tutarı okunamayan eski Muhasebe kaydı varken Resmi bakış «hesaplanamıyor» (fikstür tetikleyicisiz eklendi — SQL Editor eşdeğeri, yalnız yerel) |
+
+Sonuçlar: e1-kapanis **16 / 0**, e1-ekran **24 / 0** (önceki 16 madde + 8 yeni). Ödeme satırı fikstürlerde yok (M9 ödeme okumaz / yazmaz —
+e1.js). Açık kalan kullanım sınırları: yazdırma yok, yalnız depo kullanıcısı iade ekranına ulaşamaz (§6). Resmî e-fatura değildir.
+
