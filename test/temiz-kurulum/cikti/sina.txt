@@ -1,21 +1,21 @@
 # Temiz kurulum zinciri sınaması — uygulama sürümü 1.744.939; betik stok-v2/temiz-kurulum/kur.sh
 # kurulum 1: 7 sn · kurulum 2: 7 sn (süre makineye bağlı; bilgi)
-#   ✓  68 lf   stok-v2/model2/M4-4-hakedis-duzeltme.sql
-#   ✓  69 lf   stok-v2/model2/M4-5-s3-butunluk.sql
-#   ✓  70 lf   stok-v2/model2/M4-5b-pasif-varyant.sql
-#   ✓  71 lf   stok-v2/model2/M7b1-fis-satir-koru.sql
-#   ✓  72 lf   stok-v2/model2/M7-0b1-fiyat-gizliligi.sql
-#   ✓  73 lf   test/model2/taban-cop-olusturma.sql
-#   ✓  74 lf   stok-v2/model2/M7b1-cari-tutar-gizliligi.sql
-#   ✓  75 lf   stok-v2/model2/M7b1-cari-fis-kasa-gizliligi.sql
-#   ✓  76 lf   stok-v2/model2/M7b2-siparis-fiyat-gizliligi.sql
-#   · yeni model + gizlilik: iş verisi satırı yok
-#   ✓  77 sql  ilk Yönetici + giriş açık
-#   ✓  78 sql  D1 açılışı
-#   ✓  79 sql  sürüm kapısı = 1.744.939
-#   ✓  80 sql  gizlilik bayrakları (urunler, cari, siparis) AÇIK
+#   ✓  74 lf   test/model2/taban-cop-olusturma.sql
+#   ✓  75 lf   stok-v2/model2/M7b1-cari-tutar-gizliligi.sql
+#   ✓  76 lf   stok-v2/model2/M7b1-cari-fis-kasa-gizliligi.sql
+#   ✓  77 lf   stok-v2/model2/M7b2-siparis-fiyat-gizliligi.sql
+#   ✓  78 lf   stok-v2/model2/M5-satis-sevki.sql
+#   · yeni model + gizlilik + A5: iş verisi satırı yok
+#   ✓  79 lf   stok-v2/temiz-kurulum/sikilastir-esdegeri.sql
+#   ✓  80 crlf stok-v2/guvenlik/16-varsayilan-yetki-kapat.sql
+#   ✓  81 crlf stok-v2/guvenlik/6-fk-dogrula.sql
+#   ✓  82 sql  anon yalnız yonetici_mi
+#   ✓  83 sql  ilk Yönetici + giriş açık
+#   ✓  84 sql  D1 açılışı
+#   ✓  85 sql  sürüm kapısı = 1.744.939
+#   ✓  86 sql  gizlilik bayrakları (urunler, cari, siparis) AÇIK
 GEÇTİ K-1 iki boş tabana kurulum hatasız biter — iki çalıştırma da çıkış kodu 0 (ON_ERROR_STOP)
-GEÇTİ K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5) — f5b6e716aac529a1a694317bedeacc8f / f5b6e716aac529a1a694317bedeacc8f
+GEÇTİ K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5) — 284dde831eb38fe7bc685a229d5e90b3 / 284dde831eb38fe7bc685a229d5e90b3
 GEÇTİ K-3 kurulum iş verisi taşımaz (ayar tabloları ve kurulum izi dışında satır yok) — satır 0 · iz tanimlar:GORUNTU:tekil | urunler=true:sunucu,cari=true:sunucu,siparis=true:sunucu
 GEÇTİ D-1 açık dönem D1 — açık dönem D1
 GEÇTİ D-2 sürüm kapısı eski uygulamayı reddeder (1.744.1) — ret AT001 AT001: Uygulama eski (1.744.1) — en az 1.744.939 gerekiyor; uygulamayı yenileyin
@@ -46,7 +46,7 @@ GEÇTİ A-5 kalem görünümü: 30 çiftlik kalemin 20'si kabul edildi, 10'u bek
 GEÇTİ E-1 eski stok hareketi (stk_yaz satirlar) D1'de reddedilir — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
 GEÇTİ E-2 eski stok fişi (fis_kes stok ailesi) D1'de reddedilir — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
 GEÇTİ M-1 muhasebe kullanıcısı bağımsız mali fiş (fis_kes para) keser; cari satırı yazılır — kabul · cari satırı 1
-GEÇTİ M-2 dar kullanıcı mali fiş kesemez — ret KR168 Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (hrk-tk-p-3672-12). Hiçbir şey değişmedi.
+GEÇTİ M-2 dar kullanıcı mali fiş kesemez — ret KR168 Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (hrk-tk-p-8320-12). Hiçbir şey değişmedi.
 GEÇTİ G-1 Yönetici ürün alış / satış fiyatını görür — {"id":"u-mamul","alis_fiyati":100,"satis_fiyati":250}
 GEÇTİ G-2 dar kullanıcıya ürün fiyatları maskeli gelir — {"id":"u-mamul","gizli_alanlar":["alis_fiyati","satis_fiyati","fiyat_kurallari","ek.ekFiyatlar","ek.fiyatGecmisi"]}
 GEÇTİ G-3 yalnız alış görme izni olan kullanıcı alışı görür, satışı göremez — {"id":"u-mamul","alis_fiyati":100,"gizli_alanlar":["satis_fiyati"]}
@@ -54,7 +54,9 @@ GEÇTİ G-4 ürün fiyat sütunu doğrudan okunamaz (yalnız maskeli okuma işle
 GEÇTİ G-5 sipariş kalemi fiyat sütunu doğrudan okunamaz — ret 42501 permission denied for table siparis_kalemleri
 GEÇTİ G-6 dar kullanıcı cari tutarını doğrudan okuyamaz — ret 42501 permission denied for table car_hareket
 GEÇTİ Z-1 model 2 denetim görünümü temiz (stk2_denetim_v) — bulgu yok
-EKSİK P-1 satış kalemi için ayırma ihtiyacı açan kullanıcı işlevi — authenticated'a açık işlev 0 (stk2_ihtiyac_ac iç işlev; satis_kalem sahip türü şemada var) → A5
-EKSİK P-2 model 2 satış sevki / irsaliye fişi — stk2_fis türleri: ACD,ACL,AKT,ALG,AYR,CIK,COZ,DEV,GIR,IAD,KAP,MAM,SAY,TRF,TUK,UST,YCZ,YOL → A5
-EKSİK P-3 alış / satış faturası (kaynak kalemden sunucu fiyatı, MB-8) — fatura işlevi 0 → dilim 8
-# SONUÇ: 40 geçti, 0 kaldı
+GEÇTİ P-1 A5 kullanıcı işlevleri kurulu ve oturumlu kullanıcıya açık (eşleme, satış ihtiyacı, sevk, irsaliye bilgisi) — stk2_satis_ihtiyac_ac,stk2_satis_kalem_esle,stk2_sevk_bilgi,stk2_sevk_yaz
+GEÇTİ P-2 model 2 satış sevki fiş türü (SEV) tanımlı — SEV denetimde 1
+GEÇTİ P-4 girişsiz kullanıcı (anon) yalnız yonetici_mi'yi çalıştırabilir (canlıdaki 2-sikilastir + 16 eşleniği) — yonetici_mi
+GEÇTİ P-5 doğrulanmamış (NOT VALID) kısıt yok (canlıdaki 6-fk-dogrula eşleniği) — yok
+EKSİK P-3 alış / satış faturası (kaynak kalemden sunucu fiyatı, MB-8) — fatura işlevi yok → dilim 8
+# SONUÇ: 44 geçti, 0 kaldı
