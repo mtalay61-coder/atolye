@@ -1207,3 +1207,85 @@ k8 24/0, k9 41/0, k10 43/0 (k9 / k10 şablon den210y_m70a); `KOSU_IS=3 ./test/ko
 Açılış konusu bu ölçülen kapsamla kapandı; yeni açılış turu açılmadı. Cari / fiş mali okuması AÇIK: §19.3 madde 3–6 (maskeli okuma,
 açıklama, bakiye, yan kanallar) yapılmadı. Sıradaki: 7b-1 cari tutar maskeli okuması, yalnız yerel sınama kopyalarında bayrakla
 (§24). Canlı, main, yayın ve sürüm kapısı kapsam dışı.
+
+## 24. 7b-1 — cari hareketi tutar gizliliği, okuma tarafı (16 Aralık; sunucu M7b1-cari + istemci 1.744.935 ADAYI; YALNIZ YEREL)
+Uygulama dalı `claude/model2-yerel`: sunucu commit `a0c22687`, istemci commit `7eb1d868`. Bayrak yalnız sınama kopyalarında açıldı. Bütün
+sonuçlar **depodan yeniden üretilmiş, farkları belgeli yerel tabanda**; canlıya hizalı SAYILMAZ. Canlı / main / yayın / sürüm kapısı yok.
+
+### 24.1 Taban — iki yeni belgeli fark
+`test/model2/taban-cop-olusturma.sql` (yalnız yerel şablon; şablon `den210y_m7c` = `den210y_m7b` + bu dosya + M7b1-cari):
+- `cop.olusturma` yok → M7-0b1 `mg__haklari_uygula(true)` bu tabanda 42703 ile düşüyordu (bayrak hiç açılamıyordu). Depodaki döküm
+  (`test/sb/tohum-veri.sql` COPY cop) sütunu taşıyor; tür seçimi timestamptz.
+- `cop` tablosunda `arsiv_silinen` tetikleyicisi yok (silinen-arsiv.sql §5 listesinde var; cop sonradan sema-tamamla.sql ile kurulduğu için
+  bağlanmamış).
+
+### 24.2 Sunucu paketi — `stok-v2/model2/M7b1-cari-tutar-gizliligi.sql` (+ `-geri-al.sql`)
+| Parça | Ne yapar | Karar / seçim |
+|---|---|---|
+| `mali_gizlilik` 'cari' satırı | ayrı bayrak (urunler'den bağımsız) | seçim |
+| `gorebilir('cari')` | `yetkiler.fiyat.cariGor`; varsayılan ret; Yönetici görür | izin anahtarı seçim; varsayılan ret K-6 |
+| `mg_cari_satir_gorur` | fişsiz → cari; stok AF → +alış, SF → +satış, başka önek → ikisi; para 'Alış' → +alış, 'Satış' → +satış, öteki para fişi → yalnız cari; fiş yok → ikisi | S-3; tür eşlemesi seçim |
+| satır maskesi | tutar + açıklama kalkar (S-1), `ek` güvenli listeye iner (listede olmayan her anahtar gizli), `gizli_alanlar` | S-1; güvenli liste seçim |
+| `cari_hareketleri_oku` / `cari_bakiye_oku` | maskeli okuma; bakiye yalnız bütün satırlar görünürse | S-2 |
+| taban hakları (bayrak açık) | car_hareket / eski_cari_hareketleri tutar-aciklama-ek SELECT kalkar; görünümler security_invoker → Yönetici dahil 42501 | — |
+| cop_oku / arsiv_oku / gunluk_oku | cari kopyası (`cari`, `cariHareketi` + özeti), arşivdeki car_hareket / eski / cop / cariler, günlükte cari / muhasebe kapsamı | günlük metni ilk ':' sonrası kesilir (seçim) |
+| `fis_gece_denetimi` sarmalayıcısı | üç izin yoksa mali anahtarlar kalkar | seçim (fazla gizleme) |
+| `car_yaz` sarmalayıcısı KR168 | bayrak açıkken görünmeyen MEVCUT kimliğe yazma değerden bağımsız ret; yeni satır / iptal dokunulmaz | yeni ret; düzenleme yolu açmaz |
+
+Önkoşul: altı M7-0b1 işlevinin doğrulanmış gövdesi (`gorebilir`, `mali_gizlilik_ayarla`, `mg__haklari_uygula`, `cop_oku`, `arsiv_oku`,
+`gunluk_oku` md5) + M7b1 işareti; bayrak açıkken kurulmaz. Ölçüldü (`k12-…-sonuc-kurulum.txt`): iki kez kurulum = aynı; geri alma (iki kez)
+işlev gövdesi / ACL / sütun hakları / kısıt / bayrak anlık görüntüsünü BİREBİR getirir; bayrak açıkken geri alma reddedilir; aç → kapa →
+geri al birebir; bozuk `gunluk_oku` gövdesinde önkoşul reddi, hiçbir işlev eklenmedi. İki bayrak: biri açıkken ortak cop / arşiv / günlük
+içeriği kapalı kalır.
+
+### 24.3 K12 sunucu ölçümü — 333 satır, sızıntı 0, sorun 0 (`test/inceleme/k12-cari-tutar-gizliligi-sonuc-sunucu.txt`)
+Roller: Yönetici, yalnız görüntüleme (S-2), +cariGor, +cariGor+alış, +cariGor+satış, üçü, alış+satış (cariGor YOK — birleşik yetkinin cari
+ayağı), anon (gorebilir SQL'de role=anon iddiasıyla; köprü girişsiz istekte iddia koymuyor — köprüyle ölçüm yanıltıcı, not edildi).
+Önce bulgusu (`-sonuc-ONCE-gece-suzgeci.txt`): ilk `fis_gece_denetimi` süzgeci yalnız gor.cari'ye bakıyordu → +cariGor ve +cariGor+satış
+alış fişi satır tutarını tutarFarki dalından görüyordu (sızıntı 2); düzeltildi (24.2).
+
+### 24.4 Yol → koruma tablosu
+| Yol | Sonuç (bayrak açık) | Koruma |
+|---|---|---|
+| `car_hareket` / `cari_hareketleri` / `car_eski_hareketler_g` / `eski_cari_hareketleri` `select=*`, tutar / aciklama / ek sütunu, süzgeç (eq / gt / like / ek->>), sıralama | 42501 (her rol) | sütun hakkı |
+| güvenli sütunlar (id, cari_id, yon, fis_id, para_birimi) | 200 | — (tutarsız) |
+| `cari_hareketleri_oku` / `cari_bakiye_oku` | rol × satır beklentisi tutuyor | S-3 maske, S-2 |
+| `cop` / `silinen_arsiv` / `gunluk` doğrudan | 42501 | ortak sütun hakkı |
+| `cop_oku` / `arsiv_oku` / `gunluk_oku` | sızıntı yok | cari maskesi |
+| `fis_gece_denetimi` | sızıntı yok | sarmalayıcı |
+| sürüm başlığı yok / eski / uydurma | aynı çıktı | sunucu karar verir |
+| maskeli satırı geri yazma (`car_yaz`) | KR168 (görünmeyen) · KR009 (görünen; fiş kuralı) | KR168 / fiş kuralı |
+| tahmin kâhini (doğru / yanlış tutar) | aynı KR168 | KR168 |
+| toplu: yeni + görünmeyen | tamamı ret, yeni satır yok | KR168 |
+| yeni fişsiz satır | KR009 | fiş kuralı (KR168 değil) |
+| eksik tutarlı yeni satır | KR010 | 934 kuralı |
+| Yönetici fişli satır tutarı | KR009 | fiş kuralı |
+| bayrağı Yönetici olmayan kapatır | 42501 | `mali_gizlilik_ayarla` |
+| mevcut hareketler (tutar / açıklama / ek / iptal) | değişmedi | — |
+Bu tablo bütün yazma yollarının güvenli olduğunu tek başına kanıtlamaz.
+
+**AÇIK (kapsam dışı; geçti sayılmaz — 32 sızıntı ayrı sayıldı):** `stk_fis` tutar / kdv / kur / kalemler (aynı tutar fiş başlığından —
+fiş bağlantısı, sonraki dilim); `kas_hareket.veri` (kasa aynası); `fis_listesi` bayrak açıkken Yönetici dahil 42501 (işlev kaybı — fiş
+defteri ekranı sunucu fişlerini okuyamaz; istemci yakalar); `eski_cari_hareketleri` kör PATCH yazma hakkı (bugünkü hâl; süzgeçli kâhin
+42501). **Ölçülmedi:** `fis_defteri` tekil belgesi ve `muhasebe` görünümü (fikstürde tohumsuz), gün sonu sunucu işlevi (SERVICE_ROLE —
+bayrak service_role hakkına dokunmaz), site portalı, stk2 hakediş RPC'leri, Realtime, `uretimAdimiSunucudaGecerliMi`'nin car_hareket ek
+okuması (bayrak açıkken 42501 → "bilinmiyor").
+
+### 24.5 İstemci 1.744.935 ve gerçek istemci ölçümü
+045 ret görülünce `cari_hareketleri_oku` (urunler / cop deseni); 030 muafiyet; 200 gizli bakiye işareti (gizli tutar hiçbir yardımcıda 0
+sayılmaz; tek gizli satır → bakiye "gizli"); bağlanan gösterimler 260, 110, 262, 265, 275, 093 (Excel Cariler sayfası); 035 gizli açıklamayı
+yüke koymaz. Birim `birim-cari-bakiye-gizli` 9/9, birim dosyaları 150/150, `yap.sh` temiz. **K12E** (`k12e-cari-gizli-ekran-sonuc-935.txt`)
+56/0: Yönetici / yalnız görüntüleme / +cariGor / +cariGor+satış; ana sayfa, cari listesi, cari kartı Hareketler, yerel `cari:data` — gizli
+tohum yok, NaN / undefined yok, gizli satırda "gizli", görünmesi gereken tutarlar görünür, sayfa hatası yok, ölçümde yazma yok.
+**Kontrol — 934 istemcisi + maskeli sunucu** (`-sonuc-ONCE-934.txt`): sızıntı yok, ama 934 maskeli yolu bilmediğinden cari hareketleri hiç
+okunamıyor (Yönetici dahil tutar yok) → bayrak, eski istemciler kalkmadan açılırsa işlev kaybı (sürüm kapısı konusu; kapsam dışı).
+**Bu turda bağlanmayan istemci yerleri (gizli tutar orada 0 ya da boş sayılabilir — sızıntı değil, yanlış toplam riski):** 248 finans /
+yaşlandırma, 247 kâr-zarar, 264 gün sonu, 205 muhasebe, 211 kasa, 340 / 320 / 338 sipariş ödeme, 250 fişler, 239 sevkiyat, 077 alış
+ortalaması ve ürün kartı son alış fiyatı, 080 e-fatura taslağı, 125 veri denetimi, 263 mutabakat, 077-fisdefter onarımı, 049 yerel mali
+sahiplik (`cari:data` kapsamda değil; bayraktan önce yazılmış yerel kopya — ölçülmedi), Tanımlar'da `cariGor` düzenleyicisi yok. Tam
+regresyon (`kosu.sh` senaryoları) bu turda koşulmadı.
+
+### 24.6 Durum
+Cari hareketi okuma yolu, bakiye ve ana gösterimler yerelde maskeli; sunucu yan kanallarından çöp / arşiv / günlük / gece denetimi kapandı.
+Fiş bağlantısı (stk_fis, fis_listesi), kasa aynası ve 24.5'teki istemci yerleri AÇIK — mali gizlilik tamamlanmadı, mali okuma kapatılmadı.
+Sıradaki önerilen dilim: fiş başlığı ve fiş defteri maskeli okuması (`fis_listesi_oku`), ardından açık istemci yerleri; sonra tam regresyon.
