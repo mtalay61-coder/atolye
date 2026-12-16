@@ -203,6 +203,9 @@ function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "gen
     const hesap = (muhasebe[key] || []).find((h) => h.id === hesapId);
     const eski = hesap && (hesap.hareketler || []).find((h) => h.id === hareketId);
     if (!eski) return;
+    // 7b-1 (17 Aralık, M7b1-fk): tutarı gizli hareket düzenlenmez — eski tutar yok, cari karşılığı `oran` 1 sayılıp `h.tutar || 0` ile
+    // 0'a yazılırdı (sunucu KR168 reddeder; kullanıcı yanlış kayda sürüklenmesin). Onay isteği de açılmaz (özette tutar yok).
+    if (kasaTutarGizliMi(eski)) { showToast(KASA_GIZLI_NEDENI); return; }
     if (!onaylandi && kullaniciYetkisiVar && !kullaniciYetkisiVar("muhasebe", "silme")) {
       const para = PARA_SEMBOLU[hesap.paraBirimi || "TRY"] || "";
       onayIste("muhasebe", "Düzenle",
@@ -252,6 +255,8 @@ function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "gen
     const key = tur === "kasa" ? "kasalar" : "bankalar";
     const hesap = muhasebe[key].find((h) => h.id === hesapId);
     const silinecekHareket = hesap ? (hesap.hareketler || []).find((h) => h.id === hareketId) : null;
+    // 7b-1 (17 Aralık, M7b1-fk): gizli tutarlı hareket bu yoldan silinmez (çöp / onay özeti "0" yazardı; sunucu KR168).
+    if (silinecekHareket && kasaTutarGizliMi(silinecekHareket)) { showToast(KASA_GIZLI_NEDENI); return; }
     if (silinecekHareket && donemKilidiEngel(silinecekHareket.tarih, showToast, "Silme")) return;
 
     // Kasa/banka hareketi silmek para kaydını değiştirir; yetkisi olmayan kullanıcı doğrudan
@@ -441,6 +446,8 @@ function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "gen
     // aşama ilerlediği için"). Portföyden çıkmış çek karşı tarafta kayıt doğurmuştur; silmek
     // onları yetim bırakır. Kontrol YETKİDEN ÖNCE: yönetici olmak da bu kaydı silmeye yetmez,
     // çünkü sorun izin değil TUTARLILIK.
+    // 7b-1 (17 Aralık, M7b1-fk): tutarı gizli çek bu yoldan silinmez (özet "0" yazardı; sunucu KR168).
+    if (cek && kasaTutarGizliMi(cek)) { showToast(KASA_GIZLI_NEDENI); return; }
     const silinebilir = cekSilinebilirMi(cek);
     if (cek && !silinebilir.olur) {
       showToast(silinebilir.sebep);
@@ -470,15 +477,18 @@ function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "gen
   function tlKarsiligiHesapla() {
     let toplam = 0;
     let eksikPB = new Set();
+    // 7b-1 (17 Aralık, M7b1-fk): kapsamda gizli kasa / banka hareketi ya da gizli tutarlı portföy çeki varsa genel toplam GİZLİ
+    // (240 S-2: kısmi toplam gösterilmez). Gizli yoksa hesap aynen.
+    let gizli = false;
     function ekle(pb, tutar) {
       if (pb === "TRY") { toplam += tutar; return; }
       const kur = kurlar[pb];
       if (!kur) { eksikPB.add(pb); return; }
       toplam += tutar * kur;
     }
-    [...kasalar, ...bankalar].forEach((h) => ekle(h.paraBirimi || "TRY", hesapBakiyesi(h)));
-    cekler.filter((c) => c.durum === "Portföyde").forEach((c) => ekle(c.paraBirimi || "TRY", c.tutar * ((c.tip || "Alınan") === "Alınan" ? 1 : -1)));
-    return { toplam, eksikPB: Array.from(eksikPB) };
+    [...kasalar, ...bankalar].forEach((h) => { if ((h.hareketler || []).some(kasaTutarGizliMi)) { gizli = true; return; } ekle(h.paraBirimi || "TRY", hesapBakiyesi(h)); });
+    cekler.filter((c) => c.durum === "Portföyde").forEach((c) => { if (kasaTutarGizliMi(c)) { gizli = true; return; } ekle(c.paraBirimi || "TRY", c.tutar * ((c.tip || "Alınan") === "Alınan" ? 1 : -1)); });
+    return { toplam, eksikPB: Array.from(eksikPB), gizli };
   }
   const tlKarsiligi = tlKarsiligiHesapla();
 
@@ -493,7 +503,7 @@ function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "gen
       <div style={{ background: "#F0F5EE", border: "1px solid #8FA888", borderRadius: "var(--erp-r-md)", padding: "10px 12px", marginBottom: 16 }}>
         <span style={{ fontSize: 13, color: "var(--erp-text)" }}>Genel TL Karşılığı (Kasa + Banka + Portföydeki Çekler): </span>
         <span className="mono" style={{ fontWeight: 700, fontSize: 16, color: "var(--erp-primary)" }}>
-          {tlKarsiligi.toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺
+          {tlKarsiligi.gizli ? GIZLI_HUCRE : `${tlKarsiligi.toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺`}
         </span>
         {tlKarsiligi.eksikPB.length > 0 && (
           <span style={{ fontSize: 11, color: "var(--erp-warn)", marginLeft: 8 }}>

@@ -28,6 +28,19 @@
 // "bağlanmadı" diye ayrıca gösterir.
 
 const ALIS_ORTALAMA_AY = 3;
+
+// 7b-1 (17 Aralık, M7b1-fk): cari hareketinin ek mali anahtarı (birimFiyat, hamBirimFiyat…) gizli mi. Ek köke açılır (045 `ekiKokeAc`)
+// ama sunucu işareti "ek.<ad>" diye yazar; ikisine de bakılır. Değer duruyorsa (yetkili / eski kopya) gizli SAYILMAZ.
+function hareketEkAlanGizliMi(h, ad) {
+  if (!h || (h[ad] !== undefined && h[ad] !== null)) return false;
+  const g = gizliAlanKumesi(h);
+  return g.has(ad) || g.has(`ek.${ad}`);
+}
+// Gizli alış fiyatı sonucu: `hammaddeBirimFiyati` biçiminde, fiyat NaN + `gizli` (çağıran "gizli" yazar; 0 / kart fiyatına DÜŞMEZ —
+// düşseydi maliyet gizli alışı yok sayan yanlış bir rakam olurdu).
+function gizliAlisMaliyeti(pb, alisSayisi) {
+  return { kendiFiyat: NaN, pb: pb || "TRY", tl: NaN, alisSayisi, gizli: true, kaynak: "Son alış fiyatı gizli" };
+}
 const alisDiziniOnbellek = new WeakMap();
 
 const ALIS_DIZINI_STOKSUZ = {};
@@ -46,6 +59,19 @@ function alisDizini(cariler, stok) {
     if (!ad) return;
     // Kalemin KENDİ birimindeki fiyat: çevrim yapıldıysa ham fiyat (cariye TL yazılmış USD alış USD sayılır).
     const cevrildi = h.hamBirimFiyat != null && h.kalemParaBirimi;
+    // 7b-1 (17 Aralık, M7b1-fk): maskeli okumada birim fiyat YOKTUR ve gizli işaretlidir. Eskiden `fiyat > 0` süzgeci satırı sessizce
+    // atıyordu → ortalama yalnız görünen alışlardan çıkıyordu (yanlış ama inandırıcı). Gizli satır dizine İŞARETLİ girer; kapsamına
+    // giren ortalama / son alış aşağıda gizli döner (240 S-2). Gizli değilken yol aynen.
+    if (!cevrildi && (hareketEkAlanGizliMi(h, "birimFiyat") || hareketEkAlanGizliMi(h, "hamBirimFiyat"))) {
+      if (!dizin.has(ad)) dizin.set(ad, []);
+      dizin.get(ad).push({
+        tarih: String(h.tarih || "").slice(0, 10), zaman: h.zaman || "", fisNo: h.fisNo,
+        renk: stokAnahtarNrm(h.renk), beden: stokAnahtarNrm(h.beden),
+        miktar: Math.abs(Number(h.miktar) || 0), fiyat: NaN, gizli: true,
+        pb: h.kalemParaBirimi || h.paraBirimi || "TRY",
+      });
+      return;
+    }
     const fiyat = cevrildi ? h.hamBirimFiyat : h.birimFiyat;
     if (!(fiyat > 0)) return;
     if (!dizin.has(ad)) dizin.set(ad, []);
@@ -102,6 +128,9 @@ function sonAlisMaliyeti(hammadde, renk, beden, kurlar, baglam) {
   const yakin = alislar.filter((a) => a.tarih >= sinir && a.tarih <= bugun);
 
   if (yakin.length) {
+    // 7b-1 (17 Aralık, M7b1-fk): ortalamanın kapsamında tek bir gizli fiyat varsa ortalama GİZLİ (gizliyi atıp kalanların ortalaması
+    // gizli fiyatı farkla ele verir ve yanlıştır).
+    if (yakin.some((a) => a.gizli)) return gizliAlisMaliyeti(yakin[0].pb, yakin.length);
     // Hepsi aynı birimdeyse ortalama o birimde (maliyet dökümünde "12,40 $" görünsün); karışıksa TL'de.
     const birimler = new Set(yakin.map((a) => a.pb));
     const tekPb = birimler.size === 1 ? yakin[0].pb : "TRY";
@@ -123,6 +152,8 @@ function sonAlisMaliyeti(hammadde, renk, beden, kurlar, baglam) {
 
   // 3 aydan eski: en son alış, TL ise o günün USD kuruyla bugüne taşınır.
   const son = alislar.find((a) => a.tarih <= bugun) || alislar[0];
+  // 7b-1 (17 Aralık, M7b1-fk): en son alışın fiyatı gizliyse maliyet gizli — bir önceki görünen alışa ya da karta düşülmez.
+  if (son.gizli) return gizliAlisMaliyeti(son.pb, 1);
   if (son.pb === "TRY") {
     const o = gunKuru(baglam.kurGecmisi, son.tarih, "USD");
     const bugunUsd = kur("USD");

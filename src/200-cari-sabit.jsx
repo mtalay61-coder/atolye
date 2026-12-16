@@ -258,6 +258,12 @@ const GIZLI_BAKIYE = "__gizliBakiye";
 function gizliBakiye() { const o = {}; Object.defineProperty(o, GIZLI_BAKIYE, { value: true, enumerable: false }); return o; }
 function bakiyeGizliMi(b) { return !!(b && b[GIZLI_BAKIYE]); }
 function cariTutarGizliMi(h) { return !!h && (h.tutar === undefined || h.tutar === null) && gizliAlanKumesi(h).has("tutar"); }
+// Genel biçim (17 Aralık, M7b1-fk): kasa hareketi / çek / fiş başlığı / fiş kalemi de aynı sözleşmeyle maskelenir (`gizliAlanlar`;
+// fiş ek'i "ek.<ad>"). Alan değeri yok VE sunucu gizli dedi → gizli. Değer varsa (yetkili / eski kopya) gizli SAYILMAZ.
+function alanGizliMi(x, alan) { return !!x && (x[alan] === undefined || x[alan] === null) && gizliAlanKumesi(x).has(alan); }
+// Kayıtta HERHANGİ bir mali alan gizli mi (toplamın hesaplanamayacağını söylemek için): listedeki alanlardan biri gizliyse evet.
+// Ad: 036 `maliAlanGizliMi(kayit, uygAlan, tip)` ile ÇAKIŞMASIN diye "cari" önekli (tek kapsam; aynı ad ötekini ezer).
+function cariMaliAlanGizliMi(x, alanlar) { return (alanlar || ["tutar"]).some((a) => alanGizliMi(x, a)); }
 // Tutar / koşan bakiye metni: gizli (NaN — 265 ekstre gizli kalemi böyle taşır — ya da yok) → "gizli".
 function cariTutarMetni(x, sembol) {
   return typeof x !== "number" || Number.isNaN(x) ? GIZLI_HUCRE : `${x.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}`;

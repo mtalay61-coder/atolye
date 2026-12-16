@@ -18,6 +18,20 @@
 
 const FIS_SAYFA = 100;
 
+// 7b-1 (17 Aralık, M7b1-fk): fiş toplamı (`f.toplam`, 200 tumFisleriTopla) gizli tutarı `h.tutar || 0` ile 0 sayıyor.
+// Toplama giren satırlardan biri gizliyse (200'deki seçimin aynısı: fişin kendi cari satırları, yoksa kasaya bağlı
+// cari satırı; cari satırı yoksa kasa satırları) fiş toplamı "gizli" yazılır — eksik veriden rakam gösterilmez.
+// Gizli yoksa false döner, ekran eskisiyle aynı.
+function fisToplamGizliMi(f) {
+  const hs = (f && f.hareketler) || [];
+  const tumCari = hs.filter((h) => h.kaynakTip === "cari");
+  const kendi = tumCari.filter((h) => !h.muhasebeBagId);
+  const cariSatirlari = kendi.length > 0 ? kendi : tumCari;
+  const kasaSatirlari = hs.filter((h) => h.kaynakTip === "kasa");
+  if (cariSatirlari.length || !kasaSatirlari.length) return cariSatirlari.some((h) => cariTutarGizliMi(h));
+  return kasaSatirlari.some((h) => alanGizliMi(h, "tutar"));
+}
+
 function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, uretim, onGoToCari, onGoToSiparis, onGoToUretim, onYetimFisTemizle, hedefFisNo, onHedefTuketildi, faturalar, onFaturaAc, fisDefteri }) {
   const [filtreTip, setFiltreTip] = useState("Tümü");
   const [query, setQuery] = useState("");
@@ -431,7 +445,8 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
                     );
                   })()}
                   <span className="mono" style={{ marginLeft: "auto", fontWeight: 700, fontSize: 14 }}>
-                    {f.toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[f.paraBirimi] || f.paraBirimi}
+                    {/* 7b-1 (17 Aralık, M7b1-fk): toplama giren satır gizliyse rakam yerine "gizli". */}
+                    {fisToplamGizliMi(f) ? GIZLI_HUCRE : f.toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[f.paraBirimi] || f.paraBirimi}
                   </span>
                   {acik ? <ChevronDown size={18} color="var(--erp-text-3)" /> : <ChevronRight size={18} color="var(--erp-text-3)" />}
                 </button>
@@ -485,7 +500,8 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
                       <div key={h.id} data-fis-kasa-satir={h.hesapId} style={{ fontSize: 12, color: "var(--erp-text-2)", display: "flex", gap: 8, flexWrap: "wrap" }}>
                         <b style={{ color: h.yon === "Çıkış" ? "var(--erp-warn)" : "var(--erp-primary)" }}>{h.yon === "Çıkış" ? "↑ Çıkış" : "↓ Giriş"}</b>
                         <span>{h.hesapAd || h.hesapId}</span>
-                        <span className="mono">{(Number(h.tutar) || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[h.paraBirimi] || h.paraBirimi || ""}</span>
+                        {/* 7b-1 (17 Aralık, M7b1-fk): tutarı gizli kasa satırı 0 değil "gizli". */}
+                        <span className="mono">{alanGizliMi(h, "tutar") ? GIZLI_HUCRE : (Number(h.tutar) || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[h.paraBirimi] || h.paraBirimi || ""}</span>
                         {h.aciklama && <span>· {h.aciklama}</span>}
                       </div>
                     ))}

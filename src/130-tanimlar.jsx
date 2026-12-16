@@ -2500,6 +2500,25 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                         </table>
                         {/* YENİ STOK MODELİ ANAHTARLARI (A2-E8, yalnız yerel dal): A2 kurulu değilse hiçbir şey çizmez (159 Stk2YetkiEki). */}
                         <Stk2YetkiEki kullanici={k} degistir={kullaniciYetkiDegistir} />
+                        {/* CARİ TUTARI GÖRME (7b-1, 17 Aralık — yalnız yerel dal; sunucu M7b1-cari `gorebilir('cari')`). TEK izin:
+                            `yetkiler.fiyat.cariGor`. 240'taki "gor.cari" adı bu iznin plan adıdır — ayrı bir anahtar YOKTUR, yazılmaz.
+                            Varsayılan KAPALI (K-6): yeni kullanıcıda ve rol şablonunda bu anahtar hiç yoktur; şablon uygulamak yetkileri
+                            baştan kurduğu için izni de kaldırır (güvenli yön). Yönetici her zaman görür (sunucu kuralı), kutu ona çizilmez.
+                            Fiş kaynaklı cari satırında (S-3) ayrıca alış / satış fiyatı görme izni gerekir — bunlar bu ekranda değil. */}
+                        <div data-cari-gor-kutu={k.kullaniciAdi} style={{ marginTop: 10, background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 8 }}>
+                          <div style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12 }}>
+                            <input type="checkbox" data-cari-gor={k.kullaniciAdi}
+                              checked={((k.yetkiler || {}).fiyat || {}).cariGor === true}
+                              onChange={(e) => kullaniciYetkiDegistir(k.id, "fiyat", "cariGor", e.target.checked)}
+                              style={{ cursor: "pointer", marginTop: 2 }} />
+                            <div><b>Cari tutarlarını görebilir</b>
+                              <div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>
+                                Cari hareket tutarı, bakiye, kasa / banka / çek tutarı ve fiş toplamı. Kapalıyken hareketler tutarsız, toplamlar
+                                "gizli" görünür (mali gizlilik açıkken). Alış / satış fişinden gelen satırda ayrıca o fiyatı görme izni gerekir.
+                              </div>
+                            </div>
+                          </div>
+                        </div>
                         {/* GÖRÜNÜRLÜK (v1.689): yetki tablosu "ne YAPABİLİR"i söyler; bu kutular "ne GÖREBİLİR"i.
                             Liste GORUNURLUK_ALANLARI'ndan (094) gelir — yeni gizli bilgi türü oraya bir satırla eklenir.
                             Varsayılan KAPALI: patronun görmesini istemediği bilgi, açıkça izin verilmedikçe gizli. */}

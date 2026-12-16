@@ -5612,6 +5612,9 @@ function ProductMatrixCard({
                     miktar, birim: g.satirlar[0].birim || (hammadde && hammadde.birim) || "",
                     pb: bf.pb, kendiFiyat: bf.kendiFiyat, kendiTutar: bf.kendiFiyat * miktar, tl: miktar * fiyat, kaynak: bf.kaynak,
                     alisKaynakli: !!bf.alisSayisi,
+                    // 7b-1 (17 Aralık, M7b1-fk): son alış fiyatı gizli — satır "fiyat yok" değil "fiyat gizli" der; alıştan geldiği için
+                    // düzenleme kutusu zaten açılmaz (gizli değer karta / kurala yazılamaz).
+                    gizli: !!bf.gizli,
                   });
                 });
               });
@@ -5626,7 +5629,9 @@ function ProductMatrixCard({
             const hedefKur = istenenPb === "TRY" ? 1 : parseFloat((kurlar || {})[istenenPb]) || 0;
             const hedefPb = hedefKur > 0 ? istenenPb : "TRY";
             const hedefe = (tl) => (hedefPb === "TRY" ? tl : tl / hedefKur);
-            const para = (v, pb) => `${(Math.round((v || 0) * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PB_SIMGE[pb] || pb}`;
+            // 7b-1 (17 Aralık, M7b1-fk): gizli alış fiyatı (077 `gizliAlisMaliyeti`) NaN taşır; `v || 0` onu 0'a çevirip maliyeti ve
+            // toplamı sessizce düşürürdü. NaN → "gizli" (hammadde toplamı, tam maliyet, kâr, satış önerisi zincirle gizli olur).
+            const para = (v, pb) => (Number.isNaN(v) ? GIZLI_HUCRE : `${(Math.round((v || 0) * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PB_SIMGE[pb] || pb}`);
             const hedefYaz = (tl) => para(hedefe(tl), hedefPb);
             // DÜZENLENEBİLİR MALİYET (kullanıcı, 21 Eylül: "maliyet tarafında birim fiyatlar
             // değiştirilebilir olsun, işçilikler ve genel giderler dahil"). Kutu gösterilen birimde
@@ -5732,7 +5737,7 @@ function ProductMatrixCard({
                             <td data-maliyet-proses={d.proses} className="mono" style={{ padding: "4px 8px", fontSize: 11, color: "var(--erp-purple)", whiteSpace: "nowrap" }}>{d.proses}</td>
                             <td style={{ padding: "4px 8px", fontWeight: 700 }}>
                               <span style={!d.kendiFiyat ? { color: "var(--erp-danger, #B3261E)" } : undefined}>{d.ad}</span>{d.renk ? <span style={{ fontWeight: 400, color: "var(--erp-text-3)" }}> · {d.renk}</span> : null}
-                              {!d.kendiFiyat && <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: "var(--erp-danger, #B3261E)" }}>fiyat yok</span>}
+                              {!d.kendiFiyat && <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: "var(--erp-danger, #B3261E)" }}>{d.gizli ? `fiyat ${GIZLI_HUCRE}` : "fiyat yok"}</span>}
                               {d.boy ? <span data-maliyet-boy="1" style={{ fontWeight: 400, color: "var(--erp-text-3)" }}> · {d.boy}</span> : null}
                             </td>
                             <td className="mono" style={{ padding: "4px 8px", textAlign: "right" }}>
@@ -5793,7 +5798,8 @@ function ProductMatrixCard({
                         borderRadius: "var(--erp-r-sm)", padding: "4px 10px" }}>
                         <b>{PB_SIMGE[pb] || pb}</b> {para(v.kendi, pb)}
                         {pb !== "TRY" && <span style={{ color: "var(--erp-text-2)" }}> = {para(v.tl, "TRY")}</span>}
-                        <span style={{ color: "var(--erp-text-3)" }}> · %{hammaddeToplami > 0 ? Math.round((v.tl / hammaddeToplami) * 100) : 0}</span>
+                        {/* 7b-1 (17 Aralık, M7b1-fk): toplam gizliyse pay hesaplanamaz — "%0" değil "gizli". */}
+                        <span style={{ color: "var(--erp-text-3)" }}> · {Number.isNaN(hammaddeToplami) || Number.isNaN(v.tl) ? GIZLI_HUCRE : `%${hammaddeToplami > 0 ? Math.round((v.tl / hammaddeToplami) * 100) : 0}`}</span>
                       </span>
                     ))}
                   </div>
@@ -5963,7 +5969,9 @@ function ProductMatrixCard({
                               onChange={(e) => {
                                 const v = e.target.value; setFgSecim(v);
                                 const pb = v === "__genel" ? hedefPb : ((satisGruplari.find((g) => g.id === v) || {}).paraBirimi || "TRY");
-                                setFgFiyat(v ? String(oneriHesapla(pb, satisGruplari.find((g) => g.id === v))) : "");
+                                // 7b-1 (17 Aralık, M7b1-fk): maliyet gizliyse öneri NaN — kutuya "NaN" yazılmaz, boş kalır (kullanıcı kendisi girer).
+                                const oneri = v ? oneriHesapla(pb, satisGruplari.find((g) => g.id === v)) : NaN;
+                                setFgFiyat(v && !Number.isNaN(oneri) ? String(oneri) : "");
                               }}
                               style={{ padding: "5px 8px", fontSize: 13, border: "1px solid var(--erp-border)", borderRadius: "var(--erp-r-sm)", minWidth: 180 }}>
                               <option value="">— fiyat grubu seçin —</option>
@@ -7069,8 +7077,26 @@ function ProductMatrixCard({
                 yan yana — fark % ile. Kaynak cari hareketleri (bkz. sonAlisFiyatlari); ayrı bir kayıt
                 tutulmuyor, fiş silinince liste kendiliğinden düzeliyor. */}
             {(() => {
-              const alislar = sonAlisFiyatlari(cariler, product, { sinir: 10, stok: tumUrunler });
-              const kartFiyati = product.alisFiyati || 0;
+              const gorunenAlislar = sonAlisFiyatlari(cariler, product, { sinir: 10, stok: tumUrunler });
+              // 7b-1 (17 Aralık, M7b1-fk): 075 `sonAlisFiyatlari` fiyatı olmayan satırı atar; maskeli okumada birim fiyatı GİZLİ alış da
+              // böylece listeden düşüp bir önceki görünen alış "son alış" sanılırdı. Gizli satırlar burada ayrıca eklenir, fiyatı "gizli".
+              const onEkAF = `${fisOnEki("Alış")}-`;
+              const gizliAlislar = [];
+              (cariler || []).forEach((c) => (c.hareketler || []).forEach((h) => {
+                if (!h || !h.fisNo || !String(h.fisNo).startsWith(onEkAF)) return;
+                if (!(hareketEkAlanGizliMi(h, "birimFiyat") || hareketEkAlanGizliMi(h, "hamBirimFiyat"))) return;
+                if (hareketUrunKimligi(h, tumUrunler) !== String(product.id)) return;
+                gizliAlislar.push({ tarih: h.tarih || "", zaman: h.zaman || "", cariId: c.id, cariAd: c.unvan || "", fisNo: h.fisNo,
+                  renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", fiyat: null, gizli: true,
+                  paraBirimi: h.kalemParaBirimi || h.paraBirimi || "TRY" });
+              }));
+              const alislar = gizliAlislar.length
+                ? [...gorunenAlislar, ...gizliAlislar].sort((a, b) => (b.tarih + b.zaman).localeCompare(a.tarih + a.zaman)).slice(0, 10)
+                : gorunenAlislar;
+              // 7b-1: kartın alış fiyatı da gizli olabilir (7-0b-1 maskeli ürün okuması) — "kart: 0" yazılmaz, fark hesaplanmaz.
+              const kartGizli = (product.alisFiyati === undefined || product.alisFiyati === null)
+                && ["alis_fiyati", "alisFiyati", "ek.alisFiyati"].some((a) => gizliAlanKumesi(product).has(a));
+              const kartFiyati = kartGizli ? NaN : (product.alisFiyati || 0);
               const kartPB = paraKoduna(product.alisParaBirimi) || "TRY";
               return (
                 <div data-son-alislar={alislar.length} style={{ background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: "10px 12px", marginBottom: 14 }}>
@@ -7078,7 +7104,7 @@ function ProductMatrixCard({
                     <b style={{ fontSize: 12 }}>Son alış fiyatları</b>
                     <span style={{ fontSize: 11, color: "var(--erp-text-3)" }}>gerçekleşen alış fişlerinden · karttaki alış fiyatıyla fark</span>
                     <span className="mono" style={{ marginLeft: "auto", fontSize: 11, color: "var(--erp-text-2)" }}>
-                      kart: {kartFiyati.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[kartPB] || kartPB}
+                      kart: {kartGizli ? GIZLI_HUCRE : <>{kartFiyati.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[kartPB] || kartPB}</>}
                     </span>
                   </div>
                   {alislar.length === 0 ? (
@@ -7094,7 +7120,8 @@ function ProductMatrixCard({
                       </thead>
                       <tbody>
                         {alislar.map((a, i) => {
-                          const ayniBirim = a.paraBirimi === kartPB && kartFiyati > 0;
+                          // 7b-1: gizli alışta ya da gizli kart fiyatında fark hesaplanmaz (NaN > 0 yanlış → fark null).
+                          const ayniBirim = !a.gizli && a.paraBirimi === kartPB && kartFiyati > 0;
                           const fark = ayniBirim ? Math.round(((a.fiyat - kartFiyati) / kartFiyati) * 1000) / 10 : null;
                           return (
                             <tr key={`${a.fisNo}-${i}`} data-son-alis-satir={a.fisNo} style={{ borderTop: "1px solid var(--erp-line-soft)" }}>
@@ -7105,12 +7132,12 @@ function ProductMatrixCard({
                               <td className="mono" style={{ fontSize: 11, padding: "3px 6px" }}>{a.beden}</td>
                               <td className="mono" style={{ fontSize: 11, padding: "3px 6px", textAlign: "right" }}>{a.miktar} {a.birim}</td>
                               <td className="mono" style={{ fontSize: 12, padding: "3px 6px", textAlign: "right", fontWeight: 700 }}>
-                                {a.fiyat.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[a.paraBirimi] || a.paraBirimi}
+                                {a.gizli ? GIZLI_HUCRE : <>{a.fiyat.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[a.paraBirimi] || a.paraBirimi}</>}
                               </td>
                               <td className="mono" style={{ fontSize: 11, padding: "3px 6px", textAlign: "right", fontWeight: 700,
                                 color: fark == null ? "var(--erp-text-3)" : fark > 0 ? "var(--erp-warn)" : fark < 0 ? "var(--erp-primary)" : "var(--erp-text-2)" }}
                                 title={fark == null ? "Para birimi karttan farklı — fark hesaplanmadı" : "Gerçekleşen fiyat − kart fiyatı"}>
-                                {fark == null ? "—" : `${fark > 0 ? "+" : ""}${fark.toLocaleString("tr-TR")}%`}
+                                {fark == null ? (a.gizli || kartGizli ? GIZLI_HUCRE : "—") : `${fark > 0 ? "+" : ""}${fark.toLocaleString("tr-TR")}%`}
                               </td>
                             </tr>
                           );

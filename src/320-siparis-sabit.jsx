@@ -50,12 +50,16 @@ function siparisOdemeOzeti(siparis, cari, siparisToplami, siparisPB) {
   // numarasının ön ekinden (THS-/ODM-) okunur; fişten gelen peşin kaydında ise alan var.
   const odemeler = ((cari && cari.hareketler) || []).filter((h) => h && h.siparisId === siparis.id && hareketIslemTipi(h) === beklenenTip);
   const toplamlar = {};
+  // 7b-1 (17 Aralık, M7b1-fk): tutarı gizli ödeme 0 sayılmaz — o para biriminin toplamı NaN (ekranda "gizli"),
+  // `gizli: true` döner; "ödenen/kalan" eksik veriden hesaplanmaz. Gizli yoksa eski toplam aynen.
+  let gizli = false;
   odemeler.forEach((h) => {
     const pb = h.paraBirimi || "TRY";
+    if (cariTutarGizliMi(h)) { gizli = true; toplamlar[pb] = NaN; return; }
     toplamlar[pb] = (toplamlar[pb] || 0) + (Number(h.tutar) || 0);
   });
   const pb = siparisPB || "TRY";
-  const odenen = toplamlar[pb] || 0;
+  const odenen = gizli && Number.isNaN(toplamlar[pb]) ? NaN : (toplamlar[pb] || 0);
   // KDV DAHİL KARŞILAŞTIRMA (v1.639.0, denetim): teslim fişi cariye KDV DAHİL yazılıyor (078) ve tahsilat KDV dahil
   // tutarla giriliyor; sipariş toplamı ise KDV hariç — "kalan" KDV kadar eksik, tam ödemede "ödenen > toplam" çıkıyordu.
   // Kalemlerin kendi KDV oranından çarpan: KDV yoksa 1 (eski davranış).
@@ -66,8 +70,9 @@ function siparisOdemeOzeti(siparis, cari, siparisToplami, siparisPB) {
   const kdvDahilHam = (Number(siparisToplami) || 0) * kdvCarpani;
   const kdvDahilToplam = Math.round(kdvDahilHam * 100) / 100;
   // Kalan ham değerden tek yuvarlama (çift yuvarlama kuruş kaydırıyordu: 20,005 → 20,01 − 10,555 = 9,46; doğrusu 9,45).
-  const kalan = Math.max(0, Math.round((kdvDahilHam - odenen) * 100) / 100);
-  return { odemeler, toplamlar, odenen, kalan, beklenenTip, kdvDahilToplam, kdvCarpani };
+  // 7b-1 (17 Aralık, M7b1-fk): ödenen gizliyse kalan da gizli (Math.max(0, NaN) NaN verir; açıkça yazıldı).
+  const kalan = Number.isNaN(odenen) ? NaN : Math.max(0, Math.round((kdvDahilHam - odenen) * 100) / 100);
+  return { odemeler, toplamlar, odenen, kalan, beklenenTip, kdvDahilToplam, kdvCarpani, gizli };
 }
 
 function kalemNotlari(k) {

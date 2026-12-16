@@ -44,11 +44,16 @@ function defterdenEksikAlanlariTamamla(cariler, stok, defter) {
     (k.stokHareketleri || []).forEach((h) => { if (h && h.id) stokKopya.set(h.id, h); });
   });
   let sayi = 0;
+  // MALİ GİZLİLİK (7b-1, 17 Aralık — M7b1-fk): maskeli hareketin olmayan alanı "eksik" değil GİZLİDİR (`gizliAlanlar`; öğe "tutar",
+  // "ek.kdvTutari" ya da uygulama adı olabilir). Maskeli hareket HİÇ onarılmaz: doldurulsa tabandan ayrışır, yazma yolu görünmeyen satırı
+  // göndermeye kalkar (sunucu KR168 → bekleyen kayıt takılır) ve ekran gizli satırı açık sayıp toplama katardı. Maskeli defter
+  // kopyasının `gizliAlanlar`ı da hiçbir harekete taşınmaz.
   const tamamla = (h, kopyalar) => {
     const k = h && h.id ? kopyalar.get(h.id) : null;
-    if (!k) return h;
+    if (!k || gizliAlanKumesi(h).size > 0) return h;
     let y = h;
     Object.keys(k).forEach((alan) => {
+      if (alan === GIZLI_ALAN_ADI) return;
       if (DEFTER_ONARIM_DISI.has(alan) || h[alan] !== undefined || k[alan] === undefined || k[alan] === null) return;
       if (y === h) y = { ...h };
       y[alan] = k[alan];

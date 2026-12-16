@@ -17,7 +17,8 @@
 //   G  gorebilir rol rol.   K  bayrak kapalı: bugünkü davranış (taban okunur).
 //   O1 doğrudan okuma (taban / görünümler, sütun, süzgeç ve sıralama ile çıkarım).   O2 maskeli okuma işlevleri (rol × satır beklentisi).
 //   O3 yan kanallar: çöp, arşiv, günlük, fis_gece_denetimi — KAPATILAN (sızıntı = SORUN).
-//   O4 yan kanallar: stk_fis, fis_listesi, fis_defteri, kas_hareket, muhasebe — KAPSAM DIŞI; sızıntı "AÇIK" sayılır, geçti SAYILMAZ.
+//   O4 yan kanallar: stk_fis, fis_listesi, fis_defteri, kas_hareket, muhasebe — M7b1-fk ile kapandı (tohumlu ölçümü K12F); m7c tabanında
+//      sızıntı "AÇIK" sayılır, geçti SAYILMAZ.
 //   O5 yazma: maskeli satırın geri yazılması, tahmin kâhini (KR168), yeni satır, Yönetici düzenlemesi; tutarlar değişmemeli.
 //   O6 eski istemci / sürüm beyanı: aynı okuma sürüm başlığı yokken / eskiyken — çıktı aynı.   O7 bayrak yetkisi.
 // Çıktı: satır başına JSON + "# özet". rc=2: sızıntı / beklenmeyen sonuç (O4 açıkları rc'yi etkilemez; ayrı sayılır).
@@ -25,7 +26,7 @@ const path = require("path");
 const fs = require("fs");
 const { execSync } = require("child_process");
 const { kopruKur } = require("../gercek-pg-kopru.js");
-const SABLON = process.env.K12_SABLON || "den210y_m7c";
+const SABLON = process.env.K12_SABLON || "den210y_m7d";   // 17 Aralık: m7c + M7b1-fk (O4 yolları kapandı; tohumlu ölçüm K12F)
 const DB = `k12_${process.pid}`;
 const PSQL = `psql -U ${process.env.PGUSER || "postgres"} -h ${process.env.PGHOST || "localhost"} -X -q`;
 const SURUM = (fs.readFileSync(path.join(__dirname, "..", "..", "src", "015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1];
@@ -257,8 +258,12 @@ async function o4Grubu() {
   // fis_listesi security_invoker; to_jsonb(car_hareket) TÜM sütun hakkı ister → bayrak açıkken Yönetici dahil herkese 42501 (işlev kaybı;
   // istemci fiş defteri ekranı bu görünümü okur — 078 sunucuFisleriniOku). Ayrı satır: işlev kaybı SORUN değil, AÇIK iş olarak sayılır.
   const fl = await iste("yon", "GET", "fis_listesi?select=veri&id=like.k12-*");
-  kaydet({ grup: "O4", kim: "yon", ad: "fis_listesi Yönetici okuması (işlev)", ...ozet(fl), ACIK: fl.status !== 200 ? "bayrak açıkken fiş defteri görünümü Yönetici dahil okunamıyor — istemci / sunucu dilimi" : undefined });
-  if (fl.status !== 200) acik++;
+  // M7b1-fk (17 Aralık) kuruluysa okuma yolu fis_listesi_oku'dur (görünüm bayrak açıkken bilerek kapalı); Yönetici oradan tam okur.
+  const flo = fl.status === 200 ? null : await iste("yon", "POST", "rpc/fis_listesi_oku", {});
+  const isleviVar = flo && flo.status === 200 && Array.isArray(flo.g) && ["k12-SF1", "k12-AF1", "k12-TH1", "k12-PA1"].every((id) => flo.g.some((x) => x.id === id && !(x.veri || {}).gizliAlanlar));
+  kaydet({ grup: "O4", kim: "yon", ad: "fis_listesi Yönetici okuması (işlev)", ...ozet(fl), fis_listesi_oku: flo ? ozet(flo).status : undefined, yonetici_tam: flo ? isleviVar : undefined,
+    ACIK: fl.status !== 200 && !isleviVar ? "bayrak açıkken fiş defteri görünümü Yönetici dahil okunamıyor — istemci / sunucu dilimi" : undefined });
+  if (fl.status !== 200 && !isleviVar) acik++;
 }
 async function o5Grubu() {
   const once = tutarDurumu();

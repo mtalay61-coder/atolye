@@ -41,10 +41,16 @@ function KasaBankaHareketleri({ muhasebe, cariler }) {
     const ch = x.muhasebeBagId ? cariHareketBag[x.muhasebeBagId] : null;
     const genelPB = x.karsiPB || (ch && ch.paraBirimi) || (x.cariPB);
     const genelT = x.karsiPB ? x.karsiTutar : ch ? ch.tutar : x.cariTutar;
-    if (genelPB && genelPB !== hpb && genelT != null) parcalar.push(["Genel", yaz(genelT, genelPB)]);
+    // 7b-1 (17 Aralık, M7b1-fk): karşılık tutarı maskeliyse (kasa `karsiTutar` / `cariTutar`, cari hareketin `tutar` / `resmiTutar`)
+    // satır sessizce düşmez, "gizli" yazar.
+    const genelGizli = x.karsiPB ? alanGizliMi(x, "karsiTutar") : ch ? cariTutarGizliMi(ch) : alanGizliMi(x, "cariTutar");
+    if (genelPB && genelPB !== hpb && genelGizli) parcalar.push(["Genel", GIZLI_HUCRE]);
+    else if (genelPB && genelPB !== hpb && genelT != null) parcalar.push(["Genel", yaz(genelT, genelPB)]);
     const resmiPB = x.resmiPB || (ch && ch.resmiPB);
     const resmiT = x.resmiPB ? x.resmiTutar : ch ? ch.resmiTutar : null;
-    if (resmiPB && resmiT != null) parcalar.push(["Resmi", yaz(resmiT, resmiPB)]);
+    const resmiGizli = x.resmiPB ? alanGizliMi(x, "resmiTutar") : ch ? hareketEkAlanGizliMi(ch, "resmiTutar") : false;
+    if (resmiPB && resmiGizli) parcalar.push(["Resmi", GIZLI_HUCRE]);
+    else if (resmiPB && resmiT != null) parcalar.push(["Resmi", yaz(resmiT, resmiPB)]);
     return parcalar;
   };
   const cariAd = (id) => { const c = (cariler || []).find((x) => x.id === id); return c ? c.unvan : ""; };
@@ -66,8 +72,9 @@ function KasaBankaHareketleri({ muhasebe, cariler }) {
     const gecen = new Set(raporKolonAra(satirlar.map((x, i) => ({
       __i: i, tarih: String(x.tarih || "").slice(0, 10), hesap: `${x.hesap.tur} ${x.hesap.ad}`,
       karsi: x.cariId ? cariAd(x.cariId) : x.giderKartAd || (x.virmanMi ? "virman" : ""), aciklama: x.aciklama || "",
-      defter: x.defter || "Genel", fisNo: x.fisNo || "", giris: x.yon === "Giriş" ? Number(x.tutar) || 0 : null,
-      cikis: x.yon !== "Giriş" ? Number(x.tutar) || 0 : null, cevrilmis: cevrilmis(x).map(([d, t]) => `${d} ${t}`).join(" "),
+      // 7b-1: gizli tutar süzgeçte 0 sayılmaz (boş — sayı süzgecine uymaz).
+      defter: x.defter || "Genel", fisNo: x.fisNo || "", giris: x.yon === "Giriş" && !alanGizliMi(x, "tutar") ? Number(x.tutar) || 0 : null,
+      cikis: x.yon !== "Giriş" && !alanGizliMi(x, "tutar") ? Number(x.tutar) || 0 : null, cevrilmis: cevrilmis(x).map(([d, t]) => `${d} ${t}`).join(" "),
     })), KBH_ALANLAR, kolonAra).map((r) => r.__i));
     return satirlar.filter((_, i) => gecen.has(i));
   })();
@@ -75,9 +82,11 @@ function KasaBankaHareketleri({ muhasebe, cariler }) {
   gorunen.forEach((x) => {
     const pb = x.hesap.paraBirimi || "TRY";
     toplam[pb] = toplam[pb] || { giris: 0, cikis: 0 };
-    if (x.yon === "Giriş") toplam[pb].giris += Number(x.tutar) || 0; else toplam[pb].cikis += Number(x.tutar) || 0;
+    // 7b-1 (17 Aralık, M7b1-fk): görünen hareketlerden biri gizliyse o birimin giriş / çıkış (ve net) toplamı gizli (NaN → "gizli").
+    const t = alanGizliMi(x, "tutar") ? NaN : Number(x.tutar) || 0;
+    if (x.yon === "Giriş") toplam[pb].giris += t; else toplam[pb].cikis += t;
   });
-  const para = (t, pb) => `${t.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`;
+  const para = (t, pb) => (Number.isNaN(t) ? GIZLI_HUCRE : `${t.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`);
   const cip = (deger, set, secenekler, veri) => (
     <div style={{ display: "flex", gap: 4 }}>
       {secenekler.map((s) => (
@@ -136,11 +145,11 @@ function KasaBankaHareketleri({ muhasebe, cariler }) {
                 <td className="mono" style={{ padding: 6, whiteSpace: "nowrap" }}>{tarihYaz(String(x.tarih || "").slice(0, 10))}</td>
                 <td style={{ padding: 6, whiteSpace: "nowrap" }}><span style={{ fontSize: 10, color: "var(--erp-text-3)" }}>{x.hesap.tur}</span> {x.hesap.ad}</td>
                 <td style={{ padding: 6 }}>{x.cariId ? cariAd(x.cariId) : x.giderKartAd ? <i>{x.giderKartAd}</i> : x.virmanMi ? "virman" : "—"}</td>
-                <td style={{ padding: 6, color: "var(--erp-text-2)" }}>{x.aciklama}</td>
+                <td style={{ padding: 6, color: "var(--erp-text-2)" }}>{alanGizliMi(x, "aciklama") ? GIZLI_HUCRE : x.aciklama}</td>
                 <td style={{ padding: 6 }}>{x.defter || "Genel"}</td>
                 <td className="mono" style={{ padding: 6, whiteSpace: "nowrap" }}>{x.fisNo || ""}</td>
-                <td className="mono" style={{ padding: 6, textAlign: "right", color: HAREKET_TIPI_RENK["Tahsilat"] }}>{x.yon === "Giriş" ? para(Number(x.tutar) || 0, pb) : ""}</td>
-                <td className="mono" style={{ padding: 6, textAlign: "right", color: HAREKET_TIPI_RENK["Ödeme"] }}>{x.yon !== "Giriş" ? para(Number(x.tutar) || 0, pb) : ""}</td>
+                <td className="mono" style={{ padding: 6, textAlign: "right", color: HAREKET_TIPI_RENK["Tahsilat"] }}>{x.yon === "Giriş" ? para(alanGizliMi(x, "tutar") ? NaN : Number(x.tutar) || 0, pb) : ""}</td>
+                <td className="mono" style={{ padding: 6, textAlign: "right", color: HAREKET_TIPI_RENK["Ödeme"] }}>{x.yon !== "Giriş" ? para(alanGizliMi(x, "tutar") ? NaN : Number(x.tutar) || 0, pb) : ""}</td>
                 <td data-kbh-cevrilmis="1" className="mono" style={{ padding: 6, fontSize: 11, whiteSpace: "nowrap" }}>
                   {cevrilmis(x).map(([d, t]) => <div key={d}><span style={{ color: d === "Resmi" ? "var(--erp-info)" : "var(--erp-text-2)" }}>{d}:</span> <b>{t}</b></div>)}
                 </td>

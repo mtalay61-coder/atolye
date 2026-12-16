@@ -27,8 +27,12 @@ function mutabakatDonemAdi(donem) {
 // Dönem sonu bakiyesi — cariBakiyeleri (200) ile aynı kural, yalnız tarih ≤ dönem sonu.
 function cariMutabakatBakiyesi(cari, donem, defter) {
   const toplam = {};
-  cariDefterHareketleri((cari && cari.hareketler) || [], defter)
-    .filter((h) => String(h.tarih || "").slice(0, 10) <= donem)
+  const kapsam = cariDefterHareketleri((cari && cari.hareketler) || [], defter)
+    .filter((h) => String(h.tarih || "").slice(0, 10) <= donem);
+  // 7b-1 (17 Aralık, M7b1-fk): kapsamda gizli tutarlı hareket varsa bakiye GİZLİ (200 `gizliBakiye`; `cariBakiyeleri` ile aynı kural,
+  // 240 S-2). Eskiden `h.tutar || 0` gizliyi 0 sayıyordu: mutabakat mektubuna yanlış bakiye yazılırdı. Saf kalır (264 sunucu çekirdeği).
+  if (kapsam.some(cariTutarGizliMi)) return gizliBakiye();
+  kapsam
     .forEach((h) => {
       const pb = h.paraBirimi || "TRY";
       toplam[pb] = (toplam[pb] || 0) + (h.yon === "Borç" ? (h.tutar || 0) : -(h.tutar || 0));
@@ -86,10 +90,14 @@ function MutabakatEkrani({ cariler, firmaBilgileri, onCarilerKaydet, showToast }
   const satirlar = React.useMemo(() => (cariler || [])
     .filter((c) => !c.pasif && c.tip !== "Personel" && (tip === "Tümü" || c.tip === tip || c.tip === "Her İkisi"))
     .map((c) => ({ c, bakiye: cariMutabakatBakiyesi(c, donem, defter), gonderim: ((c.mutabakatlar || []).filter((m) => m.donem === donem).slice(-1)[0]) || null }))
-    .filter((x) => Object.keys(x.bakiye).length > 0)
+    // 7b-1 (17 Aralık, M7b1-fk): gizli bakiyeli cari listede kalır ("gizli" yazar) ama mektubu hazırlanamaz (aşağıda kapalı).
+    .filter((x) => Object.keys(x.bakiye).length > 0 || bakiyeGizliMi(x.bakiye))
     .sort((a, b) => a.c.unvan.localeCompare(b.c.unvan, "tr")), [cariler, donem, defter, tip]);
 
-  const seciliMi = (x) => (secili[x.c.id] != null ? secili[x.c.id] : !x.gonderim && !!x.c.eposta);
+  // 7b-1: gizli bakiyeyle mektup gönderilmez — mektup "Bakiye yoktur (0,00)" yazar ve cariye yanlış bakiye gider. Seçilemez, tek tek
+  // düğmeler kapalı, toplu gönderime girmez, gönderim kaydı yazılmaz.
+  const GIZLI_MEKTUP_NEDENI = "Bakiye gizli — bu carinin mutabakat mektubunu yalnız yetkili hazırlar";
+  const seciliMi = (x) => (bakiyeGizliMi(x.bakiye) ? false : secili[x.c.id] != null ? secili[x.c.id] : !x.gonderim && !!x.c.eposta);
   // Toplu gönderim dakikalar sürebilir; arada başka cari kaydı değişebilir — kayıt EN GÜNCEL listeye yazılır.
   const carilerRef = useRef(cariler);
   carilerRef.current = cariler;
@@ -98,16 +106,19 @@ function MutabakatEkrani({ cariler, firmaBilgileri, onCarilerKaydet, showToast }
     onCarilerKaydet((carilerRef.current || []).map((c) => {
       if (!idler.includes(c.id)) return c;
       const bakiye = cariMutabakatBakiyesi(c, gDonem, defter);
+      // 7b-1 (17 Aralık, M7b1-fk): gizli bakiye kayda yazılmaz (işaret JSON'da kaybolur, `{}` "bakiye 0" diye saklanırdı).
+      if (bakiyeGizliMi(bakiye)) return c;
       return { ...c, mutabakatlar: [...(c.mutabakatlar || []), { donem: gDonem, defter, tarih: zaman, bakiye, kanal }] };
     }));
   };
   const tek = async (x, yol) => {
+    if (bakiyeGizliMi(x.bakiye)) { showToast(GIZLI_MEKTUP_NEDENI); return; }   // 7b-1
     const sonuc = await mutabakatGonderTek({ cari: x.c, firma: firmaBilgileri, donem, bakiye: x.bakiye, yol, showToast });
     if (sonuc === "gonderildi" || sonuc === "paylasildi") kaydetGonderim([x.c.id], yol);
   };
   const topluGonder = async () => {
     const gDonem = donem;   // gönderim başladığındaki dönem — kullanıcı arada değiştirse de bu parti aynı dönemle biter
-    const liste = satirlar.filter((x) => seciliMi(x) && x.c.eposta);
+    const liste = satirlar.filter((x) => seciliMi(x) && x.c.eposta && !bakiyeGizliMi(x.bakiye));   // 7b-1: gizli bakiye gönderilmez
     if (liste.length === 0) { showToast("E-postası olan seçili cari yok"); return; }
     const basarili = []; const hatali = [];
     for (let i = 0; i < liste.length; i++) {
@@ -161,17 +172,20 @@ function MutabakatEkrani({ cariler, firmaBilgileri, onCarilerKaydet, showToast }
             <th style={{ padding: 4, textAlign: "right" }}>Dönem sonu bakiye</th><th style={{ padding: 4 }}>Gönderim</th><th style={{ padding: 4 }}></th></tr></thead>
           <tbody>{satirlar.map((x) => (
             <tr key={x.c.id} data-mutabakat-satir={x.c.unvan} style={{ borderTop: "1px solid var(--erp-line-soft)" }}>
-              <td style={{ padding: 4 }}><input type="checkbox" data-renk-koru="1" disabled={!x.c.eposta} checked={seciliMi(x)} onChange={(e) => setSecili((o) => ({ ...o, [x.c.id]: e.target.checked }))} /></td>
+              <td style={{ padding: 4 }}><input type="checkbox" data-renk-koru="1" disabled={!x.c.eposta || bakiyeGizliMi(x.bakiye)} title={bakiyeGizliMi(x.bakiye) ? GIZLI_MEKTUP_NEDENI : undefined} checked={seciliMi(x)} onChange={(e) => setSecili((o) => ({ ...o, [x.c.id]: e.target.checked }))} /></td>
               <td style={{ padding: 4 }}><b>{x.c.unvan}</b>{x.c.resmiUnvan && <div style={{ fontSize: 10, color: "var(--erp-text-3)" }}>{x.c.resmiUnvan}</div>}</td>
               <td style={{ padding: 4, color: x.c.eposta ? undefined : "var(--erp-text-3)" }}>{x.c.eposta || "yok"}</td>
               <td className="mono" style={{ padding: 4, textAlign: "right", fontWeight: 700, color: bakiyeRengi(Object.values(x.bakiye)[0] || 0) }}>{bakiyeMetni(x.bakiye)}</td>
               <td style={{ padding: 4, fontSize: 11, color: x.gonderim ? "var(--erp-primary)" : "var(--erp-text-3)" }}>
                 {x.gonderim ? `✓ ${tarihYaz(x.gonderim.tarih.slice(0, 10))} · ${x.gonderim.kanal}` : "gönderilmedi"}</td>
               <td style={{ padding: 4, whiteSpace: "nowrap" }}>
+                {/* 7b-1 (17 Aralık, M7b1-fk): gizli bakiyede mektup düğmeleri yerine neden yazılır. */}
+                {bakiyeGizliMi(x.bakiye) ? <span data-mutabakat-gizli={x.c.unvan} style={{ fontSize: 11, color: "var(--erp-text-3)" }}>{GIZLI_MEKTUP_NEDENI}</span> : <>
                 <button className="btn-ghost" onClick={() => tek(x, "yazdir")}>Yazdır</button>
                 <button className="btn-ghost" onClick={() => tek(x, "pdf")}>PDF</button>
                 <button className="btn-ghost" onClick={() => tek(x, "whatsapp")}>WhatsApp</button>
                 <button className="btn-ghost" data-mutabakat-eposta={x.c.unvan} onClick={() => tek(x, "eposta")}>E-posta</button>
+                </>}
               </td>
             </tr>
           ))}</tbody>

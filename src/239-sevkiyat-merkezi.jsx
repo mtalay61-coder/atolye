@@ -256,12 +256,16 @@ function AlisSatisEkrani({ cariler, stok, siparisler, koliler, uretim, tanimlar,
     .map((g) => {
       const cariH = g.hareketler.filter((h) => h.kaynakTip === "cari" && h.urunAd);
       const tutar = {};
-      cariH.forEach((h) => { const pb = h.paraBirimi || "TRY"; tutar[pb] = stokYuvarla((tutar[pb] || 0) + (Number(h.tutar) || 0)); });
+      // 7b-1 (17 Aralık, M7b1-fk): tutarı gizli kalem o para biriminin toplamını gizler (stokYuvarla NaN'ı 0'a çevirdiği
+      // için ayrı küme); metin "gizli", sayı süzgeci için NaN. Gizli yoksa eski toplam aynen.
+      const gizliPB = new Set();
+      cariH.forEach((h) => { const pb = h.paraBirimi || "TRY"; if (cariTutarGizliMi(h)) { gizliPB.add(pb); tutar[pb] = tutar[pb] || 0; return; } tutar[pb] = stokYuvarla((tutar[pb] || 0) + (Number(h.tutar) || 0)); });
+      gizliPB.forEach((pb) => { tutar[pb] = NaN; });
       return {
         g, fisNo: g.fisNo, tarih: String(g.gunTarihi || g.tarih || "").slice(0, 10), cari: g.cariAd || "",
         adet: g.hareketler.filter((h) => h.kaynakTip === "stok").reduce((t, h) => t + Math.abs(h.miktar || 0), 0),
-        tutarSayi: Object.values(tutar)[0] || 0,
-        tutarMetin: Object.entries(tutar).map(([pb, t]) => `${t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`).join(" · "),
+        tutarSayi: gizliPB.size ? NaN : (Object.values(tutar)[0] || 0),
+        tutarMetin: Object.entries(tutar).map(([pb, t]) => `${gizliPB.has(pb) ? GIZLI_HUCRE : t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`).join(" · "),
         defter: (cariH[0] && cariH[0].defter) || "Genel",
       };
     }), [cariler, stok, tip]);

@@ -69,7 +69,19 @@ const FINANS_RAPOR_ALANLARI = [
   { anahtar: "not", ad: "Not", tip: "metin" },
 ];
 
-const FINANS_GRUP_SIRASI = ["Hazır Değerler", "Ticari Alacaklar", "Alınan Çekler", "Stoklar", "Ticari Borçlar", "Verilen Çekler", "Ciro Edilen Çekler (risk)"];
+// 7b-1 (17 Aralık, M7b1-fk): bakiyesi GİZLİ cari (kapsamında maskeli hareket var) alacak mı borç mu bilinmez → ne Ticari Alacaklar'a ne
+// Borçlar'a konur (konsaydı yön de rakam da uydurulmuş olurdu); kendi grubunda, "Gizli" tarafta durur. Gizli satır yoksa grup oluşmaz.
+const FINANS_GIZLI_CARI_GRUBU = "Ticari Alacak / Borç (gizli)";
+const FINANS_GRUP_SIRASI = ["Hazır Değerler", "Ticari Alacaklar", "Alınan Çekler", "Stoklar", "Ticari Borçlar", "Verilen Çekler", "Ciro Edilen Çekler (risk)", FINANS_GIZLI_CARI_GRUBU];
+// 7b-1: rapor motoru (245 `raporDegerYaz`) "(" ile başlayan metni olduğu gibi yazar ("(karışık p.b.)" gibi); gizli hücre böyle taşınır.
+const FINANS_GIZLI_HUCRE = `(${GIZLI_HUCRE})`;
+// 7b-1: ürün kartının alış / satış fiyatı gizli mi (7-0b-1 maskeli ürün okuması; değer yok VE işaretli).
+function finansKartFiyatGizliMi(urun, alan) {
+  if (!urun || (urun[alan] !== undefined && urun[alan] !== null)) return false;
+  const g = gizliAlanKumesi(urun);
+  const db = alan === "satisFiyati" ? "satis_fiyati" : "alis_fiyati";
+  return g.has(alan) || g.has(db) || g.has(`ek.${alan}`);
+}
 
 // HAZIR ŞABLONLAR. Kayıtlı rapor biçiminde (245-rapor `kaydet` ile aynı alanlar); kimlikleri sabit.
 // Kullanıcı birini değiştirip kaydederse aynı kimlikle `tanimlar.raporlar`a yazılır ve onunki
@@ -140,6 +152,8 @@ function finansIscilikBirim(urun, araProsesler) {
 // `baglam` (v1.499.0): { cariler, stok, kurGecmisi, bugun } — hammadde fiyatı önce son alışlardan (077-alis-ortalama).
 function finansMamulBirimDegeri(urun, renk, beden, yontem, stok, kurlar, araProsesler, baglam) {
   if (yontem === "satis" || yontem === "alis") {
+    // 7b-1 (17 Aralık, M7b1-fk): gizli kart fiyatı "fiyat yok — değer 0" sayılmaz; değer gizli.
+    if (finansKartFiyatGizliMi(urun, yontem === "satis" ? "satisFiyati" : "alisFiyati")) return { tl: NaN, hammadde: null, iscilik: null, kurYok: null, fiyatsiz: false, gizli: true };
     const fiyat = parseFloat(yontem === "satis" ? urun.satisFiyati : urun.alisFiyati) || 0;
     const pb = alisPbKodu({ alisParaBirimi: yontem === "satis" ? urun.satisParaBirimi : urun.alisParaBirimi });
     const kur = pb === "TRY" ? 1 : parseFloat((kurlar || {})[pb]) || 0;
@@ -147,16 +161,19 @@ function finansMamulBirimDegeri(urun, renk, beden, yontem, stok, kurlar, araPros
   }
   const satirlar = (urun.recete || []).filter((r) => stokAnahtarNrm(r.mamulRenk) === stokAnahtarNrm(renk)
     && (!r.mamulBeden || r.mamulBeden === "Tüm Bedenler" || stokAnahtarNrm(r.mamulBeden) === stokAnahtarNrm(beden)));
-  let hammadde = 0; let kurYok = null;
+  let hammadde = 0; let kurYok = null; let gizli = false;
   satirlar.forEach((r) => {
     const hm = (stok || []).find((p) => p.id === r.hammaddeUrunId);
     if (!hm) return;
     const bf = hammaddeBirimFiyati(hm, r.renk, r.beden, kurlar, baglam);
+    // 7b-1 (17 Aralık, M7b1-fk): son alış fiyatı gizli (077) → mamulün değeri gizli; NaN toplamı zincirle taşır.
+    if (bf.gizli) gizli = true;
     if (bf.pb !== "TRY" && !(parseFloat((kurlar || {})[bf.pb]) > 0)) kurYok = bf.pb;
     hammadde += (parseFloat(r.miktar) || 0) * bf.tl;
   });
   const iscilik = yontem === "hammadde" ? 0 : finansIscilikBirim(urun, araProsesler);
   const tl = hammadde + iscilik;
+  if (gizli) return { tl: NaN, hammadde: NaN, iscilik, kurYok, fiyatsiz: false, iscilikYok: yontem !== "hammadde" && !(iscilik > 0), gizli: true };
   return { tl, hammadde, iscilik, kurYok, fiyatsiz: !(tl > 0), iscilikYok: yontem !== "hammadde" && !(iscilik > 0) };
 }
 
@@ -189,6 +206,11 @@ function finansUretimDegerleri({ uretim, stok, cariler, kurlar, kurGecmisi, tari
   (cariler || []).forEach((c) => {
     if (!(c.hareketler || []).some((h) => /-İşçilik$/.test(h.fisNo || ""))) return;
     cariYaslandirma(c, { defter: "Tümü", tarih: bugun }).forEach((y) => {
+      // 7b-1 (17 Aralık, M7b1-fk): personel bakiyesi gizliyse o birimdeki işçiliğin ödenmemiş kısmı bilinmez → NaN (0 değil).
+      if (y.gizli) {
+        (c.hareketler || []).filter((h) => (h.paraBirimi || "TRY") === y.pb && /-İşçilik$/.test(h.fisNo || "")).forEach((h) => odenmemis.set(h.id, NaN));
+        return;
+      }
       if (y.yon !== "borc") return;
       y.acikKalemler.forEach((k) => odenmemis.set(k.id, k.kalan));
     });
@@ -197,7 +219,9 @@ function finansUretimDegerleri({ uretim, stok, cariler, kurlar, kurGecmisi, tari
   (cariler || []).forEach((c) => (c.hareketler || []).forEach((h) => {
     if (!h.uretimId || !/-İşçilik$/.test(h.fisNo || "") || finansGun(h.tarih) > bugun) return;
     const liste = iscilikHareketleri.get(h.uretimId) || [];
-    liste.push({ tutar: Math.abs(h.tutar || 0), odenmemis: odenmemis.get(h.id) || 0, personel: c.unvan });
+    // 7b-1 (17 Aralık, M7b1-fk): gizli işçilik tutarı NaN taşınır (eskiden `h.tutar || 0` → 0 işçilik).
+    const od = odenmemis.get(h.id);
+    liste.push({ tutar: cariTutarGizliMi(h) ? NaN : Math.abs(h.tutar || 0), odenmemis: Number.isNaN(od) ? NaN : (od || 0), personel: c.unvan });
     iscilikHareketleri.set(h.uretimId, liste);
   }));
   const sonuc = [];
@@ -207,6 +231,7 @@ function finansUretimDegerleri({ uretim, stok, cariler, kurlar, kurGecmisi, tari
     if (bugunMu && uretimKapaliMi(u)) return;
     const urun = (stok || []).find((p) => p.id === u.urunId) || null;
     let hammadde = 0; let kurYok = null; let girenCift = 0; let aktarilan = 0; let sonHareket = "";
+    let hammaddeGizli = false;   // 7b-1: gizli alış fiyatı (077) ya da gizli mamul değeri bu üretimin değerini hesaplanamaz kılar
     (stok || []).forEach((p) => (p.hareketler || []).forEach((h) => {
       if (h.uretimId !== u.id || finansGun(h.tarih) > bugun) return;
       if (finansGun(h.tarih) > sonHareket) sonHareket = finansGun(h.tarih);
@@ -215,22 +240,37 @@ function finansUretimDegerleri({ uretim, stok, cariler, kurlar, kurGecmisi, tari
         const m = Number(h.miktar) || 0;
         girenCift += m;
         const d = finansMamulBirimDegeri(urun, h.renk, h.beden, "maliyet", stok, kurTablosu, araProsesler, maliyetBaglami);
+        if (d.gizli) hammaddeGizli = true;
         aktarilan += m * d.tl;
         return;
       }
       const bf = hammaddeBirimFiyati(p, h.renk, h.beden, kurTablosu, maliyetBaglami);
+      if (bf.gizli) hammaddeGizli = true;
       if (bf.pb !== "TRY" && !(parseFloat(kurTablosu[bf.pb]) > 0) && bf.kendiFiyat > 0) kurYok = bf.pb;
       hammadde += -(Number(h.miktar) || 0) * bf.tl;
     }));
     const isc = iscilikHareketleri.get(u.id) || [];
     const iscilik = isc.reduce((t, x) => t + x.tutar, 0);
     const iscilikOdenmemis = isc.reduce((t, x) => t + x.odenmemis, 0);
-    if (!(Math.abs(hammadde) > 0.004 || iscilik > 0.004)) return;   // henüz hiçbir şey harcanmamış
+    // 7b-1 (17 Aralık, M7b1-fk): gizli kalem varsa "harcanmamış / değeri sıfır" diye ELENMEZ (bilinmiyor); satır gizli değerle kalır.
+    const iscilikGizli = Number.isNaN(iscilik) || Number.isNaN(iscilikOdenmemis);
+    const gizli = hammaddeGizli || iscilikGizli;
+    if (!gizli && !(Math.abs(hammadde) > 0.004 || iscilik > 0.004)) return;   // henüz hiçbir şey harcanmamış
     // BÜTÜN ÇİFTLERİ STOĞA GİRMİŞ iş açık değil (aşaması henüz "Tamamlandı"ya çekilmemiş ya da geçmiş
     // tarihte bitmiş olabilir): kalan fark bitmiş malın içinde. Değeri sıfıra inen iş de listelenmez.
     const toplamAdet = (u.bedenMiktarlari || []).reduce((t, b) => t + (Number(b.miktar) || 0), 0) || Number(u.adet) || 0;
     if (toplamAdet > 0 && girenCift >= toplamAdet) return;
     const deger = Math.max(0, hammadde + iscilik - aktarilan);
+    if (gizli) {
+      sonuc.push({
+        uretim: u, urunAd: (urun && urun.ad) || u.model || "?", renk: u.renk || "", toplamAdet, girenCift: stokYuvarla(girenCift),
+        hammadde: hammaddeGizli ? NaN : yuv(hammadde), iscilik: iscilikGizli ? NaN : yuv(iscilik),
+        iscilikOdenmemis: iscilikGizli ? NaN : yuv(iscilikOdenmemis), iscilikOdenen: iscilikGizli ? NaN : yuv(iscilik - iscilikOdenmemis),
+        aktarilan: NaN, deger: NaN, kurYok, sonHareket, gizli: true,
+        personeller: [...new Set(isc.map((x) => x.personel))],
+      });
+      return;
+    }
     if (deger <= 0.004) return;
     sonuc.push({
       uretim: u, urunAd: (urun && urun.ad) || u.model || "?", renk: u.renk || "", toplamAdet, girenCift: stokYuvarla(girenCift),
@@ -285,6 +325,13 @@ function cariYaslandirma(cari, { defter = "Tümü", tarih, varsayilanVade = 0 } 
   const yuv = (x) => Math.round(x * 100) / 100;
   return pbler.map((pb) => {
     const liste = hareketler.filter((h) => (h.paraBirimi || "TRY") === pb);
+    // 7b-1 (17 Aralık, M7b1-fk): bu birimde tek bir gizli hareket varsa bakiye, yönü, açık kalemleri ve dilimleri bilinmez (240 S-2:
+    // kısmi toplam gizli tutarı farkla ele verir). Eskiden `h.tutar || 0` gizliyi 0 sayıp FIFO'yu yanlış kapatıyordu. Gizli kayıt: yon
+    // "gizli", sayılar NaN (gösterim "gizli" yazar), açık kalem yok.
+    if (liste.some(cariTutarGizliMi)) {
+      return { pb, bakiye: NaN, yon: "gizli", gizli: true, acikKalemler: [], kovalar: Object.fromEntries(YAS_DILIMLERI.map((d) => [d.anahtar, NaN])),
+        ortalamaGecikme: null, enEskiGun: null, vadesiGecen: NaN };
+    }
     const borc = liste.filter((h) => h.yon === "Borç");
     const alacak = liste.filter((h) => h.yon !== "Borç");
     const toplamBorc = borc.reduce((t, h) => t + (h.tutar || 0), 0);
@@ -340,6 +387,21 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
   const defterEtiketi = defter === "Tümü" ? "Tümü" : defter;
   const satirlar = [];
   const ekle = (s) => {
+    // 7b-1 (17 Aralık, M7b1-fk): tutarı hesaplanamayan (kapsamında gizli kayıt olan) satır. Para hücreleri "(gizli)" — 0 / boş değil;
+    // kur çevrimi yapılmaz, "kur yok" sayılmaz. Yönü gizli cari ("Gizli" taraf) alacak ve borç sütunlarının ikisinde de gizli.
+    if (s.gizli) {
+      const G = FINANS_GIZLI_HUCRE;
+      const yon = s.taraf === "Varlık" ? 1 : s.taraf === "Yükümlülük" ? -1 : s.taraf === "Bilgi" ? 0 : null;
+      const nanGizli = Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === "number" && Number.isNaN(v) ? G : v]));
+      satirlar.push({
+        defter: defterEtiketi, ayrinti: "", vade: "", vadeAy: "", vadeDurumu: "", sonHareket: "", miktar: null, birimDeger: null,
+        ...nanGizli,
+        tutar: G, tlKarsiligi: G, netEtki: yon === 0 ? 0 : G, bakiye: yon === 0 ? null : G,
+        alacakTl: yon === 1 || yon === null ? G : null, borcTl: yon === -1 || yon === null ? G : null,
+        not: [s.not, `tutar ${GIZLI_HUCRE} — bu satırın girdiği toplamlar ${GIZLI_HUCRE}`].filter(Boolean).join(" · "),
+      });
+      return;
+    }
     const cevrim = s.tlKarsiligi !== undefined ? { tl: s.tlKarsiligi, kurYok: s.kurYok || null } : tl(s.tutar, s.paraBirimi);
     const isaret = s.taraf === "Varlık" ? 1 : s.taraf === "Yükümlülük" ? -1 : 0;
     satirlar.push({
@@ -361,6 +423,12 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
   [["kasalar", "Kasa"], ["bankalar", "Banka"]].forEach(([anahtar, kalem]) => {
     ((muhasebe && muhasebe[anahtar]) || []).forEach((h) => {
       const hareketler = (h.hareketler || []).filter((x) => kapsar(x.defter) && finansGun(x.tarih) <= bugun);
+      // 7b-1 (17 Aralık, M7b1-fk): maskeli kasa / banka hareketi (tutar yok, gizli işaretli) bakiyeyi hesaplanamaz kılar — 0 sayılmaz.
+      if (hareketler.some((x) => alanGizliMi(x, "tutar"))) {
+        ekle({ taraf: "Varlık", grup: "Hazır Değerler", kalem, ad: h.ad, ayrinti: h.banka || "", paraBirimi: h.paraBirimi || "TRY", gizli: true,
+          sonHareket: hareketler.reduce((m, x) => (finansGun(x.tarih) > m ? finansGun(x.tarih) : m), "") });
+        return;
+      }
       const bakiye = hareketler.reduce((t, x) => t + (x.yon === "Giriş" ? (x.tutar || 0) : -(x.tutar || 0)), 0);
       if (Math.abs(bakiye) < 0.005 && h.pasif) return;
       ekle({ taraf: "Varlık", grup: "Hazır Değerler", kalem, ad: h.ad, ayrinti: h.banka || "", paraBirimi: h.paraBirimi || "TRY", tutar: bakiye,
@@ -380,6 +448,13 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
     });
     cariYaslandirma(c, { defter, tarih: bugun, varsayilanVade }).forEach((y) => {
       const tip = c.tip || "Müşteri";
+      // 7b-1 (17 Aralık, M7b1-fk): bakiyesi gizli cari — yönü de bilinmediği için ayrı grupta, "Gizli" tarafta (net varlık gizli olur).
+      if (y.gizli) {
+        ekle({ taraf: "Gizli", grup: FINANS_GIZLI_CARI_GRUBU, kalem: `${tip} bakiyesi`, gizli: true,
+          ad: c.unvan, ayrinti: tip + (c.pasif ? " · pasif" : ""), paraBirimi: y.pb, sonHareket: pbSon[y.pb] || "",
+          ...y.kovalar, vadesiGecen: NaN, ortalamaGecikme: null, enEskiGun: null });
+        return;
+      }
       const alacak = y.yon === "alacak";
       ekle({
         taraf: alacak ? "Varlık" : "Yükümlülük",
@@ -408,6 +483,8 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
       ad: `${cek.cekNo || "numarasız"}${cek.banka ? ` · ${cek.banka}` : ""}`,
       ayrinti: cari ? cari.unvan : "", paraBirimi: cek.paraBirimi || "TRY", tutar: cek.tutar || 0, vade: cek.vadeTarihi || "",
       ...finansVadeDurumu(cek.vadeTarihi, bugun),
+      // 7b-1 (17 Aralık, M7b1-fk): maskeli çekin tutarı yok → satır gizli (eskiden `cek.tutar || 0` → 0 tutarlı çek).
+      ...(alanGizliMi(cek, "tutar") ? { gizli: true } : {}),
     };
     if (!verilen) {
       if (durum === "Portföyde") ekle({ ...ortak, taraf: "Varlık", grup: "Alınan Çekler", kalem: "Portföydeki çek" });
@@ -443,7 +520,7 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
     }
     // ÜRÜN BAŞINA TEK SATIR (v1.688.4 — kullanıcı: "taban da renk beden olmasına gerek yok"): değer renk/beden başına
     // hesaplanır (fiyat ve maliyet renge göre değişebiliyor) ama tek satırda toplanır; birim değer = toplam ÷ miktar.
-    const top = { miktar: 0, deger: 0, kurYok: null, fiyatsiz: false, iscilikYok: false, eksi: false, hammaddeDegeri: 0, iscilikDegeri: 0, payVar: false };
+    const top = { miktar: 0, deger: 0, kurYok: null, fiyatsiz: false, iscilikYok: false, eksi: false, hammaddeDegeri: 0, iscilikDegeri: 0, payVar: false, gizli: false };
     miktarlar.forEach((miktar, k) => {
       miktar = stokYuvarla(miktar);
       if (Math.abs(miktar) < 0.0005) return;
@@ -452,10 +529,13 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
       if (mamul) {
         const d = finansMamulBirimDegeri(p, renk, beden, mamulDegerleme, stok, kurTablosu, araProsesler, maliyetBaglami);
         birim = d.tl; kurYok = d.kurYok; fiyatsiz = d.fiyatsiz; iscilikYok = d.iscilikYok;
+        if (d.gizli) top.gizli = true;   // 7b-1: gizli fiyat — değer gizli, "fiyat yok" sayılmaz
         if (d.hammadde != null) pay = { hammaddeDegeri: miktar * d.hammadde, iscilikDegeri: miktar * d.iscilik };
       } else {
         const bf = hammaddeBirimFiyati(p, renk, beden, kurTablosu, maliyetBaglami);
-        birim = bf.tl; fiyatsiz = !(bf.kendiFiyat > 0);
+        // 7b-1 (17 Aralık, M7b1-fk): son alış fiyatı gizli (077) → değer gizli; "fiyat/maliyet yok — değer 0" notu yazılmaz.
+        if (bf.gizli) top.gizli = true;
+        birim = bf.tl; fiyatsiz = !bf.gizli && !(bf.kendiFiyat > 0);
         if (bf.pb !== "TRY" && !(parseFloat(kurTablosu[bf.pb]) > 0) && bf.kendiFiyat > 0) kurYok = bf.pb;
       }
       top.miktar += miktar;
@@ -470,6 +550,12 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
     const miktar = stokYuvarla(top.miktar);
     if (Math.abs(miktar) < 0.0005 && miktarlar.size === 0) return;
     if (Math.abs(miktar) < 0.0005 && Math.abs(top.deger) < 0.005) return;
+    if (top.gizli) {
+      ekle({ taraf: "Varlık", grup: "Stoklar", kalem: p.kategori || "Hammadde", ad: p.ad, gizli: true,
+        ayrinti: `${miktar.toLocaleString("tr-TR")} ${p.birim || ""}`.trim(), paraBirimi: "TRY", miktar, birimDeger: NaN,
+        not: top.eksi ? "eksi stok" : "" });
+      return;
+    }
     const deger = top.kurYok ? null : top.deger;
     ekle({
       taraf: "Varlık", grup: "Stoklar", kalem: p.kategori || "Hammadde", ad: p.ad,
@@ -482,6 +568,18 @@ function finansRaporSatirlari({ cariler, muhasebe, stok, uretim, araProsesler, k
 
   // ---- ÜRETİMDEKİ MALLAR (yarı mamul) — gerçekleşen maliyet, deftersiz (stok gibi) ----
   finansUretimDegerleri({ uretim, stok, cariler, kurlar: kurTablosu, kurGecmisi: muhasebe && muhasebe.kurGecmisi, tarih: bugun, araProsesler }).forEach((w) => {
+    // 7b-1 (17 Aralık, M7b1-fk): gizli fiyat / işçilik içeren üretim — değer gizli; bilinen pay (ör. hammadde) yine görünür.
+    if (w.gizli) {
+      ekle({
+        taraf: "Varlık", grup: "Stoklar", kalem: "Üretimdeki mal (yarı mamul)", gizli: true,
+        ad: `Üretim ${w.uretim.siparisNo || ""} · ${w.urunAd}`.trim(),
+        ayrinti: [w.renk, w.toplamAdet ? `${w.girenCift}/${w.toplamAdet} çift stoğa girdi` : "", w.uretim.asama || ""].filter(Boolean).join(" · "),
+        paraBirimi: "TRY", miktar: w.toplamAdet ? stokYuvarla(w.toplamAdet - w.girenCift) : null,
+        hammaddeDegeri: w.hammadde, iscilikDegeri: w.iscilik, iscilikOdenen: w.iscilikOdenen, iscilikOdenmemis: w.iscilikOdenmemis, aktarilan: w.aktarilan,
+        sonHareket: w.sonHareket,
+      });
+      return;
+    }
     ekle({
       taraf: "Varlık", grup: "Stoklar", kalem: "Üretimdeki mal (yarı mamul)",
       ad: `Üretim ${w.uretim.siparisNo || ""} · ${w.urunAd}`.trim(),
@@ -520,10 +618,12 @@ function finansDonemKarsilastir({ tarihA, tarihB, ...ortak } = {}) {
   const gruplar = FINANS_GRUP_SIRASI.filter((g) => a.gruplar[g] || b.gruplar[g]).map((g) => {
     const va = a.gruplar[g] ? a.gruplar[g].toplam : 0;
     const vb = b.gruplar[g] ? b.gruplar[g].toplam : 0;
-    return { grup: g, taraf: (a.gruplar[g] || b.gruplar[g]).taraf, a: va, b: vb, fark: yuv(vb - va), yuzde: va ? Math.round(((vb - va) / Math.abs(va)) * 1000) / 10 : null };
+    // 7b-1 (17 Aralık, M7b1-fk): taraflardan biri gizliyse (NaN) değişim yüzdesi de gizli — "—" (hesaplanmadı) değil.
+    const yuzde = Number.isNaN(va) || Number.isNaN(vb) ? NaN : va ? Math.round(((vb - va) / Math.abs(va)) * 1000) / 10 : null;
+    return { grup: g, taraf: (a.gruplar[g] || b.gruplar[g]).taraf, a: va, b: vb, fark: yuv(vb - va), yuzde };
   });
   const toplamlar = ["varlik", "yukumluluk", "net"].map((k) => ({ anahtar: k, a: a[k], b: b[k], fark: yuv(b[k] - a[k]),
-    yuzde: a[k] ? Math.round(((b[k] - a[k]) / Math.abs(a[k])) * 1000) / 10 : null }));
+    yuzde: Number.isNaN(a[k]) || Number.isNaN(b[k]) ? NaN : a[k] ? Math.round(((b[k] - a[k]) / Math.abs(a[k])) * 1000) / 10 : null }));
   return { a, b, gruplar, toplamlar };
 }
 
@@ -548,8 +648,13 @@ function finansNakitAkisi({ cariler, muhasebe, kurlar, defter = "Tümü", tarih,
   const kapsar = (d) => defterKapsar(d, defter);
   const kurYok = new Set();
   let baslangic = 0;
+  // 7b-1 (17 Aralık, M7b1-fk): gizli kayıt bayrakları. Başlangıç nakdi (kasa/banka), bir çekin dönemi ya da cari açık kalemleri
+  // hesaplanamazsa ilgili toplam NaN olur ("gizli"); gizli kayıt 0 sayılmaz, atlanmaz. Gizli yoksa hesap aynen.
+  let baslangicGizli = false; let cariGizli = false;
   [["kasalar"], ["bankalar"]].forEach(([anahtar]) => ((muhasebe && muhasebe[anahtar]) || []).forEach((h) => {
-    const bakiye = (h.hareketler || []).filter((x) => kapsar(x.defter) && finansGun(x.tarih) <= bugun)
+    const kapsamda = (h.hareketler || []).filter((x) => kapsar(x.defter) && finansGun(x.tarih) <= bugun);
+    if (kapsamda.some((x) => alanGizliMi(x, "tutar"))) { baslangicGizli = true; return; }
+    const bakiye = kapsamda
       .reduce((t, x) => t + (x.yon === "Giriş" ? (x.tutar || 0) : -(x.tutar || 0)), 0);
     const k = kur(h.paraBirimi);
     if (!k) { if (Math.abs(bakiye) > 0.004) kurYok.add(h.paraBirimi); return; }
@@ -567,15 +672,17 @@ function finansNakitAkisi({ cariler, muhasebe, kurlar, defter = "Tümü", tarih,
       donemler.push({ anahtar: `h${i + 1}`, bas: finansGunEkle(bugun, 7 * i), son: finansGunEkle(bugun, 7 * i + 6) });
     }
   }
-  const bos = () => ({ cekGiris: 0, alacak: 0, cekCikis: 0, borc: 0, kalemler: [] });
+  const bos = () => ({ cekGiris: 0, alacak: 0, cekCikis: 0, borc: 0, kalemler: [], gizliTur: {} });
   const gecikmis = { anahtar: "gecikmis", ...bos() };
   const sonrasi = { anahtar: "sonrasi", bas: finansGunEkle(donemler[donemler.length - 1].son, 1), son: "", ...bos() };
   donemler.forEach((d) => Object.assign(d, bos()));
-  const ekle = (tur, vade, tutar, pb, ad, ayrinti) => {
+  const ekle = (tur, vade, tutar, pb, ad, ayrinti, gizli) => {
     const k = kur(pb);
     if (!k) { kurYok.add(pb); return; }
     const v = finansGun(vade) || bugun;
     const kova = v < bugun ? gecikmis : (donemler.find((d) => v <= d.son) || sonrasi);
+    // 7b-1: gizli tutarlı kalem (maskeli çek) — kalem listede durur, tutarı ve dönemin o türü gizli.
+    if (gizli) { kova.gizliTur[tur] = true; kova.kalemler.push({ tur, vade: v, tl: NaN, tutar: NaN, pb: pb || "TRY", ad, ayrinti, gizli: true }); return; }
     const tl = tutar * k;
     kova[tur] += tl;
     kova.kalemler.push({ tur, vade: v, tl: yuv(tl), tutar: yuv(tutar), pb: pb || "TRY", ad, ayrinti });
@@ -593,27 +700,41 @@ function finansNakitAkisi({ cariler, muhasebe, kurlar, defter = "Tümü", tarih,
     const cari = (cariler || []).find((c) => c.id === cek.cariId);
     const verilen = (cek.tip || "Alınan") === "Verilen";
     ekle(verilen ? "cekCikis" : "cekGiris", cek.vadeTarihi, cek.tutar || 0, cek.paraBirimi || "TRY",
-      `Çek ${cek.cekNo || "numarasız"}${cek.banka ? ` · ${cek.banka}` : ""}`, cari ? cari.unvan : "");
+      `Çek ${cek.cekNo || "numarasız"}${cek.banka ? ` · ${cek.banka}` : ""}`, cari ? cari.unvan : "", alanGizliMi(cek, "tutar"));
   });
   // Cari açık kalemleri.
   (cariler || []).forEach((c) => cariYaslandirma(c, { defter, tarih: bugun, varsayilanVade }).forEach((y) => {
+    // 7b-1: bakiyesi gizli cari — açık kalemlerinin ne kadar ve ne zaman olduğu bilinmez → her dönemin tahsil / ödeme toplamı gizli.
+    if (y.gizli) { cariGizli = true; return; }
     y.acikKalemler.forEach((k) => ekle(y.yon === "alacak" ? "alacak" : "borc", k.vade, k.kalan, y.pb, c.unvan, [k.fisNo, k.aciklama].filter(Boolean).join(" · ")));
   }));
+  if (cariGizli) [gecikmis, ...donemler, sonrasi].forEach((d) => { d.gizliTur.alacak = true; d.gizliTur.borc = true; });
   const sonuclandir = (d) => {
-    ["cekGiris", "alacak", "cekCikis", "borc"].forEach((k) => { d[k] = yuv(d[k]); });
+    ["cekGiris", "alacak", "cekCikis", "borc"].forEach((k) => { d[k] = d.gizliTur[k] ? NaN : yuv(d[k]); });
     d.giris = yuv(d.cekGiris + d.alacak); d.cikis = yuv(d.cekCikis + d.borc); d.net = yuv(d.giris - d.cikis);
+    // 7b-1: `yuv` NaN'ı 0'a çevirir (x || 0) — gizli tür varsa ara toplamlar açıkça NaN.
+    if (Object.keys(d.gizliTur).length) {
+      if (Number.isNaN(d.cekGiris) || Number.isNaN(d.alacak)) d.giris = NaN;
+      if (Number.isNaN(d.cekCikis) || Number.isNaN(d.borc)) d.cikis = NaN;
+      if (Number.isNaN(d.giris) || Number.isNaN(d.cikis)) d.net = NaN;
+    }
     d.kalemler.sort((x, y) => x.vade.localeCompare(y.vade) || y.tl - x.tl);
     return d;
   };
+  // 7b-1: başlangıç ya da bir dönem gizliyse birikimli nakit oradan sonra gizli (NaN; `yuv` NaN'ı 0 yapacağı için ayrıca korunur).
+  if (baslangicGizli) baslangic = NaN;
+  const yuvG = (x) => (Number.isNaN(x) ? NaN : yuv(x));
   let kumulatif = baslangic + (gecikmisDahil ? sonuclandir(gecikmis).net : (sonuclandir(gecikmis), 0));
-  gecikmis.kumulatif = yuv(kumulatif);
-  donemler.forEach((d) => { sonuclandir(d); kumulatif += d.net; d.kumulatif = yuv(kumulatif); });
-  sonuclandir(sonrasi); sonrasi.kumulatif = yuv(kumulatif + sonrasi.net);
+  gecikmis.kumulatif = yuvG(kumulatif);
+  donemler.forEach((d) => { sonuclandir(d); kumulatif += d.net; d.kumulatif = yuvG(kumulatif); });
+  sonuclandir(sonrasi); sonrasi.kumulatif = yuvG(kumulatif + sonrasi.net);
   // En düşük nakit: hangi dönemde eksiye düşülüyor — tablonun asıl sorusu.
   // Vadesi geçenler bugün bekleniyorsa o satır da aday: ilk gün açığı orada görünür.
-  const enDusuk = [...(gecikmisDahil && gecikmis.kalemler.length ? [gecikmis] : []), ...donemler]
-    .reduce((m, d) => (m == null || d.kumulatif < m.kumulatif ? d : m), null);
-  return { baslangic: yuv(baslangic), gecikmis, donemler, sonrasi, enDusuk, kurYok: [...kurYok], bugun };
+  const adaylar = [...(gecikmisDahil && gecikmis.kalemler.length ? [gecikmis] : []), ...donemler];
+  // 7b-1 (17 Aralık, M7b1-fk): birikimli nakit gizli bir dönemdeyse "en düşük" hangi dönem bilinmez — gösterilmez (uydurulmaz).
+  const enDusuk = adaylar.some((d) => Number.isNaN(d.kumulatif)) ? null
+    : adaylar.reduce((m, d) => (m == null || d.kumulatif < m.kumulatif ? d : m), null);
+  return { baslangic: yuvG(baslangic), gecikmis, donemler, sonrasi, enDusuk, kurYok: [...kurYok], bugun, gizli: baslangicGizli || cariGizli };
 }
 
 // ---- KART MALİYETİ vs GERÇEKLEŞEN (26 Eylül, v1.475.0) -------------------------------------------
@@ -636,9 +757,10 @@ function finansMaliyetFarki({ uretim, stok, cariler, kurlar, kurGecmisi, tarih, 
   const yuv = (x) => Math.round((x || 0) * 100) / 100;
   const nrm = stokAnahtarNrm;
   const iscilikler = new Map();
+  // 7b-1 (17 Aralık, M7b1-fk): gizli işçilik tutarı NaN olarak toplanır (eskiden 0) → o üretimin gerçek işçiliği ve toplamı gizli.
   (cariler || []).forEach((c) => (c.hareketler || []).forEach((h) => {
     if (!h.uretimId || !/-İşçilik$/.test(h.fisNo || "") || finansGun(h.tarih) > bugun) return;
-    iscilikler.set(h.uretimId, (iscilikler.get(h.uretimId) || 0) + Math.abs(h.tutar || 0));
+    iscilikler.set(h.uretimId, (iscilikler.get(h.uretimId) || 0) + (cariTutarGizliMi(h) ? NaN : Math.abs(h.tutar || 0)));
   }));
   const sonuc = [];
   (uretim || []).forEach((u) => {
@@ -675,6 +797,11 @@ function finansMaliyetFarki({ uretim, stok, cariler, kurlar, kurGecmisi, tarih, 
       const bf = hammaddeBirimFiyati(hm, renk, beden, kurTablosu, maliyetBaglami);
       if (bf.pb !== "TRY" && !(parseFloat(kurTablosu[bf.pb]) > 0) && bf.kendiFiyat > 0) kurYok = bf.pb;
       const km = stokYuvarla(kart.get(k) || 0), gm = stokYuvarla(gercek.get(k) || 0);
+      // 7b-1 (17 Aralık, M7b1-fk): son alış fiyatı gizli (077) → kalemin TL tutarları gizli (`yuv` NaN'ı 0 yapacağı için açıkça NaN).
+      if (bf.gizli) {
+        return { ad: (hm && hm.ad) || "?", renk: olcuGoster(renk), beden: olcuGoster(beden), birim: (hm && hm.birim) || "",
+          kartMiktar: km, gercekMiktar: gm, birimFiyat: NaN, kartTL: NaN, gercekTL: NaN, farkTL: NaN, receteDisi: !kart.has(k), gizli: true };
+      }
       return { ad: (hm && hm.ad) || "?", renk: olcuGoster(renk), beden: olcuGoster(beden), birim: (hm && hm.birim) || "",
         kartMiktar: km, gercekMiktar: gm, birimFiyat: yuv(bf.tl), kartTL: yuv(km * bf.tl), gercekTL: yuv(gm * bf.tl), farkTL: yuv((gm - km) * bf.tl),
         receteDisi: !kart.has(k) };
@@ -683,9 +810,24 @@ function finansMaliyetFarki({ uretim, stok, cariler, kurlar, kurGecmisi, tarih, 
     const kartHammadde = kalemler.reduce((t, x) => t + x.kartTL, 0);
     const gercekHammadde = kalemler.reduce((t, x) => t + x.gercekTL, 0);
     const kartIscilik = finansIscilikBirim(urun, araProsesler) * esasAdet;
-    const gercekIscilik = iscilikler.get(u.id) || 0;
-    if (!(gercekHammadde > 0.004 || gercekIscilik > 0.004 || girenCift > 0)) return;   // hiç başlamamış
+    const gercekIscilikHam = iscilikler.get(u.id);
+    const gercekIscilik = Number.isNaN(gercekIscilikHam) ? NaN : (gercekIscilikHam || 0);
+    // 7b-1: gizli kalem / işçilik varsa "hiç başlamamış" diye elenmez; toplamlar NaN → "gizli".
+    const gizli = kalemler.some((x) => x.gizli) || Number.isNaN(gercekIscilik);
+    if (!gizli && !(gercekHammadde > 0.004 || gercekIscilik > 0.004 || girenCift > 0)) return;   // hiç başlamamış
     const kartToplam = kartHammadde + kartIscilik, gercekToplam = gercekHammadde + gercekIscilik;
+    if (gizli) {
+      const g = (x) => (Number.isNaN(x) ? NaN : yuv(x));
+      sonuc.push({
+        uretim: u, urunAd: urun.ad, renk: u.renk || "", tamamlandi, esasAdet, girenCift: stokYuvarla(girenCift),
+        planAdet: plan.reduce((t, b) => t + Number(b.miktar), 0) || Number(u.adet) || 0,
+        kartHammadde: g(kartHammadde), gercekHammadde: g(gercekHammadde), kartIscilik: g(kartIscilik), gercekIscilik: g(gercekIscilik),
+        kartToplam: g(kartToplam), gercekToplam: g(gercekToplam), fark: NaN, farkYuzde: NaN,
+        birimKart: esasAdet ? g(kartToplam / esasAdet) : null, birimGercek: esasAdet ? g(gercekToplam / esasAdet) : null,
+        kalemler, kurYok, iscilikKartYok: !(finansIscilikBirim(urun, araProsesler) > 0), gizli: true,
+      });
+      return;
+    }
     sonuc.push({
       uretim: u, urunAd: urun.ad, renk: u.renk || "", tamamlandi, esasAdet, girenCift: stokYuvarla(girenCift),
       planAdet: plan.reduce((t, b) => t + Number(b.miktar), 0) || Number(u.adet) || 0,
@@ -696,14 +838,28 @@ function finansMaliyetFarki({ uretim, stok, cariler, kurlar, kurGecmisi, tarih, 
       kalemler, kurYok, iscilikKartYok: !(finansIscilikBirim(urun, araProsesler) > 0),
     });
   });
-  return sonuc.sort((a, b) => Math.abs(b.fark) - Math.abs(a.fark));
+  // 7b-1: gizli farklı satır (NaN) sıralamada sona (karşılaştırıcı NaN dönmesin).
+  return sonuc.sort((a, b) => (Number.isNaN(b.fark) ? -1 : 0) - (Number.isNaN(a.fark) ? -1 : 0) || Math.abs(b.fark) - Math.abs(a.fark));
 }
 
 // BİLANÇO ÖZETİ — grup toplamları (TL) ve net varlık. Kuru olmayan satırlar toplam dışı, sayılıyor.
 function finansOzet(satirlar) {
   const gruplar = {};
   let varlik = 0, yukumluluk = 0, bilgi = 0, kurYok = 0;
+  // 7b-1 (17 Aralık, M7b1-fk): gizli satırın girdiği grup ve taraf toplamı GİZLİ (NaN; gösterim "gizli"). Gizli satırı atlayıp kalanı
+  // toplamak yanlış rakam olurdu (240 S-2). Yönü gizli cari ("Gizli" taraf) varlığı da yükümlülüğü de gizler; net ikisinden.
+  const gizliTaraf = { varlik: false, yukumluluk: false, bilgi: false };
   (satirlar || []).forEach((s) => {
+    if (s.gizli) {
+      gruplar[s.grup] = gruplar[s.grup] || { taraf: s.taraf, toplam: 0, adet: 0 };
+      gruplar[s.grup].gizli = true;
+      gruplar[s.grup].adet += 1;
+      if (s.taraf === "Varlık") gizliTaraf.varlik = true;
+      else if (s.taraf === "Yükümlülük") gizliTaraf.yukumluluk = true;
+      else if (s.taraf === "Bilgi") gizliTaraf.bilgi = true;
+      else { gizliTaraf.varlik = true; gizliTaraf.yukumluluk = true; }
+      return;
+    }
     if (s.tlKarsiligi == null) { kurYok += 1; return; }
     gruplar[s.grup] = gruplar[s.grup] || { taraf: s.taraf, toplam: 0, adet: 0 };
     gruplar[s.grup].toplam += s.tlKarsiligi;
@@ -713,7 +869,11 @@ function finansOzet(satirlar) {
     else bilgi += s.tlKarsiligi;
   });
   const yuv = (x) => Math.round(x * 100) / 100;
-  Object.values(gruplar).forEach((g) => { g.toplam = yuv(g.toplam); });
+  Object.values(gruplar).forEach((g) => { g.toplam = g.gizli ? NaN : yuv(g.toplam); });
+  if (gizliTaraf.varlik || gizliTaraf.yukumluluk || gizliTaraf.bilgi) {
+    const v = gizliTaraf.varlik ? NaN : yuv(varlik), y = gizliTaraf.yukumluluk ? NaN : yuv(yukumluluk);
+    return { gruplar, varlik: v, yukumluluk: y, net: yuv(v - y), bilgi: gizliTaraf.bilgi ? NaN : yuv(bilgi), kurYok, gizli: true };
+  }
   return { gruplar, varlik: yuv(varlik), yukumluluk: yuv(yukumluluk), net: yuv(varlik - yukumluluk), bilgi: yuv(bilgi), kurYok };
 }
 
@@ -738,7 +898,11 @@ function FinansRaporu({ cariler, muhasebe, stok, uretim, araProsesler, raporlar,
   const ozetler = defter === "YanYana"
     ? [["Genel", finansOzet(satirlar.filter((s) => s.defter === "Genel"))], ["Resmi", finansOzet(satirlar.filter((s) => s.defter === "Resmi"))]]
     : [[defter === "Tümü" ? "Tüm defterler" : defter, finansOzet(satirlar)]];
-  const para = (v) => `${(v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+  // 7b-1 (17 Aralık, M7b1-fk): gizli toplam NaN taşır (finansOzet); `v || 0` onu "0,00 ₺" yapardı → "gizli".
+  const para = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : `${(v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
+  // 7b-1: gizli satır varsa rapor motorunun (245) para sütunu toplamları gizli satırı 0 sayardı (`rSayi`) → bu durumda toplanmaz.
+  const gizliSatirVar = satirlar.some((s) => s.gizli);
+  const raporAlanlari = gizliSatirVar ? FINANS_RAPOR_ALANLARI.map((a) => (a.tip === "para" ? { ...a, toplanmaz: true } : a)) : FINANS_RAPOR_ALANLARI;
   const fiyatsizSayisi = satirlar.filter((s) => s.grup === "Stoklar" && /fiyat\/maliyet yok/.test(s.not || "")).length;
   const kurYokSayisi = satirlar.filter((s) => s.tlKarsiligi == null).length;
   // Hazır şablonlar + kayıtlılar. Kaydedilen (değiştirilmiş) hazır şablon kendi kimliğiyle geçerli.
@@ -760,7 +924,8 @@ function FinansRaporu({ cariler, muhasebe, stok, uretim, araProsesler, raporlar,
   );
   const etiket = { fontSize: 11, fontWeight: 700, color: "var(--erp-text-3)", textTransform: "uppercase", letterSpacing: ".04em" };
   const gruplar = FINANS_GRUP_SIRASI.filter((g) => ozetler.some(([, o]) => o.gruplar[g]));
-  const taraflar = [["Varlık", "VARLIKLAR"], ["Yükümlülük", "YÜKÜMLÜLÜKLER"], ["Bilgi", "BİLGİ (net varlığa girmez)"]];
+  // 7b-1: "Gizli" taraf yalnız bakiyesi gizli cari varken dolar; yoksa satır üretmez.
+  const taraflar = [["Varlık", "VARLIKLAR"], ["Yükümlülük", "YÜKÜMLÜLÜKLER"], ["Bilgi", "BİLGİ (net varlığa girmez)"], ["Gizli", "YÖNÜ GİZLİ (bakiye gizli — alacak mı borç mu bilinmiyor)"]];
 
   return (
     <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 14 }}>
@@ -876,7 +1041,8 @@ function FinansRaporu({ cariler, muhasebe, stok, uretim, araProsesler, raporlar,
           {(() => {
             const wip = satirlar.filter((x) => x.kalem === "Üretimdeki mal (yarı mamul)" && (defter !== "YanYana" || x.defter === "Genel"));
             if (wip.length === 0) return null;
-            const t = (k) => wip.reduce((a, x) => a + (x[k] || 0), 0);
+            // 7b-1: gizli satırın hücresi "(gizli)" metnidir — toplanırsa metin birleşirdi; o pay gizli (NaN → "gizli").
+            const t = (k) => wip.reduce((a, x) => a + (typeof x[k] === "string" ? NaN : (x[k] || 0)), 0);
             return (
               <span data-finans-uretim-ozet="1">
                 Üretimdeki mallar ({wip.length} üretim): <b className="mono">{para(t("tlKarsiligi"))}</b> — gerçekleşen hammadde {para(t("hammaddeDegeri"))} +
@@ -884,6 +1050,8 @@ function FinansRaporu({ cariler, muhasebe, stok, uretim, araProsesler, raporlar,
               </span>
             );
           })()}
+          {/* 7b-1 (17 Aralık, M7b1-fk): gizli kayıt varsa neden "gizli" yazdığı söylenir. */}
+          {gizliSatirVar && <span data-finans-gizli="1" style={{ color: "var(--erp-warn)" }}>⚠ Bazı kayıtların tutarı bu kullanıcıya {GIZLI_HUCRE} — girdikleri toplamlar da {GIZLI_HUCRE} (eksik veriden rakam gösterilmez).</span>}
           {fiyatsizSayisi > 0 && <span style={{ color: "#B7791F" }}>⚠ {fiyatsizSayisi} stok kaleminin fiyatı/maliyeti yok — değeri 0 sayıldı ("Stok Değeri" raporunda Not sütununda).</span>}
           {kurYokSayisi > 0 && <span style={{ color: "var(--erp-warn)" }}>⚠ {kurYokSayisi} kalemin para biriminde kur yok — toplamlara girmedi. Üst şeritteki kur rozetinden girin.</span>}
         </div>
@@ -892,7 +1060,7 @@ function FinansRaporu({ cariler, muhasebe, stok, uretim, araProsesler, raporlar,
       <RaporSekmesi
         modulAnahtari="finans"
         baslik="Finans Raporu"
-        alanlar={FINANS_RAPOR_ALANLARI}
+        alanlar={raporAlanlari}
         satirlar={satirlar}
         raporlar={gorunenRaporlar}
         onRaporlarKaydet={raporlariKaydet}
@@ -914,7 +1082,8 @@ function YaslandirmaTablosu({ cariler, defter, tarih, varsayilanVade, yon, kurla
   const [acikId, setAcikId] = useState(null);
   const kurTL = (pb) => (pb === "TRY" ? 1 : parseFloat((kurlar || {})[pb]) || 0);
   const satirlar = (cariler || []).flatMap((c) => cariYaslandirma(c, { defter, tarih, varsayilanVade })
-    .filter((y) => y.yon === yon)
+    // 7b-1 (17 Aralık, M7b1-fk): bakiyesi gizli cari yönü bilinmediği için iki tabloda da "gizli" satırla durur (atlanırsa toplam eksik kalırdı).
+    .filter((y) => y.yon === yon || y.gizli)
     .map((y) => ({ ...y, cari: c, anahtar: `${c.id}|${y.pb}`, tl: kurTL(y.pb) ? Math.abs(y.bakiye) * kurTL(y.pb) : null })))
     .sort((a, b) => (b.tl || 0) - (a.tl || 0));
   const tlDilim = Object.fromEntries(YAS_DILIMLERI.map((d) => [d.anahtar, 0]));
@@ -931,18 +1100,21 @@ function YaslandirmaTablosu({ cariler, defter, tarih, varsayilanVade, yon, kurla
     t.bakiye += Math.abs(s.bakiye);
     YAS_DILIMLERI.forEach((d) => { t[d.anahtar] += s.kovalar[d.anahtar]; });
   });
-  const sayi = (v) => (v ? (Math.round(v * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
-  const tlYaz = (v) => `${(Math.round(v * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
+  // 7b-1: NaN (gizli) → "gizli"; boş ya da "NaN ₺" değil.
+  const sayi = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : v ? (Math.round(v * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
+  const tlYaz = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : `${(Math.round(v * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
   const hucre = { padding: "5px 8px", fontSize: 12, borderBottom: "1px solid var(--erp-line-soft)" };
   const sag = { ...hucre, textAlign: "right" };
   const kapId = `finans-yas-${yon}-${defter}`;
   const gecenOran = tlToplam > 0 ? Math.round(((tlToplam - tlDilim.yasVadesiGelmemis) / tlToplam) * 100) : 0;
+  // 7b-1: toplam gizliyse oran da gizli ("%0" yazılmaz).
+  const gecenOranMetni = Number.isNaN(tlToplam) ? GIZLI_HUCRE : `%${gecenOran}`;
 
   return (
     <div data-finans-yas={`${yon}|${defter}`} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
       <div style={{ display: "flex", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
         <b style={{ fontSize: 14 }}>{baslik}</b>
-        <span className="mono" style={{ fontSize: 12 }} data-finans-yas-toplam="1">Toplam {tlYaz(tlToplam)} · vadesi geçen %{gecenOran}</span>
+        <span className="mono" style={{ fontSize: 12 }} data-finans-yas-toplam="1">Toplam {tlYaz(tlToplam)} · vadesi geçen {gecenOranMetni}</span>
         <button type="button" className="btn-ghost no-print" style={{ marginLeft: "auto", padding: "4px 10px", fontSize: 12 }}
           onClick={() => raporExcelAktar(kapId, `${baslik}`)}>
           <Download size={13} /> Excel
@@ -1037,8 +1209,9 @@ function YaslandirmaTablosu({ cariler, defter, tarih, varsayilanVade, yon, kurla
 }
 
 // ---- ORTAK: sayı biçimi ve seçim düğmeleri (v1.475.0 görünümleri) --------------------------------
-const finansTL = (v) => `${(Math.round((v || 0) * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`;
-const finansYuzde = (v) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}%${Math.abs(v).toLocaleString("tr-TR")}`);
+// 7b-1 (17 Aralık, M7b1-fk): gizli değer NaN taşınır; `v || 0` onu "0,00 ₺" yapardı → "gizli". Yüzde de öyle ("—" = hesaplanmadı değil).
+const finansTL = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : `${(Math.round((v || 0) * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
+const finansYuzde = (v) => (v == null ? "—" : Number.isNaN(v) ? GIZLI_HUCRE : `${v > 0 ? "+" : v < 0 ? "−" : ""}%${Math.abs(v).toLocaleString("tr-TR")}`);
 function FinansSecim({ deger, onDegis, secenekler, veriAdi }) {
   return (
     <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -1068,7 +1241,8 @@ function DonemKarsilastirmaGorunumu({ ortak, tarih, yanYana }) {
   const otuzGunOnce = finansGunEkle(b, -30);
   const [tarihA, setTarihA] = useState(gecenAySonu);
   const k = finansDonemKarsilastir({ ...ortak, tarihA, tarihB: b });
-  const taraflar = [["Varlık", "VARLIKLAR"], ["Yükümlülük", "YÜKÜMLÜLÜKLER"], ["Bilgi", "BİLGİ (net varlığa girmez)"]];
+  // 7b-1 (17 Aralık, M7b1-fk): "Gizli" taraf yalnız bakiyesi gizli cari varken dolar.
+  const taraflar = [["Varlık", "VARLIKLAR"], ["Yükümlülük", "YÜKÜMLÜLÜKLER"], ["Bilgi", "BİLGİ (net varlığa girmez)"], ["Gizli", "YÖNÜ GİZLİ (bakiye gizli)"]];
   const toplamAdi = { varlik: "Toplam varlık", yukumluluk: "Toplam yükümlülük", net: "NET VARLIK" };
   return (
     <div id="finans-donem-yazdir" data-finans-donem="1" style={FINANS_KAP}>
@@ -1148,7 +1322,8 @@ function NakitAkisiGorunumu({ cariler, muhasebe, kurlar, defter, tarih, varsayil
     : aralik === "ay" ? `${AYLAR[+d.bas.slice(5, 7) - 1]} ${d.bas.slice(0, 4)}`
     : `${tarihYaz(d.bas).slice(0, 5)} – ${tarihYaz(d.son).slice(0, 5)}`);
   const satirlar = [n.gecikmis, ...n.donemler, n.sonrasi].filter((d) => d.anahtar !== "gecikmis" && d.anahtar !== "sonrasi" || d.kalemler.length);
-  const sayi = (v) => (v ? finansTL(v) : "");
+  // 7b-1: gizli (NaN) hücre boş kalmaz, "gizli" yazar.
+  const sayi = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : v ? finansTL(v) : "");
   return (
     <div id="finans-nakit-yazdir" data-finans-nakit="1" style={FINANS_KAP}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -1200,7 +1375,7 @@ function NakitAkisiGorunumu({ cariler, muhasebe, kurlar, defter, tarih, varsayil
                           <span style={{ color: "var(--erp-text-3)", minWidth: 74 }}>{tarihYaz(k.vade)}</span>
                           <span style={{ minWidth: 96, color: k.tur === "cekGiris" || k.tur === "alacak" ? "#3F7D3A" : "var(--erp-warn)" }}>{(NAKIT_TURLERI.find((x) => x[0] === k.tur) || [])[1]}</span>
                           <span style={{ flex: 1, minWidth: 140 }}>{k.ad}{k.ayrinti ? <span style={{ color: "var(--erp-text-2)" }}> · {k.ayrinti}</span> : null}</span>
-                          <b>{k.pb === "TRY" ? finansTL(k.tl) : `${k.tutar.toLocaleString("tr-TR")} ${k.pb} (${finansTL(k.tl)})`}</b>
+                          <b>{k.pb === "TRY" || k.gizli ? finansTL(k.tl) : `${k.tutar.toLocaleString("tr-TR")} ${k.pb} (${finansTL(k.tl)})`}</b>
                         </div>
                       ))}
                     </td>
@@ -1214,6 +1389,8 @@ function NakitAkisiGorunumu({ cariler, muhasebe, kurlar, defter, tarih, varsayil
       <div style={{ fontSize: 11, color: "var(--erp-text-2)", display: "grid", gap: 2 }}>
         <span>Girişler: portföydeki/tahsildeki alınan çekler ve açık alacaklar; çıkışlar: verilen çekler ve açık borçlar — hepsi vadesine göre. Vadesiz kalem tarih + varsayılan vade ({varsayilanVade || 0} gün). Ciro edilen ve karşılıksız çek girmez. Satıra dokununca kalemler açılır.</span>
         {n.kurYok.length > 0 && <span style={{ color: "var(--erp-warn)" }}>⚠ {n.kurYok.join(", ")} kuru yok — bu birimdeki kalemler hesaba girmedi.</span>}
+        {/* 7b-1 (17 Aralık, M7b1-fk) */}
+        {n.gizli && <span data-finans-nakit-gizli="1" style={{ color: "var(--erp-warn)" }}>⚠ Bazı kasa / banka hareketlerinin ya da cari bakiyelerinin tutarı bu kullanıcıya {GIZLI_HUCRE} — etkilenen dönem ve birikimli nakit {GIZLI_HUCRE}; en düşük nakit belirlenemez.</span>}
         {yanYana && <span>"Yan yana" seçimi bu görünümde tüm defterleri birlikte sayar.</span>}
       </div>
     </div>
@@ -1225,7 +1402,8 @@ function MaliyetFarkiGorunumu({ uretim, stok, cariler, kurlar, kurGecmisi, tarih
   const [kapsam, setKapsam] = useState("tamamlanan");
   const [acik, setAcik] = useState(null);
   const liste = finansMaliyetFarki({ uretim, stok, cariler, kurlar, kurGecmisi, tarih, araProsesler, yalnizTamamlanan: kapsam === "tamamlanan" });
-  const top = (k) => liste.reduce((t, x) => t + (x[k] || 0), 0);
+  // 7b-1 (17 Aralık, M7b1-fk): gizli satırın NaN'ı `|| 0` ile sıfırlanmaz — toplam gizli olur.
+  const top = (k) => liste.reduce((t, x) => t + (Number.isNaN(x[k]) ? NaN : (x[k] || 0)), 0);
   const kartT = top("kartToplam"), gercekT = top("gercekToplam");
   return (
     <div id="finans-maliyet-yazdir" data-finans-maliyet="1" style={FINANS_KAP}>
@@ -1241,7 +1419,7 @@ function MaliyetFarkiGorunumu({ uretim, stok, cariler, kurlar, kurGecmisi, tarih
         <div data-finans-maliyet-ozet="1" style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 13 }}>
           <span>Kart: <b className="mono">{finansTL(kartT)}</b></span>
           <span>Gerçekleşen: <b className="mono">{finansTL(gercekT)}</b></span>
-          <span>Fark: <b className="mono" style={{ color: finansFarkRengi(gercekT - kartT, -1) }}>{finansTL(gercekT - kartT)}</b> ({finansYuzde(kartT ? Math.round(((gercekT - kartT) / kartT) * 1000) / 10 : null)})</span>
+          <span>Fark: <b className="mono" style={{ color: finansFarkRengi(gercekT - kartT, -1) }}>{finansTL(gercekT - kartT)}</b> ({finansYuzde(Number.isNaN(kartT) || Number.isNaN(gercekT) ? NaN : kartT ? Math.round(((gercekT - kartT) / kartT) * 1000) / 10 : null)})</span>
         </div>
       )}
       <div style={{ overflowX: "auto" }}>

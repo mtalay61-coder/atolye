@@ -21,14 +21,23 @@
 // `gunSonuVerisi`/`gunSonuHTML` ve kullandıkları SAF kalmalı (React/window/document yok; üretici denetler).
 
 function gunSonuGun(t) { return String(t || "").slice(0, 10); }
+// 7b-1 (17 Aralık, M7b1-fk): maskeli okumada tutarı GİZLİ kayıt (cari / kasa hareketi, çek, alış fiyatı) bu raporda NaN taşır.
+// `Number(t) || 0` ve `stokYuvarla` NaN'ı 0 yapardı → yanlış ama inandırıcı toplam. Yalnız sayı türünde NaN gizli sayılır (ham veride
+// NaN olamaz — JSON'da yok); gizli değer metinde "gizli", Excel'de "gizli" hücresi olur. Gizli kayıt yoksa yol aynen.
+function gunSonuGizliMi(t) { return typeof t === "number" && Number.isNaN(t); }
+function gunSonuYuv(t) { return gunSonuGizliMi(t) ? NaN : stokYuvarla(t); }
 function gunSonuPara(t, pb) {
+  if (gunSonuGizliMi(t)) return GIZLI_HUCRE;
   return `${(Number(t) || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb || ""}`.trim();
 }
 function gunSonuPBToplam(liste, tutarAl, pbAl) {
   const m = {};
-  liste.forEach((x) => { const pb = pbAl(x) || "TRY"; m[pb] = stokYuvarla((m[pb] || 0) + (Number(tutarAl(x)) || 0)); });
+  // 7b-1: kapsamdaki tek bir gizli tutar o para biriminin toplamını gizler (240 S-2) — atlanmaz, 0 sayılmaz.
+  liste.forEach((x) => { const pb = pbAl(x) || "TRY"; const t = tutarAl(x); m[pb] = gunSonuGizliMi(t) || gunSonuGizliMi(m[pb]) ? NaN : stokYuvarla((m[pb] || 0) + (Number(t) || 0)); });
   return m;
 }
+// 7b-1: Excel hücresi — gizli sayı "gizli" metni (NaN Excel'e sayı diye yazılmaz).
+function gunSonuExcelHucre(t) { return gunSonuGizliMi(t) ? GIZLI_HUCRE : t; }
 
 // ALIŞ FİYATI: ürünün gün sonuna kadarki EN SON alış fişi fiyatı (renk/beden ayırmadan; kalemin kendi birimi — çevrildiyse
 // ham fiyat, 077 `alisDizini` ile aynı okuma); alış fişi yoksa kart alış fiyatı (`alisFiyati` + `alisPbKodu`).
@@ -41,8 +50,11 @@ function gunSonuSonAlislar(cariler, gun, stok) {
     if (!h || !h.fisNo || !String(h.fisNo).startsWith(onEk) || gunSonuGun(h.tarih) > gun) return;
     const ad = hareketUrunKimligi(h, stok);
     const cevrildi = h.hamBirimFiyat != null && h.kalemParaBirimi;
-    const fiyat = Number(cevrildi ? h.hamBirimFiyat : h.birimFiyat);
-    if (!ad || !(fiyat > 0)) return;
+    // 7b-1 (17 Aralık, M7b1-fk): birim fiyatı gizli alış "en son alış" adayıdır (atlanırsa bir önceki görünen fiyat son alış sanılırdı);
+    // fiyatı NaN, stok tutarı da gizli olur.
+    const fiyatGizli = !cevrildi && (hareketEkAlanGizliMi(h, "birimFiyat") || hareketEkAlanGizliMi(h, "hamBirimFiyat"));
+    const fiyat = fiyatGizli ? NaN : Number(cevrildi ? h.hamBirimFiyat : h.birimFiyat);
+    if (!ad || (!fiyatGizli && !(fiyat > 0))) return;
     const anahtar = `${gunSonuGun(h.tarih)}${h.zaman || ""}`;
     const onceki = m.get(ad);
     if (!onceki || anahtar > onceki.anahtar) m.set(ad, { anahtar, fiyat, pb: cevrildi ? h.kalemParaBirimi : (h.paraBirimi || "TRY"), kaynak: `son alış ${tarihYaz(gunSonuGun(h.tarih))}` });
@@ -52,6 +64,10 @@ function gunSonuSonAlislar(cariler, gun, stok) {
 function gunSonuAlisFiyati(urun, gun, sonAlislar) {
   const son = urun.id ? sonAlislar.get(String(urun.id)) : null;
   if (son) return son;
+  // 7b-1: kart alış fiyatı gizli (7-0b-1 maskeli ürün okuması) → "fiyat yok" değil, gizli fiyat.
+  if ((urun.alisFiyati === undefined || urun.alisFiyati === null) && ["alis_fiyati", "alisFiyati", "ek.alisFiyati"].some((a) => gizliAlanKumesi(urun).has(a))) {
+    return { fiyat: NaN, pb: alisPbKodu(urun), kaynak: "kart" };
+  }
   const f = Number(urun.alisFiyati) || 0;
   return f > 0 ? { fiyat: f, pb: alisPbKodu(urun), kaynak: "kart" } : null;
 }
@@ -78,11 +94,14 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
           const ua = hareketUrunAdi(h, stok);
           // ÜRÜN BAĞI DOĞRULANAMADI (v1.744.90): kimlik çözülemediyse (satırda urunId yok, aynı kimlikli stok satırı yok) ürün TAHMİN
           // EDİLMEZ; görünen ad işlem anındaki ad + işaret, satır kendi hareket kimliğiyle ayrı tutulur (`gunSonuMatris`).
-          f.kalemler.push({ urun: ua.urunId ? ua.ad : `${ua.ad} (ürün bağı doğrulanamadı)`, islemAdi: ua.islemAdi, urunId: ua.urunId, hareketId: h.id != null ? String(h.id) : null, urunBagiDogrulanamadi: !ua.urunId, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: h.birimFiyat || 0, tutar: h.tutar || 0, pb: h.paraBirimi || "TRY" });
+          // 7b-1 (17 Aralık, M7b1-fk): gizli tutar / birim fiyat NaN (0 değil); fişin o para birimindeki toplamı da gizli.
+          const tutarGizli = cariTutarGizliMi(h);
+          f.kalemler.push({ urun: ua.urunId ? ua.ad : `${ua.ad} (ürün bağı doğrulanamadı)`, islemAdi: ua.islemAdi, urunId: ua.urunId, hareketId: h.id != null ? String(h.id) : null, urunBagiDogrulanamadi: !ua.urunId, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: hareketEkAlanGizliMi(h, "birimFiyat") ? NaN : (h.birimFiyat || 0), tutar: tutarGizli ? NaN : (h.tutar || 0), pb: h.paraBirimi || "TRY" });
           const pb = h.paraBirimi || "TRY";
-          f.toplam[pb] = stokYuvarla((f.toplam[pb] || 0) + (h.tutar || 0));
+          f.toplam[pb] = tutarGizli || gunSonuGizliMi(f.toplam[pb]) ? NaN : stokYuvarla((f.toplam[pb] || 0) + (h.tutar || 0));
         } else {
-          cariHareketleri.push({ cari: c.unvan, tip: h.islemTipi || (h.yon === "Borç" ? "Borç" : "Alacak"), yon: h.yon, aciklama: h.aciklama || "", fisNo: h.fisNo || "", tutar: h.tutar || 0, pb: h.paraBirimi || "TRY", defter: h.defter || "Genel" });
+          // 7b-1: gizli tutar NaN, gizli açıklama "gizli" (boş açıklama sanılmasın).
+          cariHareketleri.push({ cari: c.unvan, tip: h.islemTipi || (h.yon === "Borç" ? "Borç" : "Alacak"), yon: h.yon, aciklama: alanGizliMi(h, "aciklama") ? GIZLI_HUCRE : (h.aciklama || ""), fisNo: h.fisNo || "", tutar: cariTutarGizliMi(h) ? NaN : (h.tutar || 0), pb: h.paraBirimi || "TRY", defter: h.defter || "Genel" });
         }
       });
   });
@@ -100,14 +119,15 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
     (h.hareketler || []).filter((x) => defterUyar(x.defter)).forEach((x) => {
       const g = gunSonuGun(x.tarih);
       if (g > gun) return;
-      const t = Number(x.tutar) || 0;
+      // 7b-1 (17 Aralık, M7b1-fk): maskeli kasa / banka hareketinin tutarı NaN → gün sonu bakiyesi ve günün giriş / çıkışı gizli.
+      const t = alanGizliMi(x, "tutar") ? NaN : (Number(x.tutar) || 0);
       bakiye += x.yon === "Giriş" ? t : -t;
       if (g === gun) {
         if (x.yon === "Giriş") giris += t; else cikis += t;
-        kasaHareketleri.push({ hesap: `${h.tur}: ${h.ad}`, yon: x.yon, tutar: t, pb, karsi: x.cariId ? (cariAd[x.cariId] || "") : (x.giderKartAd || (x.virmanMi ? "virman" : "")), aciklama: x.aciklama || "", fisNo: x.fisNo || "" });
+        kasaHareketleri.push({ hesap: `${h.tur}: ${h.ad}`, yon: x.yon, tutar: t, pb, karsi: x.cariId ? (cariAd[x.cariId] || "") : (x.giderKartAd || (x.virmanMi ? "virman" : "")), aciklama: alanGizliMi(x, "aciklama") ? GIZLI_HUCRE : (x.aciklama || ""), fisNo: x.fisNo || "" });
       }
     });
-    return { hesap: `${h.tur}: ${h.ad}`, tur: h.tur, pb, giris: stokYuvarla(giris), cikis: stokYuvarla(cikis), bakiye: stokYuvarla(bakiye) };
+    return { hesap: `${h.tur}: ${h.ad}`, tur: h.tur, pb, giris: gunSonuYuv(giris), cikis: gunSonuYuv(cikis), bakiye: gunSonuYuv(bakiye) };
   });
 
   // ---- 3) STOK: günün hareketleri (üretim ayrı başlıkta) + gün sonu miktarları ----
@@ -132,7 +152,7 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
     const fiyat = gunSonuAlisFiyati(p, gun, sonAlislar);
     stokMiktarlari.push({ urun: p.ad, urunId: p.id, kategori: p.kategori || "", miktar, birim: p.birim || "",
       fiyat: fiyat ? fiyat.fiyat : null, pb: fiyat ? fiyat.pb : "", kaynak: fiyat ? fiyat.kaynak : "",
-      tutar: fiyat ? stokYuvarla(miktar * fiyat.fiyat) : null });
+      tutar: fiyat ? gunSonuYuv(miktar * fiyat.fiyat) : null });   // 7b-1: gizli fiyat → gizli tutar
   });
   stokMiktarlari.sort((a, b) => a.kategori.localeCompare(b.kategori, "tr") || a.urun.localeCompare(b.urun, "tr") || String(a.urunId).localeCompare(String(b.urunId)));   // aynı adlı kartlar: sıra kararlı
 
@@ -149,11 +169,13 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
   const bakiyeDefter = defter === "Tümü" ? "Genel" : defter;
   const cariBakiyeListesi = (cariler || [])
     .map((c) => ({ cari: c.unvan, tip: c.tip || "", bakiye: cariMutabakatBakiyesi(c, gun, bakiyeDefter) }))
-    .filter((x) => Object.keys(x.bakiye).length > 0)
+    // 7b-1 (17 Aralık, M7b1-fk): gizli bakiye (263 → 200 `gizliBakiye`) sayılan anahtar taşımaz; listeden düşmesin.
+    .filter((x) => Object.keys(x.bakiye).length > 0 || bakiyeGizliMi(x.bakiye))
     .sort((a, b) => a.tip.localeCompare(b.tip, "tr") || a.cari.localeCompare(b.cari, "tr"));
   const cekler = ((muhasebe && muhasebe.cekler) || [])
     .filter((c) => (c.durum || "Portföyde") === "Portföyde" && defterUyar(c.defter))
-    .map((c) => ({ cekNo: c.cekNo || "", banka: c.banka || "", cari: cariAd[c.cariId] || "", vade: c.vadeTarihi || "", tutar: Number(c.tutar) || 0, pb: c.paraBirimi || "TRY" }))
+    // 7b-1: maskeli çekin tutarı NaN (portföy toplamı gizli olur).
+    .map((c) => ({ cekNo: c.cekNo || "", banka: c.banka || "", cari: cariAd[c.cariId] || "", vade: c.vadeTarihi || "", tutar: alanGizliMi(c, "tutar") ? NaN : (Number(c.tutar) || 0), pb: c.paraBirimi || "TRY" }))
     .sort((a, b) => String(a.vade).localeCompare(String(b.vade)));
 
   return {
@@ -220,7 +242,8 @@ function gunSonuMatris(liste, anahtar) {
     bedenler.add(beden);
     g.hucre[beden] = stokYuvarla((g.hucre[beden] || 0) + (Number(x.miktar) || 0));
     g.toplam = stokYuvarla(g.toplam + (Number(x.miktar) || 0));
-    if (x.tutar != null) { const pb = x.pb || "TRY"; g.tutar[pb] = stokYuvarla((g.tutar[pb] || 0) + (Number(x.tutar) || 0)); }
+    // 7b-1: gizli kalem tutarı grubun o birimdeki tutarını gizler.
+    if (x.tutar != null) { const pb = x.pb || "TRY"; g.tutar[pb] = gunSonuGizliMi(x.tutar) || gunSonuGizliMi(g.tutar[pb]) ? NaN : stokYuvarla((g.tutar[pb] || 0) + (Number(x.tutar) || 0)); }
   });
   return { bedenler: gunSonuBedenSirala([...bedenler]), gruplar: [...m.values()] };
 }
@@ -347,20 +370,23 @@ function gunSonuExcel(v) {
     const pbler = [...new Set(mx.gruplar.flatMap((g) => Object.keys(g.tutar)))];
     const bas = [...basliklar, ...mx.bedenler, "Toplam", "Birim", ...(tutarli ? pbler.map((pb) => `Tutar ${pb}`) : [])];
     const satirlar = mx.gruplar.map((g) => [...g.alanlar, ...mx.bedenler.map((bd) => (g.hucre[bd] != null ? g.hucre[bd] : null)), g.toplam, g.birim,
-      ...(tutarli ? pbler.map((pb) => (g.tutar[pb] != null ? g.tutar[pb] : null)) : [])]);
+      ...(tutarli ? pbler.map((pb) => (g.tutar[pb] != null ? gunSonuExcelHucre(g.tutar[pb]) : null)) : [])]);
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([bas, ...satirlar]), ad);
   };
   matrisSayfasi("Fişler", v.fisler.flatMap((f) => f.kalemler.map((k) => ({ ...k, f }))), (k) => [k.f.tur, k.f.fisNo, k.f.cari, k.urun, k.renk],
     ["Tür", "Fiş No", "Cari", "Ürün", "Renk"], true);
-  sayfa("Cari hareketleri", v.cariHareketleri.map((x) => ({ Cari: x.cari, İşlem: x.tip, Yön: x.yon, Açıklama: x.aciklama, "Fiş No": x.fisNo, Tutar: x.tutar, "P.B.": x.pb, Defter: x.defter })));
-  sayfa("Kasa-Banka hareketleri", v.kasaHareketleri.map((x) => ({ Hesap: x.hesap, Yön: x.yon, "Karşı taraf": x.karsi, Açıklama: x.aciklama, "Fiş No": x.fisNo, Tutar: x.tutar, "P.B.": x.pb })));
+  // 7b-1 (17 Aralık, M7b1-fk): gizli tutar hücresi "gizli" metni (sayı değil) — `gunSonuExcelHucre`; gizli yoksa hücre aynen sayı.
+  sayfa("Cari hareketleri", v.cariHareketleri.map((x) => ({ Cari: x.cari, İşlem: x.tip, Yön: x.yon, Açıklama: x.aciklama, "Fiş No": x.fisNo, Tutar: gunSonuExcelHucre(x.tutar), "P.B.": x.pb, Defter: x.defter })));
+  sayfa("Kasa-Banka hareketleri", v.kasaHareketleri.map((x) => ({ Hesap: x.hesap, Yön: x.yon, "Karşı taraf": x.karsi, Açıklama: x.aciklama, "Fiş No": x.fisNo, Tutar: gunSonuExcelHucre(x.tutar), "P.B.": x.pb })));
   matrisSayfasi("Üretim stok hareketleri", v.uretimHareketleri, (x) => [x.urun, x.renk, x.siparisNo, x.fisNo], ["Ürün", "Renk", "Sipariş", "Fiş"]);
   sayfa("Proses atamaları", v.uretimAsamalari.map((x) => ({ Olay: x.olay, Ürün: x.model, Renk: x.renk, Sipariş: x.siparisNo, Proses: x.proses, Personel: x.personel, Miktar: x.miktar })));
   matrisSayfasi("Stok hareketleri", v.stokHareketleri, (x) => [x.urun, x.kategori, x.renk, x.kaynak, x.cari, x.fisNo], ["Ürün", "Kategori", "Renk", "Kaynak", "Cari", "Fiş No"]);
-  sayfa("Kasa-Banka bakiyeleri", v.hesapBakiyeleri.map((x) => ({ Hesap: x.hesap, Giriş: x.giris, Çıkış: x.cikis, Bakiye: x.bakiye, "P.B.": x.pb })));
-  sayfa("Çekler", v.cekler.map((x) => ({ Vade: x.vade, "Çek No": x.cekNo, Banka: x.banka, Cari: x.cari, Tutar: x.tutar, "P.B.": x.pb })));
-  sayfa("Cari bakiyeleri", v.cariBakiyeListesi.flatMap((x) => Object.entries(x.bakiye).map(([pb, t]) => ({ Cari: x.cari, Tip: x.tip, Bakiye: stokYuvarla(t), "P.B.": pb }))));
-  sayfa("Stok", v.stokMiktarlari.map((x) => ({ Kategori: x.kategori, Ürün: x.urun, Miktar: x.miktar, Birim: x.birim, "Alış fiyatı": x.fiyat, "P.B.": x.pb, "Fiyat kaynağı": x.kaynak, "Stok tutarı": x.tutar })));
+  sayfa("Kasa-Banka bakiyeleri", v.hesapBakiyeleri.map((x) => ({ Hesap: x.hesap, Giriş: gunSonuExcelHucre(x.giris), Çıkış: gunSonuExcelHucre(x.cikis), Bakiye: gunSonuExcelHucre(x.bakiye), "P.B.": x.pb })));
+  sayfa("Çekler", v.cekler.map((x) => ({ Vade: x.vade, "Çek No": x.cekNo, Banka: x.banka, Cari: x.cari, Tutar: gunSonuExcelHucre(x.tutar), "P.B.": x.pb })));
+  // 7b-1: gizli bakiyede para birimi de bilinmez (sayılan anahtar yok) — tek satır, Bakiye "gizli".
+  sayfa("Cari bakiyeleri", v.cariBakiyeListesi.flatMap((x) => (bakiyeGizliMi(x.bakiye) ? [{ Cari: x.cari, Tip: x.tip, Bakiye: GIZLI_HUCRE, "P.B.": "" }]
+    : Object.entries(x.bakiye).map(([pb, t]) => ({ Cari: x.cari, Tip: x.tip, Bakiye: stokYuvarla(t), "P.B.": pb })))));
+  sayfa("Stok", v.stokMiktarlari.map((x) => ({ Kategori: x.kategori, Ürün: x.urun, Miktar: x.miktar, Birim: x.birim, "Alış fiyatı": gunSonuExcelHucre(x.fiyat), "P.B.": x.pb, "Fiyat kaynağı": x.kaynak, "Stok tutarı": gunSonuExcelHucre(x.tutar) })));
   XLSX.writeFile(wb, `gun-sonu-${v.gun}.xlsx`);
   return true;
 }

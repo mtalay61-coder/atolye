@@ -472,7 +472,8 @@ const verileriExcelAktar = useCallback(() => {
       siparisSatirlari.push({
         "Sipariş No": s.siparisNo, Tip: s.tip, Tarih: s.tarih, Durum: s.durum,
         Ürün: k.urunAd, Renk: k.renk, Beden: k.beden, Miktar: k.miktar,
-        "Birim Fiyat": k.birimFiyat, Karşılanan: k.karsilanan || 0,
+        // 7b-1 (17 Aralık, M7b1-fk): gizli birim fiyat boş hücre değil "gizli".
+        "Birim Fiyat": maliAlanGizliMi(k, "birimFiyat") ? GIZLI_HUCRE : k.birimFiyat, Karşılanan: k.karsilanan || 0,
       });
     });
   });

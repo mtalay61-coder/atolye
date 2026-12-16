@@ -27,7 +27,11 @@ function maskeliOkumaSifirla() { _maskeliOkuma.clear(); }
 function maskeliOkumaKullaniliyorMu(tablo) { return _maskeliOkuma.has(tablo); }
 // 7b-1 (16 Aralık): `cari_hareketleri` de — sunucu M7b1-cari 'cari' bayrağı açıkken car_hareket'in tutar / aciklama / ek sütunlarını
 // kapatır (görünüm security_invoker → `select=*` 42501, Yönetici dahil); okuma `cari_hareketleri_oku` (S-3 satır kuralıyla maskeli).
-const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri"]);
+// 7b-1 devamı (17 Aralık, sunucu M7b1-fk): aynı cari tutarının öteki yolları — `fis_listesi` (stk_fis başlığı + hareket kopyaları),
+// `muhasebe` (kas_hareket / kas_cek veri), `fis_defteri` (eski defter, lst_kayit). Bayrak açıkken doğrudan okuma Yönetici dahil 42501
+// (fiş defteri satır kuralı: tam görmeyene 42501); okuma fis_listesi_oku / muhasebe_oku / fis_defteri_oku. Tam gören (cari ∧ alış ∧
+// satış ya da Yönetici) maskesiz tabanın AYNISINI alır → fiş defteri / kasa ekranları yetkiliye bugünkü gibi çalışır (K12F F2).
+const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri"]);
 function sutunHakkiReddiMi(durum, metin) { return (durum === 401 || durum === 403) && /42501|permission denied/i.test(String(metin || "")); }
 // `select=a,b,c` → ["a","b","c"]; `*` ya da yok → null (bütün izinli alanlar). Öteki sorgu parçaları (order / süzgeç) maskeli
 // işlevde YOK: `urunler` ve `cop` 045'te süzgeçsiz okunur, sıra işlevde kimliğe göredir (sayfalama kararlı).
@@ -59,6 +63,24 @@ async function maskeliTumSatirlar(tablo, sorgu) {
   if (tablo === "cop") {
     const r = await supabaseIstek("rpc/cop_oku", { method: "POST", body: "{}" });
     return Array.isArray(r) ? r : [];
+  }
+  // Tek satırlık belgeler: işlev görünümle AYNI satır biçimini döner ([{ id: "tekil", veri }]).
+  if (tablo === "muhasebe" || tablo === "fis_defteri") {
+    const r = await supabaseIstek(tablo === "muhasebe" ? "rpc/muhasebe_oku" : "rpc/fis_defteri_oku", { method: "POST", body: "{}" });
+    return Array.isArray(r) ? r : [];
+  }
+  // Fiş listesi: satır {id, olusturma, iptal, veri}; işlev olusturma desc, id sırasıyla sayfalar (istemcinin tek sorgusu
+  // 078 `sunucuFisleriniOku`: select=veri&order=olusturma.desc — sıra aynı).
+  if (tablo === "fis_listesi") {
+    const parcaBoyu = 1000;
+    const hepsi = [];
+    for (let atla = 0; ; atla += parcaBoyu) {
+      const parca = await supabaseIstek("rpc/fis_listesi_oku", { method: "POST", body: JSON.stringify({ p_sinir: parcaBoyu, p_atla: atla }) });
+      const dizi = Array.isArray(parca) ? parca : [];
+      hepsi.push(...dizi);
+      if (dizi.length < parcaBoyu) break;
+    }
+    return hepsi;
   }
   const sutunlar = _secimSutunlari(sorgu);
   const parcaBoyu = 1000;

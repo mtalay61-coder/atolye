@@ -1,0 +1,8 @@
+1 kurulum (m7c): rc=0
+2 ikinci kurulum (tekrar): rc=0 · iz aynı: evet
+3 geri al: rc=0 · m7c ile birebir: evet
+4 bayrak açıkken geri al: rc=3 · ERROR:  M7b1-fk geri alma: cari bayrağı açıkken yapılmaz (önce kapatın). Hiçbir şey değişmedi. · değişmedi: evet
+5 bayrak açıkken kurulum: rc=3 · ERROR:  M7b1-fk: bir mali gizlilik bayrağı açıkken kurulmaz (önce kapatın). Hiçbir şey değişmedi. · değişmedi: evet
+6 bayrak kapalı → geri al: rc=0 · m7c ile birebir: evet
+7 lst_belge gövdesi değiştirilmiş: rc=3 · ERROR:  M7b1-fk önkoşulu: lst_belge gövdesi M7b1-cari hâlinden farklı (md5 d2745a0ebc0ef16f1b2e5bb54ba2860e). Hiçbir şey değişmedi. · değişmedi: evet
+8 M7b1-cari kurulu değil (m7b): rc=3 · ERROR:  M7b1-fk önkoşulu eksik: M7b1-cari kurulu olmalı. Hiçbir şey değişmedi. · değişmedi: evet

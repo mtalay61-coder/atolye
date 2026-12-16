@@ -37,7 +37,7 @@ const yanit = (durum: number, govde: unknown) =>
   new Response(JSON.stringify(govde), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // ---- ÇEKİRDEK: atolye-erp.jsx'ten OTOMATİK çıkarıldı (gun-sonu-sunucu.js) — ELLE DÜZENLEMEYİN ----
-// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, GIZLI_HUCRE, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, GIZLI_BAKIYE, bakiyeGizliMi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
+// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, GIZLI_ALAN_ADI, GIZLI_HUCRE, gizliAlanKumesi, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, hareketEkAlanGizliMi, GIZLI_BAKIYE, gizliBakiye, bakiyeGizliMi, cariTutarGizliMi, alanGizliMi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuGizliMi, gunSonuYuv, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
 
 function alisPbKodu(urun) {
   const ham = String((urun && urun.alisParaBirimi) || "").trim();
@@ -48,7 +48,14 @@ function alisPbKodu(urun) {
 
 const YAZIM_KIMLIK_ALANI = "__yz";
 
+const GIZLI_ALAN_ADI = "gizliAlanlar";
+
 const GIZLI_HUCRE = "gizli";
+
+function gizliAlanKumesi(kayit) {
+  const l = kayit && kayit[GIZLI_ALAN_ADI];
+  return new Set(Array.isArray(l) ? l.map(String) : []);
+}
 
 let _gizlilikGoruldu = false;
 
@@ -177,9 +184,21 @@ function pdfCiktiBelgesi(govdeHTML) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=794"><style>${PDF_CIKTI_STILI}</style></head><body>${govdeHTML}</body></html>`;
 }
 
+function hareketEkAlanGizliMi(h, ad) {
+  if (!h || (h[ad] !== undefined && h[ad] !== null)) return false;
+  const g = gizliAlanKumesi(h);
+  return g.has(ad) || g.has(`ek.${ad}`);
+}
+
 const GIZLI_BAKIYE = "__gizliBakiye";
 
+function gizliBakiye() { const o = {}; Object.defineProperty(o, GIZLI_BAKIYE, { value: true, enumerable: false }); return o; }
+
 function bakiyeGizliMi(b) { return !!(b && b[GIZLI_BAKIYE]); }
+
+function cariTutarGizliMi(h) { return !!h && (h.tutar === undefined || h.tutar === null) && gizliAlanKumesi(h).has("tutar"); }
+
+function alanGizliMi(x, alan) { return !!x && (x[alan] === undefined || x[alan] === null) && gizliAlanKumesi(x).has(alan); }
 
 function bakiyeMetni(bakiyeler, isaretli = true) {
   if (bakiyeGizliMi(bakiyeler)) return GIZLI_HUCRE;
@@ -212,8 +231,12 @@ const PARA_SEMBOLU = { TRY: "₺", USD: "$", EUR: "€" };
 
 function cariMutabakatBakiyesi(cari, donem, defter) {
   const toplam = {};
-  cariDefterHareketleri((cari && cari.hareketler) || [], defter)
-    .filter((h) => String(h.tarih || "").slice(0, 10) <= donem)
+  const kapsam = cariDefterHareketleri((cari && cari.hareketler) || [], defter)
+    .filter((h) => String(h.tarih || "").slice(0, 10) <= donem);
+  // 7b-1 (17 Aralık, M7b1-fk): kapsamda gizli tutarlı hareket varsa bakiye GİZLİ (200 `gizliBakiye`; `cariBakiyeleri` ile aynı kural,
+  // 240 S-2). Eskiden `h.tutar || 0` gizliyi 0 sayıyordu: mutabakat mektubuna yanlış bakiye yazılırdı. Saf kalır (264 sunucu çekirdeği).
+  if (kapsam.some(cariTutarGizliMi)) return gizliBakiye();
+  kapsam
     .forEach((h) => {
       const pb = h.paraBirimi || "TRY";
       toplam[pb] = (toplam[pb] || 0) + (h.yon === "Borç" ? (h.tutar || 0) : -(h.tutar || 0));
@@ -224,13 +247,19 @@ function cariMutabakatBakiyesi(cari, donem, defter) {
 
 function gunSonuGun(t) { return String(t || "").slice(0, 10); }
 
+function gunSonuGizliMi(t) { return typeof t === "number" && Number.isNaN(t); }
+
+function gunSonuYuv(t) { return gunSonuGizliMi(t) ? NaN : stokYuvarla(t); }
+
 function gunSonuPara(t, pb) {
+  if (gunSonuGizliMi(t)) return GIZLI_HUCRE;
   return `${(Number(t) || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb || ""}`.trim();
 }
 
 function gunSonuPBToplam(liste, tutarAl, pbAl) {
   const m = {};
-  liste.forEach((x) => { const pb = pbAl(x) || "TRY"; m[pb] = stokYuvarla((m[pb] || 0) + (Number(tutarAl(x)) || 0)); });
+  // 7b-1: kapsamdaki tek bir gizli tutar o para biriminin toplamını gizler (240 S-2) — atlanmaz, 0 sayılmaz.
+  liste.forEach((x) => { const pb = pbAl(x) || "TRY"; const t = tutarAl(x); m[pb] = gunSonuGizliMi(t) || gunSonuGizliMi(m[pb]) ? NaN : stokYuvarla((m[pb] || 0) + (Number(t) || 0)); });
   return m;
 }
 
@@ -241,8 +270,11 @@ function gunSonuSonAlislar(cariler, gun, stok) {
     if (!h || !h.fisNo || !String(h.fisNo).startsWith(onEk) || gunSonuGun(h.tarih) > gun) return;
     const ad = hareketUrunKimligi(h, stok);
     const cevrildi = h.hamBirimFiyat != null && h.kalemParaBirimi;
-    const fiyat = Number(cevrildi ? h.hamBirimFiyat : h.birimFiyat);
-    if (!ad || !(fiyat > 0)) return;
+    // 7b-1 (17 Aralık, M7b1-fk): birim fiyatı gizli alış "en son alış" adayıdır (atlanırsa bir önceki görünen fiyat son alış sanılırdı);
+    // fiyatı NaN, stok tutarı da gizli olur.
+    const fiyatGizli = !cevrildi && (hareketEkAlanGizliMi(h, "birimFiyat") || hareketEkAlanGizliMi(h, "hamBirimFiyat"));
+    const fiyat = fiyatGizli ? NaN : Number(cevrildi ? h.hamBirimFiyat : h.birimFiyat);
+    if (!ad || (!fiyatGizli && !(fiyat > 0))) return;
     const anahtar = `${gunSonuGun(h.tarih)}${h.zaman || ""}`;
     const onceki = m.get(ad);
     if (!onceki || anahtar > onceki.anahtar) m.set(ad, { anahtar, fiyat, pb: cevrildi ? h.kalemParaBirimi : (h.paraBirimi || "TRY"), kaynak: `son alış ${tarihYaz(gunSonuGun(h.tarih))}` });
@@ -253,6 +285,10 @@ function gunSonuSonAlislar(cariler, gun, stok) {
 function gunSonuAlisFiyati(urun, gun, sonAlislar) {
   const son = urun.id ? sonAlislar.get(String(urun.id)) : null;
   if (son) return son;
+  // 7b-1: kart alış fiyatı gizli (7-0b-1 maskeli ürün okuması) → "fiyat yok" değil, gizli fiyat.
+  if ((urun.alisFiyati === undefined || urun.alisFiyati === null) && ["alis_fiyati", "alisFiyati", "ek.alisFiyati"].some((a) => gizliAlanKumesi(urun).has(a))) {
+    return { fiyat: NaN, pb: alisPbKodu(urun), kaynak: "kart" };
+  }
   const f = Number(urun.alisFiyati) || 0;
   return f > 0 ? { fiyat: f, pb: alisPbKodu(urun), kaynak: "kart" } : null;
 }
@@ -279,11 +315,14 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
           const ua = hareketUrunAdi(h, stok);
           // ÜRÜN BAĞI DOĞRULANAMADI (v1.744.90): kimlik çözülemediyse (satırda urunId yok, aynı kimlikli stok satırı yok) ürün TAHMİN
           // EDİLMEZ; görünen ad işlem anındaki ad + işaret, satır kendi hareket kimliğiyle ayrı tutulur (`gunSonuMatris`).
-          f.kalemler.push({ urun: ua.urunId ? ua.ad : `${ua.ad} (ürün bağı doğrulanamadı)`, islemAdi: ua.islemAdi, urunId: ua.urunId, hareketId: h.id != null ? String(h.id) : null, urunBagiDogrulanamadi: !ua.urunId, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: h.birimFiyat || 0, tutar: h.tutar || 0, pb: h.paraBirimi || "TRY" });
+          // 7b-1 (17 Aralık, M7b1-fk): gizli tutar / birim fiyat NaN (0 değil); fişin o para birimindeki toplamı da gizli.
+          const tutarGizli = cariTutarGizliMi(h);
+          f.kalemler.push({ urun: ua.urunId ? ua.ad : `${ua.ad} (ürün bağı doğrulanamadı)`, islemAdi: ua.islemAdi, urunId: ua.urunId, hareketId: h.id != null ? String(h.id) : null, urunBagiDogrulanamadi: !ua.urunId, renk: h.renk || "", beden: h.beden || "", miktar: h.miktar || 0, birim: h.birim || "", birimFiyat: hareketEkAlanGizliMi(h, "birimFiyat") ? NaN : (h.birimFiyat || 0), tutar: tutarGizli ? NaN : (h.tutar || 0), pb: h.paraBirimi || "TRY" });
           const pb = h.paraBirimi || "TRY";
-          f.toplam[pb] = stokYuvarla((f.toplam[pb] || 0) + (h.tutar || 0));
+          f.toplam[pb] = tutarGizli || gunSonuGizliMi(f.toplam[pb]) ? NaN : stokYuvarla((f.toplam[pb] || 0) + (h.tutar || 0));
         } else {
-          cariHareketleri.push({ cari: c.unvan, tip: h.islemTipi || (h.yon === "Borç" ? "Borç" : "Alacak"), yon: h.yon, aciklama: h.aciklama || "", fisNo: h.fisNo || "", tutar: h.tutar || 0, pb: h.paraBirimi || "TRY", defter: h.defter || "Genel" });
+          // 7b-1: gizli tutar NaN, gizli açıklama "gizli" (boş açıklama sanılmasın).
+          cariHareketleri.push({ cari: c.unvan, tip: h.islemTipi || (h.yon === "Borç" ? "Borç" : "Alacak"), yon: h.yon, aciklama: alanGizliMi(h, "aciklama") ? GIZLI_HUCRE : (h.aciklama || ""), fisNo: h.fisNo || "", tutar: cariTutarGizliMi(h) ? NaN : (h.tutar || 0), pb: h.paraBirimi || "TRY", defter: h.defter || "Genel" });
         }
       });
   });
@@ -301,14 +340,15 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
     (h.hareketler || []).filter((x) => defterUyar(x.defter)).forEach((x) => {
       const g = gunSonuGun(x.tarih);
       if (g > gun) return;
-      const t = Number(x.tutar) || 0;
+      // 7b-1 (17 Aralık, M7b1-fk): maskeli kasa / banka hareketinin tutarı NaN → gün sonu bakiyesi ve günün giriş / çıkışı gizli.
+      const t = alanGizliMi(x, "tutar") ? NaN : (Number(x.tutar) || 0);
       bakiye += x.yon === "Giriş" ? t : -t;
       if (g === gun) {
         if (x.yon === "Giriş") giris += t; else cikis += t;
-        kasaHareketleri.push({ hesap: `${h.tur}: ${h.ad}`, yon: x.yon, tutar: t, pb, karsi: x.cariId ? (cariAd[x.cariId] || "") : (x.giderKartAd || (x.virmanMi ? "virman" : "")), aciklama: x.aciklama || "", fisNo: x.fisNo || "" });
+        kasaHareketleri.push({ hesap: `${h.tur}: ${h.ad}`, yon: x.yon, tutar: t, pb, karsi: x.cariId ? (cariAd[x.cariId] || "") : (x.giderKartAd || (x.virmanMi ? "virman" : "")), aciklama: alanGizliMi(x, "aciklama") ? GIZLI_HUCRE : (x.aciklama || ""), fisNo: x.fisNo || "" });
       }
     });
-    return { hesap: `${h.tur}: ${h.ad}`, tur: h.tur, pb, giris: stokYuvarla(giris), cikis: stokYuvarla(cikis), bakiye: stokYuvarla(bakiye) };
+    return { hesap: `${h.tur}: ${h.ad}`, tur: h.tur, pb, giris: gunSonuYuv(giris), cikis: gunSonuYuv(cikis), bakiye: gunSonuYuv(bakiye) };
   });
 
   // ---- 3) STOK: günün hareketleri (üretim ayrı başlıkta) + gün sonu miktarları ----
@@ -333,7 +373,7 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
     const fiyat = gunSonuAlisFiyati(p, gun, sonAlislar);
     stokMiktarlari.push({ urun: p.ad, urunId: p.id, kategori: p.kategori || "", miktar, birim: p.birim || "",
       fiyat: fiyat ? fiyat.fiyat : null, pb: fiyat ? fiyat.pb : "", kaynak: fiyat ? fiyat.kaynak : "",
-      tutar: fiyat ? stokYuvarla(miktar * fiyat.fiyat) : null });
+      tutar: fiyat ? gunSonuYuv(miktar * fiyat.fiyat) : null });   // 7b-1: gizli fiyat → gizli tutar
   });
   stokMiktarlari.sort((a, b) => a.kategori.localeCompare(b.kategori, "tr") || a.urun.localeCompare(b.urun, "tr") || String(a.urunId).localeCompare(String(b.urunId)));   // aynı adlı kartlar: sıra kararlı
 
@@ -350,11 +390,13 @@ function gunSonuVerisi({ gun, defter = "Tümü", cariler, muhasebe, stok, uretim
   const bakiyeDefter = defter === "Tümü" ? "Genel" : defter;
   const cariBakiyeListesi = (cariler || [])
     .map((c) => ({ cari: c.unvan, tip: c.tip || "", bakiye: cariMutabakatBakiyesi(c, gun, bakiyeDefter) }))
-    .filter((x) => Object.keys(x.bakiye).length > 0)
+    // 7b-1 (17 Aralık, M7b1-fk): gizli bakiye (263 → 200 `gizliBakiye`) sayılan anahtar taşımaz; listeden düşmesin.
+    .filter((x) => Object.keys(x.bakiye).length > 0 || bakiyeGizliMi(x.bakiye))
     .sort((a, b) => a.tip.localeCompare(b.tip, "tr") || a.cari.localeCompare(b.cari, "tr"));
   const cekler = ((muhasebe && muhasebe.cekler) || [])
     .filter((c) => (c.durum || "Portföyde") === "Portföyde" && defterUyar(c.defter))
-    .map((c) => ({ cekNo: c.cekNo || "", banka: c.banka || "", cari: cariAd[c.cariId] || "", vade: c.vadeTarihi || "", tutar: Number(c.tutar) || 0, pb: c.paraBirimi || "TRY" }))
+    // 7b-1: maskeli çekin tutarı NaN (portföy toplamı gizli olur).
+    .map((c) => ({ cekNo: c.cekNo || "", banka: c.banka || "", cari: cariAd[c.cariId] || "", vade: c.vadeTarihi || "", tutar: alanGizliMi(c, "tutar") ? NaN : (Number(c.tutar) || 0), pb: c.paraBirimi || "TRY" }))
     .sort((a, b) => String(a.vade).localeCompare(String(b.vade)));
 
   return {
@@ -407,7 +449,8 @@ function gunSonuMatris(liste, anahtar) {
     bedenler.add(beden);
     g.hucre[beden] = stokYuvarla((g.hucre[beden] || 0) + (Number(x.miktar) || 0));
     g.toplam = stokYuvarla(g.toplam + (Number(x.miktar) || 0));
-    if (x.tutar != null) { const pb = x.pb || "TRY"; g.tutar[pb] = stokYuvarla((g.tutar[pb] || 0) + (Number(x.tutar) || 0)); }
+    // 7b-1: gizli kalem tutarı grubun o birimdeki tutarını gizler.
+    if (x.tutar != null) { const pb = x.pb || "TRY"; g.tutar[pb] = gunSonuGizliMi(x.tutar) || gunSonuGizliMi(g.tutar[pb]) ? NaN : stokYuvarla((g.tutar[pb] || 0) + (Number(x.tutar) || 0)); }
   });
   return { bedenler: gunSonuBedenSirala([...bedenler]), gruplar: [...m.values()] };
 }

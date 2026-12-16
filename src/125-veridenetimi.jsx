@@ -79,7 +79,8 @@ function veriTutarliligiDenetle({ stok, cariler, siparisler, tanimlar, fisDefter
   });
   cariHareketleri.filter((h) => !h.fisNo).forEach((h) => {
     ekle("yuksek", "fissiz-cari", "Fişsiz cari hareketi",
-      `${h.cariUnvan} · ${h.yon} ${h.tutar} ${h.paraBirimi || "TRY"}`,
+      // 7b-1 (17 Aralık, M7b1-fk): gizli tutar "undefined" yazılmaz → "gizli" (bulgu tutardan bağımsız, aynen kalır).
+      `${h.cariUnvan} · ${h.yon} ${cariTutarGizliMi(h) ? GIZLI_HUCRE : h.tutar} ${h.paraBirimi || "TRY"}`,
       "Bu hareket hiçbir fişe bağlı değil; iptal edilemez ve izlenemez.");
   });
 
@@ -165,7 +166,8 @@ function veriTutarliligiDenetle({ stok, cariler, siparisler, tanimlar, fisDefter
       if (h.muhasebeBagId || h.hesapAd) return;   // karşılığı var
       if (h.odemeSekli === "Çek" || h.odemeSekli === "Senet") return;   // çek kasaya girmez
       ekle("orta", "para-hareketi-hesapsiz", "Ödeme/tahsilatın kasa/banka karşılığı yok",
-        `${c.unvan} · ${tarihYaz(h.tarih)} · ${tip} · ${(h.tutar || 0).toLocaleString("tr-TR")} ${h.paraBirimi || "TRY"}`,
+        // 7b-1 (17 Aralık, M7b1-fk): gizli tutar 0 yazılmaz → "gizli".
+        `${c.unvan} · ${tarihYaz(h.tarih)} · ${tip} · ${cariTutarGizliMi(h) ? GIZLI_HUCRE : (h.tutar || 0).toLocaleString("tr-TR")} ${h.paraBirimi || "TRY"}`,
         "Cari bakiyesi değişmiş ama para hiçbir kasaya/bankaya işlenmemiş. Kaydı silip kasa/banka seçerek yeniden girin — hangi hesaba gittiğini yalnız siz bilirsiniz, otomatik onarım tahmin olurdu.");
     });
   });
@@ -211,7 +213,8 @@ function veriTutarliligiDenetle({ stok, cariler, siparisler, tanimlar, fisDefter
       if (h.acilis || h.acilisMi) return;
       if (h.fisNo) return;
       ekle("uyari", "kaynaksiz-cari-hareketi", "Fiş numarası olmayan cari hareketi",
-        `${c.unvan} · ${tarihYaz(h.tarih)} · ${h.yon || ""} · ${(h.tutar || 0).toLocaleString("tr-TR")} ${h.paraBirimi || "TRY"}`
+        // 7b-1 (17 Aralık, M7b1-fk): gizli tutar 0 yazılmaz → "gizli".
+        `${c.unvan} · ${tarihYaz(h.tarih)} · ${h.yon || ""} · ${cariTutarGizliMi(h) ? GIZLI_HUCRE : (h.tutar || 0).toLocaleString("tr-TR")} ${h.paraBirimi || "TRY"}`
         + (h.aciklama ? ` · ${h.aciklama}` : ""),
         "Ekstrede bu satırın arkasında belge yok. Yanlışsa hareketi silip doğru fişle yeniden girin.",
         { cariId: c.id, hareketId: h.id });
@@ -277,7 +280,8 @@ function veriTutarliligiDenetle({ stok, cariler, siparisler, tanimlar, fisDefter
   });
   tumHesaplar.forEach((hes) => {
     (hes.hareketler || []).forEach((h) => {
-      const tutarYazi = `${(h.tutar || 0).toLocaleString("tr-TR")} ${hes.paraBirimi || "TRY"}`;
+      // 7b-1 (17 Aralık, M7b1-fk): kasa hareketinin gizli tutarı 0 yazılmaz → "gizli".
+      const tutarYazi = `${alanGizliMi(h, "tutar") ? GIZLI_HUCRE : (h.tutar || 0).toLocaleString("tr-TR")} ${hes.paraBirimi || "TRY"}`;
       const kunye = `${hes.tur} ${hes.ad} · ${tarihYaz(h.tarih)} · ${h.yon || ""} · ${tutarYazi}`;
       if (h.virmanMi) {
         // VİRMANIN TEK AYAĞI: para bir hesaptan çıkmış ama diğerine girmemiş (ya da tersi).
@@ -350,6 +354,9 @@ function veriTutarliligiDenetle({ stok, cariler, siparisler, tanimlar, fisDefter
   // ---- 5) TUTAR ↔ MİKTAR × BİRİM FİYAT ----------------------------------------------------
   cariHareketleri.forEach((h) => {
     if (h.miktar == null || h.birimFiyat == null) return;
+    // 7b-1 (17 Aralık, M7b1-fk): gizli alan (tutar/matrah/KDV/fiyat) kayıtta YOK — undefined ile karşılaştırıp "tutar
+    // uyumsuz" (kayıtta undefined) diye sahte hata üretmesin; bu kural gizli kayıtta denetlenemez, atlanır.
+    if (["tutar", "matrah", "kdvTutari", "birimFiyat", "miktar"].some((a) => alanGizliMi(h, a))) return;
     // KDV'li fişte (v1.496.0) `tutar` KDV dahil: karşılaştırılan MATRAH; ayrıca matrah + KDV = tutar.
     const beklenen = h.miktar * h.birimFiyat;
     const kdvli = h.matrah != null && h.kdvTutari != null;

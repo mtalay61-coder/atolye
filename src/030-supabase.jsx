@@ -455,7 +455,7 @@ function yazmaOturumuAcikMi() {
 }
 // Mali gizlilik maskeli OKUMA işlevleri (1.744.925, 7-0b-1, 045 `maskeliTumSatirlar` / 025 `gunlukOku` / 130 arşiv): POST ama yazmaz —
 // kapıya takılınca giriş sonrası yükleme ("bilinmiyor" + giriş ipucu) maskeli okumayı reddedip yerel kopyaya düşüyordu (Ö-4 ölçümü).
-const YAZMA_KAPISI_MUAF_RPC = /^rpc\/(?:site_hesap_bilgi|site_kayit_listesi|site_raporu|kurulum_betigi|urunler_oku|cop_oku|gunluk_oku|arsiv_oku|cari_hareketleri_oku|cari_bakiye_oku)(?:\?|$)/;
+const YAZMA_KAPISI_MUAF_RPC = /^rpc\/(?:site_hesap_bilgi|site_kayit_listesi|site_raporu|kurulum_betigi|urunler_oku|cop_oku|gunluk_oku|arsiv_oku|cari_hareketleri_oku|cari_bakiye_oku|fis_listesi_oku|muhasebe_oku|fis_defteri_oku)(?:\?|$)/;
 function yazmaKapisiMuafMi(yol, yontem) {
   if (YAZMA_KAPISI_MUAF_RPC.test(String(yol))) return true;
   return /^POST$/i.test(yontem) && /^gunluk(?:\?|$)/.test(String(yol));

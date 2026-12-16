@@ -111,6 +111,21 @@ function faturaKur({ fis, cari, firma, kurlar, kayit, faturalar, bugun, saat }) 
   const fb = firma || {};
   const k = kayit || {};
   const satirlar = faturaSatirlari(fis).map((h, i) => {
+    // 7b-1 (17 Aralık, M7b1-fk): tutarı/matrahı/fiyatı/KDV'si gizli satır `kurus` ile 0'a dönüp faturaya 0 TL yazılırdı.
+    // Satır `gizli: true` işaretlenir, parası NaN (toplamlar da NaN), faturaDogrula "engel" koyar: XML üretilmez.
+    // Gizli yoksa satır ve toplamlar eskisiyle aynı.
+    const gizli = ["tutar", "matrah", "birimFiyat", "kdvTutari"].some((a) => alanGizliMi(h, a));
+    if (gizli) {
+      const bk0 = efaturaBirimKodu(h.birim);
+      return {
+        sira: i + 1, hareketId: h.id,
+        ad: [h.urunAd, olcuGoster(h.renk), olcuGoster(h.beden)].filter(Boolean).join(" "),
+        miktar: Number(h.miktar) || 0, birim: h.birim || "", birimKodu: bk0.kod, birimBilinen: bk0.bilinen,
+        birimFiyat: NaN, matrah: NaN,
+        kdvOrani: typeof h.kdvOrani === "number" && Number.isFinite(h.kdvOrani) ? h.kdvOrani : null,
+        kdvTutari: NaN, tutar: NaN, gizli: true,
+      };
+    }
     const kdvVar = typeof h.kdvOrani === "number" && Number.isFinite(h.kdvOrani);
     const matrah = kurus(typeof h.matrah === "number" ? h.matrah : h.tutar);
     const miktar = Number(h.miktar) || 0;
@@ -131,14 +146,16 @@ function faturaKur({ fis, cari, firma, kurlar, kayit, faturalar, bugun, saat }) 
   });
   // Oran bazında döküm SATIRLARIN KDV'sinin toplamı (yeniden hesap değil) — cari ile kuruşu kuruşuna aynı.
   const oranHaritasi = new Map();
+  // 7b-1 (17 Aralık, M7b1-fk): gizli satır varsa toplamlar NaN (aşağıda) — 0 eklenip eksik toplam çıkmasın.
+  const gizliSatirVar = satirlar.some((s) => s.gizli);
   satirlar.forEach((s) => {
     if (s.kdvOrani == null) return;
     const o = oranHaritasi.get(s.kdvOrani) || { oran: s.kdvOrani, matrah: 0, kdv: 0 };
     o.matrah = kurus(o.matrah + s.matrah); o.kdv = kurus(o.kdv + s.kdvTutari);
     oranHaritasi.set(s.kdvOrani, o);
   });
-  const matrah = kurus(satirlar.reduce((t, s) => t + s.matrah, 0));
-  const kdv = kurus(satirlar.reduce((t, s) => t + (s.kdvTutari || 0), 0));
+  const matrah = gizliSatirVar ? NaN : kurus(satirlar.reduce((t, s) => t + s.matrah, 0));
+  const kdv = gizliSatirVar ? NaN : kurus(satirlar.reduce((t, s) => t + (s.kdvTutari || 0), 0));
   const paraBirimi = (fis && fis.paraBirimi) || "TRY";
   const senaryo = k.senaryo || efaturaVarsayilanSenaryo(cari, fb);
   const seri = senaryo === "EARSIVFATURA" ? (fb.earsivSeri || "") : (fb.efaturaSeri || "");
@@ -168,8 +185,9 @@ function faturaKur({ fis, cari, firma, kurlar, kayit, faturalar, bugun, saat }) 
       efaturaMukellef: (cari && cari.efaturaMukellef) || "", etiket: (cari && cari.efaturaEtiket) || "",
     },
     satirlar,
-    toplam: { matrah, kdv, genelToplam: kurus(matrah + kdv), oranlar: [...oranHaritasi.values()].sort((a, b) => a.oran - b.oran) },
-    cariToplam: kurus(satirlar.reduce((t, s) => t + s.tutar, 0)),
+    toplam: { matrah, kdv, genelToplam: gizliSatirVar ? NaN : kurus(matrah + kdv), oranlar: [...oranHaritasi.values()].sort((a, b) => a.oran - b.oran) },
+    cariToplam: gizliSatirVar ? NaN : kurus(satirlar.reduce((t, s) => t + s.tutar, 0)),
+    gizli: gizliSatirVar,
   };
 }
 
@@ -181,6 +199,8 @@ function faturaDogrula(f) {
   if (!f) { engel("fis", "Fiş bulunamadı"); return l; }
   if (f.durum === "İptal") engel("durum", "Fiş geri alınmış — bu taslak artık bir fişe bağlı değil");
   if (!f.satirlar.length) engel("satirlar", "Fişte faturalanacak ürün satırı yok");
+  // 7b-1 (17 Aralık, M7b1-fk): tutarı gizli satırlı fişten fatura kesilmez (eksik tutarla XML üretilmesin).
+  if (f.gizli) engel("gizli", "Tutar gizli — bu faturayı yalnız yetkili keser");
   const kdvsiz = f.satirlar.filter((s) => s.kdvOrani == null);
   if (kdvsiz.length) engel("kdv", `Fiş KDV'siz kesilmiş (${kdvsiz.length} satır). Fatura tutarı cariye yazılanla aynı olmalı: Tanımlar > Firma'dan KDV'yi açıp fişi yeniden kesin`);
   if (f.satirlar.some((s) => s.kdvOrani === 0) && !String(f.istisnaKodu || "").trim()) engel("istisnaKodu", "%0 KDV'li satır var: KDV istisna kodu gerekli (mali müşavire sorun)");

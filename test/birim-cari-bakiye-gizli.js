@@ -57,4 +57,27 @@ ok("maskeli okuma sırası: tarih azalan, kimlik artan (REST order=tarih.desc,id
   const l = [{ id: "b", tarih: "2026-01-02" }, { id: "a", tarih: "2026-01-02" }, { id: "c", tarih: "2026-02-01" }, { id: "d", tarih: "" }];
   assert.deepEqual(l.sort(E.cariHareketSirasi).map((x) => x.id), ["c", "a", "b", "d"]);
 });
+// 17 Aralık (M7b1-fk): kasa / çek / fiş kaydı aynı sözleşmeyle maskelenir; genel yardımcı ve defter onarımı.
+ok("alanGizliMi / cariMaliAlanGizliMi: değer yok + sunucu gizli dedi → gizli; değer varsa ya da liste yoksa gizli değil", () => {
+  const kasa = { id: "k", yon: "Giriş", gizliAlanlar: ["aciklama", "karsiTutar", "tutar"] };
+  assert.equal(E.alanGizliMi(kasa, "tutar"), true); assert.equal(E.alanGizliMi(kasa, "kur"), false);
+  assert.equal(E.cariMaliAlanGizliMi(kasa, ["kur", "karsiTutar"]), true); assert.equal(E.cariMaliAlanGizliMi(kasa), true);
+  assert.equal(E.alanGizliMi({ id: "k", tutar: 0, gizliAlanlar: ["tutar"] }, "tutar"), false, "açık sıfır gizli sayılmaz");
+  assert.equal(E.alanGizliMi({ id: "k" }, "tutar"), false, "listesiz eksik tutar gizli sayılmaz (eski kayıt)");
+});
+ok("defter onarımı (077): maskeli hareket defter kopyasından DOLDURULMAZ; maskesiz hareket eskisi gibi onarılır", () => {
+  const defter = [{ id: "F1", cariHareketleri: [{ id: "g", tutar: 500, kdvTutari: 90, islemTipi: "Satış" }, { id: "a", tutar: 7, islemTipi: "Alış" }] }];
+  const cariler = [{ id: "c1", hareketler: [gizli("g", { gizliAlanlar: ["tutar", "ek.kdvTutari", "aciklama"] }), { id: "a", yon: "Borç", tutar: 7 }] }];
+  const r = E.defterdenEksikAlanlariTamamla(cariler, [], defter);
+  const g = r.cariler[0].hareketler[0]; const a = r.cariler[0].hareketler[1];
+  assert.equal(g.tutar, undefined); assert.equal(g.kdvTutari, undefined); assert.equal(g.islemTipi, undefined, "maskeli satır hiç onarılmaz");
+  assert.equal(a.islemTipi, "Alış", "maskesiz satır eskisi gibi");
+  assert.equal(r.cariSayi, 1);
+});
+ok("defter onarımı: maskeli defter kopyasının gizliAlanlar listesi harekete TAŞINMAZ", () => {
+  const defter = [{ id: "F1", cariHareketleri: [{ id: "a", yon: "Borç", gizliAlanlar: ["tutar"], islemTipi: "Satış" }] }];
+  const cariler = [{ id: "c1", hareketler: [{ id: "a", yon: "Borç", tutar: 7 }] }];
+  const h = E.defterdenEksikAlanlariTamamla(cariler, [], defter).cariler[0].hareketler[0];
+  assert.equal(h.gizliAlanlar, undefined); assert.equal(h.islemTipi, "Satış"); assert.equal(h.tutar, 7);
+});
 console.log(`birim-cari-bakiye-gizli: ${n}/${n}`);

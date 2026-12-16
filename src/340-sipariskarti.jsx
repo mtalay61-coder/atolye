@@ -2064,7 +2064,8 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
               {cari && (onOdemeKaydet || onOdemeGir) && (() => {
                 const oz = siparisOdemeOzeti(siparis, cari, toplam, toplamPB);
                 const sembolu = (pb) => PARA_SEMBOLU[pb] || pb;
-                const tutarYaz = (t, pb) => `${(Number(t) || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembolu(pb)}`;
+                // 7b-1 (17 Aralık, M7b1-fk): gizli toplam (NaN, 320) 0 diye yazılmaz → "gizli". Gizli yoksa eski metin.
+                const tutarYaz = (t, pb) => (typeof t === "number" && Number.isNaN(t) ? `${GIZLI_HUCRE} ${sembolu(pb)}` : `${(Number(t) || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembolu(pb)}`);
                 const ozetMetni = oz.odemeler.length === 0 ? null
                   : toplamPB && oz.toplamlar[toplamPB] != null
                     ? `Ödenen ${tutarYaz(oz.odenen, toplamPB)} · Kalan ${tutarYaz(oz.kalan, toplamPB)}`
@@ -2089,7 +2090,7 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                       </button>
                       {ozetMetni && (
                         <span className="mono" data-siparis-odenen={oz.odenen} data-siparis-kalan={oz.kalan}
-                          style={{ fontSize: 12, fontWeight: 700, color: oz.kalan > 0 ? "var(--erp-warn)" : "var(--erp-primary)" }}>
+                          style={{ fontSize: 12, fontWeight: 700, color: oz.kalan > 0 || oz.gizli ? "var(--erp-warn)" : "var(--erp-primary)" }}>
                           {ozetMetni}
                         </span>
                       )}
@@ -2115,7 +2116,8 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                               <button type="button" className="mono" style={{ background: "none", border: "none", padding: 0, color: "var(--erp-info)", fontWeight: 700, cursor: onFiseGitNo ? "pointer" : "default", textDecoration: onFiseGitNo ? "underline" : "none" }}
                                 onClick={() => { if (onFiseGitNo) onFiseGitNo(h.fisNo); }}>{h.fisNo}</button>
                             )}
-                            <span className="mono" style={{ fontWeight: 700 }}>{tutarYaz(h.tutar, h.paraBirimi || "TRY")}</span>
+                            {/* 7b-1 (17 Aralık, M7b1-fk): tutarı gizli tahsilat satırı 0 değil "gizli" yazar. */}
+                            <span className="mono" style={{ fontWeight: 700 }}>{tutarYaz(cariTutarGizliMi(h) ? NaN : h.tutar, h.paraBirimi || "TRY")}</span>
                             {h.hesapAd && <span style={{ color: "var(--erp-text-2)" }}>{h.hesapAd}{h.hesapPB && h.hesapPB !== (h.paraBirimi || "TRY") && h.hesapTutar != null ? ` · ${tutarYaz(h.hesapTutar, h.hesapPB)}` : ""}</span>}
                             {h.odemeSekli && h.odemeSekli !== "Nakit" && <span style={{ color: "var(--erp-text-3)", fontSize: 11 }}>{h.odemeSekli}</span>}
                             {(h.defter || "Genel") !== "Genel" && <span style={{ color: "var(--erp-text-3)", fontSize: 11 }}>{h.defter}</span>}
