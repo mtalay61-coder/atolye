@@ -1657,3 +1657,126 @@ Realtime, eski istemci / sürüm kapısı) açıkken verilmez.
 ### 28.6 Önerilen dilim sınırı (SEÇİM; kullanıcı onayı ile başlar)
 7b-2 = 28.3-1 ölçümü + 28.2 (sipariş kalem fiyatı); 7b-3 = 28.3-2…5 (teklif / fatura). Gerekçe: sipariş kalemi ayrı tablo ve 7-0a yazma
 koruması hazır; teklif / fatura maskesi içerik ölçümü olmadan yazılamaz — ölçüm 7b-2'nin başında yapılır, sonucu 7b-3'ü belirler.
+
+## 29. 7b-2 — teklif / fatura içerik ölçümü + sipariş kalem fiyatının yazma ve okuma koruması (17 Aralık; istemci 1.744.939 ADAYI + sunucu M7b2; YALNIZ YEREL)
+Kullanıcı: "7b-2'yi uygula: önce teklif/fatura içerik ölçümü, ardından sipariş kalem fiyatının yazma ve okuma koruması. 'Sipariş yazma
+koruması hazır' ifadesini yalnız istemci korumasına dayandırma … okumayı kapatmadan veri kaybı olmadığını doğrula." + "Fiziksel
+sipariş/üretim işlemleri gizli fiyat yüzünden durmasın. Mali işlem için gereken yetki ve fiyat denetimleri korunsun." + "önce veriyi
+koruyup sonra görünürlüğü kapatma". Taban: depodan yeniden üretilmiş, farkları belgeli yerel taban — ÖNCE `den210y_m7f`, SONRA
+`den210y_m7g` (= m7f + M7b2); canlıya hizalı SAYILMAZ. Bayrak yalnız ölçüm kopyalarında açıldı. Canlı, main, yayın, sürüm kapısı YOK;
+gün sonu dosyası Supabase'e yapıştırılmadı (bu tur gün sonu kodu değişmedi).
+
+### 29.1 Teklif / fatura içerik envanteri (28.3-1; ölçüm — 7b-3'ün girdisi, bu turda maskelenmedi)
+Kaynak: `src/326-teklif.jsx`, `277-fatura.jsx`, `080-efatura.jsx` + K16 TF grubu (her iki kip; değerli tohumlar yanıt gövdesinde arandı).
+- **Teklif kaydı** (`lst_kayit` tablo='teklifler', istemci `teklif:data`): `teklifNo`, `cariId`, `tarih`, `gecerlilikTarihi`,
+  `teslimTarihi`, `durum`, `belgeNo`, `sezon`, `defterTercihi`, `musteriKodu` (güvenli alan adayları); **mali:** `kalemler[].birimFiyat`,
+  `kalemler[].kdvOrani`, `kalemler[].paraBirimi` (birim), `kayitParaBirimi` + `kayitKurlari` (kur); **serbest metin:** `not`,
+  `redSebebi`. Toplam SAKLANMAZ (326 `teklifToplami` ekranda hesaplar). İndirim AYRI ALAN DEĞİL: web siparişinde indirim birim fiyata
+  gömülür + `not`'a "İndirim %N" yazılır (325:1007 deseni) — indirim bilgisi serbest metinde ve fiyatta.
+- **Fatura kaydı** (`lst_kayit` tablo='faturalar', `fatura:data`): `fisNo`, `cariId`, `durum`, `ettn`, `senaryo`, `tarih`, `istisnaKodu`,
+  `faturaNo`; **mali:** `kur` (yabancı para fişinde); **serbest metin:** `not`. Tutar / kalem / KDV fatura kaydında YOK — satış
+  fişinden (`stk_fis`, 7b-1'de maskeli) okunur; e-fatura XML'i (080) fişten kurulur. Fatura yalnız satış fişinden kesilir (080
+  `faturaKesilebilirFisMi`: `fis.tip === "Satış"`).
+- **Gömülü kopyalar:** teklif PDF / WhatsApp / e-posta (`siparisCiktisiHTML(teklifSiparisGorunumu)` — 075, sipariş çıktısıyla aynı
+  şablon), teklif → sipariş dönüşümü (326:70 `birimFiyat: Number(k.birimFiyat) || 0` — gizli fiyat sıfıra dönüşür: 7b-3'te ele alınır),
+  `silinen_arsiv` (`arsiv_oku`), `cop` (tur 'teklif'; `cop_oku`), yedek (093 `tekilYaz`), 047 yoklaması.
+- **Ölçülen sızıntılar (K16 TF; tüm roller, Yönetici dahil aynı — bayrak bu iki listeyi hiç etkilemiyor):** `lst_belge('teklifler')` →
+  kalem fiyatı, `kdvOrani`, kur, `not`, `redSebebi`; `lst_belge('faturalar')` → `kur`, `not`; doğrudan `lst_kayit select=*`, `arsiv_oku`,
+  `cop_oku` aynı alanları döndürür. cg (fiyat izni yok) dahil her role açık. Hükümsüz gözlem (TF satırları `tamam: true` = ölçüm
+  yapıldı, gizlilik iddiası değil).
+- **Fatura izni (kullanıcı kuralı):** satış faturası `gor.cari ∧ gor.satis`, alış faturası `gor.cari ∧ gor.alis`, tür belirsiz → en sıkı
+  (`cari ∧ alis ∧ satis`). Tür, fatura kaydının `fisNo`'su ile `stk_fis.tur`'dan okunur; fiş bulunamazsa belirsiz.
+
+### 29.2 7b-3 somutlaştırma (mevcut kararlarla; KOD YOK — ayrı tur)
+1. Teklif: mali alanlar (`kalemler[].birimFiyat`, `kdvOrani`, `kayitKurlari`) → `gor.satis` (teklif satış belgesidir, 238 satır 69);
+   serbest metin (`not`, `redSebebi`) S-1 gereği yetkisize tümden gizli; tür / no / tarih / cari / durum güvenli.
+2. Fatura: `kur`, `not` → 29.1 tür kuralı. Tutar fişten geldiği için fatura ekranı fiş maskesine (7b-1) bağlı kalır — ölçülür.
+3. Sunucu okuma: `lst_belge` / `lst_okuma` teklifler + faturalar için kayıt başına maskeli okuma (fiş defteri `fis_defteri_oku`
+   deseni); taban görünüm tam görmeyene 42501; `arsiv_oku` / `cop_oku` aynı maskeyle (M7b2 sarmalayıcı deseni).
+4. Sunucu yazma: `lst_yaz` görmeyen kullanıcının mevcut teklif / fatura kaydını yazamaz (belge bütün yazıldığı için maskeli kopya değer
+   kaybettirirdi — fiş defteri gerekçesi aynen).
+5. Teklif → sipariş: gizli fiyatlı teklif dönüştürülürken fiyat 0 YAZILMAZ — 325 `fiyatAlani` deseni (fiyat görmeyen kullanıcıda kalem
+   fiyatsız; M7b2 yeni fiyatsız kalemi kabul eder). Bugün (7b-2 sonrası, 7b-3 öncesi): teklif fiyatı açık olduğundan satış izni olmayan
+   kullanıcının dönüşümü sıfırdan farklı fiyat yazar → M7b2 KR168 ile reddeder (sipariş kaydedilmez, veri kaybı yok) — ölçülmedi, 7b-3'te ölçülür.
+6. Kopyalar: `teklif:data` / `fatura:data` yerel kopyası 049 ailesine, PDF / WhatsApp çıktısı (075 `g.fiyatGizli` deseni 7b-2'de hazır).
+
+### 29.3 Sipariş türü → izin (uygulanan kural)
+Satış → `gor.satis`; Alış → `gor.alis`; başka / boş ("Her İkisi" dahil) → `alis ∧ satis` (kullanıcı: "Türü belirsiz veya 'Her İkisi'
+kayıtlarda iki izni istemek uygun"). **Üretim siparişi bir sipariş TÜRÜ değildir** (mevcut iş kuralı): `siparisler.tip` yalnız
+"Satış" / "Alış" taşır; üretim emirleri ayrı `uretim` tablosundadır ve kalem fiyatı taşımaz — tahminle satış/alış sayılmadı. (§28.2'deki
+"Üretim → a ∧ s" SEÇİMİ bu yüzden boşa düşer; kural yine de türü tanınmayan her kayıtta iki izni ister.) Kalemin siparişi silinmişse tür
+`silinen_arsiv`'deki son sipariş satırından okunur (`mg__siparis_tipi`).
+
+### 29.4 Sunucu paketi M7b2 (`stok-v2/model2/M7b2-siparis-fiyat-gizliligi.sql` / `-geri-al.sql`; ön koşul M7b1-fk + md5'ler, hiçbir bayrak açık değil)
+- Bayrak: `mg_ayar` CHECK'e 'siparis'; `mali_gizlilik_ayarla('siparis', …)` → `mg__siparis_haklari_uygula` (açıkken `siparis_kalemleri`
+  tablo SELECT'i kalkar, `fiyat` HARİÇ sütun hakları verilir; `select=*` Yönetici dahil 42501) + ortak haklar.
+- **Yazma (bayrak açık + JWT'li oturum):** `alt_yaz` sarmalayıcısı (özgün `alt_yaz__m7b2`, herkese kapalı): yükte `fiyat` ANAHTARI
+  varsa (değeri ne olursa olsun: null, 0, aynı değer, farklı değer) ve oturum eski / yeni siparişin türünü göremiyorsa KR168, hiçbir
+  şey yazılmaz; anahtar yoksa fiyat aynen korunur (upsert yalnız gönderilen anahtarları yazar). Yeni kalemde sıfırdan farklı fiyat → KR168;
+  fiyatsız / 0 yeni kalem kabul (SEÇİM: fiziksel iş durmasın). Tetikleyici `mg_siparis_kalem_fiyat_koru` (tablo yedeği): fiyat
+  değişimi ya da fiyatlı kalemin başka siparişe taşınması iki türün iznini ister; izinsiz INSERT'te fiyat null/0 ise kalem çöpten geri
+  alınıyorsa fiyat `silinen_arsiv`'den doldurulur (veri kaybı yok). `mg_siparis_tip_koru`: fiyatlı siparişin türünü değiştirmek eski VE
+  yeni türün iznini ister. `mg_siparis_mali_koru`: `car_hareket` INSERT'inde `ek.kalemId` / `ek.siparisId` varsa o siparişin fiyat
+  izni (teslim = cariye tutar yazan mali işlem). `uretim_planla` muaf (`PG_CONTEXT`; sunucu kopyası fiyatı kaynaktan taşır — fiziksel
+  planlama durmaz).
+- **Okuma:** `siparis_kalemleri_oku(p_sinir, p_atla, p_siparis_idler)` satır başına maske (fiyat yerine `gizli_alanlar ["fiyat"]`);
+  `arsiv_oku` / `cop_oku` sarmalayıcıları sipariş kalemi / sipariş kopyalarını aynı kuralla maskeler.
+- Kurulum, yeniden kurulum (idempotent) ve geri alma boş kopyada sınandı: geri almadan sonra 4 işlevin md5'i, CHECK, `proacl` ve tablo
+  hakları özgün; M7b2 işlevi kalmaz.
+
+### 29.5 İstemci (1.744.939 ADAYI)
+045 maskeli okuma (`siparis_kalemleri` → `rpc/siparis_kalemleri_oku`; 030 yazma kapısı muaf listesine eklendi), 090 yerel kopya kararı,
+049 `siparis:data` cari ailesinde (bekleyen varsa park — SEÇİM; görme daralınca fiziksel bekleyen yazmalar da görme dönene kadar
+bekler), 320 yardımcılar (`siparisFiyatGizliMi`, `siparisTipFiyatGorur`, `siparisKalemToplami`), 325 form (fiyat görmeyen kullanıcıda
+kutu yerine "gizli"; yeni / birleşen kalemde fiyat yazılmaz; liste / grup / form toplamı "gizli"), 330 özet, 340 kart (başlık, satır,
+genel toplam, ödeme özeti, teslim fiyat kutusu ipucu, "Fiş P.Birimi" paneli gizli fiyatta gösterilmez), 245 rapor, 075 PDF / WhatsApp /
+e-posta HTML'i (`g.fiyatGizli`; kısmi toplam basılmaz), 081 teslim ön denetimi (gizli fiyatlı kalemde istek gönderilmeden açık ileti,
+hiçbir değişiklik yok), 078 satın alma planlaması (alış izni olmayan kullanıcının Alış kalemi fiyatsız).
+
+### 29.6 Ölçümler
+- **K16 sunucu** (`test/inceleme/k16-siparis-fiyat-sunucu.js`; 7 rol): ÖNCE m7f **162 geçen / 44 bulgu, rc=2** (fiyat görmeyen rol
+  `alt_yaz`'a açık null / 0 / yanlış tahminle fiyatı değiştirdi — 42 durum; `arsiv_oku` / `cop_oku` cg'ye fiyat verdi; teslim herkese
+  açık); SONRA m7g **234 / 0, rc=0, kayıp 0**. Bozma koşuları (kopya `den210y_m7g_boz`, sonra silindi): planlama muafiyeti kaldırılınca
+  233/1 (P1 cg), `alt_yaz` sarmalayıcısı kaldırılınca 232/2 (A11 — tetikleyici tek başına aynı değerli 0 / null'ı yakalamaz),
+  tablo yedeği kaldırılınca 232/2 (G1 cg, Y2 a), teslim kapısı kaldırılınca 227/7 (T1), arşiv / çöp sarmalayıcısı kaldırılınca 232/2
+  (S1 / S2 cg) — her katman ölçülen bir yolu tek başına tutuyor.
+- **Önce veri, sonra görünürlük:** K16 1. evresi yazma yollarını okuma AÇIKKEN (SONRA kopyasında bayrak açıldıktan sonra tablo SELECT'i
+  geri verilerek) ölçtü — eksik anahtar, istemci satırı, aynı yükün yeniden gönderimi, çöpten geri alma, planlama: kayıp 0. Okuma ikinci
+  evrede kapatıldı.
+- **K17 istemci, gerçek PG köprüsü** (`test/inceleme/k17-siparis-fiyat-istemci.js`; cg / s / yon): SONRA m7g + 'siparis' bayrağı
+  **84 geçen · 0 kalan, rc=0**; ÖNCE m7f **69 / 0** (gözlem kipi: paket yokken cg sipariş fiyatını ve toplamını listede, kartta, PDF'te
+  ve yerel kopyada görüyor; s yerel kopyada Alış kalem fiyatını görüyor). Aranan biçimler: iki ondalık, en çok iki ondalık, ham sayı;
+  birim fiyat, satır tutarı ve sipariş toplamı. Ölçülenler: açılışta maskeli okuma; yerel kopyada gizli tohum yok / görmesi gerekende var; sipariş listesi ve tam ekran
+  kart "gizli", NaN / undefined yok; PDF'e verilen içerik (html2canvas gövdesi) gizli tohumsuz; formdan miktar değişikliği → sunucuda
+  miktar değişir, fiyat aynen; yazma ağda kesilip "online" ile yeniden gönderilince miktar yazılır, fiyat aynen; formdan aynı model /
+  renk / beden eklenince var olan kaleme katılır, gizli fiyat ezilmez; KR168 reddi yok (fiziksel işlem durmadı). ÖNCE m7f kipinde aynı
+  akış gözlem olarak koşar (paket yokken cg fiyatı görür).
+- **K17'nin bulduğu iki istemci hatası (düzeltildi, yeniden ölçüldü):** (1) `rpc/siparis_kalemleri_oku` 030 yazma kapısı muaf listesinde
+  değildi → giriş sonrası yükleme maskeli okumayı "Oturum kapalı" diye reddediyor, uygulama yerel kopyaya düşüyordu; (2) kart başlığındaki
+  "Fiş P.Birimi" paneli gizli fiyatta "Toplam: NaN ₺" yazıyordu; ilk düzeltme denemesi sağ tık menüsünü çökertti (`oz` null) — geri alındı,
+  `siparisOdemeOzeti` NaN toplamla zaten "gizli" döndürüyor, ödeme formu tutarı boş geliyor (338 / 265 `tutar > 0`).
+- Birim: `test/birim-siparis-fiyat.js` (YENİ, 20 ✓), `birim-mali-gizlilik.js` (`siparis:data` cari ailesine katıldı — beklenti bilerek
+  güncellendi); bütün birim testleri temiz; `./yap.sh` rc=0 (18. denetim `alisFiyatAlani` bağımlılığını yakaladı → `useCallback`).
+- Bayrak KAPALI (bugünkü davranış): sipariş / teklif / planlama / alış adlı 43 tarayıcı senaryosu altınla AYNI. Tam regresyon koşulmadı;
+  öteki senaryolar ölçülmedi.
+
+### 29.7 Kalan açıklıklar ve seçimler (hiçbiri "tamamlandı" değildir)
+- **Teslim çatışması — karar gerekir:** fiyatı görmeyen kullanıcı teslim yapamaz (sunucu KR168 + istemci ön denetimi). (a) reddet —
+  UYGULANAN, güvenli varsayılan; (b) teslimi sunucunun kalem fiyatıyla kesmek (kullanıcı fiyatı görmeden cari tutarı oluşur) — yeni
+  davranış, ayrı onay ister. Teslim ekran akışı K17'de ölçülmedi (sunucu kapısı K16 T1).
+- Formdan YENİ kalem (fiyatsız) tarayıcıda ölçülmedi (tabanda modelin üçüncü bedeni yok); sunucu K16 A9; istemcideki `fiyatAlani` için tarayıcı ölçümü
+  yok (kod incelemesi). Satın alma planlaması ekranı ölçülmedi (sunucu K16 P1; istemci `alisFiyatAlani` derleme denetimiyle).
+- Fiyatı GÖREN kullanıcıda formdan birleştirme formdaki birim fiyatı kaleme yazar — BUGÜNKÜ davranış, değiştirilmedi (K17 G gözlemi).
+- Kalem `ek` anahtarları maskelenmedi (`kdvOrani` görünür — SEÇİM: oran tutar değil; 7b-3'te teklifle birlikte yeniden bakılır).
+- 255 stok fişi, 239 sevkiyat, 089 cari fişi siparişe bağlı kalemde sunucu KR168'ine dayanır; istemci ön denetimi yalnız 081 teslimde.
+- `siparis:data` parkı: görme daraldığında bekleyen FİZİKSEL yazmalar da görme dönene kadar bekler (SEÇİM — veri korunur, gönderim gecikir).
+- Realtime ölçülmedi (uygulama kullanmıyor; değişiklik sayacı yoklaması). Eski istemci uyumu (bayrak açıkken 938 ve öncesi istemci
+  `select=*` 42501 alır → yükleme hatası) — sürüm kapısı konusu, AÇIK. Gerçek Supabase / Realtime önkoşulları AÇIK.
+- Taban farkı: den210y soyunda `pln_bag_koru` B1 defterine (`tanim_ad_gecmisi`) başvuruyor, tablo kurulu değil → her kalem
+  güncellemesi 42P01; K16 / K17 yalnız kendi kopyasında tabloyu 26-b1-uygula tanımıyla kurar.
+- Önceki açıklar aynen: teklif / fatura (7b-3), gizli maaşın 0 sayılması (7a kabul engeli), o4 kapalı 14/1, satır 5 (`tanimlar` fiyat
+  grupları — "satış fiyatı gizli" denemez).
+
+### 29.8 Sonuç dosyaları
+`test/inceleme/k16-siparis-fiyat-sunucu-sonuc-ONCE.txt`, `-SONRA.txt`, `-SONRA-BOZMA-*.txt`; `test/inceleme/k17-siparis-fiyat-istemci-sonuc-ONCE.txt`,
+`-SONRA.txt` (yollar maskeli).
