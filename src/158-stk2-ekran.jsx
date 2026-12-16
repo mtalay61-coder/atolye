@@ -66,6 +66,13 @@ const STK2_A2_ISLEM = {
   satis_esleme: { ad: "Satış kalemi eşlemesi", rpc: "stk2_satis_kalem_esle" },
   sevk: { ad: "Satış sevki", rpc: "stk2_sevk_yaz", noAd: "irsaliye" },
   sevk_bilgi: { ad: "İrsaliye bilgisi düzeltme", rpc: "stk2_sevk_bilgi" },
+  // Dilim 8 (159 fatura, 17 Aralık): doğrulama ayrı uçtan (stk2_fatura_istek_sonuc) — stk2_istek_sonuc stok / üretim izni ister, yalnız fatura
+  // izni olan kullanıcı orada 42501 alırdı. Sonuçta tutar yok (no / durum / cari hareketi var mı).
+  satis_faturasi: { ad: "Satış faturası", rpc: "stk2_satis_faturasi_yaz", noAd: "fatura", dogrulaRpc: "stk2_fatura_istek_sonuc" },
+  alis_faturasi: { ad: "Alış faturası", rpc: "stk2_alis_faturasi_yaz", noAd: "fatura", dogrulaRpc: "stk2_fatura_istek_sonuc" },
+  alis_fatura_onay: { ad: "Alış faturası onayı", rpc: "stk2_alis_faturasi_onayla", noAd: "fatura", dogrulaRpc: "stk2_fatura_istek_sonuc" },
+  alis_fatura_iptal: { ad: "Bekleyen alış faturası iptali", rpc: "stk2_alis_faturasi_iptal", noAd: "fatura", dogrulaRpc: "stk2_fatura_istek_sonuc" },
+  sevk_fatura: { ad: "Faturalı sevk (sevk + satış faturası)", rpc: "stk2_sevk_faturali_yaz", noAd: "fatura", dogrulaRpc: "stk2_fatura_istek_sonuc" },
 };
 // Fiş geri alma anahtarları (sunucu `stk2_geri_al` ile aynı): her türde stok·silme + türe özgü anahtar. Ayrılmış TRF'nin ek anahtarını
 // (ayirma) ekran fişten bilemez; sunucu reddi aynen gösterilir. Gizlemek güvenlik değildir — sunucu yine 42501 verir.
@@ -289,6 +296,8 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   const m4Bilinen = useRef(false);
   // A5 (M5 satış sevki) kurulu mu? Görünüm okunabiliyorsa (okuma izni yoksa boş döner — yine "kurulu"). Kurulu değilse sekme görünmez.
   const [a5, setA5] = useState(false);
+  // Dilim 8 (M8 fatura) kurulu mu? Oturumda bir kez yoklanır (159-stk2-fatura stk2M8Kurulu; yalnız "kurulu" sonucu saklanır).
+  const m8 = stk2M8Kurulu();
 
   const tanimlariOku = useCallback(async () => {
     try {
@@ -344,12 +353,12 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       const a2i = STK2_A2_ISLEM[x.tur];
       if (a2i) {
         // A2: istek kimliğiyle saklı sonuç (salt okur). Null = bu kimlikle işlenmiş istek YOK (ulaşmadı ya da hâlâ işleniyor).
-        const r = await stk2Rpc("stk2_istek_sonuc", { p_istek: x.istek });
+        const r = await stk2Rpc(a2i.dogrulaRpc || "stk2_istek_sonuc", { p_istek: x.istek });
         if (r && r.islem) {
           setBelirsiz(null);
           setFormSifir((n) => n + 1);
           const so = r.sonuc || {};
-          setIleti({ tur: "ok", metin: `Doğrulandı: ${a2i.ad} sunucuda İŞLENMİŞ (işlem kimliği ${x.istek})${so.no ? ` · ${a2i.noAd || "kabul"} ${so.no}` : ""}${Array.isArray(so.fisler) && so.fisler.length > 1 ? ` · bağlı fişler ${so.fisler.map((f) => f.no).join(", ")}` : ""}${so.alg_no ? ` · ALG fişi ${so.alg_no}` : ""}${so.durum ? ` · durum ${so.durum}` : ""}. Yeniden girmeyin.` });
+          setIleti({ tur: "ok", metin: `Doğrulandı: ${a2i.ad} sunucuda İŞLENMİŞ (işlem kimliği ${x.istek})${so.no ? ` · ${a2i.noAd || "kabul"} ${so.no}` : ""}${Array.isArray(so.fisler) && so.fisler.length > 1 ? ` · bağlı fişler ${so.fisler.map((f) => f.no).join(", ")}` : ""}${so.alg_no ? ` · ALG fişi ${so.alg_no}` : ""}${so.sevk_no ? ` · irsaliye ${so.sevk_no}` : ""}${so.durum ? ` · durum ${so.durum}` : ""}. Yeniden girmeyin.` });
           setYenile((n) => n + 1);
         } else {
           setIleti({ tur: "belirsiz", metin: `Sunucuda bu işlem kimliğiyle (${x.istek}) işlenmiş istek şu an görünmüyor: istek ulaşmamış ya da hâlâ işleniyor olabilir. `
@@ -404,7 +413,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       if (x.tur === "fis" || STK2_A2_ISLEM[x.tur]) setFormSifir((n) => n + 1);
       const r = s.r || {};
       setIleti({ tur: "ok", metin: STK2_A2_ISLEM[x.tur]
-        ? `${STK2_A2_ISLEM[x.tur].ad} kesinleşti${r.no ? `: ${STK2_A2_ISLEM[x.tur].noAd || "kabul"} ${r.no}` : ""}${Array.isArray(r.fisler) && r.fisler.length > 1 ? ` · bağlı fişler ${r.fisler.map((f) => f.no).join(", ")}` : ""}${r.alg_no ? ` · ALG fişi ${r.alg_no}` : ""}${r.durum ? ` · durum ${r.durum}` : ""} (aynı işlem kimliği ${x.istek}).`
+        ? `${STK2_A2_ISLEM[x.tur].ad} kesinleşti${r.no ? `: ${STK2_A2_ISLEM[x.tur].noAd || "kabul"} ${r.no}` : ""}${Array.isArray(r.fisler) && r.fisler.length > 1 ? ` · bağlı fişler ${r.fisler.map((f) => f.no).join(", ")}` : ""}${r.alg_no ? ` · ALG fişi ${r.alg_no}` : ""}${r.fatura ? ` · fatura ${r.fatura.no} · irsaliye ${(r.sevk || {}).no}` : ""}${r.durum ? ` · durum ${r.durum}` : ""} (aynı işlem kimliği ${x.istek}).`
         : `${x.tur === "geri" ? "Geri alma" : "Fiş"} kesinleşti: ${r.no || ""} (aynı işlem kimliği ${x.istek}).` });
       setYenile((n) => n + 1);
     }
@@ -498,8 +507,11 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   // A5: sevk sekmesi sevk listesini okuyabilen kullanıcıya (sunucu stk2_a5_okur ile aynı: stok / sipariş görüntüleme ya da stok sevk).
   const sevkSekme = a5 && (yetki("stok", "goruntuleme") || yetki("siparis", "goruntuleme") || yetki("stok", "sevk"));
   const hkzSekme = !!(a3 && m4 && iscBelge && yetki("ucret", "gor") && (yetki("hakedis", "duzelt") || yetki("hakedis", "onayla")));
+  // Dilim 8: Faturalar sekmesi M8 kuruluysa ve kullanıcı bir fatura iznine ya da belge görmeye (cari / muhasebe görüntüleme; sunucu stk2_m8_okur
+  // ile aynı) sahipse. Tutarı görmek ayrıca fiyat izni ister (görünüm maskeler).
+  const faturaSekme = !!(a2 && m8 && (yetki("fatura", "satis") || yetki("fatura", "alis") || yetki("fatura", "alis_onay") || yetki("cari", "goruntuleme") || yetki("muhasebe", "goruntuleme")));
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(sevkSekme ? [["sevk", "Satış sevki"]] : []), ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") ? [["hhazirla", "Hakediş taslağı"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") ? [["hsinif", "Ücretlendirme sınıfları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "onayla") && yetki("ucret", "gor") ? [["honay", "Hakediş onayı"]] : []), ...(hkzSekme ? [["hduzelt", "Hakediş düzeltme"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(sevkSekme ? [["sevk", "Satış sevki"]] : []), ...(faturaSekme ? [["fatura", "Faturalar"]] : []), ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") ? [["hhazirla", "Hakediş taslağı"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") ? [["hsinif", "Ücretlendirme sınıfları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "onayla") && yetki("ucret", "gor") ? [["honay", "Hakediş onayı"]] : []), ...(hkzSekme ? [["hduzelt", "Hakediş düzeltme"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -556,6 +568,10 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       {sekme === "sevk" && a2 && sevkSekme && (
         <Stk2SatisSevk depolar={depolar} birimler={birimler} sevkYetkili={yetki("stok", "sevk")} ayirmaYetkili={yetki("stok", "ayirma")} geriYetkili={geriYetkili}
           yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} ihtiyacEki={ihtiyacEki}
+          firma={(tanimlar && tanimlar.firmaBilgileri) || null} faturaliSevk={!!m8 && yetki("fatura", "satis")} />
+      )}
+      {sekme === "fatura" && faturaSekme && (
+        <Stk2Faturalar yetki={yetki} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} birimler={birimler}
           firma={(tanimlar && tanimlar.firmaBilgileri) || null} />
       )}
       {sekme === "uretim" && a2 && a3 && (

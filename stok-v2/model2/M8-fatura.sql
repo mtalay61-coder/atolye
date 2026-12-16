@@ -13,8 +13,13 @@
 --   * stk2_alis_faturasi_yaz  : D2 — mal kabul (ALG) satırlarından alış faturası `bekleyen`; bağ `bekleyen` (Σ'ya sayılır); cari YAZILMAZ.
 --   * stk2_alis_faturasi_onayla: S1 — bekleyen → kesin; bayatlık denetimi; bağ kesinleşir; cari: para fişi (AF) + tek car_hareket (Alacak).
 --   * stk2_alis_faturasi_iptal : yalnız BEKLEYEN alış faturası; bağ çözülür. Kesin fatura için iptal işlevi YOK (K-8-4; mali düzeltme açık iş).
+--   * stk2_sevk_faturali_yaz  : A1 BİRLİKTE — kullanıcı seçerse sevk (stk2_sevk_yaz'ın kendisi) + satış faturası TEK işlemde; bağ `birlikte`
+--                             (işlem grubu + S-3 kapısı). Biri reddedilirse hiçbiri kalmaz. Faturasız sevk ve sonradan fatura yolları aynen sürer.
+--   * Sıfır toplamlı fatura (açık 0 fiyat): belge + satır + bağ yazılır, para fişi / cari satırı YAZILMAZ (kullanıcı 17 Aralık).
+--   * İz: hazırlayan (olusturan + olusturan_eposta), onaylayan (onaylayan + onaylayan_eposta), iptal eden ayrı sütunlarda.
 --   * Okuma görünümleri (tutar maskeli), alış "faturalanacak" görünümü, denetim görünümü.
--- NE DEĞİŞTİRİR: stk2_istek işlem denetimi (+ dört işlem adı). Başka gövde değişmez.
+-- NE DEĞİŞTİRİR: stk2_istek işlem denetimi (+ beş işlem adı); stk2_a2_fis_ac (M2) — yalnız faturalı sevk içinde (stk2.m8_grup dolu) SEV
+--   fişine işlem grubu yazan kanca; başka her çağrıda davranış özgünle aynı (geri alma özgün metni geri yükler). Başka gövde değişmez.
 --
 -- KURALLAR (karar → kural):
 --   K-8-1 Fiyat yükte GELMEZ (gelirse açık ret). Kaynak: satış → irsaliye satırının kalemi; alış → kabul satırının alış kalemi
@@ -22,7 +27,8 @@
 --         fiyatı sonradan değişse de bu fatura değişmez.
 --   K-8-2 KDV oranı: kalem ek.kdvOrani (sayı) → yoksa urunler.kdv_orani → ikisi de yoksa ret. %0 geçerli. Kalemde anahtar var ama sayı
 --         değilse "bozuk" diye ret (sessizce ürüne düşülmez). Oran ve kaynağı satırda saklanır, önizlemede döner.
---         Bayatlık: önizleme izi (fiyat, oran, kaynak, para birimi, katsayı, cari) yazımda geri istenir; değiştiyse ret. Alış onayında
+--         Bayatlık: önizleme izi (fiyat, oran, kaynak, para birimi, katsayı, cari + başlık: tarih, kur, kur tarihi, defter) yazımda geri
+--         istenir; değiştiyse ret. Alış onayında
 --         (kesinleştirme) kaynak yeniden hesaplanır, saklı değerden farklıysa ret.
 --   K-8-3 Faturada tek para birimi. TRY'de kur 1; dövizde kur > 0 ve kur tarihi zorunlu; ikisi faturaya sabitlenir. Hesap ve yuvarlama
 --         sunucuda: satır matrahı = round(miktar_ana × birim_fiyat / katsayı, 2), satır KDV = round(matrah × oran / 100, 2).
@@ -67,7 +73,7 @@ alter table public.stk2_istek add constraint stk2_istek_islem_check
                    'uretim_baslat', 'is_ver', 'teslim_al', 'iade_al', 'aktar', 'malzeme_kapat', 'is_iptal', 'uretim_geri_al', 'eksikle_kapat',
                    'yolda_bayat_coz', 'recete_dogrula', 'hurda_telafi', 'hurda_akibet', 'hurda_durum', 'usta_fason',
                    'satis_esleme', 'satis_ihtiyac', 'sevk', 'sevk_bilgi',
-                   'satis_faturasi', 'alis_faturasi', 'alis_fatura_onay', 'alis_fatura_iptal'));
+                   'satis_faturasi', 'alis_faturasi', 'alis_fatura_onay', 'alis_fatura_iptal', 'sevk_fatura'));
 
 -- ───────────────────────────── TABLOLAR ─────────────────────────────
 create table public.stk2_fatura_sayac (
@@ -95,21 +101,30 @@ create table public.stk2_fatura (
   kdv_tutari numeric not null check (kdv_tutari >= 0),
   toplam numeric not null check (toplam >= 0),
   toplam_try numeric not null check (toplam_try >= 0),
-  stk_fis_id text,                               -- kesin faturanın para fişi
-  car_hareket_id text,                           -- kesin faturanın TEK cari satırı
+  stk_fis_id text,                               -- kesin + toplamı > 0 faturanın para fişi
+  car_hareket_id text,                           -- kesin + toplamı > 0 faturanın TEK cari satırı
+  islem_grubu text,                              -- sevk + fatura birlikte yazıldıysa (A1) sevk fişiyle ortak grup
+  sevk_fis_id text,                              -- birlikte yazıldığı irsaliye (SEV) fişi
   istek text not null unique,
-  olusturan uuid default auth.uid(),
+  olusturan uuid default auth.uid(),             -- HAZIRLAYAN (iz; onaylayanla aynı kişi olabilir, ayrı sütunda)
+  olusturan_eposta text,
   olusturma timestamptz not null default now(),
   onaylayan uuid,
+  onaylayan_eposta text,
   onay_zamani timestamptz,
   iptal_eden uuid,
+  iptal_eden_eposta text,
   iptal_zamani timestamptz,
   iptal_nedeni text,
   check (para_birimi <> 'TRY' or kur = 1),
   check (toplam = matrah + kdv_tutari),
   check ((tur = 'alis') = (tedarikci_belge_no is not null and btrim(tedarikci_belge_no) <> '')),
   check (tur = 'alis' or durum = 'kesin'),       -- satış faturası onay istemez (237 §2 A1); bekleyen / iptal yalnız alışta
-  check ((durum = 'kesin') = (stk_fis_id is not null and car_hareket_id is not null)),
+  -- Kullanıcı (17 Aralık): sıfır toplamlı belge için anlamsız cari hareketi üretilmez. Kesin + toplam > 0 ⇔ para fişi + cari satırı.
+  check ((durum = 'kesin' and toplam > 0) = (stk_fis_id is not null)),
+  check ((stk_fis_id is null) = (car_hareket_id is null)),
+  check ((islem_grubu is null) = (sevk_fis_id is null)),
+  check (islem_grubu is null or tur = 'satis'),
   check ((durum = 'iptal') = (iptal_zamani is not null and btrim(coalesce(iptal_nedeni, '')) <> '')),
   check (tur = 'satis' or (durum = 'kesin') = (onay_zamani is not null))
 );
@@ -163,8 +178,10 @@ begin
       raise exception 'Fatura satırı değişmez (fiyat / oran / tutar sabittir)' using errcode = 'M2809';
     end if;
     if old.durum <> 'bekleyen'
-       or (to_jsonb(new) - array['durum', 'stk_fis_id', 'car_hareket_id', 'onaylayan', 'onay_zamani', 'iptal_eden', 'iptal_zamani', 'iptal_nedeni'])
-          is distinct from (to_jsonb(old) - array['durum', 'stk_fis_id', 'car_hareket_id', 'onaylayan', 'onay_zamani', 'iptal_eden', 'iptal_zamani', 'iptal_nedeni']) then
+       or (to_jsonb(new) - array['durum', 'stk_fis_id', 'car_hareket_id', 'onaylayan', 'onaylayan_eposta', 'onay_zamani', 'iptal_eden', 'iptal_eden_eposta',
+                                 'iptal_zamani', 'iptal_nedeni'])
+          is distinct from (to_jsonb(old) - array['durum', 'stk_fis_id', 'car_hareket_id', 'onaylayan', 'onaylayan_eposta', 'onay_zamani', 'iptal_eden',
+                                 'iptal_eden_eposta', 'iptal_zamani', 'iptal_nedeni']) then
       raise exception 'Fatura % değiştirilemez: yalnız bekleyen alış faturası onaylanır ya da iptal edilir', old.no using errcode = 'M2809';
     end if;
   end if;
@@ -227,10 +244,15 @@ begin
   perform public.stk2_yetki(array['fatura'], p_islem);
 end $$;
 
--- Satırların sunucu hesabı. p_tur: satis / alis. p_satirlar: [{stok_hareket_id, miktar}]. p_kalan: true → miktar ≤ faturalanabilir
--- denetlenir (yazım / önizleme); onayda false (satır zaten kendi bekleyen bağıyla ayrılmış). Fiyat görme izni burada denetlenir:
--- fiyat döndüren her yol bu işlevden geçer. Hata iletilerine FİYAT DEĞERİ YAZILMAZ.
-create function public.stk2_m8_hesap(p_tur text, p_satirlar jsonb, p_kalan boolean) returns jsonb
+-- Satırların sunucu hesabı. p_tur: satis / alis. p_kalan: true → miktar ≤ faturalanabilir denetlenir (yazım / önizleme); onayda false
+-- (satır zaten kendi bekleyen bağıyla ayrılmış). Fiyat görme izni burada denetlenir: fiyat döndüren her yol bu işlevden geçer.
+-- Hata iletilerine FİYAT DEĞERİ YAZILMAZ.
+-- p_kip:
+--   'hareket' — p_satirlar [{stok_hareket_id, miktar}]: var olan irsaliye / mal kabul satırları (sonradan fatura, birlikte yazımın ikinci yarısı).
+--   'kalem'   — p_satirlar [{kalem_id, katsayi, miktar}]: henüz yazılmamış sevkin satırları (yalnız birlikte önizleme; satış). Stok satırı yok.
+-- Döner: iz (stok satırı kimlikleriyle; sonradan faturanın önizleme izi) ve iz_kalem (stok satırı kimliği OLMADAN, satır sırasıyla — birlikte
+-- önizlemede sevk henüz yazılmadığından kimlik bilinmez; yazımda aynı iz gerçek satırlardan yeniden hesaplanır).
+create function public.stk2_m8_hesap(p_tur text, p_satirlar jsonb, p_kalan boolean, p_kip text default 'hareket') returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
   s jsonb;
@@ -245,6 +267,7 @@ declare
   v_matrah numeric := 0;
   v_kdv numeric := 0;
   v_iz jsonb := '[]'::jsonb;
+  v_izk jsonb := '[]'::jsonb;
   r record;
   v_kpb text;
   v_oran numeric;
@@ -253,34 +276,50 @@ declare
   v_sk numeric;
   v_kalan numeric;
   v_siparisler text[] := '{}';
-  v_sid text;
+  v_kalem text;
+  v_gkat numeric;
 begin
+  if p_kip not in ('hareket', 'kalem') or (p_kip = 'kalem' and p_tur <> 'satis') then
+    raise exception 'Hesap kipi geçersiz' using errcode = 'M2800';
+  end if;
   if jsonb_typeof(p_satirlar) is distinct from 'array' or jsonb_array_length(p_satirlar) = 0 or jsonb_array_length(p_satirlar) > 500 then
     raise exception 'Faturada 1–500 satır olmalı' using errcode = 'M2800';
   end if;
   for s in select x from jsonb_array_elements(p_satirlar) x loop
     v_i := v_i + 1;
     if jsonb_typeof(s) <> 'object' then raise exception 'Satır % nesne olmalı' , v_i using errcode = 'M2800'; end if;
-    select string_agg(k, ', ' order by k) into v_anahtar from jsonb_object_keys(s) k where k not in ('stok_hareket_id', 'miktar');
+    select string_agg(k, ', ' order by k) into v_anahtar from jsonb_object_keys(s) k
+      where k not in (case when p_kip = 'hareket' then 'stok_hareket_id' else 'kalem_id' end, 'miktar', case when p_kip = 'kalem' then 'katsayi' else '' end);
     if v_anahtar is not null then
       -- K-8-7 / K-8-1: fiyat, iskonto, masraf, tutar … satırda gelmez; sessizce yok sayılmaz.
       raise exception 'Satır %: tanınmayan alan % — istek reddedildi (fiyat / iskonto / masraf / tutar faturada gönderilmez; sunucu hesaplar)', v_i, v_anahtar
         using errcode = 'M2801';
     end if;
     begin
-      v_hid := (s ->> 'stok_hareket_id')::bigint; v_m := (s ->> 'miktar')::numeric;
+      v_m := (s ->> 'miktar')::numeric;
+      if p_kip = 'hareket' then v_hid := (s ->> 'stok_hareket_id')::bigint; else v_hid := null; v_gkat := (s ->> 'katsayi')::numeric; end if;
     exception when others then
       raise exception 'Satır %: stok satırı / miktar sayı olmalı', v_i using errcode = 'M2800';
     end;
-    if v_hid is null or v_m is null or v_m <= 0 then
+    if (p_kip = 'hareket' and v_hid is null) or v_m is null or v_m <= 0 then
       raise exception 'Satır %: stok satırı ve pozitif miktar zorunlu', v_i using errcode = 'M2800';
     end if;
-    if v_hid::text = any (v_gorulen) then
-      raise exception 'Satır %: stok satırı % aynı faturada iki kez — tek satırda toplayın', v_i, v_hid using errcode = 'M2800';
+    if p_kip = 'hareket' then
+      if v_hid::text = any (v_gorulen) then
+        raise exception 'Satır %: stok satırı % aynı faturada iki kez — tek satırda toplayın', v_i, v_hid using errcode = 'M2800';
+      end if;
+      v_gorulen := v_gorulen || v_hid::text;
     end if;
-    v_gorulen := v_gorulen || v_hid::text;
 
-    if p_tur = 'satis' then
+    if p_kip = 'kalem' then
+      v_kalem := s ->> 'kalem_id';
+      select null::bigint hid, false h_iptal, -v_m h_miktar, null::text fis_no, 'SEV'::text fis_tur, false fis_iptal, 0::bigint kaynak_id,
+             k.siparis_id, k.id kalem_id, null::bigint esleme_id, k.urun_id, null::text varyant_id, sp.cari_id, sp.tip sip_tip, sp.siparis_no
+        into r
+        from public.siparis_kalemleri k left join public.siparisler sp on sp.id = k.siparis_id
+       where k.id = v_kalem;
+      if r.kalem_id is null then raise exception 'Satır %: kalem % bulunamadı', v_i, coalesce(v_kalem, '(boş)') using errcode = 'M2802'; end if;
+    elsif p_tur = 'satis' then
       select h.id hid, h.iptal h_iptal, h.miktar h_miktar, f.no fis_no, f.tur fis_tur, f.iptal fis_iptal, ss.id kaynak_id, ss.siparis_id, ss.kalem_id,
              ss.esleme_id, ss.urun_id, ss.varyant_id, sv.cari_id, sp.tip sip_tip, sp.siparis_no
         into r
@@ -299,13 +338,15 @@ begin
         left join public.siparisler sp on sp.id = k0.siparis_id
        where h.id = v_hid;
     end if;
-    if r.hid is null then raise exception 'Satır %: stok satırı % bulunamadı', v_i, v_hid using errcode = 'M2802'; end if;
-    if r.h_iptal or r.fis_iptal then
-      raise exception 'Satır %: stok satırı % (fiş %) geri alınmış — faturalanamaz', v_i, v_hid, r.fis_no using errcode = 'M2802';
-    end if;
-    if r.kaynak_id is null or (p_tur = 'satis' and r.fis_tur <> 'SEV') or (p_tur = 'alis' and r.fis_tur <> 'ALG') then
-      raise exception 'Satır %: stok satırı % (fiş % / %) bu faturanın kaynağı değil (satış → irsaliye satırı, alış → mal kabul satırı)',
-        v_i, v_hid, r.fis_no, r.fis_tur using errcode = 'M2802';
+    if p_kip = 'hareket' then
+      if r.hid is null then raise exception 'Satır %: stok satırı % bulunamadı', v_i, v_hid using errcode = 'M2802'; end if;
+      if r.h_iptal or r.fis_iptal then
+        raise exception 'Satır %: stok satırı % (fiş %) geri alınmış — faturalanamaz', v_i, v_hid, r.fis_no using errcode = 'M2802';
+      end if;
+      if r.kaynak_id is null or (p_tur = 'satis' and r.fis_tur <> 'SEV') or (p_tur = 'alis' and r.fis_tur <> 'ALG') then
+        raise exception 'Satır %: stok satırı % (fiş % / %) bu faturanın kaynağı değil (satış → irsaliye satırı, alış → mal kabul satırı)',
+          v_i, v_hid, r.fis_no, r.fis_tur using errcode = 'M2802';
+      end if;
     end if;
     if r.sip_tip is distinct from (case when p_tur = 'satis' then 'Satış' else 'Alış' end) then
       raise exception 'Satır %: kaynak kalemin siparişi % bir % siparişi değil', v_i, coalesce(r.siparis_no, r.siparis_id),
@@ -326,7 +367,7 @@ begin
       v_siparisler := v_siparisler || r.siparis_id;
     end if;
 
-    -- Kaynak kalem: fiyat, para birimi, KDV; eşleme: katsayı.
+    -- Kaynak kalem: fiyat, para birimi, KDV; eşleme: katsayı (kalem kipinde çağıranın eşlemeden verdiği katsayı).
     declare
       v_fiyat numeric;
       v_ek jsonb;
@@ -340,6 +381,7 @@ begin
         left join public.stk2_kalem_esleme e on e.id = r.esleme_id
        where k.id = r.kalem_id;
       if not found then raise exception 'Satır %: kaynak kalem bulunamadı', v_i using errcode = 'M2802'; end if;
+      if p_kip = 'kalem' then v_kat := v_gkat; end if;
       if v_kat is null or v_kat <= 0 then raise exception 'Satır %: kalem eşlemesinin katsayısı yok', v_i using errcode = 'M2802'; end if;
       if v_fiyat is null then
         -- K-8-1: eksik fiyat faturayı durdurur (açık 0 değil). Değer iletiye yazılmaz.
@@ -366,7 +408,8 @@ begin
       end if;
       if v_oran < 0 or v_oran > 100 then raise exception 'Satır %: KDV oranı geçersiz', v_i using errcode = 'M2805'; end if;
 
-      if p_kalan then
+      v_kalan := null;
+      if p_kalan and p_kip = 'hareket' then
         v_kalan := abs(r.h_miktar)
           - coalesce((select sum(x.miktar) from public.stk2_s3_bag x where x.stok_hareket_id = v_hid and x.durum <> 'cozuldu'), 0)
           - coalesce((select sum(x.miktar) from public.stk2_s3_iade_bag x where x.kaynak_hareket_id = v_hid and not x.cozuldu), 0);
@@ -375,23 +418,28 @@ begin
             v_i, v_hid, r.fis_no, trim_scale(v_kalan), trim_scale(v_m) using errcode = 'M2505';
         end if;
       end if;
+      -- Kullanıcı (17 Aralık): KDV SATIR BAŞINA yuvarlanır; başlık = yuvarlanmış satırların toplamı (yeniden yuvarlama yok).
       v_sm := round(v_m * v_fiyat / v_kat, 2);
       v_sk := round(v_sm * v_oran / 100, 2);
       v_matrah := v_matrah + v_sm;
       v_kdv := v_kdv + v_sk;
       v_satirlar := v_satirlar || jsonb_build_object('satir_no', v_i, 'stok_hareket_id', v_hid, 'kaynak_tur', case when p_tur = 'satis' then 'sevk' else 'kabul' end,
-        'kaynak_satir_id', r.kaynak_id, 'kaynak_fis_no', r.fis_no, 'siparis_id', r.siparis_id, 'siparis_no', r.siparis_no, 'kalem_id', r.kalem_id,
-        'esleme_id', r.esleme_id, 'urun_id', r.urun_id, 'varyant_id', r.varyant_id, 'miktar', v_m, 'katsayi', v_kat, 'kalem_birim_id', v_bid,
-        'kalem_miktar', trim_scale(round(v_m / v_kat, 6)), 'birim_fiyat', v_fiyat, 'fiyat_kaynak', 'kalem', 'kdv_orani', v_oran, 'kdv_kaynak', v_okaynak,
-        'matrah', v_sm, 'kdv_tutari', v_sk, 'toplam', v_sm + v_sk, 'faturalanabilir', v_kalan);
+        'kaynak_satir_id', case when p_kip = 'hareket' then r.kaynak_id end, 'kaynak_fis_no', r.fis_no, 'siparis_id', r.siparis_id, 'siparis_no', r.siparis_no,
+        'kalem_id', r.kalem_id, 'esleme_id', r.esleme_id, 'urun_id', r.urun_id, 'varyant_id', r.varyant_id, 'miktar', v_m, 'katsayi', v_kat,
+        'kalem_birim_id', v_bid, 'kalem_miktar', trim_scale(round(v_m / v_kat, 6)), 'birim_fiyat', v_fiyat, 'fiyat_kaynak', 'kalem',
+        'kdv_orani', v_oran, 'kdv_kaynak', v_okaynak, 'matrah', v_sm, 'kdv_tutari', v_sk, 'toplam', v_sm + v_sk, 'faturalanabilir', v_kalan);
       v_iz := v_iz || jsonb_build_array(jsonb_build_array(v_hid, r.kalem_id, v_fiyat, v_kpb, v_oran, v_okaynak, v_kat));
+      v_izk := v_izk || jsonb_build_array(jsonb_build_array(r.kalem_id, v_fiyat, v_kpb, v_oran, v_okaynak, v_kat, trim_scale(v_m)));
     end;
   end loop;
   return jsonb_build_object('tur', p_tur, 'cari_id', v_cari, 'para_birimi', v_pb, 'matrah', v_matrah, 'kdv_tutari', v_kdv,
-    'toplam', v_matrah + v_kdv, 'satirlar', v_satirlar, 'iz', md5(jsonb_build_array(p_tur, v_cari, v_pb, v_iz)::text));
+    'toplam', v_matrah + v_kdv, 'satirlar', v_satirlar,
+    'iz', case when p_kip = 'hareket' then md5(jsonb_build_array(p_tur, v_cari, v_pb, v_iz)::text) end,
+    'iz_kalem', md5(jsonb_build_array(p_tur, v_cari, v_pb, v_izk)::text));
 end $$;
 
 -- Başlık alanlarının denetimi: tarih, para birimi / kur, defter. Döner: {tarih, kur, kur_tarihi, defter, aciklama}.
+-- Kullanıcı (17 Aralık): tarih verilmezse bugün (İstanbul), gelecek tarih ret; kur tarihi ile belge tarihi ayrı saklanır; defter zorunlu.
 create function public.stk2_m8_baslik(p jsonb, p_pb text) returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
@@ -421,9 +469,16 @@ begin
   if coalesce(p ->> 'defter', '') not in ('Genel', 'Resmi', 'Muhasebe') then
     raise exception 'Defter Genel / Resmi / Muhasebe olmalı (zorunlu)' using errcode = 'M2807';
   end if;
-  return jsonb_build_object('tarih', v_tarih, 'kur', v_kur, 'kur_tarihi', v_kur_tarihi, 'defter', p ->> 'defter',
+  return jsonb_build_object('tarih', v_tarih, 'kur', trim_scale(v_kur), 'kur_tarihi', v_kur_tarihi, 'defter', p ->> 'defter',
     'aciklama', nullif(btrim(coalesce(p ->> 'aciklama', '')), ''));
 end $$;
+
+-- Önizleme izi = satır izi + başlık (tarih, kur, kur tarihi, defter). Önizlemede görülen başlıktan farklı bir başlıkla yazım bayattır (M2810):
+-- kullanıcı onayladığı tarih / kur / defterle yazıldığını bilir.
+create function public.stk2_m8_iz(p_iz text, b jsonb) returns text
+language sql immutable set search_path = public, pg_temp as $$
+  select md5(p_iz || '|' || jsonb_build_array(b ->> 'tarih', b ->> 'kur', b ->> 'kur_tarihi', b ->> 'defter')::text)
+$$;
 
 create function public.stk2_m8_no(p_seri text, p_tarih date) returns text
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -437,7 +492,8 @@ begin
 end $$;
 
 -- Cari kaydı: para fişi (aile para, SF / AF) + TEK car_hareket. A4 hakediş kalıbı (stk2_a4o_fis_yaz). Fişin türü Satış / Alış: M7b1 cari
--- gizliliği (mg_cari_satir_gorur) ve b2 cari yazma koşulu türe göre çalışır — ikisi de aynen uygulanır.
+-- gizliliği (mg_cari_satir_gorur) ve b2 cari yazma koşulu türe göre çalışır — ikisi de aynen uygulanır. Cari satırı BELGE PARA BİRİMİNDE.
+-- Çağıran toplam > 0 olduğunda çağırır (sıfır toplamlı belge cari hareketi üretmez).
 create function public.stk2_m8_cari_yaz(f public.stk2_fatura) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -446,6 +502,7 @@ declare
   v_cid text := 'hrk-' || replace(gen_random_uuid()::text, '-', '');
   v_ek jsonb;
 begin
+  if f.toplam <= 0 then raise exception 'Sıfır toplamlı fatura cari hareketi üretmez (iç hata)' using errcode = 'M2800'; end if;
   v_fid := public.fis_no_al(v_onek);
   v_ek := jsonb_build_object('faturaId', f.id, 'faturaNo', f.no, 'matrah', f.matrah, 'kdvTutari', f.kdv_tutari, 'kur', f.kur,
     'kurTarihi', f.kur_tarihi, 'tryKarsiligi', f.toplam_try, 'tedarikciBelgeNo', f.tedarikci_belge_no);
@@ -468,86 +525,28 @@ begin
   return jsonb_build_object('stk_fis_id', v_fid, 'car_hareket_id', v_cid);
 end $$;
 
--- ───────────────────────────── AÇIK UÇLAR ─────────────────────────────
--- Önizleme. Yük: {tur: satis|alis, satirlar: [{stok_hareket_id, miktar}]}. Yazmaz. Döner: hesap (oran + kaynak her satırda) + iz.
-create function public.stk2_fatura_onizle(p jsonb) returns jsonb
-language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare
-  v_anahtar text;
-  v_tur text;
-begin
-  if p is null or jsonb_typeof(p) <> 'object' then raise exception 'Yük nesne olmalı' using errcode = 'M2800'; end if;
-  select string_agg(k, ', ' order by k) into v_anahtar from jsonb_object_keys(p) k where k not in ('tur', 'satirlar');
-  if v_anahtar is not null then raise exception 'Tanınmayan alan: % — istek reddedildi', v_anahtar using errcode = 'M2801'; end if;
-  v_tur := p ->> 'tur';
-  if v_tur = 'satis' then perform public.stk2_m8_yetki_ad('satis', 'satis');
-  elsif v_tur = 'alis' then
-    if not coalesce(public.yetki_var_mi(array['fatura'], 'alis'), false) and not coalesce(public.yetki_var_mi(array['fatura'], 'alis_onay'), false)
-       and auth.jwt() is not null and coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
-      raise exception 'Bu işlem için yetkiniz yok (gereken: fatura alış ya da alış onayı)' using errcode = '42501';
-    end if;
-  else raise exception 'tur satis ya da alis olmalı' using errcode = 'M2800';
-  end if;
-  return public.stk2_m8_hesap(v_tur, p -> 'satirlar', true);
-end $$;
-
--- Ortak yazıcı (satış kesin / alış bekleyen). p_tur satis|alis.
-create function public.stk2_m8_fatura_yaz(p jsonb, p_tur text) returns jsonb
+-- Satış faturası / alış faturası İÇ yazıcısı (izin, istek, önizleme izi çağıranda denetlenmiş). Satış → kesin (+ cari, toplam > 0 ise);
+-- alış → bekleyen. p_grup verilirse bağ BİRLİKTE (aynı işlemde yazılan sevk fişi; S-3 kapısı bagla'da), verilmezse SONRADAN.
+create function public.stk2_m8_fatura_ic(p_tur text, h jsonb, b jsonb, p_istek text, p_donem text, p_tbn text, p_grup text, p_sevk_fis text)
+  returns public.stk2_fatura
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
-  v_onceki jsonb;
-  v_donem text;
-  v_istek text;
-  h jsonb;
-  b jsonb;
   f public.stk2_fatura;
   c jsonb;
   v_bag jsonb := '[]'::jsonb;
   s jsonb;
-  v_sonuc jsonb;
-  v_tbn text;
 begin
-  v_onceki := public.stk2_a2_istek(p, case when p_tur = 'satis' then 'satis_faturasi' else 'alis_faturasi' end,
-    case when p_tur = 'satis' then array['satirlar', 'onizleme_iz', 'tarih', 'kur', 'kur_tarihi', 'defter', 'aciklama']
-         else array['satirlar', 'onizleme_iz', 'tarih', 'kur', 'kur_tarihi', 'defter', 'aciklama', 'tedarikci_belge_no'] end);
-  if v_onceki is not null then return v_onceki; end if;
-  v_donem := public.stk2_kapi();
-  perform public.stk2_m8_yetki_ad(p_tur, p_tur);
-
-  -- Stok satırlarını kimlik sırasıyla kilitle (bagla da kilitler; hesap kalanı kilitten SONRA okunsun diye burada).
-  perform 1 from public.stk2_hareket where id in (select (x ->> 'stok_hareket_id')::bigint from jsonb_array_elements(
-    case when jsonb_typeof(p -> 'satirlar') = 'array' then p -> 'satirlar' else '[]'::jsonb end) x
-    where (x ->> 'stok_hareket_id') ~ '^[0-9]{1,18}$') order by id for update;
-  h := public.stk2_m8_hesap(p_tur, p -> 'satirlar', true);
-  if nullif(p ->> 'onizleme_iz', '') is null then
-    raise exception 'Önizleme izi zorunlu: fatura önce önizlenir (oran, kaynak, tutar) — kayıt yapılmadı' using errcode = 'M2810';
-  end if;
-  if p ->> 'onizleme_iz' <> h ->> 'iz' then
-    raise exception 'Önizleme bayat: önizlemeden sonra fiyat / KDV oranı / kaynağı / para birimi değişti — yeniden önizleyin; kayıt yapılmadı'
-      using errcode = 'M2810';
-  end if;
-  b := public.stk2_m8_baslik(p, h ->> 'para_birimi');
-  if p_tur = 'alis' then
-    v_tbn := nullif(btrim(coalesce(p ->> 'tedarikci_belge_no', '')), '');
-    if v_tbn is null then raise exception 'Tedarikçinin belge numarası zorunlu (alış faturası)' using errcode = 'M2808'; end if;
-    if length(v_tbn) > 60 then raise exception 'Tedarikçi belge numarası en çok 60 karakter' using errcode = 'M2808'; end if;
-    if exists (select 1 from public.stk2_fatura x where x.tur = 'alis' and x.durum <> 'iptal' and x.cari_id = h ->> 'cari_id'
-               and lower(btrim(x.tedarikci_belge_no)) = lower(v_tbn)) then
-      raise exception 'Bu tedarikçinin % numaralı belgesi zaten kayıtlı — aynı alış faturası iki kez girilemez', v_tbn using errcode = 'M2808';
-    end if;
-  end if;
-
-  v_istek := public.stk2_a2_istek_ac(p, case when p_tur = 'satis' then 'satis_faturasi' else 'alis_faturasi' end);
   perform set_config('stk2.m8', '1', true);
   f.id := 'ft-' || replace(gen_random_uuid()::text, '-', '');
   f.no := public.stk2_m8_no(case when p_tur = 'satis' then 'SF' else 'AF' end, (b ->> 'tarih')::date);
-  f.tur := p_tur; f.donem_id := v_donem; f.cari_id := h ->> 'cari_id'; f.fatura_tarihi := (b ->> 'tarih')::date;
+  f.tur := p_tur; f.donem_id := p_donem; f.cari_id := h ->> 'cari_id'; f.fatura_tarihi := (b ->> 'tarih')::date;
   f.para_birimi := h ->> 'para_birimi'; f.kur := (b ->> 'kur')::numeric; f.kur_tarihi := (b ->> 'kur_tarihi')::date; f.defter := b ->> 'defter';
-  f.tedarikci_belge_no := v_tbn; f.aciklama := b ->> 'aciklama';
+  f.tedarikci_belge_no := p_tbn; f.aciklama := b ->> 'aciklama';
   f.matrah := (h ->> 'matrah')::numeric; f.kdv_tutari := (h ->> 'kdv_tutari')::numeric; f.toplam := (h ->> 'toplam')::numeric;
-  f.toplam_try := round(f.toplam * f.kur, 2); f.istek := v_istek; f.olusturan := auth.uid(); f.olusturma := now();
+  f.toplam_try := round(f.toplam * f.kur, 2); f.istek := p_istek; f.olusturan := auth.uid(); f.olusturma := now();
+  f.olusturan_eposta := lower(auth.jwt() ->> 'email');
+  f.islem_grubu := p_grup; f.sevk_fis_id := p_sevk_fis;
 
-  -- Bağ (M4-5): satış → sonradan + kesin; alış → sonradan + bekleyen. bagla: kapı, kalan (M2505), tür uyumu, sonradan kuralı (M2508).
   for s in select x from jsonb_array_elements(h -> 'satirlar') x loop
     v_bag := v_bag || jsonb_build_object('mali_satir_no', (s ->> 'satir_no')::int, 'stok_hareket_id', (s ->> 'stok_hareket_id')::bigint,
       'miktar', (s ->> 'miktar')::numeric);
@@ -555,8 +554,10 @@ begin
 
   if p_tur = 'satis' then
     f.durum := 'kesin';
-    c := public.stk2_m8_cari_yaz(f);
-    f.stk_fis_id := c ->> 'stk_fis_id'; f.car_hareket_id := c ->> 'car_hareket_id';
+    if f.toplam > 0 then
+      c := public.stk2_m8_cari_yaz(f);
+      f.stk_fis_id := c ->> 'stk_fis_id'; f.car_hareket_id := c ->> 'car_hareket_id';
+    end if;
   else
     f.durum := 'bekleyen';
   end if;
@@ -569,13 +570,181 @@ begin
       s ->> 'kalem_birim_id', (s ->> 'birim_fiyat')::numeric, 'kalem', (s ->> 'kdv_orani')::numeric, s ->> 'kdv_kaynak', (s ->> 'matrah')::numeric,
       (s ->> 'kdv_tutari')::numeric, (s ->> 'toplam')::numeric);
   end loop;
+  -- Bağ (M4-5): kapı, kalan (M2505), tür uyumu, birlikte → grup + bu işlem + aynı kullanıcı (M2507), sonradan → önceki işlem (M2508).
   perform public.stk2_s3_bagla(jsonb_build_object('mali_belge_tur', case when p_tur = 'satis' then 'satis_faturasi' else 'alis_faturasi' end,
-    'mali_belge_id', f.id, 'bag_turu', 'sonradan', 'durum', case when p_tur = 'satis' then 'kesin' else 'bekleyen' end, 'satirlar', v_bag));
+    'mali_belge_id', f.id, 'bag_turu', case when p_grup is null then 'sonradan' else 'birlikte' end, 'islem_grubu', p_grup,
+    'durum', case when p_tur = 'satis' then 'kesin' else 'bekleyen' end, 'satirlar', v_bag));
   perform set_config('stk2.m8', '', true);
+  return f;
+end $$;
 
-  -- Yanıtta fiyat / tutar YOK: istek kaydı (stk2_istek.sonuc) kalıcıdır; tutarlar görünümden, okuyanın görme izniyle okunur.
-  v_sonuc := jsonb_build_object('fatura_id', f.id, 'no', f.no, 'tur', f.tur, 'durum', f.durum, 'cari_id', f.cari_id, 'istek', v_istek,
-    'stk_fis_id', f.stk_fis_id, 'satir_sayisi', jsonb_array_length(h -> 'satirlar'));
+-- Yanıt (istek kaydına da yazılır): FİYAT / TUTAR YOK — stk2_istek.sonuc kalıcıdır; tutarlar görünümden, okuyanın görme izniyle okunur.
+create function public.stk2_m8_sonuc(f public.stk2_fatura, p_satir int) returns jsonb
+language sql stable set search_path = public, pg_temp as $$
+  select jsonb_build_object('fatura_id', f.id, 'no', f.no, 'tur', f.tur, 'durum', f.durum, 'cari_id', f.cari_id, 'istek', f.istek,
+    'stk_fis_id', f.stk_fis_id, 'cari_hareketi', f.car_hareket_id is not null, 'satir_sayisi', p_satir)
+$$;
+
+-- Faturalı sevkin fatura yarısının ön hesabı (kalem kipi): sevk satırlarını sevkin kullanacağı eşleme ve birim çevrimiyle ana miktara çevirir
+-- (sevk_yaz ile aynı işlevler) ve hesaplar. Önizleme ve yazım (sevk yazılmadan ÖNCE — bayat / eksik fiyat / sahte iz sevk numarası tüketmeden
+-- düşsün) kullanır. Eşleme henüz yoksa bir ALT İŞLEMDE kurulup geri alınır; kalıcı yazma yoktur.
+create function public.stk2_m8_sevk_hesap(p jsonb, p_donem text) returns jsonb
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_donem text := p_donem;
+  s jsonb;
+  v_i int := 0;
+  v_kat numeric;
+  v_urun text;
+  v_bid text;
+  v_ana numeric;
+  v_emik numeric;
+  v_satirlar jsonb := '[]'::jsonb;
+  v_kalan numeric;
+  v_anahtar text;
+  m record;
+  e public.stk2_kalem_esleme;
+  x record;
+begin
+  -- Faturalı sevk: sevk satırlarını sevkin kullanacağı eşleme ve birim çevrimiyle ana miktara çevir (sevk_yaz ile aynı işlevler).
+  if jsonb_typeof(p -> 'satirlar') is distinct from 'array' or jsonb_array_length(p -> 'satirlar') = 0 or jsonb_array_length(p -> 'satirlar') > 500 then
+    raise exception 'Sevkte 1–500 satır olmalı' using errcode = 'M2015';
+  end if;
+  if not exists (select 1 from public.siparisler where id = p ->> 'siparis_id' and tip = 'Satış') then
+    raise exception 'Satış siparişi yok: %', coalesce(p ->> 'siparis_id', '(boş)') using errcode = 'M2520';
+  end if;
+  create temp table if not exists stk2_m8_onz (kalem_id text, ana numeric, emik numeric) on commit drop;
+  truncate pg_temp.stk2_m8_onz;
+  for s in select value from jsonb_array_elements(p -> 'satirlar') loop
+    v_i := v_i + 1;
+    if jsonb_typeof(s) <> 'object' then raise exception 'Satır % nesne değil', v_i using errcode = 'M2012'; end if;
+    select string_agg(k, ', ') into v_anahtar from jsonb_object_keys(s) k
+      where k not in ('kalem_id', 'depo_id', 'girilen_miktar', 'birim_id', 'katsayi', 'ana_miktar');
+    if v_anahtar is not null then raise exception 'Satır %: tanınmayan alan % — istek reddedildi (fiyat gönderilmez)', v_i, v_anahtar using errcode = 'M2801'; end if;
+    if not exists (select 1 from public.siparis_kalemleri where id = s ->> 'kalem_id' and siparis_id = p ->> 'siparis_id') then
+      raise exception 'Satır %: kalem % bu siparişin kalemi değil', v_i, coalesce(s ->> 'kalem_id', '(boş)') using errcode = 'M2520';
+    end if;
+    -- Eşleme: sevkin kullanacağını (varsa geçerli olan + bayatlık denetimi; yoksa kimlikten kurulan) alt işlemde al, değerleri tut,
+    -- alt işlemi geri al (stk2.yaz da alt işlemle geri döner). Eşleme hatası (M2111 / M2114 …) önizlemede aynen görünür.
+    begin
+      perform set_config('stk2.yaz', '1', true);
+      e := public.stk2_a5_esleme_al(s ->> 'kalem_id', v_donem);
+      v_kat := e.katsayi; v_urun := e.urun_id; v_bid := e.birim_id; v_emik := e.ana_miktar;
+      raise exception using errcode = 'M28GA';
+    exception when sqlstate 'M28GA' then null;
+    end;
+    if not (s ? 'birim_id') then s := s || jsonb_build_object('birim_id', v_bid); end if;
+    select * into m from public.stk2_a2_miktar(s, v_urun, 'satis', v_i);
+    v_ana := m.ana;
+    insert into pg_temp.stk2_m8_onz values (s ->> 'kalem_id', v_ana, v_emik);
+    v_satirlar := v_satirlar || jsonb_build_object('kalem_id', s ->> 'kalem_id', 'katsayi', v_kat, 'miktar', v_ana);
+  end loop;
+  -- Kalem kalanı (sevk_yaz M2521 ile aynı ölçü; önizlemede bilgi — yazım kilit altında yeniden denetler).
+  for x in select o.kalem_id, sum(o.ana) ana, max(o.emik) emik from pg_temp.stk2_m8_onz o group by o.kalem_id order by o.kalem_id loop
+    v_kalan := x.emik - public.stk2_a5_kalem_sevk(x.kalem_id, v_donem);
+    if x.ana > v_kalan then
+      raise exception 'Kalem %: sevk (% ana) kalanı (%) aşıyor — fazla sevk yapılmaz', public.stk2_a2_kalem_ad(x.kalem_id), trim_scale(x.ana),
+        trim_scale(v_kalan) using errcode = 'M2521';
+    end if;
+  end loop;
+  return public.stk2_m8_hesap('satis', v_satirlar, false, 'kalem');
+end $$;
+
+-- ───────────────────────────── AÇIK UÇLAR ─────────────────────────────
+-- Önizleme. Yazmaz (kalıcı iz bırakmaz). Yük:
+--   {tur: satis|alis, satirlar: [{stok_hareket_id, miktar}], defter, tarih?, kur?, kur_tarihi?, aciklama?}      — sonradan fatura
+--   {tur: satis_sevk, siparis_id, satirlar: [sevk satırı: {kalem_id, depo_id, girilen_miktar, birim_id?, katsayi?, ana_miktar?}],
+--    defter, tarih?, kur?, kur_tarihi?, aciklama?}                                                                 — faturalı sevk (birlikte)
+-- Döner: hesap (fiyat, oran + kaynak her satırda), baslik (tarih, kur, kur tarihi, defter), toplam_try ve iz (yazımda onizleme_iz).
+-- VOLATILE: faturalı sevk önizlemesi eşlemesi henüz yazılmamış kalemin eşlemesini bir ALT İŞLEMDE kurup geri alır (sevkin kuracağı eşlemenin
+-- aynısı; adla eşleme yok). Önizleme sevk numarası tüketmez.
+create function public.stk2_fatura_onizle(p jsonb) returns jsonb
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_anahtar text;
+  v_tur text;
+  v_donem text;
+  h jsonb;
+  b jsonb;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then raise exception 'Yük nesne olmalı' using errcode = 'M2800'; end if;
+  v_tur := p ->> 'tur';
+  select string_agg(k, ', ' order by k) into v_anahtar from jsonb_object_keys(p) k
+    where k not in ('tur', 'satirlar', 'defter', 'tarih', 'kur', 'kur_tarihi', 'aciklama', case when v_tur = 'satis_sevk' then 'siparis_id' else 'tur' end);
+  if v_anahtar is not null then raise exception 'Tanınmayan alan: % — istek reddedildi', v_anahtar using errcode = 'M2801'; end if;
+  if v_tur = 'satis' then perform public.stk2_m8_yetki_ad('satis', 'satis');
+  elsif v_tur = 'satis_sevk' then
+    perform public.stk2_yetki(array['stok'], 'sevk');
+    perform public.stk2_m8_yetki_ad('satis', 'satis');
+  elsif v_tur = 'alis' then
+    if not coalesce(public.yetki_var_mi(array['fatura'], 'alis'), false) and not coalesce(public.yetki_var_mi(array['fatura'], 'alis_onay'), false)
+       and auth.jwt() is not null and coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+      raise exception 'Bu işlem için yetkiniz yok (gereken: fatura alış ya da alış onayı)' using errcode = '42501';
+    end if;
+  else raise exception 'tur satis, satis_sevk ya da alis olmalı' using errcode = 'M2800';
+  end if;
+
+  if v_tur <> 'satis_sevk' then
+    h := public.stk2_m8_hesap(v_tur, p -> 'satirlar', true, 'hareket');
+    b := public.stk2_m8_baslik(p, h ->> 'para_birimi');
+    return h - 'iz_kalem' || jsonb_build_object('baslik', b, 'toplam_try', round((h ->> 'toplam')::numeric * (b ->> 'kur')::numeric, 2),
+      'iz', public.stk2_m8_iz(h ->> 'iz', b), 'bag_turu', 'sonradan');
+  end if;
+
+  v_donem := public.stk2_kapi();
+  h := public.stk2_m8_sevk_hesap(p, v_donem);
+  b := public.stk2_m8_baslik(p, h ->> 'para_birimi');
+  return h - 'iz' - 'iz_kalem' || jsonb_build_object('baslik', b, 'toplam_try', round((h ->> 'toplam')::numeric * (b ->> 'kur')::numeric, 2),
+    'iz', public.stk2_m8_iz(h ->> 'iz_kalem', b), 'bag_turu', 'birlikte');
+end $$;
+
+-- Ortak sonradan yazıcı (satış kesin / alış bekleyen). p_tur satis|alis.
+create function public.stk2_m8_fatura_yaz(p jsonb, p_tur text) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  v_donem text;
+  v_istek text;
+  h jsonb;
+  b jsonb;
+  f public.stk2_fatura;
+  v_sonuc jsonb;
+  v_tbn text;
+begin
+  v_onceki := public.stk2_a2_istek(p, case when p_tur = 'satis' then 'satis_faturasi' else 'alis_faturasi' end,
+    case when p_tur = 'satis' then array['satirlar', 'onizleme_iz', 'tarih', 'kur', 'kur_tarihi', 'defter', 'aciklama']
+         else array['satirlar', 'onizleme_iz', 'tarih', 'kur', 'kur_tarihi', 'defter', 'aciklama', 'tedarikci_belge_no'] end);
+  if v_onceki is not null then return v_onceki; end if;
+  v_donem := public.stk2_kapi();
+  perform public.stk2_m8_yetki_ad(p_tur, p_tur);
+
+  -- Stok satırlarını kimlik sırasıyla kilitle (bagla da kilitler; hesap kalanı kilitten SONRA okunsun diye burada). Eşzamanlı iki fatura
+  -- aynı satırı isterse ikincisi birincinin bitmesini bekler, sonra kalanı görür (M2505).
+  perform 1 from public.stk2_hareket where id in (select (x ->> 'stok_hareket_id')::bigint from jsonb_array_elements(
+    case when jsonb_typeof(p -> 'satirlar') = 'array' then p -> 'satirlar' else '[]'::jsonb end) x
+    where (x ->> 'stok_hareket_id') ~ '^[0-9]{1,18}$') order by id for update;
+  h := public.stk2_m8_hesap(p_tur, p -> 'satirlar', true, 'hareket');
+  b := public.stk2_m8_baslik(p, h ->> 'para_birimi');
+  if nullif(p ->> 'onizleme_iz', '') is null then
+    raise exception 'Önizleme izi zorunlu: fatura önce önizlenir (oran, kaynak, tutar, tarih, kur, defter) — kayıt yapılmadı' using errcode = 'M2810';
+  end if;
+  if p ->> 'onizleme_iz' <> public.stk2_m8_iz(h ->> 'iz', b) then
+    raise exception 'Önizleme bayat: önizlemeden sonra fiyat / KDV oranı / kaynağı / para birimi ya da tarih / kur / defter değişti — yeniden önizleyin; kayıt yapılmadı'
+      using errcode = 'M2810';
+  end if;
+  if p_tur = 'alis' then
+    v_tbn := nullif(btrim(coalesce(p ->> 'tedarikci_belge_no', '')), '');
+    if v_tbn is null then raise exception 'Tedarikçinin belge numarası zorunlu (alış faturası)' using errcode = 'M2808'; end if;
+    if length(v_tbn) > 60 then raise exception 'Tedarikçi belge numarası en çok 60 karakter' using errcode = 'M2808'; end if;
+    if exists (select 1 from public.stk2_fatura x where x.tur = 'alis' and x.durum <> 'iptal' and x.cari_id = h ->> 'cari_id'
+               and lower(btrim(x.tedarikci_belge_no)) = lower(v_tbn)) then
+      raise exception 'Bu tedarikçinin % numaralı belgesi zaten kayıtlı — aynı alış faturası iki kez girilemez', v_tbn using errcode = 'M2808';
+    end if;
+  end if;
+
+  v_istek := public.stk2_a2_istek_ac(p, case when p_tur = 'satis' then 'satis_faturasi' else 'alis_faturasi' end);
+  f := public.stk2_m8_fatura_ic(p_tur, h, b, v_istek, v_donem, v_tbn, null, null);
+  v_sonuc := public.stk2_m8_sonuc(f, jsonb_array_length(h -> 'satirlar'));
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
@@ -587,8 +756,86 @@ language sql security definer set search_path = public, pg_temp as $$ select pub
 create function public.stk2_alis_faturasi_yaz(p jsonb) returns jsonb
 language sql security definer set search_path = public, pg_temp as $$ select public.stk2_m8_fatura_yaz(p, 'alis') $$;
 
+-- FATURALI SEVK (A1 birlikte; kullanıcı 17 Aralık): sevk + satış faturası TEK sunucu işleminde. Biri reddedilirse hiçbiri kalmaz (tek işlev =
+-- tek veritabanı işlemi; hata her iki yarıyı geri alır). Yük:
+--   {istek, siparis_id, teslim?, aciklama?, satirlar: [sevk satırı — stk2_sevk_yaz ile aynı],
+--    fatura: {onizleme_iz, defter, tarih?, kur?, kur_tarihi?, aciklama?}}
+-- İzin: stok.sevk VE fatura.satis. Sevk yarısı stk2_sevk_yaz'ın kendisi (aynı denetim ve kilitler); fiş, stk2_a2_fis_ac kancasıyla işlem
+-- grubunu taşır; fatura yarısı bu grupla BİRLİKTE bağlanır (S-3 kapısı). Tekrar gönderim: dış istek (sevk_fatura) saklı sonucu döner;
+-- iç sevk isteği dış istekten türer (istek + '/sevk'). Eşzamanlı iki faturalı sevk: sevk_yaz'ın kalem kilidi + kalan (M2521).
+create function public.stk2_sevk_faturali_yaz(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_onceki jsonb;
+  v_donem text;
+  v_istek text;
+  v_fat jsonb;
+  v_anahtar text;
+  v_grup text;
+  v_sevk jsonb;
+  v_hsat jsonb;
+  h jsonb;
+  b jsonb;
+  f public.stk2_fatura;
+  v_sonuc jsonb;
+begin
+  v_onceki := public.stk2_a2_istek(p, 'sevk_fatura', array['siparis_id', 'teslim', 'aciklama', 'satirlar', 'fatura']);
+  if v_onceki is not null then return v_onceki; end if;
+  v_donem := public.stk2_kapi();
+  perform public.stk2_yetki(array['stok'], 'sevk');
+  perform public.stk2_m8_yetki_ad('satis', 'satis');
+  v_fat := p -> 'fatura';
+  if v_fat is null or jsonb_typeof(v_fat) <> 'object' then raise exception 'fatura nesnesi zorunlu (faturalı sevk)' using errcode = 'M2800'; end if;
+  select string_agg(k, ', ' order by k) into v_anahtar from jsonb_object_keys(v_fat) k
+    where k not in ('onizleme_iz', 'defter', 'tarih', 'kur', 'kur_tarihi', 'aciklama');
+  if v_anahtar is not null then
+    raise exception 'fatura: tanınmayan alan % — istek reddedildi (fiyat / iskonto / masraf gönderilmez)', v_anahtar using errcode = 'M2801';
+  end if;
+  if nullif(v_fat ->> 'onizleme_iz', '') is null then
+    raise exception 'Önizleme izi zorunlu: faturalı sevk önce önizlenir — kayıt yapılmadı' using errcode = 'M2810';
+  end if;
+
+  -- Ön denetim (sevk yazılmadan): önizleme izi bugünkü fiyat / KDV / başlıkla uyuşmuyorsa sevk numarası tüketilmeden ret. Sevkten sonraki
+  -- denetim (aşağıda) aradaki eşzamanlı değişikliği yakalar; o yolda ve cari yazma koşulu (b2) reddinde kayıt kalmaz ama SEV sıra numarası
+  -- tüketilmiş olur (PostgreSQL dizisi işlemle geri alınmaz; faturasız sevkte M2060 / M2523 / M2526 retlerinde de böyledir).
+  h := public.stk2_m8_sevk_hesap(p, v_donem);
+  b := public.stk2_m8_baslik(v_fat, h ->> 'para_birimi');
+  if v_fat ->> 'onizleme_iz' <> public.stk2_m8_iz(h ->> 'iz_kalem', b) then
+    raise exception 'Önizleme bayat: önizlemeden sonra fiyat / KDV / para birimi / miktar ya da tarih / kur / defter değişti — sevk de fatura da yazılmadı; yeniden önizleyin'
+      using errcode = 'M2810';
+  end if;
+
+  v_istek := public.stk2_a2_istek_ac(p, 'sevk_fatura');
+  v_grup := 'sevkfat:' || md5(v_istek);
+  perform set_config('stk2.m8_grup', v_grup, true);
+  v_sevk := public.stk2_sevk_yaz(jsonb_build_object('istek', v_istek || '/sevk', 'siparis_id', p -> 'siparis_id', 'teslim', p -> 'teslim',
+    'aciklama', p -> 'aciklama', 'satirlar', p -> 'satirlar') - (case when p ? 'teslim' then '' else 'teslim' end)
+    - (case when p ? 'aciklama' then '' else 'aciklama' end));
+  perform set_config('stk2.m8_grup', '', true);
+  if not exists (select 1 from public.stk2_fis where id = v_sevk ->> 'fis_id' and islem_grubu = v_grup and olusturma = now()) then
+    -- İç istek kimliği daha önce başka bir sevkte kullanılmışsa sevk_yaz eski sonucu döner; bu işlemin sevki değildir.
+    raise exception 'Faturalı sevkin sevk yarısı bu işlemde yazılmadı (iç istek çakışması) — kayıt yapılmadı' using errcode = 'M2507';
+  end if;
+
+  select jsonb_agg(jsonb_build_object('stok_hareket_id', (x ->> 'hareket_id')::bigint, 'miktar', abs((x ->> 'miktar')::numeric))
+                   order by (x ->> 'satir_no')::int)
+    into v_hsat from jsonb_array_elements(v_sevk -> 'satirlar') x;
+  h := public.stk2_m8_hesap('satis', v_hsat, true, 'hareket');
+  b := public.stk2_m8_baslik(v_fat, h ->> 'para_birimi');
+  if v_fat ->> 'onizleme_iz' <> public.stk2_m8_iz(h ->> 'iz_kalem', b) then
+    raise exception 'Önizleme bayat: önizlemeden sonra fiyat / KDV / para birimi / miktar ya da tarih / kur / defter değişti — sevk de fatura da yazılmadı; yeniden önizleyin'
+      using errcode = 'M2810';
+  end if;
+  f := public.stk2_m8_fatura_ic('satis', h, b, v_istek, v_donem, null, v_grup, v_sevk ->> 'fis_id');
+  v_sonuc := jsonb_build_object('sevk', v_sevk - 'istek', 'fatura', public.stk2_m8_sonuc(f, jsonb_array_length(h -> 'satirlar')), 'istek', v_istek,
+    'islem_grubu', v_grup);
+  update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
+  return v_sonuc;
+end $$;
+
 -- S1 onayı. Yük: {istek, fatura_id}. Bekleyen → kesin. Kaynak yeniden hesaplanır: saklı fiyat / oran / kaynak / para birimi / katsayı
--- değiştiyse ret (bayat; fatura iptal edilip yeniden kesilir). Bağların tamamı hâlâ bekleyen olmalı.
+-- değiştiyse ret (bayat; fatura iptal edilip yeniden kesilir). Bağların tamamı hâlâ bekleyen olmalı. Hazırlayan kendi faturasını iki yetkisi
+-- de varsa onaylayabilir (kullanıcı 17 Aralık); hazırlayan (olusturan*) ve onaylayan (onaylayan*) ayrı sütunlarda iz bırakır.
 create function public.stk2_alis_faturasi_onayla(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -619,7 +866,7 @@ begin
       using errcode = 'M2811';
   end if;
   h := public.stk2_m8_hesap('alis', (select jsonb_agg(jsonb_build_object('stok_hareket_id', stok_hareket_id, 'miktar', miktar) order by satir_no)
-    from public.stk2_fatura_satir where fatura_id = f.id), false);
+    from public.stk2_fatura_satir where fatura_id = f.id), false, 'hareket');
   select count(*) into v_fark from public.stk2_fatura_satir fs join jsonb_array_elements(h -> 'satirlar') x on (x ->> 'satir_no')::int = fs.satir_no
     where fs.fatura_id = f.id and ((x ->> 'birim_fiyat')::numeric is distinct from fs.birim_fiyat or (x ->> 'kdv_orani')::numeric is distinct from fs.kdv_orani
       or x ->> 'kdv_kaynak' is distinct from fs.kdv_kaynak or (x ->> 'katsayi')::numeric is distinct from fs.katsayi
@@ -631,11 +878,12 @@ begin
   v_istek := public.stk2_a2_istek_ac(p, 'alis_fatura_onay');
   perform set_config('stk2.m8', '1', true);
   perform public.stk2_s3_bag_kesinlestir('alis_faturasi', f.id);
-  c := public.stk2_m8_cari_yaz(f);
+  if f.toplam > 0 then c := public.stk2_m8_cari_yaz(f); end if;
   update public.stk2_fatura set durum = 'kesin', stk_fis_id = c ->> 'stk_fis_id', car_hareket_id = c ->> 'car_hareket_id', onaylayan = auth.uid(),
-    onay_zamani = now() where id = f.id;
+    onaylayan_eposta = lower(auth.jwt() ->> 'email'), onay_zamani = now() where id = f.id
+    returning * into f;
   perform set_config('stk2.m8', '', true);
-  v_sonuc := jsonb_build_object('fatura_id', f.id, 'no', f.no, 'durum', 'kesin', 'stk_fis_id', c ->> 'stk_fis_id', 'istek', v_istek);
+  v_sonuc := public.stk2_m8_sonuc(f, v_n) || jsonb_build_object('istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
 end $$;
@@ -662,17 +910,65 @@ begin
   select * into f from public.stk2_fatura where id = p ->> 'fatura_id' for update;
   if not found or f.tur <> 'alis' then raise exception 'Alış faturası bulunamadı' using errcode = 'M2813'; end if;
   if f.durum = 'kesin' then
-    raise exception 'Kesin fatura % sıradan iptal edilemez — mali düzeltme belgesi (açık iş)', f.no using errcode = 'M2809';
+    raise exception 'Kesin fatura % sıradan iptal edilemez — mali düzeltme / iade belgesi henüz yok (açık iş)', f.no using errcode = 'M2809';
   end if;
   if f.durum <> 'bekleyen' then raise exception 'Fatura % zaten iptal' , f.no using errcode = 'M2813'; end if;
   v_istek := public.stk2_a2_istek_ac(p, 'alis_fatura_iptal');
   perform set_config('stk2.m8', '1', true);
   perform public.stk2_s3_bag_coz('alis_faturasi', f.id, 'alış faturası iptal: ' || v_neden);
-  update public.stk2_fatura set durum = 'iptal', iptal_eden = auth.uid(), iptal_zamani = now(), iptal_nedeni = v_neden where id = f.id;
+  update public.stk2_fatura set durum = 'iptal', iptal_eden = auth.uid(), iptal_eden_eposta = lower(auth.jwt() ->> 'email'), iptal_zamani = now(),
+    iptal_nedeni = v_neden where id = f.id;
   perform set_config('stk2.m8', '', true);
   v_sonuc := jsonb_build_object('fatura_id', f.id, 'no', f.no, 'durum', 'iptal', 'istek', v_istek);
   update public.stk2_istek set sonuc = v_sonuc where istek = v_istek;
   return v_sonuc;
+end $$;
+
+-- Belirsiz sonucun doğrulanması (istemci: yanıt gelmedi → aynı istek kimliğiyle sor). Yalnız kendi fatura isteği; yalnız fatura izni olan
+-- (ya da sevk + fatura) kullanıcı. Döner {islem, sonuc (DAR: kimlik / numara / durum — tutar yok), zaman} ya da null (işlenmiş istek yok).
+-- stk2_istek_sonuc (M3) stok / üretim izni ister: yalnız fatura izni olan kullanıcı orada 42501 alır — bu yüzden ayrı uç.
+create function public.stk2_fatura_istek_sonuc(p_istek text) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  x public.stk2_istek;
+  s jsonb;
+begin
+  if auth.jwt() is not null and coalesce(auth.jwt() ->> 'role', '') <> 'service_role' then
+    if not coalesce(public.yetki_var_mi(array['fatura'], 'satis'), false) and not coalesce(public.yetki_var_mi(array['fatura'], 'alis'), false)
+       and not coalesce(public.yetki_var_mi(array['fatura'], 'alis_onay'), false) then
+      raise exception 'Bu işlem için yetkiniz yok (gereken: bir fatura yetkisi)' using errcode = '42501';
+    end if;
+    select * into x from public.stk2_istek i where i.istek = p_istek and i.kullanici is not null and i.kullanici = auth.uid()
+      and i.islem in ('satis_faturasi', 'alis_faturasi', 'alis_fatura_onay', 'alis_fatura_iptal', 'sevk_fatura');
+  else
+    select * into x from public.stk2_istek i where i.istek = p_istek
+      and i.islem in ('satis_faturasi', 'alis_faturasi', 'alis_fatura_onay', 'alis_fatura_iptal', 'sevk_fatura');
+  end if;
+  if not found then return null; end if;
+  s := case when x.islem = 'sevk_fatura' then coalesce(x.sonuc -> 'fatura', '{}'::jsonb) || jsonb_build_object('sevk_no', x.sonuc -> 'sevk' ->> 'no',
+         'sevk_fis_id', x.sonuc -> 'sevk' ->> 'fis_id') else coalesce(x.sonuc, '{}'::jsonb) end;
+  return jsonb_build_object('islem', x.islem, 'zaman', x.zaman, 'sonuc', (select coalesce(jsonb_object_agg(e.key, e.value), '{}'::jsonb) from jsonb_each(s) e
+    where e.key in ('fatura_id', 'no', 'tur', 'durum', 'cari_hareketi', 'sevk_no', 'sevk_fis_id', 'istek')));
+end $$;
+
+-- A1 kancası: stk2_a2_fis_ac (M2) yalnız faturalı sevk içinde (stk2.m8_grup dolu) SEV fişine işlem grubunu yazar ve S-3 grup işaretini
+-- (stk2.grup_yazildi, M1 stk2_fis_yaz ile aynı biçim) koyar. Başka her çağrıda (faturasız sevk dahil) davranış M2 özgün işleviyle AYNI.
+-- Geri alma özgün metni geri yükler (M8-fatura-geri-al.sql).
+create or replace function public.stk2_a2_fis_ac(p_tur text, p_donem text, p_istek text, p_kaynak text, p_hedef text, p_neden text, p_aciklama text)
+  returns public.stk2_fis
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  f public.stk2_fis;
+  v_grup text := case when p_tur = 'SEV' then nullif(current_setting('stk2.m8_grup', true), '') end;
+begin
+  insert into public.stk2_fis (no, tur, donem_id, istek, kaynak_depo_id, hedef_depo_id, neden_id, aciklama, olusturan, islem_grubu)
+    values (p_tur || '-' || to_char(now(), 'YYMMDD') || lpad(nextval('public.stk2_fis_no_seq')::text, 6, '0'), p_tur, p_donem, p_istek,
+      p_kaynak, p_hedef, p_neden, nullif(p_aciklama, ''), auth.uid(), v_grup)
+    returning * into f;
+  if v_grup is not null then
+    perform set_config('stk2.grup_yazildi', coalesce(current_setting('stk2.grup_yazildi', true), '') || '|' || v_grup || '|', true);
+  end if;
+  return f;
 end $$;
 
 -- ───────────────────────────── OKUMA (görünümler; tutar maskeli) ─────────────────────────────
@@ -694,14 +990,15 @@ $$;
 
 create view public.stk2_fatura_v with (security_barrier) as
   select f.id, f.no, f.tur, f.durum, f.cari_id, c.unvan as cari_ad, f.fatura_tarihi, f.para_birimi, f.kur, f.kur_tarihi, f.defter, f.tedarikci_belge_no,
-    f.aciklama, f.stk_fis_id, f.olusturma, f.onay_zamani, f.iptal_zamani, f.iptal_nedeni,
+    f.aciklama, f.stk_fis_id, f.car_hareket_id is not null as cari_hareketi, f.islem_grubu, f.sevk_fis_id, sf.no as sevk_fis_no,
+    f.olusturan_eposta, f.olusturma, f.onaylayan_eposta, f.onay_zamani, f.iptal_eden_eposta, f.iptal_zamani, f.iptal_nedeni,
     (select count(*) from public.stk2_fatura_satir s where s.fatura_id = f.id) as satir_sayisi,
     not public.stk2_m8_tutar_gorur(f.tur) as tutar_gizli,
     case when public.stk2_m8_tutar_gorur(f.tur) then f.matrah end as matrah,
     case when public.stk2_m8_tutar_gorur(f.tur) then f.kdv_tutari end as kdv_tutari,
     case when public.stk2_m8_tutar_gorur(f.tur) then f.toplam end as toplam,
     case when public.stk2_m8_tutar_gorur(f.tur) then f.toplam_try end as toplam_try
-  from public.stk2_fatura f left join public.cariler c on c.id = f.cari_id
+  from public.stk2_fatura f left join public.cariler c on c.id = f.cari_id left join public.stk2_fis sf on sf.id = f.sevk_fis_id
   where public.stk2_m8_okur(f.tur);
 
 create view public.stk2_fatura_satir_v with (security_barrier) as
@@ -738,13 +1035,35 @@ create view public.stk2_kabul_faturalanacak_v with (security_barrier) as
     left join public.urunler u on u.id = ks.urun_id
   where public.stk2_m8_okur('alis');
 
+-- Satış: faturalanacak irsaliye satırları (fiyatsız; M4-5 kalanı satır içinde). Fatura izni olan ama stok / sipariş okuma izni olmayan
+-- kullanıcı da faturalayacağı satırı görebilsin diye (stk2_sevk_satir_v stk2_a5_okur ister). Yalnız geçerli (geri alınmamış) satırlar.
+create view public.stk2_sevk_faturalanacak_v with (security_barrier) as
+  select s.id as sevk_satir_id, s.fis_id, f.no as fis_no, f.olusturma as tarih, s.satir_no, s.siparis_id, sp.siparis_no, sv.cari_id, c.unvan as cari_ad,
+    s.kalem_id, s.urun_id, u.ad as urun_ad, r.ad as renk_ad, o.ad as olcu_ad, s.girilen_miktar, b.ad as birim_ad, s.miktar, s.hareket_id as stok_hareket_id,
+    coalesce((select sum(x.miktar) from public.stk2_s3_bag x where x.stok_hareket_id = h.id and x.durum = 'kesin'), 0) as faturalanan_kesin,
+    abs(h.miktar)
+      - coalesce((select sum(x.miktar) from public.stk2_s3_bag x where x.stok_hareket_id = h.id and x.durum <> 'cozuldu'), 0)
+      - coalesce((select sum(x.miktar) from public.stk2_s3_iade_bag x where x.kaynak_hareket_id = h.id and not x.cozuldu), 0) as faturalanabilir
+  from public.stk2_sevk_satir s
+    join public.stk2_sevk sv on sv.fis_id = s.fis_id
+    join public.stk2_fis f on f.id = s.fis_id and not f.iptal
+    join public.stk2_hareket h on h.id = s.hareket_id and not h.iptal
+    left join public.siparisler sp on sp.id = s.siparis_id
+    left join public.cariler c on c.id = sv.cari_id
+    left join public.stk_varyant v on v.id = s.varyant_id
+    left join public.urunler u on u.id = s.urun_id
+    left join public.stk_renk r on r.id = v.renk_id
+    left join public.stk_olcu o on o.id = v.olcu_id
+    left join public.birim b on b.id = s.girilen_birim_id
+  where public.stk2_m8_okur('satis');
+
 -- Denetim (M8). Hepsi 0 olmalı. İşlev çağrısı yok.
 create view public.stk2_m8_denetim_v as
   select 'F1'::text as kod, 'kesin faturanın para fişi / cari satırı yok, iptal ya da tutarı / birimi / carisi / yönü uyuşmuyor'::text as aciklama, count(*) as sayi
     from public.stk2_fatura f
     left join public.stk_fis sf on sf.id = f.stk_fis_id
     left join public.car_hareket ch on ch.id = f.car_hareket_id
-    where f.durum = 'kesin' and (sf.id is null or ch.id is null or sf.iptal or ch.iptal or ch.fis_id is distinct from sf.id or ch.tutar <> f.toplam
+    where f.durum = 'kesin' and f.toplam > 0 and (sf.id is null or ch.id is null or sf.iptal or ch.iptal or ch.fis_id is distinct from sf.id or ch.tutar <> f.toplam
       or ch.para_birimi is distinct from f.para_birimi or ch.cari_id <> f.cari_id or sf.tutar <> f.toplam
       or ch.yon is distinct from case when f.tur = 'satis' then 'Borç' else 'Alacak' end
       or (select count(*) from public.car_hareket x where x.fis_id = sf.id) <> 1)
@@ -772,7 +1091,19 @@ create view public.stk2_m8_denetim_v as
   union all
   select 'F6', 'faturalı miktar stok satırını aşıyor', count(*) from (
     select h.id from public.stk2_hareket h join public.stk2_s3_bag b on b.stok_hareket_id = h.id and b.durum <> 'cozuldu'
-    group by h.id, h.miktar having sum(b.miktar) > abs(h.miktar)) z;
+    group by h.id, h.miktar having sum(b.miktar) > abs(h.miktar)) z
+  union all
+  select 'F7', 'sıfır toplamlı ya da kesin olmayan faturanın para fişi / cari satırı var (fatura kimliğiyle)', count(*) from public.stk2_fatura f
+    where (f.durum <> 'kesin' or f.toplam = 0)
+      and (f.stk_fis_id is not null or exists (select 1 from public.car_hareket ch where ch.ek ->> 'faturaId' = f.id)
+           or exists (select 1 from public.stk_fis x where x.istek = 'fatura:' || f.id))
+  union all
+  select 'F8', 'birlikte (faturalı sevk) faturanın sevk fişi grubu / bağ türü uyuşmuyor', count(*) from public.stk2_fatura f
+    where f.islem_grubu is not null and (
+      not exists (select 1 from public.stk2_fis x where x.id = f.sevk_fis_id and x.tur = 'SEV' and x.islem_grubu = f.islem_grubu)
+      or exists (select 1 from public.stk2_s3_bag b where b.mali_belge_id = f.id and (b.bag_turu <> 'birlikte' or b.islem_grubu is distinct from f.islem_grubu))
+      or exists (select 1 from public.stk2_fatura_satir s join public.stk2_hareket h on h.id = s.stok_hareket_id
+                 where s.fatura_id = f.id and h.fis_id <> f.sevk_fis_id));
 
 -- ───────────────────────────── ERİŞİM ─────────────────────────────
 do $$
@@ -787,25 +1118,25 @@ begin
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
   end loop;
-  foreach t in array array['stk2_fatura_v', 'stk2_fatura_satir_v', 'stk2_kabul_faturalanacak_v', 'stk2_m8_denetim_v'] loop
+  foreach t in array array['stk2_fatura_v', 'stk2_fatura_satir_v', 'stk2_kabul_faturalanacak_v', 'stk2_sevk_faturalanacak_v', 'stk2_m8_denetim_v'] loop
     execute format('revoke all on public.%I from public', t);
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
   end loop;
   if 'authenticated' = any (roller) then
-    foreach t in array array['stk2_fatura_v', 'stk2_fatura_satir_v', 'stk2_kabul_faturalanacak_v'] loop
+    foreach t in array array['stk2_fatura_v', 'stk2_fatura_satir_v', 'stk2_kabul_faturalanacak_v', 'stk2_sevk_faturalanacak_v'] loop
       execute format('grant select on public.%I to authenticated', t);
     end loop;
   end if;
   for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
            where n.nspname = 'public' and (p.proname like 'stk2_m8%' or p.proname in ('stk2_fatura_onizle', 'stk2_satis_faturasi_yaz', 'stk2_alis_faturasi_yaz',
-             'stk2_alis_faturasi_onayla', 'stk2_alis_faturasi_iptal')) loop
+             'stk2_alis_faturasi_onayla', 'stk2_alis_faturasi_iptal', 'stk2_sevk_faturali_yaz', 'stk2_fatura_istek_sonuc')) loop
     execute format('revoke all on function %s from public', t);
     foreach r in array roller loop execute format('revoke all on function %s from %I', t, r); end loop;
   end loop;
   if 'authenticated' = any (roller) then
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
              where n.nspname = 'public' and p.proname in ('stk2_fatura_onizle', 'stk2_satis_faturasi_yaz', 'stk2_alis_faturasi_yaz', 'stk2_alis_faturasi_onayla',
-               'stk2_alis_faturasi_iptal', 'stk2_m8_okur', 'stk2_m8_tutar_gorur') loop
+               'stk2_alis_faturasi_iptal', 'stk2_sevk_faturali_yaz', 'stk2_fatura_istek_sonuc', 'stk2_m8_okur', 'stk2_m8_tutar_gorur') loop
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;

@@ -1,4 +1,4 @@
-// DİLİM 8 FATURA sınaması (243 §7 F8-1, F8-3 … F8-8; F8-2 A1 birlikte ve F8-9 ekran bu dosyada YOK) — temiz kurulum zinciri (kur.sh, M8 dahil)
+// DİLİM 8 FATURA sınaması (243 §7 F8-1 … F8-8; F8-2 A1 birlikte = faturalı sevk dahil; F8-9 ekran bu dosyada YOK — f8-ekran.js) — temiz kurulum zinciri (kur.sh, M8 dahil)
 // üzerinde, oturumlu (PostgREST benzetimi). Yalnız yerel: kendi tabanını (TK_F8_DB, varsayılan tk_f8s) siler ve kurar. TK_F8_SABLON=<db> verilirse
 // kur.sh yerine o şablondan kopyalar (geliştirme koşusu; kabul koşusu taze kurulumdur). Çıktı: cikti/f8.txt (kullanıcılar @atolye.local).
 //
@@ -28,7 +28,7 @@ const KUL = {
   yon: "tk-yonetici@atolye.local", depo: "tk-depo@atolye.local", sevk: "tk-sevk@atolye.local", sevksil: "tk-sevk-sil@atolye.local",
   fs: "tk-fatura-satis@atolye.local", fsb2: "tk-fatura-satis-carisiz@atolye.local", fsfiyatsiz: "tk-fatura-fiyatsiz@atolye.local",
   fa: "tk-fatura-alis@atolye.local", fo: "tk-fatura-onay@atolye.local", okur: "tk-cari-okur@atolye.local", dar: "tk-dar@atolye.local",
-  satin: "tk-satinalma@atolye.local",
+  satin: "tk-satinalma@atolye.local", sevkfat: "tk-sevk-fatura@atolye.local", sevkfatb2: "tk-sevk-fatura-carisiz@atolye.local", fao: "tk-fatura-alis-onay@atolye.local",
 };
 const sub = (e) => `00000000-0000-4000-8000-${crypto.createHash("md5").update(e).digest("hex").slice(0, 12)}`;
 const iddia = (e) => JSON.stringify({ role: "authenticated", email: e, sub: sub(e) });
@@ -61,7 +61,7 @@ const n = (x) => (x === null || x === undefined ? null : String(Number(x)));
 async function main() {
   fs.mkdirSync(path.dirname(CIKTI), { recursive: true });
   yaz(`# Dilim 8 fatura sınaması — uygulama sürümü ${SURUM}; paket stok-v2/model2/M8-fatura.sql; zincir stok-v2/temiz-kurulum/kur.sh`);
-  yaz(`# Not: iç mali kayıt — resmî e-fatura entegrasyonu değildir. Kapsam dışı: F8-2 (A1 birlikte), F8-9 (ekran).`);
+  yaz(`# Not: iç mali kayıt — resmî e-fatura entegrasyonu değildir. Mali düzeltme / iade faturası YOK (kesin fatura değişmez). Kapsam dışı: F8-9 (ekran; f8-ekran.js).`);
   psql("postgres", `drop database if exists ${DB}`); // yalnız bu sınamanın kendi tabanı
   if (process.env.TK_F8_SABLON) {
     psql("postgres", `create database ${DB} template ${process.env.TK_F8_SABLON}`);
@@ -91,6 +91,12 @@ async function main() {
       yetkiler: { fatura: { alis_onay: true }, fiyat: { alisGor: true, cariGor: true }, cari: { goruntuleme: true, kaydetme: true } } },
     { id: "u-okur", kullaniciAdi: "CariOkur", eposta: KUL.okur, rol: "Personel", yetkiler: { cari: { goruntuleme: true } } },
     { id: "u-dar", kullaniciAdi: "Dar", eposta: KUL.dar, rol: "Personel", yetkiler: { stok: { goruntuleme: true } } },
+    { id: "u-sevkfat", kullaniciAdi: "SevkFatura", eposta: KUL.sevkfat, rol: "Personel",
+      yetkiler: { stok: { goruntuleme: true, sevk: true }, fatura: { satis: true }, fiyat: { satisGor: true, cariGor: true }, cari: { goruntuleme: true, kaydetme: true } } },
+    { id: "u-sevkfatb2", kullaniciAdi: "SevkFaturaCarisiz", eposta: KUL.sevkfatb2, rol: "Personel",
+      yetkiler: { stok: { goruntuleme: true, sevk: true }, fatura: { satis: true }, fiyat: { satisGor: true, cariGor: true }, cari: { goruntuleme: true } } },
+    { id: "u-fao", kullaniciAdi: "FaturaAlisOnay", eposta: KUL.fao, rol: "Personel",
+      yetkiler: { fatura: { alis: true, alis_onay: true }, fiyat: { alisGor: true, cariGor: true }, cari: { goruntuleme: true, kaydetme: true } } },
   ];
   const hz = [];
   const adim = async (ad, e, sql, p) => { const y = await oturum(e, sql, p); hz.push(`${ad}:${y.ok ? "ok" : sonuc(y)}`); return y; };
@@ -115,7 +121,7 @@ async function main() {
     ('c-mus2', 'Sınama Müşteri İki', 'Müşteri', '{}'::jsonb), ('c-ted', 'Sınama Tedarikçi', 'Tedarikçi', '{}'::jsonb)`);
   await adim("siparişler", KUL.yon, `insert into siparisler (id, siparis_no, tip, cari_id, durum) values
     ('ss-1', 'SS-1', 'Satış', 'c-mus', 'Onaylandı'), ('ss-3', 'SS-3', 'Satış', 'c-mus', 'Onaylandı'), ('ss-2', 'SS-2', 'Satış', 'c-mus2', 'Onaylandı'),
-    ('ss-4', 'SS-4', 'Satış', 'c-mus', 'Onaylandı'), ('as-1', 'AS-1', 'Alış', 'c-ted', 'Onaylandı')`);
+    ('ss-4', 'SS-4', 'Satış', 'c-mus', 'Onaylandı'), ('ss-5', 'SS-5', 'Satış', 'c-mus', 'Onaylandı'), ('as-1', 'AS-1', 'Alış', 'c-ted', 'Onaylandı')`);
   const kal = (id, sp, miktar, birim, fiyat, varyant, birimId, ek = {}, pb = "TRY") => ({ id, siparis_id: sp, urun_id: "u-mamul", urun_ad: "Sınama Ayakkabı",
     renk: "Siyah", beden: varyant === V41 ? "41" : "40", miktar, birim, fiyat, para_birimi: pb, ek: { ...ek, stk2: { varyant_id: varyant, birim_id: birimId } } });
   await adim("kalemler", KUL.yon, "select alt_yaz($1::jsonb) r", [JSON.stringify({ siparis_kalemleri: { satirlar: [
@@ -125,9 +131,10 @@ async function main() {
     kal("sk-4", "ss-3", 5, "Çift", 0, V40, B.cf, { kdvOrani: 0 }),              // AÇIK 0 fiyat, %0 KDV
     kal("sk-5", "ss-2", 5, "Çift", 200, V40, B.cf, { kdvOrani: 20 }),           // başka cari
     kal("sk-6", "ss-4", 10, "Çift", 10, V40, B.cf, { kdvOrani: 20 }, "$"),      // döviz (USD)
+    kal("sk-7", "ss-5", 2, "Çift", 0.05, V40, B.cf, { kdvOrani: 10 }),          // satır başı KDV yuvarlaması (0,005 → 0,01)
     kal("ak-1", "as-1", 30, "Çift", 100, V40, B.cf)] } })]);                     // alış; KDV üründen
   const hzKotu = hz.filter((y) => !y.endsWith(":ok"));
-  ok("H-0 hazırlık (kullanıcılar, ürün + 2 varyant, depo, koli 12, giriş, 3 cari, 5 sipariş, 7 kalem)", hzKotu.length === 0 && V40 && V41,
+  ok("H-0 hazırlık (kullanıcılar, ürün + 2 varyant, depo, koli 12, giriş, 3 cari, 6 sipariş, 8 kalem)", hzKotu.length === 0 && V40 && V41,
     hzKotu.length ? hzKotu.join(" · ") : `${hz.length} adım`);
 
   const sevk = (e, yuk) => oturum(e, "select stk2_sevk_yaz($1::jsonb) r", [JSON.stringify(yuk)]);
@@ -146,7 +153,8 @@ async function main() {
   ok("H-1 altı irsaliye (fiyat görmeyen sevk kullanıcısıyla): SS-1 ×3, SS-3, SS-2, SS-4", [h11, h12, h13, h21, h34, h45, h56, h72].every(Boolean),
     [S1, S2, S3, S4, S5, S7].map((s) => s.hata || s.no).join(" · "));
 
-  const onizle = (e, tur, sat) => oturum(e, "select stk2_fatura_onizle($1::jsonb) r", [JSON.stringify({ tur, satirlar: sat })]);
+  // Önizleme başlığı (defter zorunlu; tarih / kur / kur tarihi) önizleme izine girer: yazım aynı başlıkla yapılmalı.
+  const onizle = (e, tur, sat, bas = {}) => oturum(e, "select stk2_fatura_onizle($1::jsonb) r", [JSON.stringify({ tur, satirlar: sat, defter: "Genel", ...bas })]);
   const sfYaz = (e, yuk) => oturum(e, "select stk2_satis_faturasi_yaz($1::jsonb) r", [JSON.stringify(yuk)]);
   const afYaz = (e, yuk) => oturum(e, "select stk2_alis_faturasi_yaz($1::jsonb) r", [JSON.stringify(yuk)]);
   const L = (hid, m) => ({ stok_hareket_id: hid, miktar: m });
@@ -243,17 +251,29 @@ async function main() {
   await fx("update urunler set kdv_orani = 20 where id = 'u-mamul'");
 
   // ── K-8-3 kur ──
-  const on6 = await onizle(KUL.fs, "satis", [L(h56, 4)]);
-  const kurYuk = (ek) => ({ istek: ist("sf"), satirlar: [L(h56, 4)], onizleme_iz: on6.ok ? on6.d.iz : "x", defter: "Genel", ...ek });
-  const k1 = await sfYaz(KUL.fs, kurYuk({}));
-  const k2 = await sfYaz(KUL.fs, kurYuk({ kur: 0, kur_tarihi: "2026-12-15" }));
-  const k3 = await sfYaz(KUL.fs, kurYuk({ kur: 32.5 }));
-  ok("F8-K3a dövizli (USD) faturada kur yok / 0 / kur tarihi yok → ret", ret(k1, "M2807") && ret(k2, "M2807") && ret(k3, "M2807"), [k1, k2, k3].map(sonuc).join(" · "));
-  const k4 = await sfYaz(KUL.fs, kurYuk({ kur: 32.5, kur_tarihi: "2026-12-15" }));
-  x = k4.ok ? await satir(`select f.para_birimi pb, trim_scale(f.kur)::text kur, f.kur_tarihi::text kt, trim_scale(f.toplam)::text t, trim_scale(f.toplam_try)::text tt,
+  const k1 = await onizle(KUL.fs, "satis", [L(h56, 4)]);
+  const k2 = await onizle(KUL.fs, "satis", [L(h56, 4)], { kur: 0, kur_tarihi: "2026-12-15" });
+  const k3 = await onizle(KUL.fs, "satis", [L(h56, 4)], { kur: 32.5 });
+  ok("F8-K3a dövizli (USD) faturada kur yok / 0 / kur tarihi yok → önizleme reddeder", ret(k1, "M2807") && ret(k2, "M2807") && ret(k3, "M2807"), [k1, k2, k3].map(sonuc).join(" · "));
+  const kurBas = { kur: 32.5, kur_tarihi: "2026-12-15" };
+  const on6 = await onizle(KUL.fs, "satis", [L(h56, 4)], kurBas);
+  ok("F8-K3e önizleme başlığı ve TRY karşılığı döner (fiyat, KDV oranı + kaynağı, kur, kur tarihi, belge tarihi = bugün, defter, toplam)",
+    on6.ok && on6.d.baslik.kur === 32.5 && on6.d.baslik.kur_tarihi === "2026-12-15" && on6.d.baslik.tarih === await deger("select ((now() at time zone 'Europe/Istanbul')::date)::text")
+      && on6.d.baslik.defter === "Genel" && n(on6.d.toplam_try) === "1560" && on6.d.para_birimi === "USD" && on6.d.satirlar[0].kdv_kaynak === "kalem",
+    on6.ok ? JSON.stringify({ b: on6.d.baslik, tt: on6.d.toplam_try }) : sonuc(on6));
+  const kurYuk = (ek) => ({ istek: ist("sf"), satirlar: [L(h56, 4)], onizleme_iz: on6.ok ? on6.d.iz : "x", defter: "Genel", ...kurBas, ...ek });
+  const k5 = await sfYaz(KUL.fs, kurYuk({ kur: 33 }));
+  const k6 = await sfYaz(KUL.fs, kurYuk({ defter: "Resmi" }));
+  ok("F8-K3f önizlemede görülenden farklı kur ya da defterle yazım bayat sayılır (başlık önizleme izinde)", ret(k5, "M2810") && ret(k6, "M2810"), `${sonuc(k5)} · ${sonuc(k6)}`);
+  const k4 = await sfYaz(KUL.fs, kurYuk({}));
+  x = k4.ok ? await satir(`select f.para_birimi pb, trim_scale(f.kur)::text kur, f.kur_tarihi::text kt, f.fatura_tarihi::text ft, trim_scale(f.toplam)::text t, trim_scale(f.toplam_try)::text tt,
       (select para_birimi || '/' || trim_scale(tutar)::text || '/' || (ek ->> 'tryKarsiligi') from car_hareket where id = f.car_hareket_id) ch from stk2_fatura f where id = $1`, [k4.d.fatura_id]) : {};
-  ok("F8-K3b USD fatura: 4×10 %20 = 48 USD; kur 32,5 ve tarihi sabitlendi; TRY karşılığı 1560 (sunucu); cari satırı USD",
-    k4.ok && x.pb === "USD" && x.kur === "32.5" && x.kt === "2026-12-15" && x.t === "48" && x.tt === "1560" && x.ch === "USD/48/1560.00", `${sonuc(k4)} · ${JSON.stringify(x)}`);
+  ok("F8-K3b USD fatura: 4×10 %20 = 48 USD; kur 32,5 ve kur tarihi (15 Ara) belge tarihinden (bugün) ayrı sabitlendi; TRY karşılığı 1560 (sunucu); cari satırı USD",
+    k4.ok && x.pb === "USD" && x.kur === "32.5" && x.kt === "2026-12-15" && x.ft === on6.d.baslik.tarih && x.t === "48" && x.tt === "1560" && x.ch === "USD/48/1560.00",
+    `${sonuc(k4)} · ${JSON.stringify(x)}`);
+  r = await onizle(KUL.fs, "satis", [L(h72, 6)], { tarih: await deger("select ((now() at time zone 'Europe/Istanbul')::date + 1)::text") });
+  const r5 = await onizle(KUL.fs, "satis", [L(h72, 6)], { defter: "" });
+  ok("F8-K3g gelecek tarihli belge ve defteri boş belge önizlemede reddedilir", ret(r, "M2807") && ret(r5, "M2807"), `${sonuc(r)} · ${sonuc(r5)}`);
   const on7 = await onizle(KUL.fs, "satis", [L(h72, 6)]);
   r = await sfYaz(KUL.fs, { istek: ist("sf"), satirlar: [L(h72, 6)], onizleme_iz: on7.ok ? on7.d.iz : "x", defter: "Genel", kur: 2 });
   ok("F8-K3c TRY faturada 1 dışı kur reddedilir", ret(r, "M2807"), sonuc(r));
@@ -263,7 +283,8 @@ async function main() {
   // ── K-8-6: mevcut cari yazma koşulu (b2) korunur ──
   r = await sfYaz(KUL.fsb2, { istek: ist("sf"), satirlar: [L(h72, 6)], onizleme_iz: on7.ok ? on7.d.iz : "x", defter: "Genel" });
   ok("F8-K6a fatura.satis + fiyat görme olup cari / muhasebe / fiş kaydetmesi olmayan kullanıcı: b2 cari koşulu reddeder (gevşetilmedi)", ret(r, "42501"), sonuc(r));
-  r = await sfYaz(KUL.fs, { istek: ist("sf"), satirlar: [L(h72, 6)], onizleme_iz: on7.ok ? on7.d.iz : "x", defter: "Genel", tarih: "2026-11-30", aciklama: "Kasım faturası" });
+  const on7k = await onizle(KUL.fs, "satis", [L(h72, 6)], { tarih: "2026-11-30" });
+  r = await sfYaz(KUL.fs, { istek: ist("sf"), satirlar: [L(h72, 6)], onizleme_iz: on7k.ok ? on7k.d.iz : "x", defter: "Genel", tarih: "2026-11-30", aciklama: "Kasım faturası" });
   ok("F8-K6b aynı satırı yetkili kullanıcı faturalar (geçmiş tarihli)", r.ok, sonuc(r));
   const F3 = r.ok ? r.d : {};
 
@@ -364,14 +385,159 @@ async function main() {
   const r4 = await oturum(KUL.okur, "select yon || '/' || para_birimi r from car_hareket where id = $1", [ch1]);
   ok("F8-5f faturanın cari satırı mevcut M7b1 kuralıyla okunur: satır açık, tutar sütunu oturumlu kullanıcıya kapalı (yeni istisna yok)",
     ret(r, "42501") && r4.ok && r4.d === "Borç/TRY", `${sonuc(r)} · ${r4.ok ? r4.d : sonuc(r4)}`);
+  const sfv = await oturum(KUL.fs, "select json_agg(json_build_object('h', stok_hareket_id, 'b', faturalanabilir) order by stok_hareket_id) r from stk2_sevk_faturalanacak_v where faturalanabilir > 0");
+  const sfv2 = await oturum(KUL.fs, "select count(*)::int r from stk2_sevk_satir_v");
+  const sfv3 = await oturum(KUL.dar, "select count(*)::int r from stk2_sevk_faturalanacak_v");
+  const kolon = await deger("select string_agg(column_name, ',' order by ordinal_position) from information_schema.columns where table_name = 'stk2_sevk_faturalanacak_v'");
+  ok("F8-5g stok / sipariş okuma izni olmayan satış fatura kullanıcısı faturalanacak irsaliye satırlarını fiyatsız görünümden okur (stk2_sevk_satir_v ona boş); dar kullanıcı 0",
+    sfv.ok && (sfv.d || []).length > 0 && sfv2.ok && sfv2.d === 0 && sfv3.ok && sfv3.d === 0 && !/fiyat|tutar|toplam|matrah/.test(kolon),
+    `${sfv.ok ? (sfv.d || []).map((y) => `${y.h}:${y.b}`).join(",") : sonuc(sfv)} · sevk_satir_v ${sfv2.ok ? sfv2.d : sonuc(sfv2)} · dar ${sfv3.ok ? sfv3.d : sonuc(sfv3)}`);
   const dz = [];
-  for (const [ad, sql] of [["tablo", "select count(*) from stk2_fatura"], ["satır tablosu", "select count(*) from stk2_fatura_satir"], ["iç hesap", "select stk2_m8_hesap('satis', '[]'::jsonb, true)"],
+  for (const [ad, sql] of [["tablo", "select count(*) from stk2_fatura"], ["satır tablosu", "select count(*) from stk2_fatura_satir"], ["iç hesap", "select stk2_m8_hesap('satis', '[]'::jsonb, true)"], ["iç yazıcı (ortak)", "select stk2_m8_fatura_ic('satis', '{}', '{}', 'x', 'D1', null, null, null)"],
     ["iç cari yazıcı", "select stk2_m8_cari_yaz(f) from stk2_fatura f limit 1"], ["iç yazıcı", "select stk2_m8_fatura_yaz('{}'::jsonb, 'satis')"], ["denetim", "select count(*) from stk2_m8_denetim_v"]]) {
     const y = await oturum(KUL.dar, sql); dz.push(`${ad}:${y.ok ? "AÇIK" : y.kod}`);
   }
   ok("F8-8a dar kullanıcı tablo / iç işlevlerle aşamaz (hepsi 42501)", dz.every((y) => y.endsWith(":42501")), dz.join(" · "));
   r = await sfYaz(KUL.dar, { istek: ist("sf"), satirlar: [L(h12, 1)], onizleme_iz: "x", defter: "Genel" });
   ok("F8-8b dar kullanıcı açık uçtan fatura yazamaz", ret(r, "42501"), sonuc(r));
+
+  // ── F8-2 A1 BİRLİKTE: faturalı sevk (sevk + satış faturası tek sunucu işlemi) ──
+  const sfs = (e, yuk) => oturum(e, "select stk2_sevk_faturali_yaz($1::jsonb) r", [JSON.stringify(yuk)]);
+  const sevkSat = (k, m) => ({ kalem_id: k, depo_id: D.B, girilen_miktar: m });
+  const ayak = async () => satir(`select (select count(*) from stk2_fis)::int fis, (select count(*) from stk2_hareket)::int har, (select count(*) from stk2_fatura)::int fat,
+      (select count(*) from car_hareket)::int car, (select count(*) from stk_fis)::int sf, (select count(*) from stk2_istek)::int ist,
+      (select count(*) from stk2_kalem_esleme)::int esl, (select count(*) from stk2_s3_bag)::int bag, (select last_value from stk2_fis_no_seq)::int fno, (select count(*) from stk2_fatura_sayac where son > 0)::int say,
+      (select coalesce(sum(son), 0) from stk2_fatura_sayac)::int fsay`);
+  const esit = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  r = await onizle(KUL.sevk, "satis_sevk", [sevkSat("sk-1", 3)], { siparis_id: "ss-1" });
+  const r6 = await onizle(KUL.fs, "satis_sevk", [sevkSat("sk-1", 3)], { siparis_id: "ss-1" });
+  ok("F8-2a faturalı sevk önizlemesi iki izni ister: yalnız sevk (fatura yok) ve yalnız fatura (sevk yok) reddedilir", ret(r, "42501") && ret(r6, "42501"), `${sonuc(r)} · ${sonuc(r6)}`);
+  const a0 = await ayak();
+  const onS = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-1", 3)], { siparis_id: "ss-1" });
+  ok("F8-2b faturalı sevk önizlemesi: 3×250 %10 (kalem) = 825; bağ birlikte; YAZMAZ (fiş / hareket / eşleme / istek / numara yok)",
+    onS.ok && n(onS.d.toplam) === "825" && onS.d.bag_turu === "birlikte" && onS.d.satirlar[0].kdv_kaynak === "kalem" && esit(await ayak(), a0),
+    onS.ok ? `${n(onS.d.toplam)} · ${onS.d.bag_turu}` : sonuc(onS));
+  const yS = { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 3)], fatura: { onizleme_iz: onS.ok ? onS.d.iz : "x", defter: "Genel" } };
+  const fS = await sfs(KUL.sevkfat, yS);
+  const FS = fS.ok ? fS.d : {};
+  x = fS.ok ? await satir(`select f.durum, f.islem_grubu = sf.islem_grubu ayni_grup, sf.tur sf_tur, f.sevk_fis_id = sf.id sevk_bag, trim_scale(f.toplam)::text t,
+      (select string_agg(durum || ':' || bag_turu || ':' || trim_scale(miktar)::text, ',') from stk2_s3_bag where mali_belge_id = f.id) bag,
+      (select count(*) from car_hareket where ek ->> 'faturaId' = f.id)::int car, (select trim_scale(faturalanan)::text from stk2_sevk_satir_v where fis_id = sf.id) fl
+    from stk2_fatura f join stk2_fis sf on sf.id = $2 where f.id = $1`, [FS.fatura.fatura_id, FS.sevk.fis_id]) : {};
+  ok("F8-2c faturalı sevk yazıldı: SEV fişi + kesin fatura aynı işlem grubunda; bağ birlikte + kesin (3); tek cari satırı; irsaliye satırı tamamen faturalı",
+    fS.ok && x.durum === "kesin" && x.ayni_grup === true && x.sf_tur === "SEV" && x.sevk_bag === true && x.t === "825" && x.bag === "kesin:birlikte:3" && x.car === 1 && x.fl === "3",
+    `${sonuc(fS)} · ${JSON.stringify(x)}`);
+  const a1 = await ayak();
+  r = await sfs(KUL.sevkfat, yS);
+  ok("F8-2d aynı istek tekrarı aynı sonucu döner; ikinci sevk / fatura / cari satırı doğmaz", r.ok && esit(r.d, FS) && esit(await ayak(), a1), sonuc(r));
+  const so1 = await oturum(KUL.sevkfat, "select stk2_fatura_istek_sonuc($1) r", [yS.istek]);
+  const so2 = await oturum(KUL.fs, "select stk2_fatura_istek_sonuc($1) r", [yS.istek]);
+  const so3 = await oturum(KUL.dar, "select stk2_fatura_istek_sonuc($1) r", [yS.istek]);
+  ok("F8-2m belirsiz sonuç doğrulaması: isteği gönderen kendi sonucunu görür (fatura + irsaliye no, tutar yok); başka kullanıcı null; fatura izni olmayan 42501",
+    so1.ok && so1.d && so1.d.islem === "sevk_fatura" && so1.d.sonuc.no === FS.fatura.no && so1.d.sonuc.sevk_no === FS.sevk.no && !/toplam|matrah|fiyat|tutar/.test(JSON.stringify(so1.d))
+      && so2.ok && so2.d === null && ret(so3, "42501"), `${so1.ok ? JSON.stringify(so1.d.sonuc) : sonuc(so1)} · ${so2.ok ? so2.d : sonuc(so2)} · ${sonuc(so3)}`);
+  r = await sfs(KUL.sevkfat, { ...yS, aciklama: "farklı" });
+  ok("F8-2e aynı istek kimliği farklı içerikle reddedilir", ret(r, "M2013"), sonuc(r));
+  const hS = (FS.sevk && FS.sevk.satirlar[0].hareket_id) || 0;
+  const onT = await onizle(KUL.fs, "satis", [L(hS, 1)]);
+  ok("F8-2f birlikte faturalanmış irsaliye satırı sonradan yeniden faturalanamaz (aynı miktar iki kez işlenmez)", ret(onT, "M2505"), sonuc(onT));
+  // Biri reddedilirse hiçbiri kalmaz: (1) fatura yarısı reddi — sevk yazıldıktan SONRA (önizleme bayat / sahte iz); (2) sevk yarısı reddi.
+  const a2 = await ayak();
+  const onS2 = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-1", 2)], { siparis_id: "ss-1" });
+  await fx("update siparis_kalemleri set fiyat = 260 where id = 'sk-1'");
+  const rb1 = await sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 2)], fatura: { onizleme_iz: onS2.ok ? onS2.d.iz : "x", defter: "Genel" } });
+  await fx("update siparis_kalemleri set fiyat = 250 where id = 'sk-1'");
+  const rb2 = await sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 2)], fatura: { onizleme_iz: "sahte", defter: "Genel" } });
+  const rb3 = await sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-3", 1)], fatura: { onizleme_iz: "x", defter: "Genel" } });
+  const a3 = await ayak();
+  ok("F8-2g fatura yarısı reddedilince (önizlemeden sonra fiyat değişti / sahte iz / eksik fiyat) sevk de kalmaz: fiş, hareket, fatura, cari, istek, eşleme, bağ, SEV ve fatura numarası aynı",
+    onS2.ok && ret(rb1, "M2810") && ret(rb2, "M2810") && ret(rb3, "M2804") && esit(a3, a2), `${[rb1, rb2, rb3].map(sonuc).join(" · ")} · ${esit(a3, a2) ? "değişmedi" : JSON.stringify([a2, a3])}`);
+  const onS3 = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-1", 2)], { siparis_id: "ss-1" });
+  const rb4 = await sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 2), { ...sevkSat("sk-2", 1), birim_id: B.kl }],
+    fatura: { onizleme_iz: onS3.ok ? onS3.d.iz : "x", defter: "Genel" } });
+  const rb5 = await sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 2)], fatura: { onizleme_iz: onS3.ok ? onS3.d.iz : "x", defter: "Genel", iskonto: 5 } });
+  const rb6 = await sfs(KUL.fs, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 2)], fatura: { onizleme_iz: onS3.ok ? onS3.d.iz : "x", defter: "Genel" } });
+  ok("F8-2h satır kümesi önizlemeden farklı (iz uyuşmaz) / faturada iskonto / sevk izni yok → hiçbiri yazılmaz",
+    !rb4.ok && ret(rb5, "M2801") && ret(rb6, "42501") && esit(await ayak(), a2), [rb4, rb5, rb6].map(sonuc).join(" · "));
+  const rb7 = await sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 500)], fatura: { onizleme_iz: onS3.ok ? onS3.d.iz : "x", defter: "Genel" } });
+  ok("F8-2i sevk yarısı reddi (kalan aşımı) faturayı da durdurur", ret(rb7, "M2521") && esit(await ayak(), a2), sonuc(rb7));
+  // Sevk YAZILDIKTAN SONRA gelen ret: cari yazma koşulu (b2; fatura.satis + fiyat görme var, cari / muhasebe / fiş kaydetme yok).
+  const onS4 = await onizle(KUL.sevkfatb2, "satis_sevk", [sevkSat("sk-1", 2)], { siparis_id: "ss-1" });
+  const rb8 = await sfs(KUL.sevkfatb2, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 2)], fatura: { onizleme_iz: onS4.ok ? onS4.d.iz : "x", defter: "Genel" } });
+  const a7 = await ayak();
+  const { fno: f7, ...kk7 } = a7, { fno: f2_, ...kk2 } = a2;
+  ok("F8-2l sevk yazıldıktan sonra cari yazma koşulu (b2) reddederse sevk de geri alınır: kayıt kalmaz (ölçülen sınır: SEV sıra numarası tüketilir, dizi işlemle geri alınmaz)",
+    onS4.ok && ret(rb8, "42501") && esit(kk7, kk2) && f7 === f2_ + 1, `${sonuc(rb8)} · SEV numarası ${f2_}→${f7} · öteki sayılar ${esit(kk7, kk2) ? "aynı" : JSON.stringify([kk2, kk7])}`);
+  // Faturasız sevk ve sonradan fatura yolları korunur; kanca faturasız sevke işlem grubu yazmaz.
+  const S8 = await sv("ss-1", [["sk-1", 2]]);
+  const h81 = H(S8, "sk-1");
+  const grp8 = await deger("select islem_grubu from stk2_fis where id = $1", [S8.fis_id || ""]);
+  const on9 = await onizle(KUL.fs, "satis", [L(h81, 2)]);
+  const f9 = on9.ok ? await sfYaz(KUL.fs, { istek: ist("sf"), satirlar: [L(h81, 2)], onizleme_iz: on9.d.iz, defter: "Genel" }) : on9;
+  x = f9.ok ? await satir("select string_agg(bag_turu, ',') b, (select islem_grubu from stk2_fatura where id = $1) g from stk2_s3_bag where mali_belge_id = $1", [f9.d.fatura_id]) : {};
+  ok("F8-2j faturasız sevk (işlem grubu yok) + sonradan fatura yolu aynen çalışır (bağ sonradan)", S8.fis_id && grp8 === null && f9.ok && x.b === "sonradan" && x.g === null,
+    `${S8.no || S8.hata} grup=${grp8} · ${sonuc(f9)} · ${JSON.stringify(x)}`);
+  // Eşzamanlı iki faturalı sevk aynı kalemin kalanını (SS-2 / sk-5: 5'in 3'ü sevkli, kalan 2) ister.
+  const onY = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-5", 2)], { siparis_id: "ss-2" });
+  const yY = (k) => JSON.stringify({ istek: ist("ysf" + k), siparis_id: "ss-2", satirlar: [sevkSat("sk-5", 2)], fatura: { onizleme_iz: onY.ok ? onY.d.iz : "x", defter: "Genel" } });
+  const c3 = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
+  await c3.connect();
+  await c.query("begin");
+  await oturumla(c, KUL.sevkfat, "select 1", []);
+  let yb1;
+  try { yb1 = (await c.query("select stk2_sevk_faturali_yaz($1::jsonb) r", [yY(1)])).rows[0].r; } catch (e) { yb1 = { hata: e.code }; }
+  const yb2P = oturum(KUL.sevkfat, "select stk2_sevk_faturali_yaz($1::jsonb) r", [yY(2)], c3);
+  await new Promise((z) => setTimeout(z, 400));
+  await c.query("commit");
+  const yb2 = await yb2P;
+  await c3.end();
+  x = await satir(`select (select count(*) from stk2_sevk_satir ss join stk2_fis f on f.id = ss.fis_id where ss.kalem_id = 'sk-5' and not f.iptal)::int sevk,
+      (select count(*) from stk2_fatura_satir where kalem_id = 'sk-5')::int fat`);
+  ok("F8-2k iki eşzamanlı faturalı sevk aynı kalanı isteyince biri yazılır; öteki kalem kilidinden sonra kalanı görüp tümüyle reddedilir",
+    yb1 && !yb1.hata && ret(yb2, "M2521") && x.sevk === 2 && x.fat === 1, `birinci ${yb1 && yb1.fatura ? yb1.fatura.no : JSON.stringify(yb1)} · ikinci ${sonuc(yb2)} · ${JSON.stringify(x)}`);
+
+  // ── Sıfır toplam (açık 0 fiyat): belge yazılır, anlamsız cari hareketi YOK ──
+  const S9 = await sv("ss-3", [["sk-4", 1]]);
+  const onZ = await onizle(KUL.fs, "satis", [L(H(S9, "sk-4"), 1)]);
+  const a4 = await ayak();
+  const fZ = onZ.ok ? await sfYaz(KUL.fs, { istek: ist("sf"), satirlar: [L(H(S9, "sk-4"), 1)], onizleme_iz: onZ.d.iz, defter: "Genel" }) : onZ;
+  const a5 = await ayak();
+  x = fZ.ok ? await satir(`select durum, trim_scale(toplam)::text t, stk_fis_id, car_hareket_id, (select string_agg(durum, ',') from stk2_s3_bag where mali_belge_id = f.id) bag
+    from stk2_fatura f where id = $1`, [fZ.d.fatura_id]) : {};
+  ok("F8-Z1 sıfır toplamlı satış faturası (açık 0 fiyat, %0): kesin, bağ kesin; para fişi ve cari satırı YAZILMAZ (cari / stk_fis sayısı aynı)",
+    fZ.ok && x.durum === "kesin" && x.t === "0" && x.stk_fis_id === null && x.car_hareket_id === null && x.bag === "kesin" && a5.car === a4.car && a5.sf === a4.sf
+      && fZ.d.cari_hareketi === false, `${sonuc(fZ)} · ${JSON.stringify(x)}`);
+  const onZ2 = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-4", 1)], { siparis_id: "ss-3" });
+  const fZ2 = await sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-3", satirlar: [sevkSat("sk-4", 1)], fatura: { onizleme_iz: onZ2.ok ? onZ2.d.iz : "x", defter: "Genel" } });
+  const a6 = await ayak();
+  ok("F8-Z2 sıfır toplamlı faturalı sevk: sevk + fatura yazılır, cari satırı yazılmaz", fZ2.ok && fZ2.d.fatura.cari_hareketi === false && a6.car === a5.car && a6.fis === a5.fis + 1,
+    `${sonuc(fZ2)} · car ${a5.car}→${a6.car}`);
+
+  // ── KDV satır başına yuvarlanır; başlık = yuvarlanmış satırların toplamı ──
+  const S10 = await sv("ss-5", [["sk-7", 1]]), S11 = await sv("ss-5", [["sk-7", 1]]);
+  const satY = [L(H(S10, "sk-7"), 1), L(H(S11, "sk-7"), 1)];
+  const onR = await onizle(KUL.fs, "satis", satY);
+  const fR = onR.ok ? await sfYaz(KUL.fs, { istek: ist("sf"), satirlar: satY, onizleme_iz: onR.d.iz, defter: "Genel" }) : onR;
+  x = fR.ok ? await satir(`select trim_scale(f.matrah)::text m, trim_scale(f.kdv_tutari)::text k, trim_scale(f.toplam)::text t,
+      (select string_agg(trim_scale(kdv_tutari)::text, '+' order by satir_no) from stk2_fatura_satir where fatura_id = f.id) sk,
+      (select trim_scale(tutar)::text from car_hareket where id = f.car_hareket_id) ch from stk2_fatura f where id = $1`, [fR.d.fatura_id]) : {};
+  ok("F8-R satır başı KDV: 2 satır × (0,05 matrah, %10 → 0,005 → 0,01) → başlık KDV 0,02 (belge toplamından yuvarlansa 0,01 olurdu); toplam 0,12 = cari satırı",
+    fR.ok && x.m === "0.1" && x.k === "0.02" && x.sk === "0.01+0.01" && x.t === "0.12" && x.ch === "0.12", `${sonuc(fR)} · ${JSON.stringify(x)}`);
+
+  // ── Alış: hazırlayan kendi faturasını iki yetkisi de varsa onaylar; iz ayrı sütunlarda ──
+  const kb2 = await oturum(KUL.depo, "select stk2_kabul_yaz($1::jsonb) r", [JSON.stringify({ istek: ist("kbl"), tur: "siparisli", siparis_id: "as-1", cari_id: "c-ted", depo_id: D.B,
+    satirlar: [{ alis_kalem_id: "ak-1", varyant_id: V40, kaynak: "sayim", kabul: { girilen_miktar: 5, birim_id: B.cf } }] })]);
+  const hB = await deger("select alg_hareket_id from stk2_kabul_satir where alis_kalem_id = 'ak-1' order by id desc limit 1");
+  const onO = await onizle(KUL.fao, "alis", [L(hB, 5)]);
+  const faO = onO.ok ? await afYaz(KUL.fao, { istek: ist("af"), satirlar: [L(hB, 5)], onizleme_iz: onO.d.iz, defter: "Genel", tedarikci_belge_no: "T-200" }) : onO;
+  const onayO = faO.ok ? await oturum(KUL.fao, "select stk2_alis_faturasi_onayla($1::jsonb) r", [JSON.stringify({ istek: ist("on"), fatura_id: faO.d.fatura_id })]) : faO;
+  x = await satir(`select durum, olusturan_eposta oe, onaylayan_eposta ae, olusturan = onaylayan ayni, onay_zamani is not null oz from stk2_fatura where id = $1`, [faO.ok ? faO.d.fatura_id : ""]);
+  const x2 = await satir(`select olusturan_eposta oe, onaylayan_eposta ae, olusturan <> onaylayan farkli from stk2_fatura where id = $1`, [FA1.fatura_id]);
+  const gv = await oturum(KUL.fa, "select json_agg(json_build_object('h', olusturan_eposta, 'o', onaylayan_eposta)) r from stk2_fatura_v where id = $1", [faO.ok ? faO.d.fatura_id : ""]);
+  ok("F8-4m alış + onay izni olan kullanıcı kendi faturasını onaylar; hazırlayan ve onaylayan ayrı sütunlarda (aynı kişi); başka faturada ayrı kişiler; görünümde iz",
+    kb2.ok && faO.ok && onayO.ok && x.durum === "kesin" && x.oe === KUL.fao && x.ae === KUL.fao && x.ayni === true && x.oz === true
+      && x2.oe === KUL.fa && x2.ae === KUL.fo && x2.farkli === true && gv.ok && gv.d[0].h === KUL.fao && gv.d[0].o === KUL.fao,
+    `${sonuc(onayO)} · ${JSON.stringify(x)} · ${JSON.stringify(x2)}`);
 
   // ── F8-7 yarışma: aynı satırın kalanına iki eşzamanlı fatura ──
   const S6 = await sv("ss-1", [["sk-1", 4]]);
@@ -397,7 +563,7 @@ async function main() {
   const den = async (v) => (await c.query(`select kod, sayi from ${v} order by kod`)).rows.filter((y) => Number(y.sayi) !== 0).map((y) => `${y.kod}=${y.sayi}`);
   const dM8 = await den("stk2_m8_denetim_v"), dS3 = await den("stk2_s3_denetim_v"), dA5 = await den("stk2_a5_denetim_v"), dGen = await den("stk2_denetim_v");
   const nM8 = await deger("select count(*)::int from stk2_m8_denetim_v");
-  ok("F8-8c denetim görünümleri temiz (M8 F1–F6, S-3 bağ, A5, genel stok)", nM8 === 6 && !dM8.length && !dS3.length && !dA5.length && !dGen.length,
+  ok("F8-8c denetim görünümleri temiz (M8 F1–F8, S-3 bağ, A5, genel stok)", nM8 === 8 && !dM8.length && !dS3.length && !dA5.length && !dGen.length,
     `M8 ${dM8.join(",") || "0"} · S3 ${dS3.join(",") || "0"} · A5 ${dA5.join(",") || "0"} · genel ${dGen.join(",") || "0"}`);
   const fsay2 = await deger("select string_agg(tur || ':' || durum || '=' || n, ' ' order by tur, durum) from (select tur, durum, count(*) n from stk2_fatura group by 1, 2) z");
   yaz(`# fatura sayıları: ${fsay2}`);

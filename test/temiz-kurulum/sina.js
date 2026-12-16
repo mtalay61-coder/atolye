@@ -235,7 +235,7 @@ async function main() {
 
   // ── P: A5 varlığı (davranış sınaması test/temiz-kurulum/a5.js'te) + dilim 8 eksiği (ölçülen yokluk) ──
   const fn = async (ad) => (await deger("select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname ~ $1 and has_function_privilege('authenticated', p.oid, 'execute')", [ad])) || "";
-  const a5fn = await fn("^stk2_(satis_(kalem|ihtiyac)|sevk)");
+  const a5fn = await fn("^stk2_(satis_(kalem|ihtiyac)|sevk_(yaz|bilgi)$)");
   ok("P-1 A5 kullanıcı işlevleri kurulu ve oturumlu kullanıcıya açık (eşleme, satış ihtiyacı, sevk, irsaliye bilgisi)", a5fn === "stk2_satis_ihtiyac_ac,stk2_satis_kalem_esle,stk2_sevk_bilgi,stk2_sevk_yaz", a5fn);
   const sev = await deger("select count(*)::int from pg_constraint where conrelid = 'public.stk2_fis'::regclass and conname = 'stk2_fis_tur_check' and pg_get_constraintdef(oid) like '%''SEV''%'");
   ok("P-2 model 2 satış sevki fiş türü (SEV) tanımlı", sev === 1, `SEV denetimde ${sev}`);
@@ -244,9 +244,9 @@ async function main() {
   const gecersiz = await deger("select coalesce(string_agg(conrelid::regclass || '.' || conname, ','), '') from pg_constraint where not convalidated");
   ok("P-5 doğrulanmamış (NOT VALID) kısıt yok (canlıdaki 6-fk-dogrula eşleniği)", gecersiz === "", gecersiz || "yok");
   // Dilim 8 (M8, 17 Aralık): fatura işlevleri kurulu; davranış sınaması test/temiz-kurulum/f8.js'te. İç mali kayıt — resmî e-fatura değil.
-  const f8fn = await fn("^stk2_((satis|alis)_faturasi|fatura_onizle)");
-  ok("P-3 alış / satış faturası işlevleri kurulu ve oturumlu kullanıcıya açık (davranış: f8.js)",
-    f8fn === "stk2_alis_faturasi_iptal,stk2_alis_faturasi_onayla,stk2_alis_faturasi_yaz,stk2_fatura_onizle,stk2_satis_faturasi_yaz", f8fn || "yok");
+  const f8fn = await fn("^stk2_((satis|alis)_faturasi|fatura_(onizle|istek_sonuc)|sevk_faturali)");
+  ok("P-3 alış / satış faturası ve faturalı sevk işlevleri kurulu ve oturumlu kullanıcıya açık (davranış: f8.js)",
+    f8fn === "stk2_alis_faturasi_iptal,stk2_alis_faturasi_onayla,stk2_alis_faturasi_yaz,stk2_fatura_istek_sonuc,stk2_fatura_onizle,stk2_satis_faturasi_yaz,stk2_sevk_faturali_yaz", f8fn || "yok");
 
   yaz(`# SONUÇ: ${gecen} geçti, ${kalan} kaldı`);
   await c.end();

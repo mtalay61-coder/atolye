@@ -3,7 +3,9 @@
 // satış siparişi seçilir; kalem başına eşleme durumu, ayrılan, sevk edilen, kalan, faturalanabilir sunucu görünümünden (`stk2_satis_kalem_v`)
 // okunur. Eşleme (kimliksiz kalemde kullanıcı doğrulaması), ihtiyaç açma + ayırmaya geçiş (A3-E1 ihtiyaç bileşeni bu kalemin ihtiyacıyla
 // süzülü), kısmi sevk (kalem başına depo + miktar, teslim şubesi, irsaliye bilgisi), irsaliye listesi / yazdırma / bilgi düzeltme /
-// geri alma. Fatura (dilim 8), iade, çeki listesi, ambalaj, sevk tartımı YOK (242 §5).
+// geri alma. İade, çeki listesi, ambalaj, sevk tartımı YOK (242 §5).
+// Dilim 8 (17 Aralık): fatura izni (fatura.satis) olan kullanıcı «Faturalı sevk» seçerse sevk + satış faturası TEK sunucu işleminde
+// (stk2_sevk_faturali_yaz; panel 159-stk2-fatura Stk2FaturaliSevk). Seçmezse sevk bugünkü gibi faturasız; fatura sonradan Faturalar sekmesinden.
 //
 // KURALLAR:
 //  * FİYAT YOK: hiçbir okuma fiyat / tutar / para birimi sütunu istemez (sipariş ve kalem okumaları sütun adıyla); irsaliye çıktısında
@@ -94,7 +96,7 @@ function Stk2SatisEsleme({ kalem, birimler, pasif, gonder, setIleti, kapat, bitt
   );
 }
 
-function Stk2SatisSevk({ depolar, birimler, sevkYetkili, ayirmaYetkili, geriYetkili, yazilabilir, gonder, setIleti, yenile, setYenile, ihtiyacEki, firma }) {
+function Stk2SatisSevk({ depolar, birimler, sevkYetkili, ayirmaYetkili, geriYetkili, yazilabilir, gonder, setIleti, yenile, setYenile, ihtiyacEki, firma, faturaliSevk }) {
   const [siparisler, setSiparisler] = useState(null);
   const [cariAd, setCariAd] = useState({});
   const [secili, setSecili] = useState("");
@@ -105,6 +107,9 @@ function Stk2SatisSevk({ depolar, birimler, sevkYetkili, ayirmaYetkili, geriYetk
   const [teslim, setTeslim] = useState({ sube_id: "", adres: "", plaka: "", sofor: "", koli_sayisi: "", aciklama: "" });
   const [bilgiFis, setBilgiFis] = useState(null);       // düzeltilen irsaliye: { fis_id, adres, plaka, sofor, koli_sayisi, aciklama }
   const [calisiyor, setCalisiyor] = useState(false);
+  const [faturali, setFaturali] = useState(false);       // kullanıcı seçimi: sevk + fatura birlikte
+  const [fatBas, setFatBas] = useState(STK2_BOS_BASLIK);
+  const [fatOnz, setFatOnz] = useState(null);            // { anahtar, o } — 159-stk2-fatura Stk2FaturaliSevk
   const aktifDepolar = (depolar || []).filter((d) => d.aktif);
   const depoAd = (id) => ((depolar || []).find((d) => d.id === id) || {}).ad || id;
   const birimAd = (id) => ((birimler || []).find((b) => b.id === id) || {}).ad || "";
@@ -142,11 +147,14 @@ function Stk2SatisSevk({ depolar, birimler, sevkYetkili, ayirmaYetkili, geriYetk
     } catch (e) { setAyrinti(null); setIleti({ tur: "ret", metin: `Sipariş ayrıntısı okunamadı: ${String(e.message || e).slice(0, 160)}` }); }
   }, []); // eslint-disable-line
   useEffect(() => { ayrintiOku(secili); }, [secili, yenile, ayrintiOku]);
-  useEffect(() => { setSatir({}); setTeslim({ sube_id: "", adres: "", plaka: "", sofor: "", koli_sayisi: "", aciklama: "" }); setEsleKalem(null); setAyirIhtiyac(null); setBilgiFis(null); }, [secili]);
+  useEffect(() => { setSatir({}); setTeslim({ sube_id: "", adres: "", plaka: "", sofor: "", koli_sayisi: "", aciklama: "" }); setEsleKalem(null); setAyirIhtiyac(null); setBilgiFis(null); setFaturali(false); setFatBas(STK2_BOS_BASLIK); setFatOnz(null); }, [secili]);
 
   const kapali = calisiyor || !yazilabilir;
   const subeler = (ayrinti && ayrinti.cari && Array.isArray(ayrinti.cari.subeler) ? ayrinti.cari.subeler : []).filter((x) => x && x.id);
   const gonderilecek = ayrinti ? ayrinti.kalemler.map((k) => ({ k, s: satir[k.id] || {} })).filter(({ s }) => s.depo && stk2Pozitif(s.miktar)) : [];
+  const sevkSatirlari = gonderilecek.map(({ k, s }) => ({ kalem_id: k.id, depo_id: s.depo, girilen_miktar: String(s.miktar).replace(",", ".") }));
+  const fatAnahtar = ayrinti && ayrinti.sp ? JSON.stringify({ siparisId: ayrinti.sp.id, s: sevkSatirlari, b: stk2BaslikYuk(fatBas, false) }) : "";
+  const fatHazir = !faturali || (fatOnz && fatOnz.anahtar === fatAnahtar);
 
   const ihtiyacAc = async (k) => {
     if (calisiyor || !yazilabilir) return;
@@ -168,15 +176,20 @@ function Stk2SatisSevk({ depolar, birimler, sevkYetkili, ayirmaYetkili, geriYetk
       if (teslim.sube_id) t.sube_id = teslim.sube_id;
       ["adres", "plaka", "sofor"].forEach((a) => { if (String(teslim[a] || "").trim()) t[a] = String(teslim[a]).trim(); });
       if (String(teslim.koli_sayisi || "").trim()) t.koli_sayisi = String(teslim.koli_sayisi).trim();
-      const p = { istek, siparis_id: ayrinti.sp.id, teslim: t,
-        satirlar: gonderilecek.map(({ k, s }) => ({ kalem_id: k.id, depo_id: s.depo, girilen_miktar: String(s.miktar).replace(",", ".") })) };
+      const fat = faturali;   // gönderim anındaki seçim (await sonrası state okunmaz)
+      if (fat && !fatHazir) return;
+      const p = { istek, siparis_id: ayrinti.sp.id, teslim: t, satirlar: sevkSatirlari };
       if (String(teslim.aciklama || "").trim()) p.aciklama = String(teslim.aciklama).trim();
-      const s = await gonder({ tur: "sevk", istek, govde: JSON.stringify({ p }), etiket: `Sipariş ${ayrinti.sp.siparis_no || ayrinti.sp.id}`, zaman: new Date().toISOString() });
+      if (fat) p.fatura = { onizleme_iz: fatOnz.o.iz, ...stk2BaslikYuk(fatBas, false) };
+      const s = await gonder({ tur: fat ? "sevk_fatura" : "sevk", istek, govde: JSON.stringify({ p }), etiket: `Sipariş ${ayrinti.sp.siparis_no || ayrinti.sp.id}${fat ? " (faturalı)" : ""}`, zaman: new Date().toISOString() });
       if (s.ok) {
-        setIleti({ tur: "ok", metin: `Sevk kesinleşti: irsaliye ${(s.r || {}).no || ""} · ${gonderilecek.length} satır. Stok düştü; fatura bekliyor.` });
-        setSatir({}); setTeslim({ sube_id: "", adres: "", plaka: "", sofor: "", koli_sayisi: "", aciklama: "" });
+        const r = s.r || {};
+        setIleti({ tur: "ok", metin: fat
+          ? `Faturalı sevk kesinleşti: irsaliye ${(r.sevk || {}).no || ""} + satış faturası ${(r.fatura || {}).no || ""} aynı işlemde · ${gonderilecek.length} satır.${(r.fatura || {}).cari_hareketi === false ? " Sıfır toplamlı belge: cari hareketi yazılmadı." : ""}`
+          : `Sevk kesinleşti: irsaliye ${r.no || ""} · ${gonderilecek.length} satır. Stok düştü; fatura bekliyor.` });
+        setSatir({}); setTeslim({ sube_id: "", adres: "", plaka: "", sofor: "", koli_sayisi: "", aciklama: "" }); setFatOnz(null); setFatBas(STK2_BOS_BASLIK);
         setYenile((n) => n + 1);
-      } else if (!s.belirsiz) setYenile((n) => n + 1);   // kesin ret: girilenler korunur, sayılar yeniden okunur
+      } else if (!s.belirsiz) { setFatOnz(null); setYenile((n) => n + 1); }   // kesin ret: girilenler korunur (önizleme düşer), sayılar yeniden okunur
     } finally { setCalisiyor(false); }
   };
   const bilgiKaydet = async () => {
@@ -289,9 +302,15 @@ function Stk2SatisSevk({ depolar, birimler, sevkYetkili, ayirmaYetkili, geriYetk
                 <label>Koli <input data-stk2="sevk-koli" style={{ ...stk2Girdi, width: 60 }} disabled={kapali} value={teslim.koli_sayisi} inputMode="numeric" onChange={(e) => setTeslim({ ...teslim, koli_sayisi: e.target.value })} /></label>
                 <label>Açıklama <input data-stk2="sevk-aciklama" style={{ ...stk2Girdi, width: 200 }} disabled={kapali} value={teslim.aciklama} onChange={(e) => setTeslim({ ...teslim, aciklama: e.target.value })} /></label>
               </div>
+              {faturaliSevk && (
+                <label style={{ display: "block", marginTop: 8 }}><input type="checkbox" data-stk2="sevk-faturali" disabled={kapali} checked={faturali}
+                  onChange={(e) => { setFaturali(e.target.checked); setFatOnz(null); }} /> Faturalı sevk: sevk ile birlikte satış faturası da kesilsin (tek işlem)</label>)}
+              {faturaliSevk && faturali && (
+                <Stk2FaturaliSevk siparisId={ayrinti.sp.id} sevkSatirlari={sevkSatirlari} bas={fatBas} setBas={setFatBas} onz={fatOnz} setOnz={setFatOnz} pasif={kapali}
+                  setIleti={setIleti} birimAd={birimAd} />)}
               <div style={{ marginTop: 8 }}>
-                <button type="button" data-stk2="sevk-kaydet" disabled={kapali || !gonderilecek.length} style={stk2Dugme(true, kapali || !gonderilecek.length)} onClick={sevkEt}>
-                  Sevk et ({gonderilecek.length} satır)</button>
+                <button type="button" data-stk2="sevk-kaydet" disabled={kapali || !gonderilecek.length || !fatHazir} style={stk2Dugme(true, kapali || !gonderilecek.length || !fatHazir)} onClick={sevkEt}>
+                  {faturali ? `Sevk et + faturayı kes (${gonderilecek.length} satır)` : `Sevk et (${gonderilecek.length} satır)`}</button>
               </div>
             </div>
           )}

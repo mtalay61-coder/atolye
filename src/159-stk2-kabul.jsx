@@ -128,7 +128,9 @@ function Stk2MalKabul({ urunler, depolar, birimler, yetkili, yazilabilir, belirs
       try {
         const [c, s] = await Promise.all([
           stk2Oku("cariler?select=id,unvan,kod,tip,pasif&order=unvan"),
-          stk2Oku(`siparisler?tip=eq.${stk2Q(STK2_ALIS_TIP)}&select=id,siparis_no,cari_id,durum&order=olusturma.desc&limit=300`),
+          // Sıralama `tarih` (17 Aralık, F8 ekran ölçümü): `olusturma` temiz kurulum şemasında YOK (241 YÖ-3 sınıfı) — 400 dönüyor, Promise.all
+          // yüzünden cari listesi de boş kalıyordu; Mal kabul siparişli kabul hiç açılmıyordu. tarih iki şemada da var.
+          stk2Oku(`siparisler?tip=eq.${stk2Q(STK2_ALIS_TIP)}&select=id,siparis_no,cari_id,durum&order=tarih.desc.nullslast,siparis_no.desc&limit=300`),
         ]);
         setCariler(c.filter((x) => !x.pasif)); setSiparisler(s);
       } catch (e) { setIleti({ tur: "ret", metin: `Cari / sipariş listesi okunamadı: ${String(e.message || e).slice(0, 160)}` }); }
@@ -799,6 +801,7 @@ function Stk2YetkiEki({ kullanici, degistir }) {
           <div><b>{a.ad}</b><div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{a.aciklama}</div></div>
         </div>
       ))}
+      <Stk2FaturaYetkiEki kullanici={kullanici} degistir={degistir} />
     </div>
   );
 }
