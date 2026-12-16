@@ -1,0 +1,69 @@
+# K12E — gerçek istemci; şablon den210y_m7c; cari bayrağı açık (yalnız k12e_<pid> kopyası)
+
+── yon (c+a+s) ──
+  ✓ [yon açıldı] true
+  ✓ [yon maskeli okuma isteği] true
+  ✓ [yon doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [yon anasayfa: gizli tohum yok] []
+  ✓ [yon anasayfa: NaN / undefined yok] false
+  ✓ [yon cariListesi: gizli tohum yok] []
+  ✓ [yon cariListesi: NaN / undefined yok] false
+  ✓ [yon cariKarti: gizli tohum yok] []
+  ✓ [yon cariKarti: NaN / undefined yok] false
+  ✓ [yon yerel cari:data: gizli tohum yok] []
+  ✓ [yon cari kartında "gizli" yazısı yok] false
+  ✓ [yon cari listesinde "gizli" yazısı yok] false
+  ✓ [yon cari kartında görünmesi gereken tutarlar] []
+  ✓ [yon sayfa hatası yok] []
+
+── cg (mali izin yok) ──
+  ✓ [cg açıldı] true
+  ✓ [cg maskeli okuma isteği] true
+  ✓ [cg doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [cg anasayfa: gizli tohum yok] []
+  ✓ [cg anasayfa: NaN / undefined yok] false
+  ✓ [cg cariListesi: gizli tohum yok] []
+  ✓ [cg cariListesi: NaN / undefined yok] false
+  ✓ [cg cariKarti: gizli tohum yok] []
+  ✓ [cg cariKarti: NaN / undefined yok] false
+  ✓ [cg yerel cari:data: gizli tohum yok] []
+  ✓ [cg cari kartında "gizli" yazısı var] true
+  ✓ [cg cari listesinde "gizli" yazısı var] true
+  ✓ [cg cari kartında görünmesi gereken tutarlar] []
+  ✓ [cg sayfa hatası yok] []
+
+── c (c) ──
+  ✓ [c açıldı] true
+  ✓ [c maskeli okuma isteği] true
+  ✓ [c doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [c anasayfa: gizli tohum yok] []
+  ✓ [c anasayfa: NaN / undefined yok] false
+  ✓ [c cariListesi: gizli tohum yok] []
+  ✓ [c cariListesi: NaN / undefined yok] false
+  ✓ [c cariKarti: gizli tohum yok] []
+  ✓ [c cariKarti: NaN / undefined yok] false
+  ✓ [c yerel cari:data: gizli tohum yok] []
+  ✓ [c cari kartında "gizli" yazısı var] true
+  ✓ [c cari listesinde "gizli" yazısı var] true
+  ✓ [c cari kartında görünmesi gereken tutarlar] []
+  ✓ [c sayfa hatası yok] []
+
+── cs (c+s) ──
+  ✓ [cs açıldı] true
+  ✓ [cs maskeli okuma isteği] true
+  ✓ [cs doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [cs anasayfa: gizli tohum yok] []
+  ✓ [cs anasayfa: NaN / undefined yok] false
+  ✓ [cs cariListesi: gizli tohum yok] []
+  ✓ [cs cariListesi: NaN / undefined yok] false
+  ✓ [cs cariKarti: gizli tohum yok] []
+  ✓ [cs cariKarti: NaN / undefined yok] false
+  ✓ [cs yerel cari:data: gizli tohum yok] []
+  ✓ [cs cari kartında "gizli" yazısı yok] false
+  ✓ [cs cari listesinde "gizli" yazısı yok] false
+  ✓ [cs cari kartında görünmesi gereken tutarlar] []
+  ✓ [cs sayfa hatası yok] []
+
+  car_hareket k12 satırları md5 (ölçüm sırasında yazma yok): ed39269f
+
+# özet: geçen 56 · kalan 0

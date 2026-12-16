@@ -248,8 +248,26 @@ function hareketYonu(tip) {
 //     bir kur çevrimini yapılmış gibi gösteren anlamsız bir rakam.
 // Ekstre satırlarındaki koşan bakiye zaten para birimi bazında hesaplanıyordu; kart başlığı ile
 // liste ondan ayrışmıştı.
+// GİZLİ BAKİYE (7b-1, 16 Aralık — yalnız yerel dal; sunucu M7b1-cari). Maskeli okumada (045 `cari_hareketleri_oku`) yetkisi olmayan
+// satırın tutarı YOKTUR ve `gizliAlanlar`ında "tutar" yazar (036 maskeleme sözleşmesi). Eskiden `h.tutar || 0` gizli satırı SESSİZCE 0
+// sayıyordu: bakiye yanlış ama inandırıcı bir sayı olurdu (kullanıcı kuralı: boş / gizli mali tutar sıfıra dönmez). Kural (240 S-2):
+// kapsamdaki tek bir satır bile gizliyse o bakiye GİZLİDİR — kısmi toplam gizli tutarı farkla ele verirdi. İşaret SAYILMAYAN (enumerable
+// olmayan) bir özelliktir: `Object.entries` boş döner, ama bu dosyadaki bütün bakiye yardımcıları işareti görür ve taşır; ham
+// `Object.entries(cariBakiyeleri(…))` kullanan yer `bakiyeGizliMi` ile ayrıca bakmalı (110 / 260 / 262 bağlandı).
+const GIZLI_BAKIYE = "__gizliBakiye";
+function gizliBakiye() { const o = {}; Object.defineProperty(o, GIZLI_BAKIYE, { value: true, enumerable: false }); return o; }
+function bakiyeGizliMi(b) { return !!(b && b[GIZLI_BAKIYE]); }
+function cariTutarGizliMi(h) { return !!h && (h.tutar === undefined || h.tutar === null) && gizliAlanKumesi(h).has("tutar"); }
+// Tutar / koşan bakiye metni: gizli (NaN — 265 ekstre gizli kalemi böyle taşır — ya da yok) → "gizli".
+function cariTutarMetni(x, sembol) {
+  return typeof x !== "number" || Number.isNaN(x) ? GIZLI_HUCRE : `${x.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}`;
+}
+// Bakiye sözlüğünün eksi işaretlisi (borç gösterimi) — gizlilik işareti korunur.
+function bakiyeEksi(b) { return bakiyeGizliMi(b) ? gizliBakiye() : Object.fromEntries(Object.entries(b || {}).map(([pb, t]) => [pb, -t])); }
+
 function cariBakiyeleri(cari, defter) {
   const toplam = {};
+  if (cariDefterHareketleri((cari && cari.hareketler) || [], defter).some(cariTutarGizliMi)) return gizliBakiye();
   // `defterKapsar`: "Muhasebe" kaydı hem Genel hem Resmi bakiyesine giriyor (Resmi'de varsa resmiTutar/resmiPB ile).
   cariDefterHareketleri((cari && cari.hareketler) || [], defter)
     .forEach((h) => {
@@ -263,6 +281,7 @@ function cariBakiyeleri(cari, defter) {
 
 // Bakiye sözlüğünü okunur metne çevirir. Boşsa "0 ₺" (varsayılan para birimi).
 function bakiyeMetni(bakiyeler, isaretli = true) {
+  if (bakiyeGizliMi(bakiyeler)) return GIZLI_HUCRE;
   const girdiler = Object.entries(bakiyeler || {});
   if (girdiler.length === 0) return "0 ₺";
   return girdiler
@@ -289,6 +308,7 @@ function bakiyeRengi(deger) {
 // Para birimi başına bakiye: pozitif = bizim ALACAĞIMIZ, negatif = BORCUMUZ. Borç eksi işaretiyle kalır —
 // listenin altında alacak + borç toplanınca doğrudan net çıkar (300 bin alacak, −250 bin borç → +50 bin).
 function bakiyeAyir(bakiyeler) {
+  if (bakiyeGizliMi(bakiyeler)) return { alacak: gizliBakiye(), borc: gizliBakiye() };
   const alacak = {}; const borc = {};
   Object.entries(bakiyeler || {}).forEach(([pb, t]) => {
     if (t > 0.004) alacak[pb] = t;
@@ -298,6 +318,7 @@ function bakiyeAyir(bakiyeler) {
 }
 // Birden çok bakiye nesnesini para birimi başına toplar (listenin dip toplamı).
 function bakiyeleriTopla(liste) {
+  if ((liste || []).some(bakiyeGizliMi)) return gizliBakiye();
   const t = {};
   (liste || []).forEach((b) => Object.entries(b || {}).forEach(([pb, x]) => { t[pb] = Math.round(((t[pb] || 0) + x) * 100) / 100; }));
   return t;
@@ -306,6 +327,7 @@ function bakiyeleriTopla(liste) {
 // Renk kararı için tek sayı gerekiyor (artı yeşil, eksi kırmızı). Para birimleri karışıksa
 // hepsi aynı yöndeyse o yön, değilse 0 (nötr) döner — uydurma bir toplam üretmeden.
 function bakiyeYonu(bakiyeler) {
+  if (bakiyeGizliMi(bakiyeler)) return 0;
   const degerler = Object.values(bakiyeler || {});
   if (degerler.length === 0) return 0;
   if (degerler.every((t) => t > 0)) return 1;

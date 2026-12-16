@@ -34,7 +34,8 @@ function cariGunFarki(a, b) {
 function cariRaporu(cari, siparisler, secenek = {}) {
   const bugun = secenek.bugun || bugunYerel();
   const bakiye = cariBakiyeleri(cari);          // PB → tutar; + cari bize borçlu, − biz borçluyuz
-  const alacak = {}, verecek = {};
+  // 7b-1: gizli bakiyede alacak / verecek de gizli (200 işareti; Object.entries boş döner — işaret ayrıca taşınır).
+  const alacak = bakiyeGizliMi(bakiye) ? gizliBakiye() : {}, verecek = bakiyeGizliMi(bakiye) ? gizliBakiye() : {};
   Object.entries(bakiye).forEach(([pb, t]) => { if (t > 0) alacak[pb] = t; else if (t < 0) verecek[pb] = -t; });
   const musteriMi = cari.tip !== "Tedarikçi";
   const hareketler = (cari.hareketler || []);
@@ -135,7 +136,9 @@ function cariRaporuHTML(r, firmaBilgileri) {
   const f = firmaBilgileri || {};
   const s = CARI_SAGLIK[r.saglik.seviye];
   const sagRenk = { iyi: "#2E7D4F", takip: "#B7791F", riskli: "#B3261E" }[r.saglik.seviye];
-  const bakiyeKutusu = Object.keys(r.alacak).length
+  const bakiyeKutusu = bakiyeGizliMi(r.bakiye)
+    ? `<div style="font-size:12px;color:#7A6A50">Bakiye</div><div class="mono" style="font-size:22px;font-weight:800">${GIZLI_HUCRE}</div>`
+    : Object.keys(r.alacak).length
     ? `<div style="font-size:12px;color:#7A6A50">Alacağımız</div><div class="mono" style="font-size:22px;font-weight:800;color:#2E7D4F">${esc(cariRaporParaListe(r.alacak))}</div>`
     : Object.keys(r.verecek).length
       ? `<div style="font-size:12px;color:#7A6A50">Borcumuz</div><div class="mono" style="font-size:22px;font-weight:800;color:#B3261E">${esc(cariRaporParaListe(r.verecek))}</div>`
@@ -157,7 +160,7 @@ function cariRaporuHTML(r, firmaBilgileri) {
     ${kutu("Sipariş adedi", r.toplam.adet)}
     ${kutu("Teslim edilen", r.toplam.teslim)}
     ${kutu("Kalan", r.toplam.kalanAdet)}
-    ${kutu(`Son ${r.paraTipi.toLocaleLowerCase("tr-TR")}`, r.sonPara ? `${esc(cariRaporTarih(r.sonPara.tarih))} · ${esc(cariRaporPara(r.sonPara.tutar, r.sonPara.paraBirimi))}` : "—")}
+    ${kutu(`Son ${r.paraTipi.toLocaleLowerCase("tr-TR")}`, r.sonPara ? `${esc(cariRaporTarih(r.sonPara.tarih))} · ${r.sonPara.tutar == null ? GIZLI_HUCRE : esc(cariRaporPara(r.sonPara.tutar, r.sonPara.paraBirimi))}` : "—")}
   </tr></table>
   <div style="font-size:12px;margin-bottom:12px">${r.saglik.nedenler.map((n) => `• ${esc(n)}`).join("<br/>")}</div>
   <table style="width:100%;border-collapse:collapse;font-size:12px">
@@ -195,7 +198,7 @@ function CariRaporlari({ cariler, siparisler, firmaBilgileri, showToast, onGoToS
     .sort((a, b) => SIRA[a.saglik.seviye] - SIRA[b.saglik.seviye] || a.unvan.localeCompare(b.unvan, "tr"));
   const secili = raporlar.find((r) => r.cariId === seciliId) || null;
   const seciliCari = secili ? cariler.find((c) => c.id === secili.cariId) : null;
-  const bakiyeYaz = (r) => (Object.keys(r.alacak).length
+  const bakiyeYaz = (r) => (bakiyeGizliMi(r.bakiye) ? <span>{GIZLI_HUCRE}</span> : Object.keys(r.alacak).length
     ? <span style={{ color: "var(--erp-primary)", fontWeight: 800 }}>{cariRaporParaListe(r.alacak)}</span>
     : Object.keys(r.verecek).length
       ? <span style={{ color: "var(--erp-danger)", fontWeight: 800 }}>−{cariRaporParaListe(r.verecek)}</span>
@@ -217,7 +220,7 @@ function CariRaporlari({ cariler, siparisler, firmaBilgileri, showToast, onGoToS
             </div>
             <div data-cari-rapor-bakiye="1" style={{ textAlign: "right", flex: "0 1 auto" }}>
               <div style={{ fontSize: 12, color: "var(--erp-text-3)", fontWeight: 700 }}>
-                {Object.keys(secili.alacak).length ? "Alacağımız" : Object.keys(secili.verecek).length ? "Borcumuz" : "Bakiye"} · {cariRaporTarih(secili.bugun)}
+                {bakiyeGizliMi(secili.bakiye) ? "Bakiye" : Object.keys(secili.alacak).length ? "Alacağımız" : Object.keys(secili.verecek).length ? "Borcumuz" : "Bakiye"} · {cariRaporTarih(secili.bugun)}
               </div>
               <div className="mono" style={{ fontSize: 26 }}>{bakiyeYaz(secili)}</div>
             </div>
@@ -272,7 +275,7 @@ function CariRaporlari({ cariler, siparisler, firmaBilgileri, showToast, onGoToS
               dosyaAdi={`Cari raporu - ${secili.unvan}`}
               cari={seciliCari}
               konu={`Cari raporu — ${secili.unvan}`}
-              ozet={`${secili.unvan} — ${Object.keys(secili.alacak).length ? `alacağımız ${cariRaporParaListe(secili.alacak)}` : Object.keys(secili.verecek).length ? `borcumuz ${cariRaporParaListe(secili.verecek)}` : "bakiye 0"}; ${secili.toplam.acikSiparis} açık sipariş, ${secili.toplam.kalanAdet} adet kalan.`}
+              ozet={`${secili.unvan} — ${bakiyeGizliMi(secili.bakiye) ? `bakiye ${GIZLI_HUCRE}` : Object.keys(secili.alacak).length ? `alacağımız ${cariRaporParaListe(secili.alacak)}` : Object.keys(secili.verecek).length ? `borcumuz ${cariRaporParaListe(secili.verecek)}` : "bakiye 0"}; ${secili.toplam.acikSiparis} açık sipariş, ${secili.toplam.kalanAdet} adet kalan.`}
               showToast={showToast} firmaBilgileri={firmaBilgileri}
             />
           </div>

@@ -25,7 +25,9 @@ let _siparisDurumSunucu = false;
 const _maskeliOkuma = new Set();
 function maskeliOkumaSifirla() { _maskeliOkuma.clear(); }
 function maskeliOkumaKullaniliyorMu(tablo) { return _maskeliOkuma.has(tablo); }
-const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop"]);
+// 7b-1 (16 Aralık): `cari_hareketleri` de — sunucu M7b1-cari 'cari' bayrağı açıkken car_hareket'in tutar / aciklama / ek sütunlarını
+// kapatır (görünüm security_invoker → `select=*` 42501, Yönetici dahil); okuma `cari_hareketleri_oku` (S-3 satır kuralıyla maskeli).
+const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri"]);
 function sutunHakkiReddiMi(durum, metin) { return (durum === 401 || durum === 403) && /42501|permission denied/i.test(String(metin || "")); }
 // `select=a,b,c` → ["a","b","c"]; `*` ya da yok → null (bütün izinli alanlar). Öteki sorgu parçaları (order / süzgeç) maskeli
 // işlevde YOK: `urunler` ve `cop` 045'te süzgeçsiz okunur, sıra işlevde kimliğe göredir (sayfalama kararlı).
@@ -34,7 +36,26 @@ function _secimSutunlari(sorgu) {
   if (!m || m[1] === "*" || m[1] === "") return null;
   return decodeURIComponent(m[1]).split(",").map((x) => x.trim()).filter(Boolean);
 }
+// Cari hareketi sırası (045 `supabasedenOku`: order=tarih.desc,id.asc) istemcide kurulur: işlev sayfalamayı kararlı tutmak için
+// cari_id, id sırasıyla verir. Tarih metin (YYYY-MM-DD…) — doğrudan karşılaştırma REST sırasıyla aynı (boş tarih sonda: desc'te
+// PostgreSQL null'ları başa koyar; boş metin '' en küçüktür → sonda. Fark yalnız tarihsiz satırda; ekranlar kendi sırasını kurar).
+function cariHareketSirasi(a, b) {
+  const t = String(b.tarih || "").localeCompare(String(a.tarih || ""));
+  return t !== 0 ? t : String(a.id || "").localeCompare(String(b.id || ""));
+}
 async function maskeliTumSatirlar(tablo, sorgu) {
+  if (tablo === "cari_hareketleri") {
+    const parcaBoyu = 1000;
+    const hepsi = [];
+    for (let atla = 0; ; atla += parcaBoyu) {
+      const parca = await supabaseIstek("rpc/cari_hareketleri_oku", { method: "POST",
+        body: JSON.stringify({ p_cari_idler: null, p_sinir: parcaBoyu, p_atla: atla }) });
+      const dizi = Array.isArray(parca) ? parca : [];
+      hepsi.push(...dizi);
+      if (dizi.length < parcaBoyu) break;
+    }
+    return /order=tarih\.desc/.test(String(sorgu || "")) ? hepsi.sort(cariHareketSirasi) : hepsi;
+  }
   if (tablo === "cop") {
     const r = await supabaseIstek("rpc/cop_oku", { method: "POST", body: "{}" });
     return Array.isArray(r) ? r : [];

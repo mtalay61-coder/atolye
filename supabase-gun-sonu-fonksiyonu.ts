@@ -37,7 +37,7 @@ const yanit = (durum: number, govde: unknown) =>
   new Response(JSON.stringify(govde), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // ---- ÇEKİRDEK: atolye-erp.jsx'ten OTOMATİK çıkarıldı (gun-sonu-sunucu.js) — ELLE DÜZENLEMEYİN ----
-// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
+// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, GIZLI_HUCRE, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, GIZLI_BAKIYE, bakiyeGizliMi, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, gunSonuAlicilari, htmlKacis
 
 function alisPbKodu(urun) {
   const ham = String((urun && urun.alisParaBirimi) || "").trim();
@@ -47,6 +47,8 @@ function alisPbKodu(urun) {
 }
 
 const YAZIM_KIMLIK_ALANI = "__yz";
+
+const GIZLI_HUCRE = "gizli";
 
 let _gizlilikGoruldu = false;
 
@@ -175,7 +177,12 @@ function pdfCiktiBelgesi(govdeHTML) {
   return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=794"><style>${PDF_CIKTI_STILI}</style></head><body>${govdeHTML}</body></html>`;
 }
 
+const GIZLI_BAKIYE = "__gizliBakiye";
+
+function bakiyeGizliMi(b) { return !!(b && b[GIZLI_BAKIYE]); }
+
 function bakiyeMetni(bakiyeler, isaretli = true) {
+  if (bakiyeGizliMi(bakiyeler)) return GIZLI_HUCRE;
   const girdiler = Object.entries(bakiyeler || {});
   if (girdiler.length === 0) return "0 ₺";
   return girdiler

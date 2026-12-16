@@ -1,0 +1,55 @@
+# KONTROL: eski istemci 1.744.934 (test-934.html) + maskeli sunucu (M7b1-cari, bayrak açık); roller yon, cg, c.
+# Beklenen: sızıntı yok (sunucu kapatır), ama 934 maskeli yolu bilmediğinden cari hareketleri hiç okunamaz → işlev kaybı (✗ satırları).
+# K12E — gerçek istemci; şablon den210y_m7c; cari bayrağı açık (yalnız k12e_<pid> kopyası)
+
+── yon (c+a+s) ──
+  ✓ [yon açıldı] true
+  ✗ [yon maskeli okuma isteği] false · beklenen true
+  ✓ [yon doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [yon anasayfa: gizli tohum yok] []
+  ✓ [yon anasayfa: NaN / undefined yok] false
+  ✓ [yon cariListesi: gizli tohum yok] []
+  ✓ [yon cariListesi: NaN / undefined yok] false
+  ✓ [yon cariKarti: gizli tohum yok] []
+  ✓ [yon cariKarti: NaN / undefined yok] false
+  ✓ [yon yerel cari:data: gizli tohum yok] []
+  ✓ [yon cari kartında "gizli" yazısı yok] false
+  ✓ [yon cari listesinde "gizli" yazısı yok] false
+  ✗ [yon cari kartında görünmesi gereken tutarlar] ["1.111,17","2.222,27","4.444,47"] · beklenen []
+  ✓ [yon sayfa hatası yok] []
+
+── cg (mali izin yok) ──
+  ✓ [cg açıldı] true
+  ✗ [cg maskeli okuma isteği] false · beklenen true
+  ✓ [cg doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [cg anasayfa: gizli tohum yok] []
+  ✓ [cg anasayfa: NaN / undefined yok] false
+  ✓ [cg cariListesi: gizli tohum yok] []
+  ✓ [cg cariListesi: NaN / undefined yok] false
+  ✓ [cg cariKarti: gizli tohum yok] []
+  ✓ [cg cariKarti: NaN / undefined yok] false
+  ✓ [cg yerel cari:data: gizli tohum yok] []
+  ✗ [cg cari kartında "gizli" yazısı var] false · beklenen true
+  ✗ [cg cari listesinde "gizli" yazısı var] false · beklenen true
+  ✓ [cg cari kartında görünmesi gereken tutarlar] []
+  ✓ [cg sayfa hatası yok] []
+
+── c (c) ──
+  ✓ [c açıldı] true
+  ✗ [c maskeli okuma isteği] false · beklenen true
+  ✓ [c doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [c anasayfa: gizli tohum yok] []
+  ✓ [c anasayfa: NaN / undefined yok] false
+  ✓ [c cariListesi: gizli tohum yok] []
+  ✓ [c cariListesi: NaN / undefined yok] false
+  ✓ [c cariKarti: gizli tohum yok] []
+  ✓ [c cariKarti: NaN / undefined yok] false
+  ✓ [c yerel cari:data: gizli tohum yok] []
+  ✗ [c cari kartında "gizli" yazısı var] false · beklenen true
+  ✗ [c cari listesinde "gizli" yazısı var] false · beklenen true
+  ✗ [c cari kartında görünmesi gereken tutarlar] ["1.111,17","4.444,47"] · beklenen []
+  ✓ [c sayfa hatası yok] []
+
+  car_hareket k12 satırları md5 (ölçüm sırasında yazma yok): eb93ff36
+
+# özet: geçen 33 · kalan 9

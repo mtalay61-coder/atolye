@@ -320,7 +320,8 @@ function SonIslemlerPaneli({ cariler, stok, siparisler, muhasebe, onGoToCari, on
           kullanici: ilk.kullanici || null,
           tur: islemTipi || (odemeMi ? (satis ? "Ödeme" : "Tahsilat") : (satis ? "Satış" : "Alış")),
           renk: odemeMi ? "var(--erp-primary)" : (satis ? "var(--erp-info)" : "var(--erp-brown)"),
-          metin: `${c.unvan} · ${SON_ISLEM_TUTAR_BICIM.format(toplam)} ${PARA_SEMBOLU[ilk.paraBirimi || "TRY"] || ""}`,
+          // 7b-1: fişin bir kalemi bile gizliyse toplam yazılmaz (gizli kalem 0 sayılıp eksik toplam gösterilirdi).
+          metin: hareketler.some(cariTutarGizliMi) ? `${c.unvan} · ${GIZLI_HUCRE}` : `${c.unvan} · ${SON_ISLEM_TUTAR_BICIM.format(toplam)} ${PARA_SEMBOLU[ilk.paraBirimi || "TRY"] || ""}`,
           alt: [ilk.fisNo, kalemNotu, urunler.slice(0, 3).join(" · ")].filter(Boolean).join(" · "),
           git: () => gitRef.current.cari && gitRef.current.cari(c.id),
         });
@@ -580,6 +581,8 @@ function AnaSayfaModule({ stok, uretim, tanimlar, cariler, siparisler, muhasebe,
   // yapmak da yanlış olurdu: kur her gün değişir, alacak dövizdir; "270.000 ₺ alacağım var"
   // demekle "3.000 $ alacağım var" demek aynı şey değil.
   const alacakPB = {};
+  // 7b-1: bir carinin bakiyesi gizliyse (200 `bakiyeGizliMi`) toplam alacak da gizli — kısmi toplam gizliyi farkla verirdi.
+  const alacakGizli = cariler.some((c) => bakiyeGizliMi(cariBakiyeleri(c)));
   cariler.forEach((c) => {
     const bakiyeler = cariBakiyeleri(c);
     Object.entries(bakiyeler).forEach(([pb, tutar]) => {
@@ -622,13 +625,13 @@ function AnaSayfaModule({ stok, uretim, tanimlar, cariler, siparisler, muhasebe,
       label: "Toplam Alacak",
       // Birden çok para biriminde alacak varsa kartta hepsi görünüyor: ilki büyük, kalanlar alt
       // satırda. Tek para birimi varsa kart eskisi gibi tek satır.
-      value: alacakSatirlari.length === 0
+      value: alacakGizli ? GIZLI_HUCRE : alacakSatirlari.length === 0
         ? "0 ₺"
         : `${Math.round(alacakSatirlari[0][1]).toLocaleString("tr-TR")} ${PARA_SEMBOLU[alacakSatirlari[0][0]] || alacakSatirlari[0][0]}`,
-      alt: alacakSatirlari.length > 1
+      alt: !alacakGizli && alacakSatirlari.length > 1
         ? alacakSatirlari.slice(1).map(([pb, t]) => `${Math.round(t).toLocaleString("tr-TR")} ${PARA_SEMBOLU[pb] || pb}`).join("  ·  ")
         : `${cariler.length} cari kayıtlı`,
-      defterAlt: alacakSatirlari.length ? `Genel: ${defterAlacagi("Genel")}  ·  Resmi: ${defterAlacagi("Resmi")}` : null,
+      defterAlt: !alacakGizli && alacakSatirlari.length ? `Genel: ${defterAlacagi("Genel")}  ·  Resmi: ${defterAlacagi("Resmi")}` : null,
       renk: "var(--erp-info)",
     },
     { label: "Açık Siparişler", value: `${acikSatisSiparisi + acikAlisSiparisi}`, alt: `${acikSatisSiparisi} satış · ${acikAlisSiparisi} alış`, renk: "var(--erp-purple)" },
@@ -808,11 +811,13 @@ function AnasayfaGostergesi({ cariler, siparisler, uretim, muhasebe, onNavigate,
     if (!paraHareketiMi(h)) return;
     const a = ay[String(h.tarih || "").slice(0, 7)];
     if (!a) return;
+    if (cariTutarGizliMi(h)) { a.gizli = true; return; }   // 7b-1: gizli tutar 0 sayılmaz; o ayın özeti gizli
     const tip = odemeHareketTipi(h); const pb = h.paraBirimi || c.paraBirimi || "TRY";
     a[tip][pb] = (a[tip][pb] || 0) + (Number(h.tutar) || 0);
   }));
   // (3) Borç (bakiyesi eksi cariler).
   const borc = {}; let borcluSayisi = 0;
+  const borcGizli = (cariler || []).some((c) => bakiyeGizliMi(cariBakiyeleri(c)));   // 7b-1
   (cariler || []).forEach((c) => {
     let var_ = false;
     Object.entries(cariBakiyeleri(c)).forEach(([pb, t]) => { if (t < -0.004) { borc[pb] = (borc[pb] || 0) - t; var_ = true; } });
@@ -853,7 +858,7 @@ function AnasayfaGostergesi({ cariler, siparisler, uretim, muhasebe, onNavigate,
   const buyuk = (s, renk) => <div className="mono" style={{ fontSize: 20, fontWeight: 700, color: renk || "var(--erp-text)", lineHeight: 1.2 }}>{s}</div>;
   const kucuk = (s) => <div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{s}</div>;
   const satirlar = (o, renk) => { const l = pbSirala(o); return l.length ? l.map(([pb, t], i) => <React.Fragment key={pb}>{i === 0 ? buyuk(tutar(t, pb), renk) : kucuk(tutar(t, pb))}</React.Fragment>) : buyuk("0 ₺", renk); };
-  const ayOzeti = (a) => pbSirala(Object.fromEntries([...new Set([...Object.keys(a.Tahsilat), ...Object.keys(a["Ödeme"])])].map((pb) => [pb, 1])))
+  const ayOzeti = (a) => a.gizli ? GIZLI_HUCRE : pbSirala(Object.fromEntries([...new Set([...Object.keys(a.Tahsilat), ...Object.keys(a["Ödeme"])])].map((pb) => [pb, 1])))
     .map(([pb]) => `${tutar(a.Tahsilat[pb] || 0, pb)} / ${tutar(a["Ödeme"][pb] || 0, pb)}`).join(" · ");
   const panel = { background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-lg)", padding: 14, minWidth: 0 };
 
@@ -866,7 +871,7 @@ function AnasayfaGostergesi({ cariler, siparisler, uretim, muhasebe, onNavigate,
         {(() => { const n = mutabakatHatirlatmaSayisi(cariler); return n > 0 && kart("mutabakat", `${mutabakatDonemAdi(mutabakatVarsayilanDonem())} mutabakatı`, "#B8860B", () => onNavigate("mutabakat"),
           (<><div className="mono" style={{ fontSize: 20, fontWeight: 700, color: "#B8860B" }}>{n} cari</div><div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>mektuplar hazır — gönder</div></>)); })()}
         {kart("buay", "Bu ay tahsilat / ödeme", "var(--erp-primary)", () => onNavigate("odemerapor"), (<>
-          {(() => { const a = ay[ayAnahtari]; const pbs = pbSirala(Object.fromEntries([...new Set([...Object.keys(a.Tahsilat), ...Object.keys(a["Ödeme"]), "TRY"])].map((pb) => [pb, 1])));
+          {(() => { const a = ay[ayAnahtari]; if (a.gizli) return buyuk(GIZLI_HUCRE); const pbs = pbSirala(Object.fromEntries([...new Set([...Object.keys(a.Tahsilat), ...Object.keys(a["Ödeme"]), "TRY"])].map((pb) => [pb, 1])));
             const ana = (pbs[0] || ["TRY"])[0];
             return (<>
               <div className="mono" style={{ fontSize: 16, fontWeight: 700 }}>
@@ -878,7 +883,7 @@ function AnasayfaGostergesi({ cariler, siparisler, uretim, muhasebe, onNavigate,
           })()}
           {kucuk(`Geçen ay: ${ayOzeti(ay[gecenAy]) || "kayıt yok"}`)}
         </>))}
-        {kart("borc", `Toplam borç · ${borcluSayisi} cari`, "var(--erp-warn)", () => onNavigate("cari"), satirlar(borc, "var(--erp-warn)"))}
+        {kart("borc", borcGizli ? "Toplam borç" : `Toplam borç · ${borcluSayisi} cari`, "var(--erp-warn)", () => onNavigate("cari"), borcGizli ? buyuk(GIZLI_HUCRE, "var(--erp-warn)") : satirlar(borc, "var(--erp-warn)"))}
         {kart("cek", `Portföyde çek / senet · ${portfoy.length}`, "var(--erp-text-2)", () => onNavigate("cekler"), (<>
           {satirlar(portfoyToplam)}
           {enYakinVade && kucuk(`En yakın vade: ${tarihTr(enYakinVade)}${enYakinVade < bugunG ? " (geçti)" : ""}`)}

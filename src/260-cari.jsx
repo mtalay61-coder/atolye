@@ -322,9 +322,11 @@ function CariModule({ onParaFisi, onFisIptal, tanimlar, onTanimlarKaydet, onMuha
 
   // ÖZET DE PARA BİRİMİ BAZINDA: farklı para birimlerindeki alacakları toplayıp tek sembolle
   // yazmak, yapılmamış bir kur çevrimini yapılmış gibi gösteriyordu.
-  const toplamAlacak = {};
-  const toplamBorc = {};
-  cariler.forEach((c) => {
+  // 7b-1: bir carinin bakiyesi gizliyse (200 `bakiyeGizliMi`) özet toplamları da gizli — kısmi toplam gizli bakiyeyi farkla verirdi.
+  const ozetGizli = cariler.some((c) => bakiyeGizliMi(cariBakiyeleri(c, listeDefter)));
+  const toplamAlacak = ozetGizli ? gizliBakiye() : {};
+  const toplamBorc = ozetGizli ? gizliBakiye() : {};
+  if (!ozetGizli) cariler.forEach((c) => {
     Object.entries(cariBakiyeleri(c, listeDefter)).forEach(([pb, t]) => {
       if (t > 0) toplamAlacak[pb] = (toplamAlacak[pb] || 0) + t;
       else if (t < 0) toplamBorc[pb] = (toplamBorc[pb] || 0) - t;
@@ -557,7 +559,7 @@ function CariModule({ onParaFisi, onFisIptal, tanimlar, onTanimlarKaydet, onMuha
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 6, flexWrap: "wrap" }}>
               <b style={{ fontSize: 14 }}>{odemeCari.unvan}</b>
               <span className="mono" style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                Bakiye: {Object.entries(cariBakiyeleri(odemeCari)).filter(([, t]) => Math.abs(t) > 0.004)
+                Bakiye: {bakiyeGizliMi(cariBakiyeleri(odemeCari)) ? GIZLI_HUCRE : Object.entries(cariBakiyeleri(odemeCari)).filter(([, t]) => Math.abs(t) > 0.004)
                   .map(([pb, t]) => `${t > 0 ? "+" : ""}${t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`).join(" · ") || "0"}
               </span>
               <button type="button" className="btn-ghost" style={{ marginLeft: "auto", padding: "3px 10px", fontSize: 12 }}
@@ -813,11 +815,11 @@ function CariModule({ onParaFisi, onFisIptal, tanimlar, onTanimlarKaydet, onMuha
               Alacak: {bakiyeMetni(toplamAlacak, false)}
             </span>
             <span className="mono" style={{ fontSize: 13, color: "var(--erp-warn)", fontWeight: 600 }}>
-              Borç: {bakiyeMetni(Object.fromEntries(Object.entries(toplamBorc).map(([pb, t]) => [pb, -t])))}
+              Borç: {bakiyeMetni(bakiyeEksi(toplamBorc))}
             </span>
             {/* NET (v1.518.0): alacak − borç, para birimi başına. */}
-            <span className="mono" data-cari-ozet-net="1" style={{ fontSize: 13, fontWeight: 700, color: bakiyeRengi(bakiyeYonu(bakiyeleriTopla([toplamAlacak, Object.fromEntries(Object.entries(toplamBorc).map(([pb, t]) => [pb, -t]))]))) }}>
-              Net: {bakiyeMetni(bakiyeleriTopla([toplamAlacak, Object.fromEntries(Object.entries(toplamBorc).map(([pb, t]) => [pb, -t]))]))}
+            <span className="mono" data-cari-ozet-net="1" style={{ fontSize: 13, fontWeight: 700, color: bakiyeRengi(bakiyeYonu(bakiyeleriTopla([toplamAlacak, bakiyeEksi(toplamBorc)]))) }}>
+              Net: {bakiyeMetni(bakiyeleriTopla([toplamAlacak, bakiyeEksi(toplamBorc)]))}
             </span>
           </>
         )}
@@ -1044,6 +1046,11 @@ function CariModule({ onParaFisi, onFisIptal, tanimlar, onTanimlarKaydet, onMuha
             const alacakT = bakiyeleriTopla(ayrik.map((x) => x.alacak));
             const borcT = bakiyeleriTopla(ayrik.map((x) => x.borc));
             const netT = bakiyeleriTopla([alacakT, borcT]);
+            // 7b-1: listedeki bir bakiye gizliyse dip toplam gizli (sayı yerine "gizli"; satır kaybolmaz ki boş liste sanılmasın).
+            if (bakiyeGizliMi(netT)) return (
+              <div data-cari-liste-toplam="1" data-cari-liste-toplam-gizli="1" style={{ background: "var(--erp-panel)", border: "1.5px solid var(--erp-line)", borderRadius: "var(--erp-r-md)", padding: "10px 16px", fontSize: 12, color: "var(--erp-text-2)", textAlign: "right" }}>
+                Toplam · {filtered.length} cari · <b>{GIZLI_HUCRE}</b>
+              </div>);
             const pbler = Array.from(new Set([...Object.keys(alacakT), ...Object.keys(borcT)]));
             if (!pbler.length) return null;
             return (

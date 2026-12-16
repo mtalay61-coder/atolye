@@ -407,8 +407,10 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
   const kosanBakiyeler = {};
   const satirlar = gruplar.map((g) => {
     const grupPB = (g.hareketler[0] && g.hareketler[0].paraBirimi) || "TRY";
-    const grupBorc = g.hareketler.filter((h) => h.yon === "Borç").reduce((s, h) => s + h.tutar, 0);
-    const grupAlacak = g.hareketler.filter((h) => h.yon !== "Borç").reduce((s, h) => s + h.tutar, 0);
+    // 7b-1: gizli kalemli grup NaN (265 ile aynı kural); gösterimde "gizli", koşan bakiye o para biriminde gizli kalır.
+    const grupGizli = g.hareketler.some(cariTutarGizliMi);
+    const grupBorc = grupGizli ? NaN : g.hareketler.filter((h) => h.yon === "Borç").reduce((s, h) => s + h.tutar, 0);
+    const grupAlacak = grupGizli ? NaN : g.hareketler.filter((h) => h.yon !== "Borç").reduce((s, h) => s + h.tutar, 0);
     kosanBakiyeler[grupPB] = (kosanBakiyeler[grupPB] || 0) + grupBorc - grupAlacak;
     const kosanBakiye = kosanBakiyeler[grupPB];
     const urunGruplari = urunRenkGrupla(g.hareketler);
@@ -500,13 +502,13 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
                       ))}
                     </td>
                     <td className="mono" style={{ fontSize: 12, color: "var(--erp-warn)" }}>
-                      {g.grupBorc > 0 ? `${g.grupBorc.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.grupPB] || g.grupPB}` : ""}
+                      {Number.isNaN(g.grupBorc) ? GIZLI_HUCRE : g.grupBorc > 0 ? `${g.grupBorc.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.grupPB] || g.grupPB}` : ""}
                     </td>
                     <td className="mono" style={{ fontSize: 12, color: "var(--erp-primary)" }}>
-                      {g.grupAlacak > 0 ? `${g.grupAlacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.grupPB] || g.grupPB}` : ""}
+                      {Number.isNaN(g.grupAlacak) ? GIZLI_HUCRE : g.grupAlacak > 0 ? `${g.grupAlacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.grupPB] || g.grupPB}` : ""}
                     </td>
                     <td className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
-                      {g.kosanBakiye.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[g.grupPB] || g.grupPB}
+                      {cariTutarMetni(g.kosanBakiye, PARA_SEMBOLU[g.grupPB] || g.grupPB)}
                     </td>
                   </tr>
                 ))}
@@ -525,9 +527,9 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
                 const pbBakiye = t.borc - t.alacak;
                 return (
                   <div key={pb} style={{ display: "flex", gap: 24 }}>
-                    <div>Toplam Borç ({pb}): <span className="mono" style={{ fontWeight: 600, color: "var(--erp-warn)" }}>{t.borc.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</span></div>
-                    <div>Toplam Alacak ({pb}): <span className="mono" style={{ fontWeight: 600, color: "var(--erp-primary)" }}>{t.alacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</span></div>
-                    <div>Bakiye ({pb}): <span className="mono" style={{ fontWeight: 700 }}>{pbBakiye.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</span></div>
+                    <div>Toplam Borç ({pb}): <span className="mono" style={{ fontWeight: 600, color: "var(--erp-warn)" }}>{cariTutarMetni(t.borc, sembol)}</span></div>
+                    <div>Toplam Alacak ({pb}): <span className="mono" style={{ fontWeight: 600, color: "var(--erp-primary)" }}>{cariTutarMetni(t.alacak, sembol)}</span></div>
+                    <div>Bakiye ({pb}): <span className="mono" style={{ fontWeight: 700 }}>{cariTutarMetni(pbBakiye, sembol)}</span></div>
                   </div>
                 );
               })
@@ -541,7 +543,8 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
               yerine PDF ekli paylaşım — sipariş ve fişle aynı bileşen. */}
           {(() => {
             const pbSatirlari = Object.entries(pbToplamlari)
-              .map(([pb, t]) => `${pb}: Borç ${t.borc.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}, Alacak ${t.alacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 })}, Bakiye ${(t.borc - t.alacak).toLocaleString("tr-TR", { maximumFractionDigits: 2 })}`)
+              // 7b-1: paylaşım özeti de gizli tutarı "gizli" yazar (cariTutarMetni; NaN = gizli kalemli toplam).
+              .map(([pb, t]) => `${pb}: Borç ${cariTutarMetni(t.borc, "")}, Alacak ${cariTutarMetni(t.alacak, "")}, Bakiye ${cariTutarMetni(t.borc - t.alacak, "")}`.replace(/ ,/g, ",").trim())
               .join("\n");
             return (
               <PaylasSeridi

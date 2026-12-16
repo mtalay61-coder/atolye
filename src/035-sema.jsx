@@ -208,7 +208,10 @@ const TABLO_SEMA = {
         yon: h.yon || "Borç", ...korunanAltSutun(h, "tutar", "tutar", bosMaliNull(h.tutar)), para_birimi: h.paraBirimi || "TRY",
         odeme_sekli: h.odemeSekli || null, vade: h.vade || null, defter: h.defter || "Genel",
         fis_no: h.fisNo || null, siparis_no: h.siparisNo || null, uretim_id: h.uretimId || null,
-        urun_ad: h.urunAd || null, renk: h.renk || null, aciklama: h.aciklama || null,
+        urun_ad: h.urunAd || null, renk: h.renk || null,
+        // 7b-1 (S-1): sunucu gizli açıklamayı kaldırıp `gizli_alanlar`a "aciklama" yazar → gizliyse sütun yüke GİRMEZ (null gitseydi
+        // gizli açıklamayı silerdi; sunucu KR168 bu satırı zaten reddeder — iki kat koruma). Gizli değilse bugünkü gibi (boş → null).
+        ...(gizliAlanKumesi(h).has("aciklama") ? {} : { aciklama: h.aciklama || null }),
         // KALEM DETAYI `ek` İÇİNDE.
         // `beden`, `miktar`, `birim` ve `birimFiyat` uygulamada kullanılıyor ama tabloda sütunu
         // YOK — buluta hiç gitmiyordu. Yerelde fiş satırları görünüyor, sayfa yenilenip veri

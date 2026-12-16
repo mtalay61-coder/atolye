@@ -1688,7 +1688,10 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
               // göçüyle (200 `esIkizleriBirlestir`) tek "Muhasebe" kaydına indi. Süzgeç kalınca Resmi fişte aynı ürün/renk/
               // beden/fiyatlı iki satır (iki koli) ekstrede tek sayılıyor, başlık bakiyesiyle (cariBakiyeleri) tutmuyordu.
               const tekilHareketler = g.hareketler;
-              const toplamTutar = tekilHareketler.reduce((s, h) => s + h.tutar, 0);
+              // 7b-1: gizli tutarlı kalem (200 `cariTutarGizliMi`) toplamı ve o para biriminin koşan bakiyesini NaN yapar — gösterimde
+              // `cariTutarMetni` "gizli" yazar; 0 sayılsaydı ekstre yanlış ama inandırıcı bir sayı gösterirdi. NaN sonraki satırlara da
+              // geçer (gizli tutardan sonraki koşan bakiye de gizlidir — fark gizli tutarı verirdi).
+              const toplamTutar = tekilHareketler.some(cariTutarGizliMi) ? NaN : tekilHareketler.reduce((s, h) => s + h.tutar, 0);
               const ilk = g.hareketler[0];
               const grupPB = ilk.paraBirimi || "TRY";
               kosanBakiyeler[grupPB] = (kosanBakiyeler[grupPB] || 0) + (g.yon === "Borç" ? toplamTutar : -toplamTutar);
@@ -2034,15 +2037,15 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
                             )}
                           </td>
                           <td className="mono" style={{ padding: "6px 6px", textAlign: "right", color: "var(--erp-warn)", fontWeight: 600, whiteSpace: "nowrap" }}>
-                            {g.yon === "Borç" ? `${toplamTutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembolG}` : ""}
+                            {g.yon === "Borç" ? cariTutarMetni(toplamTutar, sembolG) : ""}
                           </td>
                           <td className="mono" style={{ padding: "6px 6px", textAlign: "right", color: "var(--erp-primary)", fontWeight: 600, whiteSpace: "nowrap" }}>
-                            {g.yon !== "Borç" ? `${toplamTutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembolG}` : ""}
+                            {g.yon !== "Borç" ? cariTutarMetni(toplamTutar, sembolG) : ""}
                           </td>
                           {/* Koşan bakiye kart başlığıyla AYNI kuralla renkleniyor: aynı sayının
                               iki yerde iki farklı renkte görünmesi kafa karıştırıyordu. */}
                           <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontWeight: 700, whiteSpace: "nowrap", color: bakiyeRengi(kosanBakiye) }}>
-                            {kosanBakiye.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembolG}
+                            {cariTutarMetni(kosanBakiye, sembolG)}
                           </td>
                           <td style={{ padding: "6px 2px", textAlign: "center" }}>
                             {/* FİŞİN TAMAMI silinir, ilk satırı değil.
@@ -2108,17 +2111,17 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
                                 {pbListesi.length > 1 ? pbx : ""}
                               </td>
                               <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: "var(--erp-warn)" }}>
-                                {t.borc > 0 ? t.borc.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "—"}
+                                {Number.isNaN(t.borc) ? GIZLI_HUCRE : t.borc > 0 ? t.borc.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "—"}
                               </td>
                               <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: "var(--erp-primary)" }}>
-                                {t.alacak > 0 ? t.alacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "—"}
+                                {Number.isNaN(t.alacak) ? GIZLI_HUCRE : t.alacak > 0 ? t.alacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "—"}
                               </td>
                               {/* KURAL TERSTİ: pozitif net (cari bize borçlu) kırmızı yazılıyordu,
                                   kart başlığında ise aynı sayı yeşildi. Ayrıca `Math.abs` işareti
                                   siliyor, yönü yalnızca renge bırakıyordu — renk de yanlış olunca
                                   bakiyenin yönü ekranda hiç görünmüyordu. */}
                               <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: bakiyeRengi(netT) }}>
-                                {netT > 0 ? "+" : ""}{netT.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembolT}
+                                {Number.isNaN(netT) ? GIZLI_HUCRE : `${netT > 0 ? "+" : ""}${netT.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembolT}`}
                               </td>
                               <td></td>
                             </tr>
