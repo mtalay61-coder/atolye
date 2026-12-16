@@ -1010,3 +1010,117 @@ kimliklerini basar.
   hazırlığında 929'da da 930'da da ölçüldü (`hazırlık sonrası yenileme … giris:true`). Bu turda değiştirilmedi; ayrı karar konusu.
 - "Açılış göçü … açılış fişine bağlandı" günlüğü değiştirilmedi.
 - Ölçülmedi: gerçek Supabase, gerçek ağ gecikmesi, çok sekme, firma değişimi + boş yanıt birlikte.
+
+### 20.5 Yerel kabul kaydı — 930 giriş / yazma kapısı (kullanıcı, 16 Aralık)
+Kullanıcı: "Giriş ve bekleyen yazma açığının ölçülen kapsamı yerel kabul için uygun. Önceki sürümde başka kullanıcının jetonuyla gerçek
+PG'ye yazılması yeniden üretilmiş; 930'da engellendiği ve tam regresyonun geçtiği gösterilmiş." — "930'un giriş/yazma kapısı düzeltmesini
+ölçülen kapsamıyla kabul kaydına al."
+Kabul KAPSAMI (yalnız ölçülen): §20.2 k8 beş çeşit (bulut taklidi) 930'da 24/0; §20.3 k9 altı çeşit (gerçek yerel PG) 930'da 41/0 —
+P-BOS-J'de 929'un başka kullanıcının jetonuyla gerçek PG'ye yazması 930'da yok; tam regresyon 930 (`KOSU_IS=4`) rc 0, 285 AYNI. YALNIZ YEREL;
+canlı / main / yayın / sürüm kapısı yok. Gerçek Supabase, gerçek ağ, çok sekme, firma değişimi + boş yanıt ÖLÇÜLMEDİ. Bulut ön giriş
+sonrası yenilemede giriş ekranının yeniden gelmesi AYRI kullanım sorunu olarak açık (bu turda genişletilmedi).
+
+## 21. Boş / hatalı okumadan sonra otomatik Tanımlar yazması — istemci 1.744.931 ADAYI (16 Aralık; YALNIZ YEREL)
+Kullanıcı: "Yalnız açık Tanımlar yazmasını hedefli incele: boş/hatalı okuma sonrasında otomatik gönderilen yükü ve sunucudaki önce/sonra
+içeriği karşılaştır. Kullanıcılar, yetkiler, fiyat/ücretler ve yeni tanımlar korunmalı; eski yerel kopya güncel sunucuyu ezmemeli. Güncel
+sunucu tabanı doğrulanamıyorsa otomatik Tanımlar yazması beklesin. Kullanıcının bekleyen değişikliği korunup incelemeye alınsın; başarı
+gösterilmesin. Bu korumayı ilgili ölçümle doğrula."
+
+### 21.1 Ölçüm düzeneği — `test/inceleme/k10-tanim-otomatik-yazma.js` (gerçek yerel PG, k9 altyapısı)
+Her çeşit kendi veritabanında (`den210_m70a` şablonundan). S0: iki kullanıcı (Yönetici + dar yetkili), `girisAktifMi=true`, ara proses ücreti
+12, fiyat grubu marjı 10. Hazırlık: Yönetici girer (bulut ön giriş) → yenileme → yerel giriş (kayıtlı oturum); cihazın yerel kopyası = S0.
+Sonra "başka cihaz" (SQL) S1'i yazar: yeni kullanıcı, dar kullanıcıya `cari.kaydetme`, ücret 15, marj 20, yeni renk. Ardından:
+(A) yenileme + okumalar bozuk (YAZMALAR gerçek PG'ye gider), çevrimiçi olayı, 8 sn; (B) okumalar normale döner, 10 sn; (C, yalnız 931)
+şeritte "Sunucuyla yeniden karşılaştır". Her adımda: Tanımlar'a giden her GET dışı isteğin yöntemi / sürüm koşulu / durumu / jetonu /
+yük özeti, sunucu özeti + md5, bekleyen defter, inceleme kaydı, başarı iletisi, şerit.
+Çeşitler: **T-BOS** okumalar `200 []`; **T-HATA** okumalar 500; **T-BEK** önce kullanıcının gerçek değişikliği (yeni renk `r-kul`) yazma
+düşürülerek bekleyen deftere alınır, sonra `200 []`.
+
+### 21.2 Önce (930) — risk YENİDEN ÜRETİLDİ: 15 geçti / 9 kaldı (`k10-tanim-otomatik-yazma-sonuc-930.txt`)
+| Çeşit | (A) Tanımlar'a giden | Sunucu (A) sonrası | Sonuç |
+|---|---|---|---|
+| T-BOS | 2 × `POST` koşulsuz (`merge-duplicates`), jetonlu, **201**; yük = eski yerel kopya (S0) | S0'a döndü: yeni kullanıcı SİLİNDİ, dar kullanıcının yetkisi geri alındı, ücret 15→12, marj 20→10, yeni renk KAYBOLDU; yazma 201 döndüğü için defter boşaldı (cihaz için "gönderildi"); ekranda başarı iletisi ölçütü eşleşmedi | **ezdi** |
+| T-HATA | yok | S1 aynen (md5 eşit); bekleyen defterde; (B)'de taban kaybı kuralıyla ÇAKIŞMA → inceleme | korundu |
+| T-BEK | 2 × `POST` koşulsuz, jetonlu, **201**; yük = S0 + `r-kul` | S0 + `r-kul`: S1'in tamamı ezildi | **ezdi** |
+Kök neden (030 `tanimSurumlu`): okuma başarılı ama satırsız dönünce satır yok = "ilk kurulum" sayılıyor, bütün yerel kopya koşulsuz upsert
+ediliyordu. Sunucu tetikleyicisi `a0_tanim_gizli_anahtar_koru` yalnız EKSİK anahtarı geri koyar; değişmiş değeri korumaz; kullanıcı koruma
+tetikleyicisi Yönetici jetonunu (doğru biçimde) geçirir. Kaynak yazmalar: açılış göçleri (090 yerel kopya yolu) ve bekleyen yeniden gönderim.
+
+### 21.3 Düzeltme (wm2 `src/`, 1.744.931)
+| Dosya | Değişiklik |
+|---|---|
+| `030-supabase.jsx` | `tanimIlkYazmaSerbestMi`: satırsız yanıtla yazma YALNIZ (1) bu açılışta bulut boş döndü ve 090 kararı "yeni", (2) bilinen taban yok, (3) bu cihaz bu firmada satırı hiç görmemiş (`tanimlar:sunucuda-goruldu@<firma>`) ise. Aksi hâlde kalıcı ret `TABAN_DOGRULANAMADI` → bekleyen defterde "inceleme" (kendiliğinden yeniden gönderilmez) + inceleme kaydı; başarı bildirilmez, yerel kopya değişmez. Satır okunduğunda işaret kurulur. |
+| `045-oku.jsx`, `090-yukleme.jsx` | Satır okununca işaret; 090 boş bulut kararı "yeni" ise `tanimSunucuBosOnayla(true)`. |
+| `100-app.jsx` | İnceleme şeridinde `TABAN_DOGRULANAMADI` satırı: "Sunucuyla yeniden karşılaştır" (yazmayı bir kez dener — sürüm koşullu üç yönlü yol; ortak öğedeki fark ÇAKIŞMA olarak sorulur) / "Sunucudakini al" (çakışma şeridiyle aynı; yerel kopya günlüğe yedeklenir). |
+| `015-sabitler.jsx` | `SURUM` 1.744.931, not, geçmiş kaydı. |
+`./yap.sh` rc 0 → `atolye-erp-v1.744.931.html` (yerel aday; commit'lenmedi, yayınlanmadı).
+
+### 21.4 Sonra (931): 29 geçti / 0 kaldı (`k10-tanim-otomatik-yazma-sonuc-931.txt`)
+| Çeşit | (A) | (B) | (C) "Sunucuyla yeniden karşılaştır" |
+|---|---|---|---|
+| T-BOS | Tanımlar'a İSTEK YOK; S1 md5 aynı; defter `tanimlar:data` (inceleme `TABAN_DOGRULANAMADI`); başarı iletisi yok; şerit "değişiklik GÖNDERİLMEDİ, incelemede bekliyor" | istek yok; S1 korundu | istek yok; ÇAKIŞMA incelemesi (taban yok → ortak öğe farkları sorulur); S1 korundu |
+| T-HATA | 930 ile aynı (istek yok, S1) | ÇAKIŞMA incelemesi; S1 korundu | düğme yok (inceleme türü ÇAKIŞMA) — bu adım ölçülmedi |
+| T-BEK | İSTEK YOK; S1 md5 aynı; `r-kul` sunucuda değil, defterde (inceleme) + yerel kopyada | istek yok; S1 korundu | 1 × `PATCH surum=eq.N` 200: sunucu = S1 + `r-kul` (bekleyen taban S0 ile üç yönlü birleşim: kullanıcının eklediği renk gitti, başka cihazın S1 değişiklikleri korundu); defter ve inceleme boşaldı |
+Korunan alanlar her adımda ölçüldü: kullanıcı listesi (yeni kullanıcı dahil), dar kullanıcının `cari.kaydetme` yetkisi, ara proses ücreti,
+fiyat grubu marjı, yeni renk, `girisAktifMi`.
+
+**Regresyon (931):** `./yap.sh` rc 0; tam `kosu.sh` (KOSU_IS=4) **rc 0 — birim testleri geçti, 285 senaryo AYNI, FARKLI 0**; k8 (boş bulut
+açılışı, beş çeşit) **24/0** (`k8-bos-bulut-acilis-sonuc-931.txt`; ÖZET 930 ile aynı); k9 (gerçek yerel PG, oturumsuz yazma) **41/0**
+(`k9-pg-oturumsuz-yazma-sonuc-931.txt`). Yeni firma kurulumu ve kayıtlı oturum akışları bu takımlarda bozulmadı.
+
+### 21.5 Sınırlar (açık)
+- Bu firmayı hiç açmamış YENİ cihazda (yerel tanım yok, işaret yok) boş yanıt yine "yeni firma" sayılır (930 kararıyla aynı; ayırt edecek
+  yerel iz yok) — ölçülmedi.
+- 931'e geçen ESKİ cihazda işaret ilk başarılı okumaya kadar yoktur; o arada koruma (1) ve (2) koşullarına dayanır (k10 çeşitleri işaretli
+  durumu ölçtü; işaretsiz yükseltme ayrıca ölçülmedi).
+- Girişsiz firmada (yerel `girisAktifMi=false`) boş yanıt + açılış göçü ölçülmedi.
+- Gerçek Supabase / RLS'nin gerçekte boş yanıt verip vermediği ölçülmedi; çok sekme ölçülmedi.
+
+## 22. 7b-1 adım 1 — `car_hareket` tutar / `ek` ilk yazma ölçümü (16 Aralık; YALNIZ YEREL PG, ürün kodu DEĞİŞMEDİ)
+Kullanıcı: "cari hareketindeki eksik/null tutar ve ek alanların eski fiş, bekleyen tekrar, hakediş ve düzeltme yollarındaki etkisini
+ölç. Henüz mali okumayı kapatma." Bu bölüm yalnız §19.3 madde 1'in (önce ölçüm) sonucudur; okuma kapanışı (madde 3) YAPILMADI.
+
+### 22.1 Düzenek — `test/model2/m7b1-car-yazma-olcum.js` (çıktı `test/model2/cikti/m7b1-car-yazma-olcum-sonuc.txt`)
+- Şablon `den210_m70a` kopyası; A3 `hazirla({m7Ertele:true})` + M4-2/3/4 + M4-5 + M4-5b + `m7Kur` (`M7_EK=1`, M7 bayrağı KAPALI).
+  Kurulumda: `fis_aktif` false, `min_istemci_surum` 1.744.485 → `fis_kural_aktif()` true; `authenticated` rolünün `car_hareket`
+  üzerinde yalnız SELECT hakkı var.
+- Kaynak satırlar: **R0** fişsiz eski satır (`fis_id` boş, `ek` resmiTutar/birimFiyat/miktar; tetikleyiciler kapalıyken eklendi —
+  uydurma kurulum, seçim); **R1** eski fiş (gerçek istemci `fis_kes` para yükü, `ek` resmiTutar/matrah/kdvTutari — mal anahtarı
+  koyunca D1 M2080 ile reddediliyordu, seçim); **R2** onaylanmış hakediş satırı; **R3** düzeltme (miktar eksi) kesinleştirme satırı.
+- Denemeler (her biri Yönetici ve yalnız `cari` görüntüleme+kaydetme hakkı olan kullanıcı): W1 `car_yaz` tutar anahtarı yok; W2 tutar
+  null; W3 `ek {}` (tutar aynı); W4 farklı tutar; W5 aynı satır (bekleyen tekrar); W6a/b doğrudan UPDATE (tutar null / ek {}).
+  Yol tekrarları: R1 `fis_kes` AYNI istek (tutar silinmiş / null), YENİ istek AYNI satır kimliği (tutar yok + `ek {}`; tutar 0);
+  R2 `stk2_hakedis_onayla` yeniden (yükte tutar 0); R3 `stk2_hakedis_duzeltme_kesinlestir` aynı istek (yükte tutar 0).
+- KURAL KAPALI evresi: kopyada `min_istemci_surum` boşaltıldı (`fis_kural_aktif` false), R0–R3 için W serisi Yönetici ile yeniden,
+  sonra geri yüklendi.
+- Her denemede ölçülen: satırın tutar, `ek`, açıklama, iptal, defter, yön, `fis_id`'si ve `car_hareket` + `stk_fis` + `kas_hareket`
+  md5'i. Ölçüt Ö-K1: hiçbir denemede tutar / `ek` tutar anahtarı / iptal değişmez. Ö-K2: her retten sonra üç tablo aynı.
+
+### 22.2 Sonuç: rc 0 · Ö-K1 ✓ · Ö-K2 ✓ — kabul edilip satırı DEĞİŞTİREN deneme: YOK
+| Yol | Kural açık (iki kullanıcı) | Kural kapalı (Yönetici) |
+|---|---|---|
+| W1 / W2 eksik / null tutar | hepsi KR010 "tutar sonlu sayı olmalı" | KR010 |
+| W3 `ek {}` | KR009 "yalnız fiş kesilerek yazılır — eski yol kapalı" | R0 M2080, R1 42501 "eski yazma yolu kapalı", R2 M2447, R3 M2457 |
+| W4 / W5 farklı tutar / aynı satır | R0 M2080 (mal taşıyan cari satırı), R1 KR009, R2 M2447, R3 M2457 | R0 M2080, R1 W4 42501, **R1 W5 kabul (değişiklik yok)**, R2 M2447, R3 M2457 |
+| W6a/b doğrudan UPDATE | 42501 (yetki yok) | 42501 |
+| R1 `fis_kes` AYNI istek, tutar silinmiş / null | kabul — eşgüçlü: saklı sonuç döner, satır AYNI | — |
+| R1 `fis_kes` YENİ istek, aynı satır kimliği | tutar yok + `ek {}` → KR010; tutar 0 → **42703** (aşağıda) | — |
+| R2 / R3 yolda tutar 0 | M2420 "Tanınmayan alan: tutar" | — |
+
+Kural kapalı evre: 28 deneme, satırı değiştiren yok. Her retten sonra üç tablo md5'i aynı (yarım kayıt yok).
+
+### 22.3 Bulgu — 42703 adsız iç hata (ZARARSIZ ama anlamsız ileti)
+R1 için YENİ istekle aynı satır kimliğine tutar 0 gönderildiğinde ret `record "new" has no field "gecmis_siparis_id"`: `fis_satir_koru`
+tetikleyicisinin bağ silme dalı `stk_hareket`'e özgü bir alanı `car_hareket` üzerinde de okuyor. Veri değişmedi (Ö-K1/Ö-K2 ✓); fakat
+kullanıcı/istemci anlamlı bir ret kodu görmez. Önceden var olan durum; canlıda aynısı olup olmadığı ÖLÇÜLMEDİ. Düzeltme bu turda
+YAPILMADI (yazma kapısı/okuma kapsamı dışında; ayrı karar).
+
+### 22.4 Ölçülmeyenler
+- İstemci üzerinden (tarayıcı, Jut bekleyen defter yeniden gönderimi, `078-fisyaz` eski yol) uçtan uca tekrar — yalnız RPC düzeyi ölçüldü.
+- Eski 1.744.x istemci yüklerinin `eski-yol-yuk.json` dışındaki çeşitleri; M7 bayrağı AÇIK; canlı Supabase.
+- Kural kapalı VE kapı dışındaki `car_yaz` upsert'inde `ek = excluded.ek` tam değiştirmesinin kendisi: ölçülen her durumda önce başka
+  bir bekçi (M2080 / 42501 / M2447 / M2457) devreye girdi; bekçisiz bir satır türünde `ek` anahtar kaybı ÖLÇÜLMEDİ.
+
+### 22.5 Durum
+Yazma tarafında ölçülen yollarda eksik/null tutar veya boş `ek` mevcut satırı değiştirmedi. Bu, 7b-1'in yalnız ön ölçümüdür: yazma
+bekçisi (madde 2) ve mali okuma kapanışı (madde 3–6) yapılmadı; cari/fiş mali gizliliği AÇIK iş olarak duruyor.
