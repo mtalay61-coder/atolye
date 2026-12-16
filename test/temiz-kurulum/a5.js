@@ -360,6 +360,19 @@ async function main() {
   await c.query("rollback");
   ok("S5-11f D0'da sevk kapalı (dönem kapısı; ayar değişikliği geri alındı)", ret(d0, "M2001") || (!d0.ok && /dönem|D0/i.test(d0.ileti || "")), sonuc(d0));
 
+  // ── S5-13 okuma izni (kullanıcı, 17 Aralık): müşteri / adres / miktar iş verisi; yalnız oturum açmış olmak yetmez ──
+  const oku = async (e) => {
+    const say = {};
+    for (const v of ["stk2_sevk_v", "stk2_sevk_satir_v", "stk2_satis_kalem_v", "stk2_sevk", "stk2_sevk_satir"]) {
+      const x = await oturum(e, `select count(*)::int n from ${v}`); say[v] = x.ok ? x.d : sonuc(x);
+    }
+    return say;
+  };
+  const okuSevk = await oku(KUL.sevk), okuDar = await oku(KUL.dar), okuMuh = await oku(KUL.muh);
+  ok("S5-13a sevk izni olan kullanıcı sevk listesi ve satırlarını okur (görünümler oturumla çalışır)", Object.values(okuSevk).every((v) => typeof v === "number" && v > 0), JSON.stringify(okuSevk));
+  ok("S5-13b stok görüntüleme izni olan kullanıcı okur", Object.values(okuDar).every((v) => typeof v === "number" && v > 0), JSON.stringify(okuDar));
+  ok("S5-13c stok / sipariş görüntüleme ve sevk izni olmayan oturumlu kullanıcı (yalnız cari) hiçbir sevk satırı görmez", Object.values(okuMuh).every((v) => v === 0), JSON.stringify(okuMuh));
+
   // ── S5-12 denetim ──
   const dv = (await c.query("select table_name from information_schema.columns where table_schema = 'public' and table_name like 'stk2%denetim_v' and column_name = 'sayi' order by 1")).rows.map((y) => y.table_name);
   const kirli = [];

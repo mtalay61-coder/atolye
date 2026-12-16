@@ -670,9 +670,19 @@ create trigger stk2_a5_fis_koru before update on public.stk2_fis
 -- olamaz — sevk ve ihtiyaç eşleme ister). Ürün değişikliği: eşleme bayatlar, yeniden eşleme varyant korumasına (M2524) takılır.
 
 -- ───────────────────────────── OKUMA GÖRÜNÜMLERİ (fiyat yok) ─────────────────────────────
+-- OKUMA İZNİ (kullanıcı, 17 Aralık): fiyat olmaması yetmez — müşteri, teslim adresi ve miktar da iş verisi. Sevk tabloları ve görünümleri
+-- yalnız stok görüntüleme, sipariş görüntüleme ya da stok sevk izni olana okunur (seçim: sevk eden kendi sevkini görebilmeli). Yönetici
+-- her şeyi görür; jetonsuz çağrı (SQL Editor) ve service_role (sunucu işlevleri, gün sonu) serbesttir. Görünümler sahibinin (postgres) haklarıyla
+-- tabloları okur; koşul bu yüzden görünümün kendisinde (security_barrier: koşul, kullanıcı süzgecinden önce uygulanır).
+create function public.stk2_a5_okur() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') = 'service_role'
+      or coalesce(public.yetki_var_mi(array['stok'], 'goruntuleme'), false) or coalesce(public.yetki_var_mi(array['siparis'], 'goruntuleme'), false)
+      or coalesce(public.yetki_var_mi(array['stok'], 'sevk'), false)
+$$;
 -- İrsaliye satırı: faturalanan = etkin fatura bağları; iade = etkin iade bağları; faturalanabilir = M4-5 kalanı. Geri alınan sevkin satırı
 -- "gecerli = false" ve faturalanabilir 0.
-create view public.stk2_sevk_satir_v as
+create view public.stk2_sevk_satir_v with (security_barrier) as
   select s.id as sevk_satir_id, s.fis_id, f.no as fis_no, f.olusturma as tarih, s.satir_no, s.siparis_id, s.kalem_id, s.varyant_id, s.urun_id,
     u.ad as urun_ad, r.ad as renk_ad, o.ad as olcu_ad, s.depo_id, d.ad as depo_ad, s.girilen_miktar, s.girilen_birim_id, b.ad as birim_ad, s.katsayi,
     s.miktar, s.tahsisten, s.hareket_id, not h.iptal as gecerli,
@@ -688,9 +698,10 @@ create view public.stk2_sevk_satir_v as
     left join public.stk_renk r on r.id = v.renk_id
     left join public.stk_olcu o on o.id = v.olcu_id
     left join public.stk_depo d on d.id = s.depo_id
-    left join public.birim b on b.id = s.girilen_birim_id;
+    left join public.birim b on b.id = s.girilen_birim_id
+  where public.stk2_a5_okur();
 
-create view public.stk2_sevk_v as
+create view public.stk2_sevk_v with (security_barrier) as
   select h.fis_id, f.no as fis_no, f.olusturma as tarih, not f.iptal as gecerli, f.iptal_zamani, h.siparis_id, sp.siparis_no, h.cari_id, c.unvan as cari_ad,
     h.sube_id, h.sube_ad, h.teslim_adres, h.plaka, h.sofor, h.koli_sayisi, h.aciklama, h.bilgi_guncelleme,
     (select count(*) from public.stk2_sevk_satir s where s.fis_id = h.fis_id) as satir_sayisi,
@@ -699,10 +710,11 @@ create view public.stk2_sevk_v as
     join public.stk2_fis f on f.id = h.fis_id
     join public.stk2_ayar a on a.id = 'tekil' and h.donem_id = a.acik_donem
     left join public.siparisler sp on sp.id = h.siparis_id
-    left join public.cariler c on c.id = h.cari_id;
+    left join public.cariler c on c.id = h.cari_id
+  where public.stk2_a5_okur();
 
 -- Satış kalemi durumu (D1): eşleme, ayrılan, sevk edilen, kalan, faturalanan, faturalanabilir. Kaynak yalnız yeni model kayıtları.
-create view public.stk2_satis_kalem_v as
+create view public.stk2_satis_kalem_v with (security_barrier) as
   select k.id as kalem_id, k.siparis_id, sp.siparis_no, sp.cari_id, k.urun_id, e.id as esleme_id, e.varyant_id, e.birim_id, e.katsayi,
     e.kalem_miktar, e.ana_miktar, (e.id is not null and e.kalem_iz = public.stk2_a2_kalem_iz(k)) as esleme_guncel,
     i.id as ihtiyac_id, coalesce(t.ayrilan, 0) as ayrilan, coalesce(sv.sevk, 0) as sevk_edilen,
@@ -715,7 +727,8 @@ create view public.stk2_satis_kalem_v as
     left join public.stk2_ihtiyac i on i.sahip_tur = 'satis_kalem' and i.sahip_id = k.id and not i.iptal
     left join (select ihtiyac_id, sum(miktar) ayrilan from public.stk2_tahsis_bakiye group by ihtiyac_id) t on t.ihtiyac_id = i.id
     left join (select kalem_id, sum(miktar) sevk, sum(faturalanan) faturalanan, sum(faturalanabilir) faturalanabilir
-               from public.stk2_sevk_satir_v where gecerli group by kalem_id) sv on sv.kalem_id = k.id;
+               from public.stk2_sevk_satir_v where gecerli group by kalem_id) sv on sv.kalem_id = k.id
+  where public.stk2_a5_okur();
 
 -- Denetim (A5): satır ↔ hareket ↔ tahsis tutarlılığı.
 create view public.stk2_a5_denetim_v as
@@ -754,7 +767,7 @@ begin
     foreach r in array roller loop execute format('revoke all on public.%I from %I', t, r); end loop;
     if 'authenticated' = any (roller) then
       execute format('grant select on public.%I to authenticated', t);
-      execute format('create policy m5_okuma on public.%I for select to authenticated using (true)', t);
+      execute format('create policy m5_okuma on public.%I for select to authenticated using (public.stk2_a5_okur())', t);
     end if;
   end loop;
   foreach t in array array['stk2_sevk_satir_v', 'stk2_sevk_v', 'stk2_satis_kalem_v', 'stk2_a5_denetim_v'] loop
@@ -769,7 +782,7 @@ begin
   end loop;
   if 'authenticated' = any (roller) then
     for t in select p.oid::regprocedure::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-             where n.nspname = 'public' and p.proname in ('stk2_satis_kalem_esle', 'stk2_satis_ihtiyac_ac', 'stk2_sevk_yaz', 'stk2_sevk_bilgi') loop
+             where n.nspname = 'public' and p.proname in ('stk2_satis_kalem_esle', 'stk2_satis_ihtiyac_ac', 'stk2_sevk_yaz', 'stk2_sevk_bilgi', 'stk2_a5_okur') loop
       execute format('grant execute on function %s to authenticated', t);
     end loop;
   end if;

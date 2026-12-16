@@ -1,5 +1,5 @@
 # M5 geri alma sınaması — paket stok-v2/model2/M5-satis-sevki.sql / -geri-al.sql
 GEÇTİ G-1 SEV kaydı varken geri alma durur, şema ve kayıt değişmez — çıkış 3 · SEV fişi var — geri alma yapılmadı (veri silinmez) · SEV 1
-GEÇTİ G-2 kayıtsız tabanda geri alma biter; şema M5'siz zincirle birebir — çıkış 0 · 3adcd49215578f0fa003cab22cd187c3 / 3adcd49215578f0fa003cab22cd187c3 
-GEÇTİ G-3 geri alınmış tabana M5 yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · 284dde831eb38fe7bc685a229d5e90b3 / 284dde831eb38fe7bc685a229d5e90b3
+GEÇTİ G-2 kayıtsız tabanda geri alma biter; şema M5'siz zincirle birebir — çıkış 0 · 2b8b078358a5caed62edccdcdb374fd6 / 2b8b078358a5caed62edccdcdb374fd6 
+GEÇTİ G-3 geri alınmış tabana M5 yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · a50d235c835fb4b21968a8ed64721d42 / a50d235c835fb4b21968a8ed64721d42
 # SONUÇ: 3 geçti, 0 kaldı

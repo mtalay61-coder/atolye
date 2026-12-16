@@ -85,6 +85,7 @@ drop function public.stk2_a5_kalem_sevk(text, text);
 
 drop table public.stk2_sevk_satir;
 drop table public.stk2_sevk;
+drop function public.stk2_a5_okur();
 
 drop trigger stk2_a5_ihtiyac_miktar_koru on public.stk2_ihtiyac;
 drop function public.stk2_a5_ihtiyac_miktar_koru();
