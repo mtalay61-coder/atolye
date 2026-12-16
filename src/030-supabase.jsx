@@ -446,8 +446,12 @@ function yazmaGirisIpucu() { return _girisAktifIpucu; }
 // Açılış giriş gerektiğini bildirdiyse (090 → `yazmaGirisDurumuBildir(true)`) karar App'in: oturum geri yüklenip "acik" diyene kadar
 // kapalı. Engellenen yazma her zamanki gibi bekleyen kayıt defterine düşer ve giriş doğrulanınca gönderilir (oturumsuz açılışta zaten
 // böyleydi). Girişsiz firma (ipucu false) ve tanımlar okunmadan önceki yazma (ipucu null: jeton varsa açık) DEĞİŞMEDİ.
+// GİRİŞ KARARI BELİRSİZKEN KAPALI (1.744.930 — kullanıcı: "Giriş kararı belirsizse yazma kapalı kalsın"): tanımlar okunmadan önce
+// (ipucu null) kayıtlı jeton yazmayı açıyordu; o an firmanın giriş isteyip istemediği ve jetonun bu firmadaki geçerli kullanıcıya ait
+// olup olmadığı bilinmiyor. Artık yükleme sürerken yalnız girişsiz olduğu BİLİNEN firmada (ipucu false) açık; giriş açık ya da
+// bilinmiyorsa App "acik" diyene kadar kapalı (engellenen yazma her zamanki gibi bekleyen deftere düşer).
 function yazmaOturumuAcikMi() {
-  return _yazmaOturumu === "acik" || (_yazmaOturumu === "bilinmiyor" && (_girisAktifIpucu === false || (_girisAktifIpucu !== true && oturumVarMi())));
+  return _yazmaOturumu === "acik" || (_yazmaOturumu === "bilinmiyor" && _girisAktifIpucu === false);
 }
 // Mali gizlilik maskeli OKUMA işlevleri (1.744.925, 7-0b-1, 045 `maskeliTumSatirlar` / 025 `gunlukOku` / 130 arşiv): POST ama yazmaz —
 // kapıya takılınca giriş sonrası yükleme ("bilinmiyor" + giriş ipucu) maskeli okumayı reddedip yerel kopyaya düşüyordu (Ö-4 ölçümü).

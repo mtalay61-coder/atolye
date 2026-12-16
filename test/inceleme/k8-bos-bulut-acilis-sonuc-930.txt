@@ -1,0 +1,57 @@
+# k8 — boş / hatalı bulut okumasında açılış, SONRA ölçümü: istemci 1.744.930 adayı (16 Aralık; YALNIZ YEREL; bulut REST taklidi).
+# ÖNCE (929): k8-bos-bulut-acilis-sonuc.txt (önceki tur) — bu turda 929'da tekrar koşuldu, aynı 18 geçti / 6 kaldı (aynı 6 ölçüt).
+
+■ M-BOS
+  ✓ [HAZIRLIK g7yon girdi (okumalar düşüyor → yerel kopya, giriş açık)] "hazir"
+  ✓ [HAZIRLIK bekleyen defter (uygulamanın yazma yolu, yazma düştü)] ["stok:items"]
+     M-BOS · açılış öncesi defter {"yazma":["stok:items"],"park":[]}
+     M-BOS · açılış {"sure":163,"giris":true,"menu":false,"testKullanicisi":false,"kilit":false,"ekran":"Atölye ERP Kullanıcı Adı Şifre Giriş Yap Firma: nds Değiştir"}
+     M-BOS · GET dışı istek: açılışta [] · online sonrası []
+     M-BOS · açılış sonrası defter {"yazma":["stok:items","tanimlar:data"],"park":[]} · yerel ürün adı "K8 bekleyen ad değişikliği" · sayfa hataları []
+  ✓ [M-BOS yetkili oturum varmış gibi AÇILMADI (giriş ekranı var, menü yok)] [true,false]
+  ✓ [M-BOS bekleyen ürün yazması GÖNDERİLMEDİ (urunler/varyantlar yazması yok)] 0
+  ✓ [M-BOS veri yazması yok (okuma RPC'si site_kayit_listesi ve gunluk ayrı sayılır)] []
+  ✓ [M-BOS oturumsuz günlük yazması yok] 0
+  ✓ [M-BOS bekleyen kayıt cihazda duruyor (defter ya da park)] true
+
+■ M-BOS-T
+  ✓ [HAZIRLIK g7yon girdi (okumalar düşüyor → yerel kopya, giriş açık)] "hazir"
+  ✓ [HAZIRLIK bekleyen defter (uygulamanın yazma yolu, yazma düştü)] ["tanimlar:data","cari:data","stok:items","fisdefter:data"]
+     M-BOS-T · açılış öncesi defter {"yazma":["tanimlar:data","cari:data","stok:items","fisdefter:data"],"park":[]}
+     M-BOS-T · açılış {"sure":2603,"giris":true,"menu":false,"testKullanicisi":false,"kilit":false,"ekran":"Atölye ERP Kullanıcı Adı Şifre Giriş Yap Firma: nds Değiştir"}
+     M-BOS-T · GET dışı istek: açılışta [] · online sonrası []
+     M-BOS-T · açılış sonrası defter {"yazma":["tanimlar:data","cari:data","stok:items","fisdefter:data"],"park":[]} · yerel ürün adı "K8 bekleyen ad değişikliği" · sayfa hataları []
+  ✓ [M-BOS-T yetkili oturum varmış gibi AÇILMADI (giriş ekranı var, menü yok)] [true,false]
+  ✓ [M-BOS-T bekleyen ürün yazması GÖNDERİLMEDİ (urunler/varyantlar yazması yok)] 0
+  ✓ [M-BOS-T veri yazması yok (okuma RPC'si site_kayit_listesi ve gunluk ayrı sayılır)] []
+  ✓ [M-BOS-T oturumsuz günlük yazması yok] 0
+  ✓ [M-BOS-T bekleyen kayıt cihazda duruyor (defter ya da park)] true
+
+■ M-HATA
+  ✓ [HAZIRLIK g7yon girdi (okumalar düşüyor → yerel kopya, giriş açık)] "hazir"
+  ✓ [HAZIRLIK bekleyen defter (uygulamanın yazma yolu, yazma düştü)] ["stok:items"]
+     M-HATA · açılış öncesi defter {"yazma":["stok:items"],"park":[]}
+     M-HATA · açılış {"sure":163,"giris":true,"menu":false,"testKullanicisi":false,"kilit":false,"ekran":"Atölye ERP Kullanıcı Adı Şifre Giriş Yap Firma: nds Değiştir"}
+     M-HATA · GET dışı istek: açılışta [] · online sonrası []
+     M-HATA · açılış sonrası defter {"yazma":["stok:items","tanimlar:data"],"park":[]} · yerel ürün adı "K8 bekleyen ad değişikliği" · sayfa hataları []
+  ✓ [M-HATA yetkili oturum varmış gibi AÇILMADI (giriş ekranı var, menü yok)] [true,false]
+  ✓ [M-HATA bekleyen ürün yazması GÖNDERİLMEDİ (urunler/varyantlar yazması yok)] 0
+  ✓ [M-HATA veri yazması yok (okuma RPC'si site_kayit_listesi ve gunluk ayrı sayılır)] []
+  ✓ [M-HATA oturumsuz günlük yazması yok] 0
+  ✓ [M-HATA bekleyen kayıt cihazda duruyor (defter ya da park)] true
+
+■ M-BOS-O
+  ✓ [HAZIRLIK g7yon girdi (okumalar düşüyor → yerel kopya, giriş açık)] "hazir"
+  ✓ [HAZIRLIK bekleyen defter (uygulamanın yazma yolu, yazma düştü)] ["stok:items"]
+     M-BOS-O · açılış öncesi defter {"yazma":["stok:items"],"park":[]}
+     M-BOS-O · açılış {"sure":174,"giris":false,"menu":true,"testKullanicisi":false,"kilit":false,"ekran":"Test Atölye Anasayfa Depo Üretim Planlama Siparişler Finans KY Buluta gönderilemeyen kayıt var: Stok kartları (2×) Bu cihazdaki veri güncel;"}
+     M-BOS-O · GET dışı istek: açılışta [{"yol":"rpc/site_kayit_listesi","yontem":"POST","girisAktif":null,"jeton":true},{"yol":"rpc/site_kayit_listesi","yontem":"POST","girisAktif":null,"jeton":true},{"yol":"rpc/korumali_yaz","yontem":"POST","girisAktif":null,"jeton":true,"ozet":{"anahtarlar":["p_tablo","p_satirlar"],"tablo":"urunler","satir":1,"ornek":["id","ad","kategori","birim","malzeme_tipi","mamul_tipi","olcu_tipi","alis_fiyati"],"bekleyenAd":true,"girisAktifMi":"yok","kullanici":0,"boyut":590}},{"yol":"tanimlar","yontem":"POST","girisAktif":"true","jeton":true},{"yol":"gunluk","yontem":"POST","girisAktif":null,"jeton":true,"ozet":"[{\"id\":\"log-mxpphcti-8e26\",\"zaman\":\"2026-12-16T05:44:41.766Z\",\"kullanici_id\":\"k8-y\",\"kullanici_ad\":\"K8 Yönetici\",\"eylem\":\"Tanımlar bulutla birleştirildi (bekleyen kayıt yeniden gönderme): fark yok\",\"kapsam\":\"tanimlar\",\"a"}] · online sonrası [{"yol":"rpc/korumali_yaz","yontem":"POST","girisAktif":null,"jeton":true,"ozet":{"anahtarlar":["p_tablo","p_satirlar"],"tablo":"urunler","satir":1,"ornek":["id","ad","kategori","birim","malzeme_tipi","mamul_tipi","olcu_tipi","alis_fiyati"],"bekleyenAd":true,"girisAktifMi":"yok","kullanici":0,"boyut":590}}]
+     M-BOS-O · açılış sonrası defter {"yazma":["stok:items"],"park":[]} · yerel ürün adı "K8 bekleyen ad değişikliği" · sayfa hataları []
+  ✓ [M-BOS-O tanımlar buluta "girisAktifMi=false" ile YAZILMADI] 0
+
+■ YENI
+     YENİ · açılış {"sure":7257,"giris":false,"menu":true,"testKullanicisi":false,"kilit":false,"ekran":"Atölye ERP Anasayfa Depo Üretim Planlama Siparişler Finans TK Atölye ERP 16 ARALIK ÇARŞAMBA TOPLAM ALACAK 0 ₺ 0 cari kayıtlı AÇIK SİPARİŞLER"}
+     YENİ · GET dışı istek [{"yol":"rpc/site_kayit_listesi","yontem":"POST","girisAktif":null,"jeton":false},{"yol":"rpc/site_kayit_listesi","yontem":"POST","girisAktif":null,"jeton":false},{"yol":"rpc/site_kayit_listesi","yontem":"POST","girisAktif":null,"jeton":false},{"yol":"rpc/site_kayit_listesi","yontem":"POST","girisAktif":null,"jeton":false}]
+
+ÖZET {"M-BOS":{"giris":true,"menu":false,"testKullanicisi":false,"yazma":[],"bekleyenOnce":["stok:items"],"bekleyenSonra":["stok:items","tanimlar:data"],"park":[],"yerelAd":"K8 bekleyen ad değişikliği"},"M-BOS-T":{"giris":true,"menu":false,"testKullanicisi":false,"yazma":[],"bekleyenOnce":["tanimlar:data","cari:data","stok:items","fisdefter:data"],"bekleyenSonra":["tanimlar:data","cari:data","stok:items","fisdefter:data"],"park":[],"yerelAd":"K8 bekleyen ad değişikliği"},"M-HATA":{"giris":true,"menu":false,"testKullanicisi":false,"yazma":[],"bekleyenOnce":["stok:items"],"bekleyenSonra":["stok:items","tanimlar:data"],"park":[],"yerelAd":"K8 bekleyen ad değişikliği"},"M-BOS-O":{"giris":false,"menu":true,"testKullanicisi":false,"yazma":["POST rpc/site_kayit_listesi","POST rpc/site_kayit_listesi","POST rpc/korumali_yaz","POST tanimlar girisAktifMi=true","POST gunluk","POST rpc/korumali_yaz"],"bekleyenOnce":["stok:items"],"bekleyenSonra":["stok:items"],"park":[],"yerelAd":"K8 bekleyen ad değişikliği"},"YENI":{"giris":false,"menu":true,"testKullanicisi":false,"yazma":["rpc/site_kayit_listesi","rpc/site_kayit_listesi","rpc/site_kayit_listesi","rpc/site_kayit_listesi"]}}
+SONUÇ: 24 geçti, 0 kaldı

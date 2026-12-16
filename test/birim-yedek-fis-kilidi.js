@@ -18,6 +18,12 @@ async function dene(ad, kurulu, bilinmiyor, bagli, gizli = false) {
     // 7-0a tamamlama: mali gizlilik kapısı (036). `gizli` iken KR165 döner; geri yükleme hiçbir şey değiştirmeden durmalı.
     tamTabloYoluEngeli: () => (gizli ? Object.assign(new Error('Yedekten geri yükleme mali gizlilik geçişinde kapalı [KR165]'), { kod: 'KR165' }) : null),
     gunlukYaz: () => {},
+    // 1.744.927 (günlük cihaz yedeği sahipliği): callback bağımlılığına `yedekKullanici` girdi, kurtarma kaydı firma + sahip kimliği taşır.
+    // Sandbox'ta yoktu → 927'den beri ReferenceError (16 Aralık 930 regresyonunda görüldü; HEAD'de de aynı). Saplamalar yalnız tanımlı olsun diye.
+    yedekKullanici: 'girissiz', _yerelFirma: () => 'sinama', kurtarmaSahipKimligi: (k) => k,
+    // 1.744.928: kurtarma kopyası önce indirilip doğrulanır, cihaza yazılır — ikisi de "ilk yan etki" (veri değişikliği) DEĞİL; kopya
+    // doğrulandı + yazıldı sayılır ki fişsiz eski yolda ilk veri değişikliğine (setStok) ulaşıldığı ölçülebilsin.
+    kurtarmaKopyasiniIndirVeDogrulat: async () => ({ dosya: 'sinama.json', ozet: {} }), kurtarmaKopyasiniYaz: async () => {}, kurtarmaDurumGuncelle: async () => {},
     window: { confirm: () => true },
   };
   for (const ad of ['stok','siparisler','uretim','cariler','koliler','gorevler','mesajlar','faturalar','stokRezervasyonlari','onaylar','modeller','teklifler']) kapsam[ad] = [];

@@ -12,6 +12,36 @@
 //     bulut yazımı, yereldeki güncel veriyi ezmemeli (21. bölümün kök nedeni buydu).
 //   • Bulut okunamazsa yerel kopya kullanılır ve kullanıcıya söylenir; sessizce boş açılmaz.
 //   • Göçler (özel kod, açılış hareketi) okumadan HEMEN sonra, tek sefer çalışır.
+// BOŞ BULUT TANIMI KARARI (1.744.930 — kullanıcı, 16 Aralık: "Daha önce kurulmuş firmada boş bulut yanıtı, giriş gereksinimini
+// kendiliğinden kaldırmasın. Yerel tanımlar giriş gerektiğini söylüyorsa giriş ekranı açılsın. Giriş kararı belirsizse yazma kapalı
+// kalsın; yeni firma kurulumu mevcut firmadan ayrı değerlendirilsin."). Bulut `tanimlar` okuması BAŞARILI ama BOŞ döndüğünde
+// (`bulut.tanimlar` null) eskiden varsayılan tanımlarla (girisAktifMi=false) açılıyordu: giriş açık firmada uygulama girişsiz ("TK")
+// açıldı ve açılış göçü bekleyen ürün değişikliğini OTURUMSUZ gönderdi (ölçüldü: test/inceleme/k8 M-BOS, 1.744.929). Hata (500) yolunda
+// bu olmuyordu (yerel kopyaya düşüyordu); boş yanıt — ör. RLS'nin anon / geçersiz oturuma hata yerine `200 []` vermesi — ayırt edilmiyordu.
+//   "yerel"    : bu cihazda firmanın tanımları var ve GİRİŞ AÇIK diyor → bulut yanıtı güvenilmez; okuma hatasıyla AYNI yol (yerel kopya,
+//                kullanıcıya "yerel kopya" bildirimi): giriş kararı yerel tanımlardan (giriş ekranı; kayıtlı oturum varsa denetlenir).
+//   "belirsiz" : yerel tanım okunamadı / bozuk, ya da yerel tanım yok ama bu firmada gerçek kullanıcı adına bekleyen demet etiketi var
+//                (giriş açık firmanın izi) → giriş ekranı, yazma kapalı (090 yetki reddi yoluyla aynı: `setBulutGirisGerekli`).
+//   "yeni"     : yerel tanım yok ve gerçek kullanıcı izi yok (yeni firma kurulumu) ya da yerel tanım girişsiz → BUGÜNKÜ davranış.
+// Seçim: girişsiz firmanın (yerel girisAktifMi=false) boş bulut yanıtı bu sürümde değiştirilmedi (kapsam: giriş gereksinimi).
+async function bosBulutTanimKarari() {
+  let o;
+  try { o = await guvenliOku("tanimlar:data", null); } catch (e) { return "belirsiz"; }
+  if (!o || o.hata) return "belirsiz";
+  if (o.deger != null) {
+    let y = null;
+    try { y = JSON.parse(o.deger); } catch (e) { return "belirsiz"; }
+    if (!y || typeof y !== "object" || Array.isArray(y)) return "belirsiz";
+    return y.girisAktifMi === true ? "yerel" : "yeni";
+  }
+  let sahip = null;
+  try { sahip = bekleyenSahipOku(); } catch (e) { return "belirsiz"; }
+  if (sahip && sahip.firma === _yerelFirma() && sahip.kullanici && sahip.kullanici !== "oturumsuz" && sahip.kullanici !== SAHIPSIZ) return "belirsiz";
+  return "yeni";
+}
+// Yerel kopya yoluna geçiş iletisi: 401/403 desenine (aşağıdaki `catch`) UYMAMALI — o desen giriş ekranına götürür, bu yerel kopyaya.
+const BOS_BULUT_TANIM_ILETISI = "Bulut tanımları boş döndü; bu cihazda firmanın giriş gerektiren tanımları var — yerel kopya esas alındı";
+
 function useAcilisYukleme(d) {
   const {
     yuklemeSayaci, acilisGocuUygula, showToast,
@@ -193,6 +223,19 @@ useEffect(() => {
             setBekleyenYazmalar(bekleyenler);
           }
 
+          // BOŞ BULUT TANIMI (1.744.930, yukarıda `bosBulutTanimKarari`): karar, varsayılan tanımlara düşmeden ve HİÇBİR açılış yazmasından
+          // (göçler aşağıda) ÖNCE verilir. Bekleyen tanım yazması varsa yerel tanımlar yukarıda zaten esas alındı (bulut.tanimlar dolu).
+          if (!bulut.tanimlar) {
+            const karar = await bosBulutTanimKarari();
+            if (karar === "yerel") throw new Error(BOS_BULUT_TANIM_ILETISI);
+            if (karar === "belirsiz") {
+              console.warn("Bulut tanımları boş, giriş kararı belirsiz — giriş ekranı, yazma kapalı");
+              yazmaGirisDurumuBildir(true);
+              setBulutGirisGerekli({ sebep: "Giriş kararı doğrulanamadı (bulut tanımları boş döndü)" });
+              setLoading(false);
+              return;
+            }
+          }
           if (bulut.tanimlar) t = { ...t, ...bulut.tanimlar };
           // YAZMA KAPISI (v1.744.16, 030): girişsiz çalışan firmada açılış yazmaları (göçler) "oturum kapalı" sayılmasın.
           yazmaGirisDurumuBildir(!!t.girisAktifMi);

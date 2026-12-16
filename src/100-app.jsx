@@ -927,7 +927,10 @@ function AtolyeUygulamasi() {
   // Veri kilidi (salt okuma) varken çalışmaz.
   useEffect(() => {
     // Sunucu defterinde (v1.740.0) açılış onarımı YOK: satırlar yerinde değiştirilmez (kurallar açılınca reddedilir); veri sıfırdan.
-    if (loading || veriKilidiSebep || fisKesYolu()) return;
+    // GİRİŞ KARARI VE OTURUM BEKLENİR (1.744.930 — kullanıcı: "Onarım günlüğü de giriş kararını ve gereken oturumu beklesin"): açılışta
+    // giriş ekranı beklenirken bu onarım günlüğe "Bilinmeyen" adıyla OTURUMSUZ yazıyordu (günlük yazma kapısından muaf; k8 ölçümü).
+    // Yazma kapısı açılınca (girişsiz firma ya da kullanıcı girdi) çalışır; onarım kendini sınırladığı için yeniden tetiklenmesi zararsız.
+    if (loading || veriKilidiSebep || fisKesYolu() || yazmaOturumu !== "acik") return;
     let sayi = 0;
     const yeniCariler = (cariler || []).map((c) => {
       let degisti = false;
@@ -975,7 +978,7 @@ function AtolyeUygulamasi() {
       setTimeout(() => showToast(`${sayi} peşin ödeme kaydı düzeltildi — tedarikçi bakiyeleri artık doğru`), 1800);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, veriKilidiSebep, showToast]);
+  }, [loading, veriKilidiSebep, showToast, yazmaOturumu]);
 
   // YÖNETİCİSİZ LİSTE KİLİDİ (kullanıcı, 13 Eylül: sıfırladıktan sonra "Kullanıcı" rolüyle ekleyip
   // girişi açtı, kısıtlı girdi). Kısıtlı kullanıcı Tanımlar'ı bile göremediği için hiçbir ekrandan
