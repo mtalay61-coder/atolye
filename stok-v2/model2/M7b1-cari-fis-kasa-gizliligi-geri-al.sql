@@ -115,6 +115,7 @@ $function$
 
 revoke all on function public.mg__cari_haklari_uygula(boolean) from public, anon, authenticated;
 
+drop function if exists public.mg_fis_mali_etkili(text);
 drop function if exists public.mg_eski_cari_koru();
 drop function if exists public.mg__yazma_kapisi_acik();
 drop function if exists public.fis_defteri_oku();

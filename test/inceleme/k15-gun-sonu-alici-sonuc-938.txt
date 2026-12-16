@@ -1,0 +1,41 @@
+# K15 — gün sonu e-postası alıcının yetkisiyle; üretilen sunucu işlevi, service_role ile GERÇEK PostgreSQL (şablon den210y_m7f, cari bayrağı açık yalnız bu kopyada); gün 2026-12-16
+  ✓ [service_role cari satırını süzülmemiş okur (tutar dolu)] "7070.07"
+  ✓ [service_role gece denetimi süzülmemiş (tutarFarki başlık tutarı, iptal sebebi)] [7171.17,"K15-SEBEP-GIZLI"]
+     işlev yanıtı: {"tamam":true,"mesaj":"6 alıcı (4 yetki grubu)"}
+  ✓ [işlev gönderdi] true
+  ✓ [her alıcı tam bir e-postada] [1,1,1,1,1,1]
+  ✓ [bir e-postadaki alıcıların görmesi aynı] true
+  ✓ [grup sayısı (cas · boş · c · ca)] 4
+  ✓ [grup 'cas' (yon, cas): gizli tohum yok (konu, metin, HTML, ek)] []
+  ✓ [grup 'cas' (yon, cas): NaN / undefined yok] false
+  ✓ [grup 'cas' (yon, cas): görmesi gereken tutarlar görünür] []
+  ✓ [grup 'cas' (yon, cas): gece denetimi bölümü var, sorun gizlenmedi] true
+     metin: ["Satış: —","Alış: —","Fiş defteri denetimi: 5 SORUN — rapordaki bölüme bakın"]
+  ✓ [grup '∅' (cg, dis): gizli tohum yok (konu, metin, HTML, ek)] []
+  ✓ [grup '∅' (cg, dis): NaN / undefined yok] false
+  ✓ [grup '∅' (cg, dis): görmesi gereken tutarlar görünür] []
+  ✓ [grup '∅' (cg, dis): gece denetimi bölümü var, sorun gizlenmedi] true
+  ✓ [grup '∅' (cg, dis): tutar farkı tutarsız yazılır] true
+     metin: ["Satış: —","Alış: —","Fiş defteri denetimi: 5 SORUN — rapordaki bölüme bakın"]
+  ✓ [grup 'c' (c): gizli tohum yok (konu, metin, HTML, ek)] []
+  ✓ [grup 'c' (c): NaN / undefined yok] false
+  ✓ [grup 'c' (c): görmesi gereken tutarlar görünür] []
+  ✓ [grup 'c' (c): gece denetimi bölümü var, sorun gizlenmedi] true
+  ✓ [grup 'c' (c): tutar farkı tutarsız yazılır] true
+     metin: ["Satış: —","Alış: —","Fiş defteri denetimi: 5 SORUN — rapordaki bölüme bakın"]
+  ✓ [grup 'ca' (ca): gizli tohum yok (konu, metin, HTML, ek)] []
+  ✓ [grup 'ca' (ca): NaN / undefined yok] false
+  ✓ [grup 'ca' (ca): görmesi gereken tutarlar görünür] []
+  ✓ [grup 'ca' (ca): gece denetimi bölümü var, sorun gizlenmedi] true
+  ✓ [grup 'ca' (ca): tutar farkı tutarsız yazılır] true
+     metin: ["Satış: —","Alış: —","Fiş defteri denetimi: 5 SORUN — rapordaki bölüme bakın"]
+  ✓ [gönderim kaydı yazıldı] true
+
+## bayrak tablosu okunamıyor (service_role hakkı geri alındı) → rapor kimseye gitmemeli
+ERROR:  permission denied for table mali_gizlilik
+  ✓ [bayrak okunamayınca e-posta yok] 0
+  ✓ [işlev hata döndürdü] [false,true]
+  ✓ [gönderim kaydında HATA] true
+
+# özet: geçen 29 · kalan 0
+rc=0

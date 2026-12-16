@@ -15,7 +15,8 @@
 --   2. Fiş defteri: lst_kayit satır kuralı (lst_okuma) tablo='fis_defteri' satırlarını yalnız "tam gören" oturuma açar
 --      (mg_fis_defteri_tam: bayrak kapalı ya da cari ∧ alış ∧ satış); lst_belge('fis_defteri') tam görmeyene 42501 verir (sessiz boş
 --      liste değil); okuma fis_defteri_oku (kayıt başına maske). Öteki listeler (teklifler, faturalar, koliler…) DEĞİŞMEZ.
---   3b. fis_iptal yanıtı (937): iptalle dönen çek veri'si cari izni olmayana maskeli; iptal kapısı değişmez (silme yetkisi).
+--   3b. fis_iptal (937 turu; kullanıcı kararı 17 Aralık): mali etkili fiş (car / kas / çek izi olan) iptali silme yetkisine EK OLARAK görme izni ister (S-3; kullanıcı
+--       kararı (b)); yalnız stok fişinde işlem yetkisi değişmez; yanıttaki çek veri'si cari izni olmayana maskeli.
 --   3. Yazma kapısı (KR168, değerden bağımsız): görünmeyen MEVCUT kayda yazma reddedilir — kas_yaz (hareket, çek, çek iptali), lst_yaz
 --      (fiş defteri kaydı), fis_bilgi (açıklama / güvenli olmayan ek anahtarı), eski_cari_hareketleri (doğrudan REST güncelleme / silme;
 --      tetikleyici). Gerekçe: bu yollar veri'yi BÜTÜNÜYLE değiştirir (maskeli kopyayla yazılırsa değer kaybolur) ve yanıtları "değişti mi"
@@ -402,12 +403,22 @@ end $$;
 revoke all on function public.fis_bilgi(jsonb) from public, anon;
 grant execute on function public.fis_bilgi(jsonb) to authenticated;
 
--- fis_iptal: İPTAL KAPISI DEĞİŞMEZ (937, kullanıcı 16 Aralık: "önceden kararlaştırılmış işlem yetkileri korunmalı") — iptali yine yalnız
--- özgün gövdedeki stk_yetki(…, 'silme') belirler; görme izni ŞART DEĞİL (seçim: gizli fişi silme yetkisi olan iptal edebilir, iptal
--- bakiyeyi değiştirir — kullanıcıya açık karar olarak bildirildi, 240 §26). Kapatılan: YANIT. Özgün gövde, iptalle eski hâline dönen
--- çekin önceki veri'sini (tutar, not, işlemler…) `cekler` alanında döndürüyordu (K12F F8 ölçümü: 4 sızıntı) — cari izni olmayan oturuma
--- çek veri'si muhasebe_oku ile AYNI süzgeçten (mg__cek_guvenli) geçer. fis_iptal_toplu public.fis_iptal'i çağırdığı için aynı maskeden
--- geçer. Bayrak kapalıyken, service_role'de ya da kimliksiz sunucu çağrısında yanıt aynen döner.
+-- fis_iptal: MALİ ETKİLİ FİŞİN İPTALİ GÖRME İZNİ İSTER (kullanıcı kararı (b), 17 Aralık: "tutarını göremeyen kullanıcı mali fişi iptal
+-- edemesin. İptal borcu ve bakiyeyi değiştiriyor; yalnız uyarı göstermek yeterli değil."). Kapı iki katlı:
+--   1) Önceden kararlaştırılmış işlem yetkisi AYNEN: stk_yetki(…, 'silme') — özgün gövdedeki ile aynı çağrı, ÖNCE yapılır (silme yetkisi
+--      olmayan, fiş gizli olsun olmasın aynı 42501'i alır; gizlilik ayrı bir hata kodundan okunamaz).
+--   2) Bayrak açık + kimlikli oturum + service_role değil + üç izin birden yok (mg__yazma_kapisi_acik) ise: iptal edilecek fiş ve bağlı fişi
+--      içinden MALİ ETKİLİ olan her biri için mg_cari_satir_gorur (S-3: cari ∧ alış fişinde alış / satış fişinde satış izni; öteki para fişi
+--      yalnız cari) şart; değilse KR168 ve hiçbir şey değişmez (özgün gövde çağrılmaz).
+--   MALİ ETKİLİ (SEÇİM): fişe bağlı car_hareket, kas_hareket ya da fis_cek_iz satırı var (iptal durumuna bakılmaz). Bunların hiçbiri olmayan
+--   fiş (yalnız stok hareketi) için 2. kat UYGULANMAZ — mevcut işlem yetkisi değişmez (kullanıcı: "mali etkisi bulunmayan fişlerde mevcut
+--   işlem yetkisini değiştirme").
+-- fis_iptal_toplu, fis_iptal_rez (toplu üstünden) ve uretim_sil (toplu üstünden) public.fis_iptal'i çağırır → aynı kural; toplu işlemde
+-- tek fişin reddi bütün işlemi geri alır (hepsi ya da hiçbiri).
+-- YANIT (937): iptalle eski hâline dönen çekin veri'si cari izni olmayana mg__cek_guvenli ile süzülür. 2. kat yüzünden cari görmeyen
+-- kullanıcı artık çekli (mali) fişi iptal edemez; maske, kuralın dışında kalan bir yol için ikinci savunma olarak kalır.
+-- Öteki iptal biçimli yollar fiş kapısından geçemez (fis_satir_koru / fis_baslik_koru): stk_fis_iptal, car_yaz 'iptal', kas_yaz
+-- 'hareketIptal', stk_yaz — K12F F9'da ölçülür.
 do $$ begin
   if to_regprocedure('public.fis_iptal__m7b1fk(jsonb)') is null and to_regprocedure('public.fis_iptal(jsonb)') is not null then
     alter function public.fis_iptal(jsonb) rename to fis_iptal__m7b1fk;
@@ -415,12 +426,37 @@ do $$ begin
   end if;
 end $$;
 
+-- Fiş mali etkili mi (yukarıdaki SEÇİM). Kimlik yoksa false.
+create or replace function public.mg_fis_mali_etkili(p_fis text)
+returns boolean language sql stable security definer set search_path = public as $$
+  select p_fis is not null and (exists (select 1 from public.car_hareket where fis_id = p_fis)
+      or exists (select 1 from public.kas_hareket where fis_id = p_fis)
+      or exists (select 1 from public.fis_cek_iz where fis_id = p_fis))
+$$;
+revoke all on function public.mg_fis_mali_etkili(text) from public, anon, authenticated;
+
 create or replace function public.fis_iptal(p jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $$
-declare r jsonb;
+declare
+  r jsonb; c boolean; a boolean; s boolean; v_id text;
+  no text := nullif(btrim(coalesce(p ->> 'no', '')), '');
 begin
-  -- M7b1-fk sarmalayıcısı (yalnız yanıt maskesi; kapı özgün gövdede)
+  -- M7b1-fk sarmalayıcısı. 1) işlem yetkisi (özgün gövdedekiyle aynı; önce)
+  perform public.stk_yetki(array['stok', 'fisler', 'siparis', 'uretim', 'cari', 'muhasebe'], 'silme');
+  -- 2) mali etkili fiş → görme izni
+  if public.mg__yazma_kapisi_acik() then
+    c := public.gorebilir('cari'); a := public.gorebilir('alis'); s := public.gorebilir('satis');
+    select x into v_id
+      from (select no as x union all select f.bagli_fis from public.stk_fis f where f.id = no and f.bagli_fis is not null) h
+     where public.mg_fis_mali_etkili(x) and not public.mg_cari_satir_gorur(x, c, a, s)
+     order by x limit 1;
+    if v_id is not null then
+      raise exception 'Bu fişin tutarını görme yetkiniz yok; mali etkili fiş iptal edilemez (%). Hiçbir şey değişmedi.', v_id
+        using errcode = 'KR168';
+    end if;
+  end if;
   r := public.fis_iptal__m7b1fk(p);
+  -- Yanıt maskesi (937; ikinci savunma)
   if exists (select 1 from public.mali_gizlilik where tablo = 'cari' and etkin) and auth.jwt() is not null
      and coalesce(auth.jwt() ->> 'role', '') <> 'service_role' and not public.gorebilir('cari')
      and jsonb_typeof(r -> 'cekler') = 'array' then

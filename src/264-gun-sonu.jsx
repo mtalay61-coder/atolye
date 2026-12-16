@@ -344,7 +344,7 @@ function fisDenetimiHTML(d) {
     ${fissiz("cari", d.fissizCari)}${fissiz("kasa", d.fissizKasa)}
     ${satir("Satırsız fiş", d.satirsizFis, (x) => `${x.fisNo} · ${x.tur}`)}
     ${satir("İptal edilmiş fişin geçerli satırı", d.iptalTutarsiz, (x) => `${x.fisNo} · ${x.tur} (stok ${x.stok}, cari ${x.cari}, kasa ${x.kasa})`)}
-    ${satir("Başlık tutarı satırlardan farklı", d.tutarFarki, (x) => `${x.fisNo} · ${x.tur}: başlık ${x.baslik}, satırlar ${x.satirlar}`)}
+    ${satir("Başlık tutarı satırlardan farklı", d.tutarFarki, (x) => (x.tutarGizli ? `${x.fisNo} · ${x.tur}: başlık ve satır tutarı farklı (tutar gizli)` : `${x.fisNo} · ${x.tur}: başlık ${x.baslik}, satırlar ${x.satirlar}`))}
     ${karsilananHTML(d.karsilanan)}
     ${(g.iptal || []).length ? `<div style="margin-top:6px;font-size:11px;color:#555"><b>Bugün iptal edilen fişler</b><br/>${g.iptal.map((x) => e(`${x.fisNo} · ${x.tur}${x.sebep ? ` — ${x.sebep}` : ""}${x.eden ? ` (${x.eden})` : ""}`)).join("<br/>")}</div>` : ""}
   `;
@@ -523,6 +523,26 @@ function gunSonuGirdiMaskele({ cariler, muhasebe, stok }, g, bayrak, fisTur) {
   return { cariler: c2, muhasebe: m2, stok: s2 };
 }
 // Alıcı grupları ve her grubun raporu: [{ alicilar, gor: "CAS" | "" … | null (maske yok), veri }].
+// GECE DENETİMİ BÖLÜMÜ ALICIYA GÖRE (938 turu). Sunucu işlevi `fis_gece_denetimi`ni service_role ile çağırır → sonuç süzülmemiştir; 937'de
+// "tutar taşımaz" denip her gruba aynen gidiyordu — YANLIŞTI: `tutarFarki` (başlık / satır tutarı), fişsiz cari / kasa örneklerinin `tutar`ı
+// ve iptal `sebep`i (serbest metin, S-1) taşır. Üç izni birden olmayan gruba bu alanlar çıkarılır; sorunun VARLIĞI ve sayısı kalır
+// (sorun sayısı düşmez, "temiz" yazılmaz). SEÇİM: sunucu sarmalayıcısıyla aynı eşik (c ∧ a ∧ s; satır başına kural değil — fazla
+// gizleme). Sunucudaki anahtar adı süzgeci (`mg__cari_ayrinti_suz`) burada KULLANILMADI: `kur` kalıbı `kuralAcik` / `kuraldanSonra`'yı,
+// `tutar` kalıbı `iptalTutarsiz` (adet) bölümünü siler, sorun sayısı düşerdi. `gor` null → bayrak yok, bugünkü davranış.
+function gunSonuDenetimSuz(d, gor) {
+  if (!d || typeof d !== "object" || gor == null || gor === "CAS") return d;
+  const ornekSuz = (x) => (x && typeof x === "object" ? { ...x, ornek: (Array.isArray(x.ornek) ? x.ornek : []).map((o) => {
+    const k = { ...(o || {}) }; delete k.tutar; return { ...k, tutarGizli: true }; }) } : x);
+  const g = d.gun && typeof d.gun === "object" ? d.gun : null;
+  return {
+    ...d,
+    fissizCari: ornekSuz(d.fissizCari),
+    fissizKasa: ornekSuz(d.fissizKasa),
+    tutarFarki: (Array.isArray(d.tutarFarki) ? d.tutarFarki : []).map((x) => { const k = { ...(x || {}) }; delete k.baslik; delete k.satirlar; return { ...k, tutarGizli: true }; }),
+    ...(g ? { gun: { ...g, iptal: (Array.isArray(g.iptal) ? g.iptal : []).map((x) => { const k = { ...(x || {}) }; delete k.sebep; return k; }) } } : {}),
+  };
+}
+
 function gunSonuAliciVerileri({ gun, defter, cariler, muhasebe, stok, uretim, tanimlar, alicilar, bayrak, fisTur }) {
   if (!bayrak || (!bayrak.cari && !bayrak.urunler)) return [{ alicilar: [...(alicilar || [])], gor: null, veri: gunSonuVerisi({ gun, defter, cariler, muhasebe, stok, uretim }) }];
   const gruplar = new Map();

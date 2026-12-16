@@ -26,8 +26,11 @@ const yetki = (yaz, fiyat) => ({ ...Object.fromEntries(MODS.map((m) => [m, { gor
 const YAZ = ["stok", "siparis", "cari", "muhasebe", "fisler"];
 const K = {
   yon: { id: "k12-y", ad: "K12 Yönetici", kullaniciAdi: "k12yon", eposta: "k12yon@atolye.local", rol: "Yönetici", yetkiler: yetki(MODS), bulutHesabi: true },
-  cg: { id: "k12-cg", ad: "K12 Görüntüleyen", kullaniciAdi: "k12cg", eposta: "k12cg@atolye.local", rol: "Kullanıcı", yetkiler: yetki(YAZ), bulutHesabi: true },
-  c: { id: "k12-c", ad: "K12 Cari", kullaniciAdi: "k12c", eposta: "k12c@atolye.local", rol: "Kullanıcı", yetkiler: yetki(YAZ, { cariGor: true }), bulutHesabi: true },
+  // gorunurluk.finansRaporlari (938 turu): Finans Raporu / Gün Sonu menüsü yalnız muhasebe modülü + bu görünürlükle açılır; cari tutarı
+  // görme izniyle ilgisi yok. 937 ölçümünde cg / c'de menü yoktu ve gün sonu bu rollerde ölçülemedi — menünün görünmemesi gizlilik
+  // kanıtı sayılmaz (kullanıcı, 17 Aralık). Artık menüyü GÖREN ama cari tutarını görmeyen rol ölçülür.
+  cg: { id: "k12-cg", ad: "K12 Görüntüleyen", kullaniciAdi: "k12cg", eposta: "k12cg@atolye.local", rol: "Kullanıcı", yetkiler: yetki(YAZ), gorunurluk: { finansRaporlari: true }, bulutHesabi: true },
+  c: { id: "k12-c", ad: "K12 Cari", kullaniciAdi: "k12c", eposta: "k12c@atolye.local", rol: "Kullanıcı", yetkiler: yetki(YAZ, { cariGor: true }), gorunurluk: { finansRaporlari: true }, bulutHesabi: true },
 };
 const SATIR = {
   h1: { cari: "k12-c1", fis: null, onek: null, yon: "Borç", tutar: "1111.17", ac: "K12NOT-ALFA", izin: ["c"] },
@@ -111,6 +114,16 @@ async function rolOlc(D, kim) {
     onceRota: async (s) => {
       await s.addInitScript(KOPRU);
       await k.bagla(s);
+      // PDF KÜTÜPHANELERİ (938 turu): uygulama jsPDF / html2canvas'ı esm.sh'tan dinamik içe aktarır; test bağlamı dışarıyı keser → 937'de
+      // PDF içeriği ölçülemedi. Burada iki adres KAYDEDİCİ taklit modüle yönlendirilir: html2canvas'a verilen belge gövdesi (resme
+      // çevrilecek PDF içeriğinin TAMAMI) metin + HTML olarak window.__k14pdf'e yazılır; jsPDF boş bir PDF blob'u döndürür. Uygulama kodu
+      // değişmez; ölçülen, gerçek PDF'e giren içerik.
+      const modul = (govde) => (r) => r.fulfill({ status: 200, contentType: "application/javascript", headers: { "access-control-allow-origin": "*" }, body: govde });
+      await s.route(/^https:\/\/esm\.sh\/jspdf@/, modul(`export class jsPDF { constructor() { this.internal = { pageSize: { getWidth: () => 210, getHeight: () => 297 } }; }
+        addPage() {} addImage() {} output() { return new Blob(["%PDF-k14"], { type: "application/pdf" }); } }`));
+      await s.route(/^https:\/\/esm\.sh\/html2canvas@/, modul(`export default async function (el) {
+        (window.top.__k14pdf = window.top.__k14pdf || []).push(String(el.innerText || el.textContent || "") + "\\n" + String(el.innerHTML || ""));
+        const c = document.createElement("canvas"); c.width = 794; c.height = 1123; return c; }`));
       s.on("response", (y) => { const u = y.request().url();
         if (/rpc\/cari_hareketleri_oku/.test(u)) ag.maskeli += 1;
         if (/\/rest\/v1\/cari_hareketleri\?/.test(u)) ag.dogrudan.push(y.status());
@@ -163,14 +176,16 @@ async function rolOlc(D, kim) {
     tara("gün sonu ekranı", gsEkran);
     await excelSifirla();
     await sayfa.locator("[data-gun-sonu-excel]").first().click().catch(() => {}); await sayfa.waitForTimeout(800);
+    await sayfa.evaluate(() => { window.__k14pdf = []; });
     await sayfa.locator("[data-gun-sonu-pdf]").first().click().catch(() => {}); await sayfa.waitForTimeout(4000);
     y = await yakalanan();
     const gsExcel = y.excel.find((x) => /^gun-sonu-/.test(x.ad));
     if (!xlsxVar) console.log(`     ${kim}: XLSX bu ortamda yok — Excel içeriği ölçülmedi`);
     else { k_(`${kim} gün sonu Excel yakalandı`, !!gsExcel, true); if (gsExcel) tara("gün sonu Excel", JSON.stringify(gsExcel.sayfalar)); }
-    const gsPdf = y.pdf.filter((h) => /gün sonu|Gün Sonu|GÜN SONU/i.test(h)).join("\n");
-    if (!gsPdf) console.log(`     ${kim}: gün sonu PDF belgesi yakalanmadı (PDF kütüphanesi yüklenemedi?) — PDF içeriği ölçülmedi`);
-    else tara("gün sonu PDF belgesi", gsPdf.replace(/<[^>]+>/g, " "));
+    const gsPdf = (await sayfa.evaluate(() => (window.__k14pdf || []).join("\n"))) || "";
+    k_(`${kim} gün sonu PDF içeriği yakalandı (html2canvas'a verilen gövde)`, gsPdf.length > 0 && /Gün Sonu|GÜN SONU|Gün sonu/i.test(gsPdf), true);
+    if (gsPdf) tara("gün sonu PDF içeriği", gsPdf.replace(/<[^>]+>/g, " "));
+    if (gsPdf) k_(`${kim} gün sonu PDF'inde görünmesi gereken kasa tutarları`, Object.values(KASA).filter((x) => izinVar(kim, x.izin)).map((x) => trSayi(x.tutar)).filter((t) => !gsPdf.includes(t)), []);
     // Görmesi gereken kasa tutarları (yalnız görebilen rolde): ekran ve Excel'de görünmeli (maske fazla kapatmasın).
     const gorunmeli = Object.values(KASA).filter((x) => izinVar(kim, x.izin)).map((x) => trSayi(x.tutar));
     k_(`${kim} gün sonu ekranında görünmesi gereken kasa tutarları`, gorunmeli.filter((t) => !gsEkran.includes(t)), []);
@@ -205,7 +220,23 @@ async function rolOlc(D, kim) {
     // (4) Yoklama
     await O.modulAc(sayfa, "Cari"); await sayfa.waitForTimeout(900);
     await sayfa.locator('button:has-text("K12 Müşteri"):visible').last().click().catch(() => {}); await sayfa.waitForTimeout(800);
-    await sayfa.locator('[data-cari-sekme="hareketler"]:visible').last().click().catch(() => {}); await sayfa.waitForTimeout(700);
+    // (3b) Cari ekstre PDF'i (938 turu): kart şeridi sağ tık › "Ekstre yazdır (PDF)" → ekstre penceresi › paylaş şeridi "PDF indir".
+    await sayfa.evaluate(() => { window.__k14pdf = []; });
+    const ekstreAcildi = await O.sagTikSec(sayfa, '[data-cari-kart-serit="K12 Müşteri"]', "ekstre");
+    await sayfa.waitForTimeout(1200);
+    const ekstreEkran = await sayfa.evaluate(() => { const e = document.getElementById("ekstre-yazdir-alani"); return e ? e.innerText : ""; });
+    k_(`${kim} cari ekstre penceresi açıldı`, ekstreAcildi && ekstreEkran.length > 0, true);
+    if (ekstreEkran) tara("cari ekstre ekranı", ekstreEkran);
+    await sayfa.locator('[data-paylas-seridi^="Ekstre"] [data-paylas-pdf]').first().click().catch(() => {}); await sayfa.waitForTimeout(4000);
+    const ekPdf = (await sayfa.evaluate(() => (window.__k14pdf || []).join("\n"))) || "";
+    k_(`${kim} cari ekstre PDF içeriği yakalandı (html2canvas'a verilen gövde)`, ekPdf.includes("K12 Müşteri"), true);
+    if (ekPdf) tara("cari ekstre PDF içeriği", ekPdf.replace(/<[^>]+>/g, " "));
+    // Görmesi gereken tutarlar PDF'te görünmeli (maske fazla kapatmasın): rolün gördüğü K12 Müşteri satırları.
+    const ekGorunmeli = Object.keys(SATIR).filter((x) => SATIR[x].cari === "k12-c1" && gorur(kim, x)).map((x) => trSayi(SATIR[x].tutar));
+    if (ekPdf) k_(`${kim} cari ekstre PDF'inde görünmesi gereken tutarlar`, ekGorunmeli.filter((t) => !ekPdf.includes(t)), []);
+    await sayfa.keyboard.press("Escape").catch(() => {});
+    await sayfa.locator('button:has-text("Kapat"):visible').last().click().catch(() => {}); await sayfa.waitForTimeout(600);
+    await sayfa.locator('[data-cari-sekme="hareketler"]:visible').last().click().catch(() => {}); await sayfa.waitForTimeout(500);
     const hid = `k12-y${kim}`;
     // Başka cihazın yazması yerine: satır tetikleyicisiz yazılır (fişsiz eski yol sunucuda kapalı — fixtür gibi), değişiklik sayacı elle artırılır
     // (degisiklik_bump'ın yaptığının aynısı).

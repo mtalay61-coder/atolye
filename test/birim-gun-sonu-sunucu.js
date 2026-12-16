@@ -62,7 +62,8 @@ function veritabani(gunSonuAyar, fisDenetimi) {
     const q = {
       select: () => q,
       eq: (a, d) => { s.suzgec = [a, d]; if (s.guncelle) { satirlar().forEach((r) => Object.assign(r, s.guncelle)); return Promise.resolve({ error: null }); } return q; },
-      range: (b, e) => Promise.resolve({ data: satirlar().slice(b, e + 1), error: null }),
+      // 938: tabloya hata verdirilebilir (tablolar.__hata[tablo] = { code, message }) — bayrak okunamazsa rapor durmalı.
+      range: (b, e) => Promise.resolve(tablolar.__hata && tablolar.__hata[tablo] ? { data: null, error: tablolar.__hata[tablo] } : { data: satirlar().slice(b, e + 1), error: null }),
       maybeSingle: () => Promise.resolve({ data: satirlar()[0] || null, error: null }),
       insert: (r) => {
         if (tablo === "gun_sonu_gonderim" && tablolar[tablo].some((x) => x.gun === r.gun)) return Promise.resolve({ error: { code: "23505", message: "duplicate" } });
@@ -70,7 +71,7 @@ function veritabani(gunSonuAyar, fisDenetimi) {
       },
       update: (r) => { s.guncelle = r; return q; },
       // Gerçek Supabase sorgusu `await` edilebilir (937: bayrak okuması `select(...)` sonucunu doğrudan bekler).
-      then: (coz, red) => Promise.resolve({ data: satirlar(), error: null }).then(coz, red),
+      then: (coz, red) => Promise.resolve(tablolar.__hata && tablolar.__hata[tablo] ? { data: null, error: tablolar.__hata[tablo] } : { data: satirlar(), error: null }).then(coz, red),
     };
     return q;
   };
@@ -161,7 +162,9 @@ async function kur(gunSonuAyar, fisDenetimi, degistir) {
       ] });
       t.mali_gizlilik = [{ tablo: "cari", etkin: true }, { tablo: "urunler", etkin: false }];
       t.stk_fis = [{ id: "AF-1", aile: "stok", onek: "AF", tur: "Alış" }, { id: "SF-1", aile: "stok", onek: "SF", tur: "Satış" }];
-      t.cari_hareketleri.forEach((h) => { if (h.fis_no === "AF-1" || h.fis_no === "SF-1") h.fis_id = h.fis_no; });
+      // 938: fiş bağı GERÇEKTEKİ gibi `car_hareket`te (eski uyumluluk görünümü `cari_hareketleri` fis_id taşımaz; 937'de bağ sahte
+      // görünüme konmuştu, sunucunun gerçekte bağı hiç görmediği bu yüzden yakalanmadı — K15).
+      t.car_hareket = t.cari_hareketleri.filter((h) => h.fis_no === "AF-1" || h.fis_no === "SF-1").map((h) => ({ id: h.id, fis_id: h.fis_no }));
     });
     const yG = await g.cagir(zaman);
     const kime = (e) => g.gonderilen.find((m) => (m.to || []).includes(e));
@@ -173,6 +176,49 @@ async function kur(gunSonuAyar, fisDenetimi, degistir) {
     bekle("görmeyen: HTML / ek dosyada tutar yok", sayilar.filter((x) => String(cg && cg.html).includes(x)), []);
     bekle("görmeyen: özet 'gizli' yazar (NaN değil)", [/Satış: gizli/.test(String(cg && cg.content)), /NaN/.test(String(cg && cg.content) + String(cg && cg.html))], [true, false]);
     bekle("cari + alış gören: alış görünür, satış gizli", [/Alış: 1\.200,00 TRY/.test(String(ca && ca.content)), /Satış: gizli/.test(String(ca && ca.content))], [true, true]);
+  }
+  // 938 — GECE DENETİMİ ALICIYA GÖRE + SATIR KURALI + BAYRAK OKUNAMAZSA DUR.
+  {
+    const kullanicilar = [
+      { id: "y", kullaniciAdi: "yon", eposta: "yon@test", rol: "Yönetici", yetkiler: {} },
+      { id: "g", kullaniciAdi: "cg", eposta: "cg@test", rol: "Kullanıcı", yetkiler: {} },
+      { id: "c", kullaniciAdi: "c", eposta: "c@test", rol: "Kullanıcı", yetkiler: { fiyat: { cariGor: true } } },
+    ];
+    const den938 = { ...den, fissizCari: { sayi: 1, kuraldanSonra: 1, ornek: [{ id: "x", cariId: "c2", tarih: BUGUN, tutar: 4321.09, fisNo: null }] },
+      tutarFarki: [{ fisNo: "SF-1", tur: "Satış", baslik: 5555.55, satirlar: 500 }],
+      gun: { tarih: BUGUN, kesilen: { stok: 1, para: 0 }, iptal: [{ fisNo: "TH-9", tur: "Tahsilat", sebep: "GIZLI-SEBEP-938", eden: "yon@test" }] } };
+    const hazirla = (ek) => (t) => {
+      Object.assign(t.tanimlar[0].veri, { girisAktifMi: true, kullanicilar });
+      t.mali_gizlilik = [{ tablo: "cari", etkin: true }, { tablo: "urunler", etkin: false }];
+      t.stk_fis = [{ id: "AF-1", aile: "stok", onek: "AF", tur: "Alış" }, { id: "SF-1", aile: "stok", onek: "SF", tur: "Satış" }];
+      t.car_hareket = t.cari_hareketleri.filter((h) => h.fis_no === "AF-1" || h.fis_no === "SF-1").map((h) => ({ id: h.id, fis_id: h.fis_no }));
+      if (ek) ek(t);
+    };
+    const g = await kur({ otomatik: true, saat: "00:00", alicilar: "yon@test, cg@test, c@test", defter: "Tümü" }, den938, hazirla());
+    await g.cagir(zaman);
+    const kime = (e) => g.gonderilen.find((m) => (m.to || []).includes(e)) || {};
+    const tum = (m) => [m.subject, m.content, m.html, ...(m.attachments || []).map((x) => Buffer.from(String(x.content || ""), "base64").toString("utf8"))].join("\n");
+    const gizliD = ["5555.55", "4321.09", "4.321,09", "GIZLI-SEBEP-938"];
+    // Fişsiz örneklerin tutarı bugün HTML'e basılmıyor (yalnız sayılar); süzme orada savunma derinliği.
+    bekle("938 Yönetici: denetimde başlık tutarı ve iptal sebebi görünür", ["5555.55", "GIZLI-SEBEP-938"].map((x) => tum(kime("yon@test")).includes(x)), [true, true]);
+    bekle("938 cg: denetimde tutar / sebep yok", gizliD.filter((x) => tum(kime("cg@test")).includes(x)), []);
+    bekle("938 c: denetimde tutar / sebep yok (eşik c ∧ a ∧ s)", gizliD.filter((x) => tum(kime("c@test")).includes(x)), []);
+    bekle("938 c: sorun sayısı düşmedi, tutar farkı 'tutar gizli' yazar", [/Fiş defteri denetimi: 3 SORUN/.test(String(kime("c@test").content)), /SF-1 · Satış: başlık ve satır tutarı farklı \(tutar gizli\)/.test(String(kime("c@test").html))], [true, true]);
+    // Satır kuralı: c (yalnız cari) satış fişi satırını (500) ve alış fişi satırını (1.200) görmez; fişsiz tahsilat (300) görür.
+    const cT = tum(kime("c@test"));
+    bekle("938 c: satış / alış fişi satırı tutarı yok, fişsiz tahsilat var", [cT.includes("1.200,00"), /\b500,00/.test(cT), cT.includes("300,00")], [false, false, true]);
+    // Bayrak okunamazsa (yetki hatası): kimseye gitmez, kayıt HATA.
+    const h = await kur({ otomatik: true, saat: "00:00", alicilar: "yon@test, cg@test", defter: "Tümü" }, den938, hazirla((t) => { t.__hata = { mali_gizlilik: { code: "42501", message: "permission denied" } }; }));
+    const yh = await h.cagir(zaman);
+    bekle("938 bayrak okunamazsa gönderilmez", [yh.tamam, h.gonderilen.length, /^HATA: mali gizlilik bayrağı okunamadı/.test((h.db.tablolar.gun_sonu_gonderim[0] || {}).durum)], [false, 0, true]);
+    // Fiş bağı okunamazsa da durur (bağsız fişli satır fişsiz gibi açılırdı).
+    const hb = await kur({ otomatik: true, saat: "00:00", alicilar: "c@test", defter: "Tümü" }, den938, hazirla((t) => { t.__hata = { car_hareket: { code: "42501", message: "permission denied" } }; }));
+    const yhb = await hb.cagir(zaman);
+    bekle("938 fiş bağı okunamazsa gönderilmez", [yhb.tamam, hb.gonderilen.length], [false, 0]);
+    // Tablo yok (paket kurulmamış, 42P01): bugünkü davranış — maskesiz tek e-posta.
+    const ty = await kur({ otomatik: true, saat: "00:00", alicilar: "yon@test, cg@test", defter: "Tümü" }, den938, hazirla((t) => { delete t.mali_gizlilik; t.__hata = { mali_gizlilik: { code: "42P01", message: "relation does not exist" } }; }));
+    await ty.cagir(zaman);
+    bekle("938 bayrak tablosu yok (42P01): tek e-posta, denetim süzülmez", [ty.gonderilen.length, tum(ty.gonderilen[0] || {}).includes("5555.55")], [1, true]);
   }
   // Bayrak tablosu yoksa (paket kurulmamış): tek e-posta, bugünkü rapor (yukarıdaki 1. durumla aynı).
   {

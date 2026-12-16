@@ -94,14 +94,22 @@ async function veriOku(db) {
   });
   // ALICININ YETKİSİ (7b-1, 937): service_role maskesiz okur — bu, alıcıya maskesiz rapor verme gerekçesi DEĞİL. Sunucudaki mali gizlilik
   // bayrakları ve fiş türleri (satır görme kuralı için) okunur; rapor her alıcı grubunun görmesiyle yeniden hesaplanır (264
-  // gunSonuAliciVerileri). Bayrak tablosu yoksa (paket kurulmamış) maske yok — bugünkü davranış. Fiş türleri okunamazsa fişli satır a ∧ s ister.
+  // gunSonuAliciVerileri). Bayrak tablosu yoksa (paket kurulmamış) maske yok — bugünkü davranış; başka okuma hatası raporu durdurur (938). Fiş türleri okunamazsa fişli satır a ∧ s ister.
+  // 938 turu: bayrak okunamazsa artık "kapalı" SAYILMAZ (eskiden her hata yutuluyor, rapor herkese maskesiz gidiyordu — K15 yerel
+  // tabanda service_role hakkı eksikken bunu gösterdi). Yalnız "tablo yok" (42P01 / PostgREST PGRST205: paket kurulmamış) maskesiz
+  // sayılır; başka her hata raporu durdurur (gönderim kaydına HATA yazılır, kimseye gitmez).
   const bayrak = { cari: false, urunler: false };
-  try {
-    const { data, error } = await db.from("mali_gizlilik").select("tablo,etkin");
-    if (!error && Array.isArray(data)) data.forEach((x) => { if (x && x.etkin === true && (x.tablo === "cari" || x.tablo === "urunler")) bayrak[x.tablo] = true; });
-  } catch { /* kurulmamış */ }
+  const { data: mgV, error: mgH } = await db.from("mali_gizlilik").select("tablo,etkin");
+  if (mgH && !/^(42P01|PGRST205)$/.test(String(mgH.code || ""))) throw new Error(`mali gizlilik bayrağı okunamadı — rapor gönderilmedi: ${mgH.message}`);
+  if (!mgH && Array.isArray(mgV)) mgV.forEach((x) => { if (x && x.etkin === true && (x.tablo === "cari" || x.tablo === "urunler")) bayrak[x.tablo] = true; });
   let fisTur = null;
   if (bayrak.cari) {
+    // SATIRIN FİŞİ (938 turu düzeltmesi): `cari_hareketleri` eski uyumluluk görünümünde `fis_id` YOK → 937'de her satır "fişsiz" sayılıyor,
+    // S-3 satır kuralı (satış satırı s, alış satırı a ister) gün sonunda hiç uygulanmıyordu (K15 gerçek PostgreSQL'de gösterdi; birim
+    // testinin sahte verisi fis_id taşıdığı için görünmemişti). Bağ `car_hareket`'ten kimlikle okunur; okunamazsa rapor DURUR (tumSatirlar
+    // hata fırlatır) — bağsız göndermek fişli satırı fişsiz gibi açardı.
+    const fisBag = new Map((await tumSatirlar(db, "car_hareket", "id,fis_id")).filter((x) => x && x.fis_id).map((x) => [String(x.id), String(x.fis_id)]));
+    cariler.forEach((c) => (c.hareketler || []).forEach((h) => { const f = fisBag.get(String(h.id)); if (f) h.fisId = f; }));
     try { fisTur = new Map((await tumSatirlar(db, "stk_fis", "id,aile,onek,tur")).map((f) => [String(f.id), f])); } catch { fisTur = null; }
   }
   // FİŞ DEFTERİ GECE DENETİMİ (v1.741.0, stok-v2/fis-gece-denetimi.sql): işlev kurulmamışsa (ya da hata verirse) rapor bölümsüz
@@ -148,8 +156,9 @@ async function raporGonder(veriler, gun: string, saatMetni: string) {
   const port = Number(smtp.port) || 465;
   for (const gr of gruplar) {
     const veri = gr.veri;
-    // Fiş defteri denetimi (sorun sayısı / ayrıntı) tutar taşımaz; mali görmesi olmayan gruba da gider (seçim).
-    veri.fisDenetimi = veriler.fisDenetimi || null;
+    // Fiş defteri gece denetimi: service_role'le okunduğu için süzülmemiştir; grubun görmesine göre tutar ve iptal sebebi çıkarılır
+    // (264 gunSonuDenetimSuz, 938 turu — 937'deki "tutar taşımaz" notu yanlıştı).
+    veri.fisDenetimi = gunSonuDenetimSuz(veriler.fisDenetimi || null, gr.gor);
     const html = pdfCiktiBelgesi(gunSonuHTML(veri, firma, `${saatMetni} (sunucu)`));
     const o = veri.ozet;
     // 937: NaN (gizli / hatalı veri) sayı gibi biçimlenmez ("NaN TRY" yazıyordu) — nedeni yazılır (200 hesaplanamazMetni); öteki

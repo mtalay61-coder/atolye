@@ -37,7 +37,7 @@ const yanit = (durum: number, govde: unknown) =>
   new Response(JSON.stringify(govde), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // ---- ÇEKİRDEK: atolye-erp.jsx'ten OTOMATİK çıkarıldı (gun-sonu-sunucu.js) — ELLE DÜZENLEMEYİN ----
-// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, GIZLI_ALAN_ADI, GIZLI_HUCRE, gizliAlanKumesi, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, hareketEkAlanGizliMi, GIZLI_BAKIYE, gizliBakiye, bakiyeGizliMi, cariTutarGizliMi, alanGizliMi, BOZUK_HUCRE, tutarDurumu, hesaplanamazMetni, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuGizliMi, gunSonuYuv, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, GS_CARI_EK_GUVENLI, GS_CARI_KOPYA_GUVENLI, GS_KASA_GUVENLI, GS_CEK_GUVENLI, gunSonuSuz, gunSonuAliciGormesi, gunSonuSatirGorur, gunSonuGirdiMaskele, gunSonuAliciVerileri, gunSonuAlicilari, htmlKacis
+// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, GIZLI_ALAN_ADI, GIZLI_HUCRE, gizliAlanKumesi, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, hareketEkAlanGizliMi, GIZLI_BAKIYE, gizliBakiye, bakiyeGizliMi, cariTutarGizliMi, alanGizliMi, BOZUK_HUCRE, tutarDurumu, hesaplanamazMetni, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuGizliMi, gunSonuYuv, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, GS_CARI_EK_GUVENLI, GS_CARI_KOPYA_GUVENLI, GS_KASA_GUVENLI, GS_CEK_GUVENLI, gunSonuSuz, gunSonuAliciGormesi, gunSonuSatirGorur, gunSonuGirdiMaskele, gunSonuDenetimSuz, gunSonuAliciVerileri, gunSonuAlicilari, htmlKacis
 
 function alisPbKodu(urun) {
   const ham = String((urun && urun.alisParaBirimi) || "").trim();
@@ -551,7 +551,7 @@ function fisDenetimiHTML(d) {
     ${fissiz("cari", d.fissizCari)}${fissiz("kasa", d.fissizKasa)}
     ${satir("Satırsız fiş", d.satirsizFis, (x) => `${x.fisNo} · ${x.tur}`)}
     ${satir("İptal edilmiş fişin geçerli satırı", d.iptalTutarsiz, (x) => `${x.fisNo} · ${x.tur} (stok ${x.stok}, cari ${x.cari}, kasa ${x.kasa})`)}
-    ${satir("Başlık tutarı satırlardan farklı", d.tutarFarki, (x) => `${x.fisNo} · ${x.tur}: başlık ${x.baslik}, satırlar ${x.satirlar}`)}
+    ${satir("Başlık tutarı satırlardan farklı", d.tutarFarki, (x) => (x.tutarGizli ? `${x.fisNo} · ${x.tur}: başlık ve satır tutarı farklı (tutar gizli)` : `${x.fisNo} · ${x.tur}: başlık ${x.baslik}, satırlar ${x.satirlar}`))}
     ${karsilananHTML(d.karsilanan)}
     ${(g.iptal || []).length ? `<div style="margin-top:6px;font-size:11px;color:#555"><b>Bugün iptal edilen fişler</b><br/>${g.iptal.map((x) => e(`${x.fisNo} · ${x.tur}${x.sebep ? ` — ${x.sebep}` : ""}${x.eden ? ` (${x.eden})` : ""}`)).join("<br/>")}</div>` : ""}
   `;
@@ -657,6 +657,20 @@ function gunSonuGirdiMaskele({ cariler, muhasebe, stok }, g, bayrak, fisTur) {
   return { cariler: c2, muhasebe: m2, stok: s2 };
 }
 
+function gunSonuDenetimSuz(d, gor) {
+  if (!d || typeof d !== "object" || gor == null || gor === "CAS") return d;
+  const ornekSuz = (x) => (x && typeof x === "object" ? { ...x, ornek: (Array.isArray(x.ornek) ? x.ornek : []).map((o) => {
+    const k = { ...(o || {}) }; delete k.tutar; return { ...k, tutarGizli: true }; }) } : x);
+  const g = d.gun && typeof d.gun === "object" ? d.gun : null;
+  return {
+    ...d,
+    fissizCari: ornekSuz(d.fissizCari),
+    fissizKasa: ornekSuz(d.fissizKasa),
+    tutarFarki: (Array.isArray(d.tutarFarki) ? d.tutarFarki : []).map((x) => { const k = { ...(x || {}) }; delete k.baslik; delete k.satirlar; return { ...k, tutarGizli: true }; }),
+    ...(g ? { gun: { ...g, iptal: (Array.isArray(g.iptal) ? g.iptal : []).map((x) => { const k = { ...(x || {}) }; delete k.sebep; return k; }) } } : {}),
+  };
+}
+
 function gunSonuAliciVerileri({ gun, defter, cariler, muhasebe, stok, uretim, tanimlar, alicilar, bayrak, fisTur }) {
   if (!bayrak || (!bayrak.cari && !bayrak.urunler)) return [{ alicilar: [...(alicilar || [])], gor: null, veri: gunSonuVerisi({ gun, defter, cariler, muhasebe, stok, uretim }) }];
   const gruplar = new Map();
@@ -738,14 +752,22 @@ async function veriOku(db) {
   });
   // ALICININ YETKİSİ (7b-1, 937): service_role maskesiz okur — bu, alıcıya maskesiz rapor verme gerekçesi DEĞİL. Sunucudaki mali gizlilik
   // bayrakları ve fiş türleri (satır görme kuralı için) okunur; rapor her alıcı grubunun görmesiyle yeniden hesaplanır (264
-  // gunSonuAliciVerileri). Bayrak tablosu yoksa (paket kurulmamış) maske yok — bugünkü davranış. Fiş türleri okunamazsa fişli satır a ∧ s ister.
+  // gunSonuAliciVerileri). Bayrak tablosu yoksa (paket kurulmamış) maske yok — bugünkü davranış; başka okuma hatası raporu durdurur (938). Fiş türleri okunamazsa fişli satır a ∧ s ister.
+  // 938 turu: bayrak okunamazsa artık "kapalı" SAYILMAZ (eskiden her hata yutuluyor, rapor herkese maskesiz gidiyordu — K15 yerel
+  // tabanda service_role hakkı eksikken bunu gösterdi). Yalnız "tablo yok" (42P01 / PostgREST PGRST205: paket kurulmamış) maskesiz
+  // sayılır; başka her hata raporu durdurur (gönderim kaydına HATA yazılır, kimseye gitmez).
   const bayrak = { cari: false, urunler: false };
-  try {
-    const { data, error } = await db.from("mali_gizlilik").select("tablo,etkin");
-    if (!error && Array.isArray(data)) data.forEach((x) => { if (x && x.etkin === true && (x.tablo === "cari" || x.tablo === "urunler")) bayrak[x.tablo] = true; });
-  } catch { /* kurulmamış */ }
+  const { data: mgV, error: mgH } = await db.from("mali_gizlilik").select("tablo,etkin");
+  if (mgH && !/^(42P01|PGRST205)$/.test(String(mgH.code || ""))) throw new Error(`mali gizlilik bayrağı okunamadı — rapor gönderilmedi: ${mgH.message}`);
+  if (!mgH && Array.isArray(mgV)) mgV.forEach((x) => { if (x && x.etkin === true && (x.tablo === "cari" || x.tablo === "urunler")) bayrak[x.tablo] = true; });
   let fisTur = null;
   if (bayrak.cari) {
+    // SATIRIN FİŞİ (938 turu düzeltmesi): `cari_hareketleri` eski uyumluluk görünümünde `fis_id` YOK → 937'de her satır "fişsiz" sayılıyor,
+    // S-3 satır kuralı (satış satırı s, alış satırı a ister) gün sonunda hiç uygulanmıyordu (K15 gerçek PostgreSQL'de gösterdi; birim
+    // testinin sahte verisi fis_id taşıdığı için görünmemişti). Bağ `car_hareket`'ten kimlikle okunur; okunamazsa rapor DURUR (tumSatirlar
+    // hata fırlatır) — bağsız göndermek fişli satırı fişsiz gibi açardı.
+    const fisBag = new Map((await tumSatirlar(db, "car_hareket", "id,fis_id")).filter((x) => x && x.fis_id).map((x) => [String(x.id), String(x.fis_id)]));
+    cariler.forEach((c) => (c.hareketler || []).forEach((h) => { const f = fisBag.get(String(h.id)); if (f) h.fisId = f; }));
     try { fisTur = new Map((await tumSatirlar(db, "stk_fis", "id,aile,onek,tur")).map((f) => [String(f.id), f])); } catch { fisTur = null; }
   }
   // FİŞ DEFTERİ GECE DENETİMİ (v1.741.0, stok-v2/fis-gece-denetimi.sql): işlev kurulmamışsa (ya da hata verirse) rapor bölümsüz
@@ -792,8 +814,9 @@ async function raporGonder(veriler, gun: string, saatMetni: string) {
   const port = Number(smtp.port) || 465;
   for (const gr of gruplar) {
     const veri = gr.veri;
-    // Fiş defteri denetimi (sorun sayısı / ayrıntı) tutar taşımaz; mali görmesi olmayan gruba da gider (seçim).
-    veri.fisDenetimi = veriler.fisDenetimi || null;
+    // Fiş defteri gece denetimi: service_role'le okunduğu için süzülmemiştir; grubun görmesine göre tutar ve iptal sebebi çıkarılır
+    // (264 gunSonuDenetimSuz, 938 turu — 937'deki "tutar taşımaz" notu yanlıştı).
+    veri.fisDenetimi = gunSonuDenetimSuz(veriler.fisDenetimi || null, gr.gor);
     const html = pdfCiktiBelgesi(gunSonuHTML(veri, firma, `${saatMetni} (sunucu)`));
     const o = veri.ozet;
     // 937: NaN (gizli / hatalı veri) sayı gibi biçimlenmez ("NaN TRY" yazıyordu) — nedeni yazılır (200 hesaplanamazMetni); öteki
