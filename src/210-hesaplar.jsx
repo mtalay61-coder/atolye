@@ -24,12 +24,17 @@ function kasaAciklamaSade(aciklama, cariAdi, tip) {
 // düzenlenmez / silinmez (sunucu KR168 reddeder; formun gizli tutarı 0 ile doldurup kaydetmesi de önlenir). Gizli yoksa yol aynen.
 const KASA_GIZLI_NEDENI = "Tutar gizli — bu kaydı yalnız yetkili düzenler";
 function kasaTutarGizliMi(x) { return alanGizliMi(x, "tutar"); }
-// `hesapBakiyesi` (200) ile aynı kapsam; kapsamda gizli hareket varsa NaN.
+// `hesapBakiyesi` (200) ile aynı kapsam; kapsamda gizli ya da bozuk tutarlı hareket varsa NaN. 7b-1 (17 Aralık, 937): NaN'ın
+// NEDENİ (gizli / bozuk) `hesapBakiyeDurumu` ile kaynaktan okunur — NaN tek başına "gizli" demez (gerçek bozuk veri yetki sorunu
+// gibi görünmesin).
+function hesapBakiyeDurumu(hesap, defter) { return kapsamTutarDurumu((hesap.hareketler || []).filter((h) => defterKapsar(h.defter, defter))); }
 function hesapBakiyesiGizliDahil(hesap, defter) {
-  return (hesap.hareketler || []).some((h) => defterKapsar(h.defter, defter) && kasaTutarGizliMi(h)) ? NaN : hesapBakiyesi(hesap, defter);
+  return hesapBakiyeDurumu(hesap, defter) !== "tamam" ? NaN : hesapBakiyesi(hesap, defter);
 }
-// Tutar metni: NaN (gizli) → "gizli"; değilse eski biçim aynen.
-function kasaSayiMetni(v) { return Number.isNaN(v) ? GIZLI_HUCRE : v.toLocaleString("tr-TR", { maximumFractionDigits: 2 }); }
+// Tutar metni: sonlu sayı → eski biçim aynen; değilse durumun metni (gizli → "gizli", bozuk / nedeni bilinmeyen → "hatalı veri").
+function kasaSayiMetni(v, durum) { return Number.isFinite(v) ? v.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : hesaplanamazMetni(durum); }
+// Para birimi → durum sözlüğüne bir hesabın durumunu ekler (toplam satırının etiketini kaynaktan bulmak için).
+function kasaPBDurumEkle(sozluk, pb, durum) { sozluk[pb] = durumBirlestir(sozluk[pb], durum); }
 
 function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, onHareketGuncelle, hesaplar, birimAdi, ekleAlanlari, onHesapEkle, onHesapSil, onHesapPasifDegistir, onHareketEkle, onHareketSil, cariler, kurlar, showToast, silmeYetkisiVar, silmeGizli }) {
   // Düzenlenen hesabın kimliği ve form içeriği (19 Eylül).
@@ -127,9 +132,11 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
   // Farklı para birimlerindeki bakiyeleri TOPLAMAK anlamsız olduğu için (1 USD ≠ 1 ₺), genel toplam
   // TEK bir sayı yerine, her para birimi için AYRI AYRI gösterilir.
   const paraBirimiToplamlari = {};
+  const paraBirimiDurumlari = {};   // 7b-1 (937): toplam hesaplanamazsa nedeni (gizli / bozuk)
   hesaplar.forEach((h) => {
     const pb = h.paraBirimi || "TRY";
     paraBirimiToplamlari[pb] = (paraBirimiToplamlari[pb] || 0) + hesapBakiyesiGizliDahil(h);   // 7b-1: gizli hesap → toplam gizli
+    kasaPBDurumEkle(paraBirimiDurumlari, pb, hesapBakiyeDurumu(h));
   });
 
   return (
@@ -160,7 +167,7 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
               <span key={pb} style={{ fontSize: 13, color: "var(--erp-text-2)" }}>
                 {pb}:{" "}
                 <span className="mono" style={{ fontWeight: 700, color: toplam >= 0 ? "var(--erp-primary)" : "var(--erp-warn)" }}>
-                  {kasaSayiMetni(toplam)} {PARA_SEMBOLU[pb] || pb}
+                  {kasaSayiMetni(toplam, paraBirimiDurumlari[pb])} {PARA_SEMBOLU[pb] || pb}
                 </span>
               </span>
             ))
@@ -220,9 +227,11 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
         // tüm hesapları kapsar; ikisi bilerek farklıdır, çünkü kullanıcı bir para birimi sekmesi
         // seçtiğinde "şu an baktığım listenin toplamı" bilgisini bekler.
         const gorunenPBToplamlari = {};
+        const gorunenPBDurumlari = {};   // 7b-1 (937)
         gorunenHesaplar.forEach((h) => {
           const pbx = h.paraBirimi || "TRY";
           gorunenPBToplamlari[pbx] = (gorunenPBToplamlari[pbx] || 0) + hesapBakiyesiGizliDahil(h);   // 7b-1
+          kasaPBDurumEkle(gorunenPBDurumlari, pbx, hesapBakiyeDurumu(h));
         });
 
         return (
@@ -272,7 +281,7 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
                     </div>
                     <div style={{ textAlign: "right", flexShrink: 0 }}>
                       <div className="mono" style={{ fontSize: 12, fontWeight: 700, color: bakiye === 0 ? "var(--erp-border)" : bakiye > 0 ? "var(--erp-primary)" : "var(--erp-warn)" }}>
-                        {kasaSayiMetni(bakiye)}
+                        {kasaSayiMetni(bakiye, hesapBakiyeDurumu(h))}
                       </div>
                       <div className="mono" style={{ fontSize: 9, color: "var(--erp-text-3)" }}>{sembol}</div>
                     </div>
@@ -292,7 +301,8 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
                   <div key={pbx} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
                     <span style={{ fontSize: 10, fontWeight: 700, color: "var(--erp-text-2)" }}>Toplam {pbx}</span>
                     <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: tp >= 0 ? "var(--erp-primary)" : "var(--erp-warn)" }}>
-                      {tp.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[pbx] || pbx}
+                      {/* 7b-1 (937): bu dipnot toplamı bağlanmamıştı — gizli hesapta "NaN" yazıyordu. */}
+                      {kasaSayiMetni(tp, gorunenPBDurumlari[pbx])} {PARA_SEMBOLU[pbx] || pbx}
                     </span>
                   </div>
                 ))
@@ -330,11 +340,11 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
                         <div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{[h.banka, h.iban].filter(Boolean).join(" · ")}</div>
                       )}
                       <div className="mono" style={{ fontSize: 10, color: "var(--erp-text-3)", marginTop: 2 }}>
-                        Genel: {kasaSayiMetni(genelBakiye)} {sembol} · Resmi: {kasaSayiMetni(resmiBakiye)} {sembol}
+                        Genel: {kasaSayiMetni(genelBakiye, hesapBakiyeDurumu(h, "Genel"))} {sembol} · Resmi: {kasaSayiMetni(resmiBakiye, hesapBakiyeDurumu(h, "Resmi"))} {sembol}
                       </div>
                     </div>
                     <span className="mono" style={{ fontWeight: 700, fontSize: 16, color: bakiye >= 0 ? "var(--erp-primary)" : "var(--erp-warn)" }}>
-                      {kasaSayiMetni(bakiye)} {sembol}
+                      {kasaSayiMetni(bakiye, hesapBakiyeDurumu(h))} {sembol}
                     </span>
                     {duzenlenen !== h.id && (
                       <button type="button" className="btn-ikon" data-hesap-duzenle-ac={h.id} data-kart-eylem="duzenle" title={`${birimAdi} adını / bilgilerini düzenle`}
@@ -842,10 +852,14 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
                       // tarihliler giriş sırasını korur (kararlı sıralama). Cari ekstresi de tarihe göre sıralıyor.
                       const eskidenYeniye = [...filtrelenmis].reverse().sort((a, b) => String(a.tarih || "").slice(0, 10).localeCompare(String(b.tarih || "").slice(0, 10)));
                       let kosanBakiye = 0;
+                      let kosanDurum = "tamam";   // 7b-1 (937): koşan bakiye hesaplanamazsa nedeni (gizli / bozuk) — kaynaktan
                       const satirlar = eskidenYeniye.map((hr) => {
                         // 7b-1: gizli hareketten sonra koşan bakiye gizli (NaN zincirle taşınır; `undefined` da NaN verirdi — açık yazıldı).
-                        kosanBakiye += kasaTutarGizliMi(hr) ? NaN : hr.yon === "Giriş" ? hr.tutar : -hr.tutar;
-                        return { hr, kosanBakiye };
+                        // 937: bozuk (gizli olmayan, sayı olmayan) tutar da NaN yapar ama etiketi "hatalı veri" — durum ayrı taşınır.
+                        const d = tutarDurumu(hr);
+                        kosanDurum = durumBirlestir(kosanDurum, d);
+                        kosanBakiye += d !== "tamam" ? NaN : hr.yon === "Giriş" ? hr.tutar : -hr.tutar;
+                        return { hr, kosanBakiye, kosanDurum };
                       }).reverse(); // tekrar en yeni en üste al (görüntüleme sırası korunur)
 
                       // Koşan bakiye YUKARIDA, filtrelenmemiş küme üzerinden hesaplandı ve satıra
@@ -862,14 +876,20 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
                         }
                         const esikG = parseFloat(String(kolonFiltre.giris).replace(",", "."));
                         // 7b-1: tutar eşiği gizli satır için bilinemez — eşik süzgecinde gizli satır elenmez (gösterilir, "gizli").
+                        // SEÇİM (937): gizli satır sayı süzgecinde "bilinemez" — ne eşleşir ne elenir, gösterilir; 0 sayılmaz.
                         if (Number.isFinite(esikG) && (hr.yon !== "Giriş" || (!kasaTutarGizliMi(hr) && hr.tutar < esikG))) return false;
                         const esikC = parseFloat(String(kolonFiltre.cikis).replace(",", "."));
                         if (Number.isFinite(esikC) && (hr.yon === "Giriş" || (!kasaTutarGizliMi(hr) && hr.tutar < esikC))) return false;
                         return true;
                       });
                       // 7b-1: görünen satırlardan biri gizliyse o yönün toplamı (ve net) gizli.
-                      const toplamGiris = gorunenSatirlar.filter(({ hr }) => hr.yon === "Giriş").reduce((s, { hr }) => s + (kasaTutarGizliMi(hr) ? NaN : hr.tutar), 0);
-                      const toplamCikis = gorunenSatirlar.filter(({ hr }) => hr.yon !== "Giriş").reduce((s, { hr }) => s + (kasaTutarGizliMi(hr) ? NaN : hr.tutar), 0);
+                      // 937: toplam taşıyıcı (200 `gizliToplamEkle`) — gizli / bozuk satır toplama girmez, etiketi kaynaktan.
+                      const yonToplami = (giris) => gorunenSatirlar.filter(({ hr }) => (hr.yon === "Giriş") === giris)
+                        .reduce((acc, { hr }) => gizliToplamEkle(acc, tutarDurumu(hr), hr.tutar), undefined) || { toplam: 0, durum: "tamam" };
+                      const girisT = yonToplami(true); const cikisT = yonToplami(false);
+                      const toplamGiris = girisT.durum === "tamam" ? girisT.toplam : NaN;
+                      const toplamCikis = cikisT.durum === "tamam" ? cikisT.toplam : NaN;
+                      const netDurum = durumBirlestir(girisT.durum, cikisT.durum);
 
                       const kFiltreKutusu = (alan, ipucu, sayisalMi) => (
                         <input
@@ -923,7 +943,7 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
                                   </td>
                                 </tr>
                               )}
-                              {gorunenSatirlar.map(({ hr, kosanBakiye: kb }) => {
+                              {gorunenSatirlar.map(({ hr, kosanBakiye: kb, kosanDurum: kd }) => {
                                 const cari = hr.cariId ? (cariler || []).find((c) => c.id === hr.cariId) : null;
                                 return (
                                   <tr key={hr.id} data-kasa-hareket-satir={hr.id} style={{ borderTop: "1px solid var(--erp-line-soft)" }}
@@ -967,13 +987,13 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
                                       </div>
                                     </td>
                                     <td className="mono" style={{ padding: "5px 6px", textAlign: "right", color: "var(--erp-primary)", fontWeight: 600 }}>
-                                      {hr.yon === "Giriş" ? (kasaTutarGizliMi(hr) ? GIZLI_HUCRE : `${hr.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}`) : ""}
+                                      {hr.yon === "Giriş" ? (tutarDurumu(hr) !== "tamam" ? hesaplanamazMetni(tutarDurumu(hr)) : `${hr.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}`) : ""}
                                     </td>
                                     <td className="mono" style={{ padding: "5px 6px", textAlign: "right", color: "var(--erp-warn)", fontWeight: 600 }}>
-                                      {hr.yon !== "Giriş" ? (kasaTutarGizliMi(hr) ? GIZLI_HUCRE : `${hr.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}`) : ""}
+                                      {hr.yon !== "Giriş" ? (tutarDurumu(hr) !== "tamam" ? hesaplanamazMetni(tutarDurumu(hr)) : `${hr.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}`) : ""}
                                     </td>
                                     <td className="mono" style={{ padding: "5px 6px", textAlign: "right", fontWeight: 700 }}>
-                                      {Number.isNaN(kb) ? GIZLI_HUCRE : <>{kb.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</>}
+                                      {!Number.isFinite(kb) ? hesaplanamazMetni(kd) : <>{kb.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</>}
                                     </td>
                                     <td style={{ padding: "5px 2px", textAlign: "center", whiteSpace: "nowrap" }}>
                                       {/* DÜZENLE / SİL İKONLARI KALKTI (v1.636.0): satıra sağ tık menüsünde (`hareketMenu`). Düzenle satır
@@ -996,13 +1016,13 @@ function HesapListesi({ onHesapGuncelle, giderKartlari, tumHesaplar, onVirman, o
                                     {gorunenSatirlar.length}{kolonFiltreAktif ? ` / ${satirlar.length}` : ""} hareket
                                   </td>
                                   <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: "var(--erp-primary)" }}>
-                                    {Number.isNaN(toplamGiris) ? GIZLI_HUCRE : toplamGiris > 0 ? `${toplamGiris.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}` : "—"}
+                                    {!Number.isFinite(toplamGiris) ? hesaplanamazMetni(girisT.durum) : toplamGiris > 0 ? `${toplamGiris.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}` : "—"}
                                   </td>
                                   <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: "var(--erp-warn)" }}>
-                                    {Number.isNaN(toplamCikis) ? GIZLI_HUCRE : toplamCikis > 0 ? `${toplamCikis.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}` : "—"}
+                                    {!Number.isFinite(toplamCikis) ? hesaplanamazMetni(cikisT.durum) : toplamCikis > 0 ? `${toplamCikis.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}` : "—"}
                                   </td>
                                   <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: (toplamGiris - toplamCikis) >= 0 ? "var(--erp-primary)" : "var(--erp-warn)" }}>
-                                    {Number.isNaN(toplamGiris - toplamCikis) ? GIZLI_HUCRE : <>{(toplamGiris - toplamCikis).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</>}
+                                    {!Number.isFinite(toplamGiris - toplamCikis) ? hesaplanamazMetni(netDurum) : <>{(toplamGiris - toplamCikis).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</>}
                                   </td>
                                   <td></td>
                                 </tr>
@@ -1106,13 +1126,16 @@ function CekListesi({ cekler, cariler, bankalar, kasalar, kurlar, gorseller, onE
   // Farklı para birimlerindeki çekleri toplamak anlamsız olduğu için, portföy toplamı da para
   // birimine göre ayrı ayrı hesaplanır.
   const portfoyToplamlari = {};
+  const portfoyDurumlari = {};   // 7b-1 (937): toplam hesaplanamazsa nedeni (gizli / bozuk) — kaynaktan
   // Toplam GÖRÜNEN sekmeye ait: alınan sekmesinde portföydeki alacak, şahsi sekmesinde
   // ödenmemiş borç. Tek toplamda ikisini artı-eksi toplamak, "elimde ne kadar çek var"
   // sorusunun cevabını gizliyordu.
   tipeGore.filter((c) => c.durum === "Portföyde").forEach((c) => {
     const pb = c.paraBirimi || "TRY";
     // 7b-1 (17 Aralık, M7b1-fk): maskeli çek (tutar yok) portföy toplamını gizler — NaN → "gizli".
-    portfoyToplamlari[pb] = (portfoyToplamlari[pb] || 0) + (kasaTutarGizliMi(c) ? NaN : c.tutar);
+    const d = tutarDurumu(c);
+    kasaPBDurumEkle(portfoyDurumlari, pb, d);
+    portfoyToplamlari[pb] = (portfoyToplamlari[pb] || 0) + (d !== "tamam" ? NaN : c.tutar);
   });
 
   // Menü öğeleri — "İşlemler" düğmesiyle aynı kapılar (`cekIzinliIslemler`, `cekSonIslemi`).
@@ -1148,7 +1171,7 @@ function CekListesi({ cekler, cariler, bankalar, kasalar, kurlar, gorseller, onE
               <span key={pb} style={{ fontSize: 13, color: "var(--erp-text-2)" }}>
                 Portföy ({pb}):{" "}
                 <span className="mono" style={{ fontWeight: 700, color: toplam >= 0 ? "var(--erp-primary)" : "var(--erp-warn)" }}>
-                  {kasaSayiMetni(toplam)} {PARA_SEMBOLU[pb] || pb}
+                  {kasaSayiMetni(toplam, portfoyDurumlari[pb])} {PARA_SEMBOLU[pb] || pb}
                 </span>
               </span>
             ))

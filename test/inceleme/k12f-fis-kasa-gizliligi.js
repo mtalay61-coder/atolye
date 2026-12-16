@@ -21,7 +21,7 @@ const path = require("path");
 const fs = require("fs");
 const { execSync } = require("child_process");
 const { kopruKur } = require("../gercek-pg-kopru.js");
-const SABLON = process.env.K12F_SABLON || "den210y_m7d";
+const SABLON = process.env.K12F_SABLON || "den210y_m7e";
 const ONCE_SABLON = process.env.K12F_ONCE_SABLON || "den210y_m7c";
 const PSQL = `psql -U ${process.env.PGUSER || "postgres"} -h ${process.env.PGHOST || "localhost"} -X -q`;
 const SURUM = (fs.readFileSync(path.join(__dirname, "..", "..", "src", "015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1];
@@ -411,6 +411,34 @@ async function f7Grubu() {
     vY.status < 300 && g1.g === false && vY2.status < 300 && g2.g === true, "izin adı beklenenden farklı davranıyor");
   sql(`update public.tanimlar set veri = ${j(veri)}::jsonb where id = 'tekil'`);
 }
+async function f8Grubu() {
+  // GİZLİ FİŞİN İPTALİ (937, kullanıcı: "Tutar taşımaması yeterli değil; iptal mali sonucu değiştiriyor. Önceden kararlaştırılmış işlem
+  // yetkileri korunmalı."). Ölçülen: (a) iptal kapısı görünürlükten bağımsız olarak BUGÜNKÜ işlem yetkisi mi (silme yoksa ret,
+  // görünür fişte de aynı); (b) silme yetkili ama tutarı görmeyen kullanıcının iptal YANITI gizli değer taşıyor mu (çek `onceki`
+  // dahil); (c) iptal mali sonucu gerçekten değiştiriyor mu (cari satırı / kasa iptal) ve iz (iptal_eden) yazılıyor mu.
+  // Ayrı veritabanı kopyasında koşar (iptal geri alınmaz).
+  const cekTam = JSON.parse(sql(`select veri from public.kas_cek where id='k12-q1'`));
+  sql(`set session_replication_role = replica;
+    insert into public.car_hareket (id, cari_id, tarih, yon, tutar, fis_no, fis_id) values ('k12-h-th1', 'k12-c1', '2026-12-16', 'Alacak', ${FIS.TH1.tutar}, 'k12-TH1', 'k12-TH1');
+    insert into public.fis_cek_iz (fis_id, cek_id, onceki, sonraki) values ('k12-TH1', 'k12-q1', ${j({ ...cekTam, durum: "Önceki" })}::jsonb, ${j(cekTam)}::jsonb);
+    set session_replication_role = origin;`);
+  const veri = JSON.parse(sql(`select veri from public.tanimlar where id='tekil'`));
+  const silmesiz = { ...veri, kullanicilar: veri.kullanicilar.map((k) => (k.id !== "k12-cg" ? k : { ...k, yetkiler: Object.fromEntries(Object.entries(k.yetkiler).map(([m, v]) => [m, { ...v, silme: false }])) })) };
+  sql(`update public.tanimlar set veri = ${j(silmesiz)}::jsonb where id='tekil'`);
+  const r0 = await iste("cg", "POST", "rpc/fis_iptal", { p: { no: "k12-TH1", sebep: "k12" } });
+  const r0g = await iste("cg", "POST", "rpc/fis_iptal", { p: { no: "k12-SY1", sebep: "k12" } });
+  sql(`update public.tanimlar set veri = ${j(veri)}::jsonb where id='tekil'`);
+  bekle({ grup: "F8", kim: "cg(silmesiz)", ad: "silme yetkisi yokken gizli fişin iptali reddedilir (bugünkü işlem yetkisi)", ...ozet(r0) }, r0.status >= 400, "silmesiz iptal geçti");
+  bekle({ grup: "F8", kim: "cg(silmesiz)", ad: "aynı ret başka gizli fişte de (kapı görünürlükten bağımsız)", ...ozet(r0g) }, r0g.status >= 400 && r0g.kod === r0.kod, "ret farklı");
+  const iptalOnce = sql(`select string_agg(id || '=' || iptal, ' ' order by id) from (select id, iptal from public.stk_fis where id='k12-TH1' union all select id, iptal from public.car_hareket where fis_id='k12-TH1' union all select id, iptal from public.kas_hareket where fis_id='k12-TH1') q`);
+  const r1 = await iste("cg", "POST", "rpc/fis_iptal", { p: { no: "k12-TH1", sebep: "k12" } });
+  oku("F8", "cg", "silme yetkili, tutarı görmeyen: gizli fişin iptal yanıtı", r1, { iptalOnce }, "kasa");
+  const iptalSonra = sql(`select string_agg(id || '=' || iptal, ' ' order by id) from (select id, iptal from public.stk_fis where id='k12-TH1' union all select id, iptal from public.car_hareket where fis_id='k12-TH1' union all select id, iptal from public.kas_hareket where fis_id='k12-TH1') q`);
+  const iz = sql(`select coalesce(iptal_eden, '∅') from public.stk_fis where id='k12-TH1'`);
+  kaydet({ grup: "F8", kim: "cg", ad: "iptal mali sonucu değiştirdi mi (fiş + cari + kasa satırı)", iptalSonra, iptal_eden: iz.replace(/@.*/, "@…"), durum: r1.status,
+    not: "iptal tutarı taşımaz ama bakiyeyi değiştirir — işlem yetkisi (silme) kapısı aynen korunur; görme şartı EKLENMEDİ (seçim, 937)" });
+  bekle({ grup: "F8", kim: "cg", ad: "iptal geçerli işlem yetkisiyle yapılır ve iz yazılır", durum: r1.status }, r1.status === 200 && /=true/.test(iptalSonra) && !/=false/.test(iptalSonra) && iz !== "∅", "iptal beklenen gibi işlemedi");
+}
 async function kos(db, sablon, fn) {
   fiksturKur(db, sablon);
   kopru = await kopruKur({ veritabani: db });
@@ -441,6 +469,11 @@ async function kos(db, sablon, fn) {
       await f7Grubu();
       bayrak(false);
       await kGrubu("bayrak yeniden kapalı");
+    });
+    await kos(`k12fi_${process.pid}`, SABLON, async () => {
+      bayrak(true);
+      kaydet({ grup: "-", ad: "F8: gizli fiş iptali (ayrı kopya, cari bayrağı açık)", sablon: SABLON });
+      await f8Grubu();
     });
   } catch (e) {
     console.error(e); rc = 1;

@@ -64,7 +64,12 @@ function FaturaPenceresi({ fisNo, faturalar, cariler, stok, tanimlar, muhasebe, 
   const engeller = dogrulama.filter((d) => d.seviye === "engel");
   const uyarilar = dogrulama.filter((d) => d.seviye === "uyari");
   const pb = f.paraBirimi;
-  const para = (t) => `${Number(t || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`;
+  // 7b-1 (17 Aralık, 937): gizli satırlı taslakta (080 `faturaKur` → `gizli`) satır parası ve toplamlar NaN taşır; `Number(t || 0)`
+  // NaN'ı "0,00" yapıyordu (gizli tutar sıfır görünürdü), birim fiyat / TL karşılığı "NaN", yazıyla tutar NaN'dan üretiliyordu. Gizli satırın
+  // hücreleri ve gizli taslağın BÜTÜN toplamları (KDV oran dökümü dahil — kısmi toplam gizliyi farkla verirdi) "gizli". Gizli
+  // yoksa eski biçim aynen. (080 bozuk tutarı `kurus` ile 0'a çeviriyor — bu ekranda NaN yalnız gizliden gelir.)
+  const para = (t) => (Number.isNaN(t) ? GIZLI_HUCRE : `${Number(t || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`);
+  const paraT = (t) => (f.gizli ? GIZLI_HUCRE : para(t));
   const earsiv = f.senaryo === "EARSIVFATURA";
   const guncelle = (alan, deger) => setSecim((s) => ({ ...s, [alan]: deger }));
 
@@ -192,10 +197,10 @@ function FaturaPenceresi({ fisNo, faturalar, cariler, stok, tanimlar, muhasebe, 
                 <td style={hucre}>{s.sira}</td>
                 <td style={hucre}>{s.ad}</td>
                 <td className="mono" style={sag}>{Number(s.miktar).toLocaleString("tr-TR", { maximumFractionDigits: 6 })} {s.birim}</td>
-                <td className="mono" style={sag}>{Number(s.birimFiyat).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</td>
+                <td className="mono" style={sag}>{s.gizli ? GIZLI_HUCRE : Number(s.birimFiyat).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 6 })}</td>
                 <td className="mono" style={sag}>{s.kdvOrani == null ? "—" : `%${s.kdvOrani}`}</td>
-                <td className="mono" style={sag}>{s.kdvTutari == null ? "—" : para(s.kdvTutari)}</td>
-                <td className="mono" style={sag}>{para(s.matrah)}</td>
+                <td className="mono" style={sag}>{s.gizli ? GIZLI_HUCRE : s.kdvTutari == null ? "—" : para(s.kdvTutari)}</td>
+                <td className="mono" style={sag}>{s.gizli ? GIZLI_HUCRE : para(s.matrah)}</td>
               </tr>
             ))}
           </tbody>
@@ -204,19 +209,19 @@ function FaturaPenceresi({ fisNo, faturalar, cariler, stok, tanimlar, muhasebe, 
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
           <table data-fatura-toplamlar="1" style={{ minWidth: 300, width: "auto", borderCollapse: "collapse" }}>
             <tbody>
-              <tr><td style={hucre}>Mal / Hizmet Toplam Tutarı</td><td className="mono" style={sag}>{para(f.toplam.matrah)}</td></tr>
+              <tr><td style={hucre}>Mal / Hizmet Toplam Tutarı</td><td className="mono" style={sag}>{paraT(f.toplam.matrah)}</td></tr>
               {f.toplam.oranlar.map((o) => (
-                <tr key={o.oran} data-fatura-kdv-orani={o.oran}><td style={hucre}>Hesaplanan KDV (%{o.oran})</td><td className="mono" style={sag}>{para(o.kdv)}</td></tr>
+                <tr key={o.oran} data-fatura-kdv-orani={o.oran}><td style={hucre}>Hesaplanan KDV (%{o.oran})</td><td className="mono" style={sag}>{paraT(o.kdv)}</td></tr>
               ))}
-              <tr><td style={hucre}>Vergiler Dahil Toplam Tutar</td><td className="mono" style={sag}>{para(f.toplam.genelToplam)}</td></tr>
-              <tr style={{ fontWeight: 800 }}><td style={hucre}>Ödenecek Tutar</td><td className="mono" data-fatura-odenecek="1" style={sag}>{para(f.toplam.genelToplam)}</td></tr>
+              <tr><td style={hucre}>Vergiler Dahil Toplam Tutar</td><td className="mono" style={sag}>{paraT(f.toplam.genelToplam)}</td></tr>
+              <tr style={{ fontWeight: 800 }}><td style={hucre}>Ödenecek Tutar</td><td className="mono" data-fatura-odenecek="1" style={sag}>{paraT(f.toplam.genelToplam)}</td></tr>
               {pb !== "TRY" && f.kur > 0 && (
-                <tr><td style={hucre}>Kur ({pb}) · TL karşılığı</td><td className="mono" style={sag}>{f.kur} · {(f.toplam.genelToplam * f.kur).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺</td></tr>
+                <tr><td style={hucre}>Kur ({pb}) · TL karşılığı</td><td className="mono" style={sag}>{f.kur} · {f.gizli ? GIZLI_HUCRE : `${(f.toplam.genelToplam * f.kur).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`}</td></tr>
               )}
             </tbody>
           </table>
         </div>
-        <div data-fatura-yaziyla="1" style={{ fontSize: 12, marginTop: 8 }}><b>{faturaTutarYaziyla(f.toplam.genelToplam, pb)}</b></div>
+        <div data-fatura-yaziyla="1" style={{ fontSize: 12, marginTop: 8 }}><b>{f.gizli ? `Tutar ${GIZLI_HUCRE}` : faturaTutarYaziyla(f.toplam.genelToplam, pb)}</b></div>
         {f.not && <div style={{ fontSize: 12, marginTop: 4 }}><b>Not:</b> {f.not}</div>}
       </div>
 

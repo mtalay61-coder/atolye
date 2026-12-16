@@ -899,9 +899,10 @@ function FinansRaporu({ cariler, muhasebe, stok, uretim, araProsesler, raporlar,
     ? [["Genel", finansOzet(satirlar.filter((s) => s.defter === "Genel"))], ["Resmi", finansOzet(satirlar.filter((s) => s.defter === "Resmi"))]]
     : [[defter === "Tümü" ? "Tüm defterler" : defter, finansOzet(satirlar)]];
   // 7b-1 (17 Aralık, M7b1-fk): gizli toplam NaN taşır (finansOzet); `v || 0` onu "0,00 ₺" yapardı → "gizli".
-  const para = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : `${(v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
   // 7b-1: gizli satır varsa rapor motorunun (245) para sütunu toplamları gizli satırı 0 sayardı (`rSayi`) → bu durumda toplanmaz.
   const gizliSatirVar = satirlar.some((s) => s.gizli);
+  const nanD = finansNanDurumu(gizliSatirVar);   // 937: NaN'ın nedeni bu görünümün kaynağından
+  const para = (v) => (Number.isNaN(v) ? hesaplanamazMetni(nanD) : `${(v || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
   const raporAlanlari = gizliSatirVar ? FINANS_RAPOR_ALANLARI.map((a) => (a.tip === "para" ? { ...a, toplanmaz: true } : a)) : FINANS_RAPOR_ALANLARI;
   const fiyatsizSayisi = satirlar.filter((s) => s.grup === "Stoklar" && /fiyat\/maliyet yok/.test(s.not || "")).length;
   const kurYokSayisi = satirlar.filter((s) => s.tlKarsiligi == null).length;
@@ -1101,14 +1102,15 @@ function YaslandirmaTablosu({ cariler, defter, tarih, varsayilanVade, yon, kurla
     YAS_DILIMLERI.forEach((d) => { t[d.anahtar] += s.kovalar[d.anahtar]; });
   });
   // 7b-1: NaN (gizli) → "gizli"; boş ya da "NaN ₺" değil.
-  const sayi = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : v ? (Math.round(v * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
-  const tlYaz = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : `${(Math.round(v * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
+  const nanD = finansNanDurumu(satirlar.some((x) => x.gizli));   // 937: gizli satır yoksa NaN bozuk veriden
+  const sayi = (v) => (Number.isNaN(v) ? hesaplanamazMetni(nanD) : v ? (Math.round(v * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "");
+  const tlYaz = (v) => (Number.isNaN(v) ? hesaplanamazMetni(nanD) : `${(Math.round(v * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
   const hucre = { padding: "5px 8px", fontSize: 12, borderBottom: "1px solid var(--erp-line-soft)" };
   const sag = { ...hucre, textAlign: "right" };
   const kapId = `finans-yas-${yon}-${defter}`;
   const gecenOran = tlToplam > 0 ? Math.round(((tlToplam - tlDilim.yasVadesiGelmemis) / tlToplam) * 100) : 0;
   // 7b-1: toplam gizliyse oran da gizli ("%0" yazılmaz).
-  const gecenOranMetni = Number.isNaN(tlToplam) ? GIZLI_HUCRE : `%${gecenOran}`;
+  const gecenOranMetni = Number.isNaN(tlToplam) ? hesaplanamazMetni(nanD) : `%${gecenOran}`;
 
   return (
     <div data-finans-yas={`${yon}|${defter}`} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10 }}>
@@ -1210,8 +1212,13 @@ function YaslandirmaTablosu({ cariler, defter, tarih, varsayilanVade, yon, kurla
 
 // ---- ORTAK: sayı biçimi ve seçim düğmeleri (v1.475.0 görünümleri) --------------------------------
 // 7b-1 (17 Aralık, M7b1-fk): gizli değer NaN taşınır; `v || 0` onu "0,00 ₺" yapardı → "gizli". Yüzde de öyle ("—" = hesaplanmadı değil).
-const finansTL = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : `${(Math.round((v || 0) * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
-const finansYuzde = (v) => (v == null ? "—" : Number.isNaN(v) ? GIZLI_HUCRE : `${v > 0 ? "+" : v < 0 ? "−" : ""}%${Math.abs(v).toLocaleString("tr-TR")}`);
+// 7b-1 (17 Aralık, 937): NaN tek başına "gizli" DEMEZ — gizli olmayan bozuk tutar da NaN üretir. `durum` görünümün kaynağından
+// gelir (görünümde gizli satır var mı: "gizli"; yoksa NaN bozuk veridendir: "bozuk" → "hatalı veri"). Verilmezse eski etiket
+// ("gizli") korunur. SINIR: neden GÖRÜNÜM düzeyinde — aynı görünümde hem gizli hem bozuk varsa bozuktan NaN olan hücre de "gizli".
+const finansTL = (v, durum = "gizli") => (Number.isNaN(v) ? hesaplanamazMetni(durum) : `${(Math.round((v || 0) * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ₺`);
+const finansYuzde = (v, durum = "gizli") => (v == null ? "—" : Number.isNaN(v) ? hesaplanamazMetni(durum) : `${v > 0 ? "+" : v < 0 ? "−" : ""}%${Math.abs(v).toLocaleString("tr-TR")}`);
+// Görünümün NaN nedeni: kayıtlarından biri gizliyse "gizli", değilse "bozuk".
+function finansNanDurumu(gizliVar) { return gizliVar ? "gizli" : "bozuk"; }
 function FinansSecim({ deger, onDegis, secenekler, veriAdi }) {
   return (
     <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -1241,6 +1248,7 @@ function DonemKarsilastirmaGorunumu({ ortak, tarih, yanYana }) {
   const otuzGunOnce = finansGunEkle(b, -30);
   const [tarihA, setTarihA] = useState(gecenAySonu);
   const k = finansDonemKarsilastir({ ...ortak, tarihA, tarihB: b });
+  const donemNanD = finansNanDurumu(!!(k.a.gizli || k.b.gizli));   // 937: iki tarihin özetinden biri gizliyse "gizli", yoksa "bozuk"
   // 7b-1 (17 Aralık, M7b1-fk): "Gizli" taraf yalnız bakiyesi gizli cari varken dolar.
   const taraflar = [["Varlık", "VARLIKLAR"], ["Yükümlülük", "YÜKÜMLÜLÜKLER"], ["Bilgi", "BİLGİ (net varlığa girmez)"], ["Gizli", "YÖNÜ GİZLİ (bakiye gizli)"]];
   const toplamAdi = { varlik: "Toplam varlık", yukumluluk: "Toplam yükümlülük", net: "NET VARLIK" };
@@ -1280,10 +1288,10 @@ function DonemKarsilastirmaGorunumu({ ortak, tarih, yanYana }) {
                   {liste.map((g) => (
                     <tr key={g.grup} data-finans-donem-grup={g.grup}>
                       <td style={FINANS_HUCRE}>{g.grup}</td>
-                      <td className="mono" style={FINANS_SAG}>{finansTL(g.a)}</td>
-                      <td className="mono" style={FINANS_SAG}>{finansTL(g.b)}</td>
-                      <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700, color: taraf === "Bilgi" ? undefined : finansFarkRengi(g.fark, yon) }}>{finansTL(g.fark)}</td>
-                      <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansYuzde(g.yuzde)}</td>
+                      <td className="mono" style={FINANS_SAG}>{finansTL(g.a, donemNanD)}</td>
+                      <td className="mono" style={FINANS_SAG}>{finansTL(g.b, donemNanD)}</td>
+                      <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700, color: taraf === "Bilgi" ? undefined : finansFarkRengi(g.fark, yon) }}>{finansTL(g.fark, donemNanD)}</td>
+                      <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansYuzde(g.yuzde, donemNanD)}</td>
                     </tr>
                   ))}
                 </React.Fragment>
@@ -1292,10 +1300,10 @@ function DonemKarsilastirmaGorunumu({ ortak, tarih, yanYana }) {
             {k.toplamlar.map((t) => (
               <tr key={t.anahtar} data-finans-donem-toplam={t.anahtar} style={{ borderTop: "2px solid var(--erp-line)" }}>
                 <td style={{ ...FINANS_HUCRE, fontWeight: 800 }}>{toplamAdi[t.anahtar]}</td>
-                <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700 }}>{finansTL(t.a)}</td>
-                <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700 }}>{finansTL(t.b)}</td>
-                <td className="mono" style={{ ...FINANS_SAG, fontWeight: 800, color: finansFarkRengi(t.fark, t.anahtar === "yukumluluk" ? -1 : 1) }}>{finansTL(t.fark)}</td>
-                <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansYuzde(t.yuzde)}</td>
+                <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700 }}>{finansTL(t.a, donemNanD)}</td>
+                <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700 }}>{finansTL(t.b, donemNanD)}</td>
+                <td className="mono" style={{ ...FINANS_SAG, fontWeight: 800, color: finansFarkRengi(t.fark, t.anahtar === "yukumluluk" ? -1 : 1) }}>{finansTL(t.fark, donemNanD)}</td>
+                <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansYuzde(t.yuzde, donemNanD)}</td>
               </tr>
             ))}
           </tbody>
@@ -1323,7 +1331,8 @@ function NakitAkisiGorunumu({ cariler, muhasebe, kurlar, defter, tarih, varsayil
     : `${tarihYaz(d.bas).slice(0, 5)} – ${tarihYaz(d.son).slice(0, 5)}`);
   const satirlar = [n.gecikmis, ...n.donemler, n.sonrasi].filter((d) => d.anahtar !== "gecikmis" && d.anahtar !== "sonrasi" || d.kalemler.length);
   // 7b-1: gizli (NaN) hücre boş kalmaz, "gizli" yazar.
-  const sayi = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : v ? finansTL(v) : "");
+  const nanD = finansNanDurumu(n.gizli);   // 937
+  const sayi = (v) => (Number.isNaN(v) ? hesaplanamazMetni(nanD) : v ? finansTL(v, nanD) : "");
   return (
     <div id="finans-nakit-yazdir" data-finans-nakit="1" style={FINANS_KAP}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -1339,10 +1348,10 @@ function NakitAkisiGorunumu({ cariler, muhasebe, kurlar, defter, tarih, varsayil
         </button>
       </div>
       <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 13 }}>
-        <span data-finans-nakit-baslangic="1">Başlangıç (kasa + banka): <b className="mono">{finansTL(n.baslangic)}</b></span>
+        <span data-finans-nakit-baslangic="1">Başlangıç (kasa + banka): <b className="mono">{finansTL(n.baslangic, nanD)}</b></span>
         {n.enDusuk && (
           <span data-finans-nakit-en-dusuk="1" style={{ color: n.enDusuk.kumulatif < 0 ? "var(--erp-warn)" : undefined }}>
-            En düşük nakit: <b className="mono">{finansTL(n.enDusuk.kumulatif)}</b> ({donemAdi(n.enDusuk)}){n.enDusuk.kumulatif < 0 ? " — nakit açığı" : ""}
+            En düşük nakit: <b className="mono">{finansTL(n.enDusuk.kumulatif, nanD)}</b> ({donemAdi(n.enDusuk)}){n.enDusuk.kumulatif < 0 ? " — nakit açığı" : ""}
           </span>
         )}
       </div>
@@ -1362,9 +1371,9 @@ function NakitAkisiGorunumu({ cariler, muhasebe, kurlar, defter, tarih, varsayil
                   style={{ cursor: d.kalemler.length ? "pointer" : "default", background: d.anahtar === "gecikmis" ? "#FBF1E6" : undefined }}>
                   <td style={{ ...FINANS_HUCRE, fontWeight: 600, whiteSpace: "nowrap" }}>{donemAdi(d)}{d.kalemler.length ? <span style={{ color: "var(--erp-text-3)", fontWeight: 400 }}> · {d.kalemler.length}</span> : null}</td>
                   {NAKIT_TURLERI.map(([t, , y]) => <td key={t} className="mono" style={{ ...FINANS_SAG, color: d[t] ? (y > 0 ? "#3F7D3A" : "var(--erp-warn)") : undefined }}>{sayi(d[t])}</td>)}
-                  <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700, color: finansFarkRengi(d.net) }}>{finansTL(d.net)}</td>
+                  <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700, color: finansFarkRengi(d.net) }}>{finansTL(d.net, nanD)}</td>
                   <td className="mono" style={{ ...FINANS_SAG, fontWeight: 800, color: d.kumulatif < 0 ? "var(--erp-warn)" : undefined }}>
-                    {d.anahtar === "gecikmis" && !gecikmisDahil ? "—" : finansTL(d.kumulatif)}
+                    {d.anahtar === "gecikmis" && !gecikmisDahil ? "—" : finansTL(d.kumulatif, nanD)}
                   </td>
                 </tr>
                 {acik === d.anahtar && d.kalemler.length > 0 && (
@@ -1375,7 +1384,7 @@ function NakitAkisiGorunumu({ cariler, muhasebe, kurlar, defter, tarih, varsayil
                           <span style={{ color: "var(--erp-text-3)", minWidth: 74 }}>{tarihYaz(k.vade)}</span>
                           <span style={{ minWidth: 96, color: k.tur === "cekGiris" || k.tur === "alacak" ? "#3F7D3A" : "var(--erp-warn)" }}>{(NAKIT_TURLERI.find((x) => x[0] === k.tur) || [])[1]}</span>
                           <span style={{ flex: 1, minWidth: 140 }}>{k.ad}{k.ayrinti ? <span style={{ color: "var(--erp-text-2)" }}> · {k.ayrinti}</span> : null}</span>
-                          <b>{k.pb === "TRY" || k.gizli ? finansTL(k.tl) : `${k.tutar.toLocaleString("tr-TR")} ${k.pb} (${finansTL(k.tl)})`}</b>
+                          <b>{k.pb === "TRY" || k.gizli ? finansTL(k.tl, nanD) : `${k.tutar.toLocaleString("tr-TR")} ${k.pb} (${finansTL(k.tl, nanD)})`}</b>
                         </div>
                       ))}
                     </td>
@@ -1405,6 +1414,7 @@ function MaliyetFarkiGorunumu({ uretim, stok, cariler, kurlar, kurGecmisi, tarih
   // 7b-1 (17 Aralık, M7b1-fk): gizli satırın NaN'ı `|| 0` ile sıfırlanmaz — toplam gizli olur.
   const top = (k) => liste.reduce((t, x) => t + (Number.isNaN(x[k]) ? NaN : (x[k] || 0)), 0);
   const kartT = top("kartToplam"), gercekT = top("gercekToplam");
+  const maliyetNanD = finansNanDurumu(liste.some((x) => x.gizli));   // 937: gizli satır yoksa NaN bozuk veriden
   return (
     <div id="finans-maliyet-yazdir" data-finans-maliyet="1" style={FINANS_KAP}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -1417,9 +1427,9 @@ function MaliyetFarkiGorunumu({ uretim, stok, cariler, kurlar, kurGecmisi, tarih
       </div>
       {liste.length > 0 && (
         <div data-finans-maliyet-ozet="1" style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 13 }}>
-          <span>Kart: <b className="mono">{finansTL(kartT)}</b></span>
-          <span>Gerçekleşen: <b className="mono">{finansTL(gercekT)}</b></span>
-          <span>Fark: <b className="mono" style={{ color: finansFarkRengi(gercekT - kartT, -1) }}>{finansTL(gercekT - kartT)}</b> ({finansYuzde(Number.isNaN(kartT) || Number.isNaN(gercekT) ? NaN : kartT ? Math.round(((gercekT - kartT) / kartT) * 1000) / 10 : null)})</span>
+          <span>Kart: <b className="mono">{finansTL(kartT, maliyetNanD)}</b></span>
+          <span>Gerçekleşen: <b className="mono">{finansTL(gercekT, maliyetNanD)}</b></span>
+          <span>Fark: <b className="mono" style={{ color: finansFarkRengi(gercekT - kartT, -1) }}>{finansTL(gercekT - kartT, maliyetNanD)}</b> ({finansYuzde(Number.isNaN(kartT) || Number.isNaN(gercekT) ? NaN : kartT ? Math.round(((gercekT - kartT) / kartT) * 1000) / 10 : null, maliyetNanD)})</span>
         </div>
       )}
       <div style={{ overflowX: "auto" }}>
@@ -1446,15 +1456,15 @@ function MaliyetFarkiGorunumu({ uretim, stok, cariler, kurlar, kurGecmisi, tarih
                       {!x.tamamlandi && <span style={{ fontSize: 10, color: "var(--erp-purple)", fontWeight: 700 }}> · devam ediyor</span>}
                     </td>
                     <td className="mono" style={FINANS_SAG} title={x.tamamlandi ? "Stoğa giren çift" : "Planlanan adet"}>{x.esasAdet}{x.tamamlandi && x.planAdet && x.planAdet !== x.esasAdet ? ` / ${x.planAdet}` : ""}</td>
-                    <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700 }}>{finansTL(x.kartToplam)}</td>
-                    <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700 }}>{finansTL(x.gercekToplam)}</td>
-                    <td className="mono" style={{ ...FINANS_SAG, fontWeight: 800, color: finansFarkRengi(x.fark, -1) }}>{finansTL(x.fark)}</td>
-                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansYuzde(x.farkYuzde)}</td>
-                    <td className="mono" style={FINANS_SAG}>{x.birimKart == null ? "—" : `${finansTL(x.birimKart)} / ${finansTL(x.birimGercek)}`}</td>
-                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansTL(x.kartHammadde)}</td>
-                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansTL(x.gercekHammadde)}</td>
-                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansTL(x.kartIscilik)}</td>
-                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansTL(x.gercekIscilik)}</td>
+                    <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700 }}>{finansTL(x.kartToplam, maliyetNanD)}</td>
+                    <td className="mono" style={{ ...FINANS_SAG, fontWeight: 700 }}>{finansTL(x.gercekToplam, maliyetNanD)}</td>
+                    <td className="mono" style={{ ...FINANS_SAG, fontWeight: 800, color: finansFarkRengi(x.fark, -1) }}>{finansTL(x.fark, maliyetNanD)}</td>
+                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansYuzde(x.farkYuzde, maliyetNanD)}</td>
+                    <td className="mono" style={FINANS_SAG}>{x.birimKart == null ? "—" : `${finansTL(x.birimKart, maliyetNanD)} / ${finansTL(x.birimGercek, maliyetNanD)}`}</td>
+                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansTL(x.kartHammadde, maliyetNanD)}</td>
+                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansTL(x.gercekHammadde, maliyetNanD)}</td>
+                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansTL(x.kartIscilik, maliyetNanD)}</td>
+                    <td className="mono" style={{ ...FINANS_SAG, color: "var(--erp-text-2)" }}>{finansTL(x.gercekIscilik, maliyetNanD)}</td>
                   </tr>
                   {acik === x.uretim.id && (
                     <tr className="no-print" data-finans-maliyet-kalemler={x.uretim.siparisNo || x.uretim.id}>
@@ -1471,10 +1481,10 @@ function MaliyetFarkiGorunumu({ uretim, stok, cariler, kurlar, kurGecmisi, tarih
                                   {k.receteDisi && <span style={{ fontSize: 10, color: "var(--erp-purple)", fontWeight: 700 }}> · reçetede yok</span>}</td>
                                 <td className="mono" style={{ ...FINANS_SAG, fontSize: 11 }}>{k.kartMiktar} {k.birim}</td>
                                 <td className="mono" style={{ ...FINANS_SAG, fontSize: 11 }}>{k.gercekMiktar} {k.birim}</td>
-                                <td className="mono" style={{ ...FINANS_SAG, fontSize: 11 }}>{finansTL(k.birimFiyat)}</td>
-                                <td className="mono" style={{ ...FINANS_SAG, fontSize: 11 }}>{finansTL(k.kartTL)}</td>
-                                <td className="mono" style={{ ...FINANS_SAG, fontSize: 11 }}>{finansTL(k.gercekTL)}</td>
-                                <td className="mono" style={{ ...FINANS_SAG, fontSize: 11, fontWeight: 700, color: finansFarkRengi(k.farkTL, -1) }}>{finansTL(k.farkTL)}</td>
+                                <td className="mono" style={{ ...FINANS_SAG, fontSize: 11 }}>{finansTL(k.birimFiyat, maliyetNanD)}</td>
+                                <td className="mono" style={{ ...FINANS_SAG, fontSize: 11 }}>{finansTL(k.kartTL, maliyetNanD)}</td>
+                                <td className="mono" style={{ ...FINANS_SAG, fontSize: 11 }}>{finansTL(k.gercekTL, maliyetNanD)}</td>
+                                <td className="mono" style={{ ...FINANS_SAG, fontSize: 11, fontWeight: 700, color: finansFarkRengi(k.farkTL, -1) }}>{finansTL(k.farkTL, maliyetNanD)}</td>
                               </tr>
                             ))}
                           </tbody>

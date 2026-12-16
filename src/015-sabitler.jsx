@@ -433,6 +433,35 @@ function rolYetkileriKur(rolKey, moduller) {
   return sonuc;
 }
 
+// ŞABLON + AÇIK İZİNLER (7b-1 devamı, 937): şablon yalnız MODÜL kutularını (görüntüleme/düzenleme/kaydetme/silme) kurar.
+// Eskiden yetkiler baştan kurulduğu için elle atanmış ek izinler — `fiyat.cariGor/alisGor/satisGor`, Stk2 ekleri
+// (`stok.<anahtar>`, `uretim.<anahtar>`), `ucret`, `hakedis` — şablon uygulanınca SESSİZCE düşüyordu. Kullanıcı kararı:
+// açıkça atanmış izin sessizce kaybolmaz. Bu yüzden şablonun bilmediği her anahtar (modül dışı nesneler ve modül içindeki
+// dört standart kutu dışındaki alt anahtarlar) olduğu gibi korunur; korunan AÇIK (true) izinler listelenir ki ekran
+// "şunlar korundu — gerekmiyorsa ayrıca kaldırın" diyebilsin. Seçim: koru + bildir (kaldır + bildir değil) — yanlışlıkla
+// şablon seçmek hiçbir izni geri dönüşsüz silmesin; daraltma ayrı, bilinçli bir tık olsun.
+const ROL_STANDART_IZINLER = ["goruntuleme", "duzenleme", "kaydetme", "silme"];
+function rolSablonuIzinBirlestir(eskiYetkiler, sablonYetkileri, moduller) {
+  const eski = (eskiYetkiler && typeof eskiYetkiler === "object") ? eskiYetkiler : {};
+  const sonuc = { ...(sablonYetkileri || {}) };
+  const korunan = [];
+  const modulMu = (m) => (moduller || []).includes(m);
+  Object.keys(eski).forEach((m) => {
+    const v = eski[m];
+    if (!modulMu(m)) {
+      sonuc[m] = v;
+      if (v && typeof v === "object") Object.keys(v).forEach((a) => { if (v[a] === true) korunan.push(`${m}.${a}`); });
+      else if (v === true) korunan.push(m);
+      return;
+    }
+    if (!v || typeof v !== "object") return;
+    const ek = {};
+    Object.keys(v).forEach((a) => { if (!ROL_STANDART_IZINLER.includes(a)) { ek[a] = v[a]; if (v[a] === true) korunan.push(`${m}.${a}`); } });
+    if (Object.keys(ek).length) sonuc[m] = { ...(sonuc[m] || {}), ...ek };
+  });
+  return { yetkiler: sonuc, korunan };
+}
+
 // GELİR / GİDER KARTLARI (17 Eylül).
 //
 // Kullanıcı: *"Muhasebe tarafında gelir gider kartları açmamız lazım. Kârlılığımızı kontrol edecek,
@@ -494,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.936";
+const SURUM = "1.744.937";
 const SURUM_TARIHI = "2026-12-17";
-const SURUM_NOTU = "YALNIZ YEREL (cari tutar gizliliği, fiş / kasa / fiş defteri yolları): sunucuda cari tutar gizliliği açıkken fiş başlığı, kasa / banka hareketi, çek ve fiş defteri de yetkiye göre maskeli okunur. Tutarını görme yetkiniz olmayan kayıt \"gizli\" yazar; bu kaydın girdiği bakiye, toplam ve raporlar sıfır sayılmaz, \"gizli\" görünür. Gizli kayıt düzenlenmez ve silinmez. Yönetici, Tanımlar › Kullanıcılar'da \"Cari tutarlarını görebilir\" iznini kullanıcı başına verir (varsayılan kapalı).";
+const SURUM_NOTU = "YALNIZ YEREL (cari tutar gizliliği, cihaz / hesap / çıktı): mali görme yetkisi kaldırılınca bu cihazdaki eski cari, kasa ve fiş defteri kopyaları silinir; gönderilmemiş kayıtlarınız sahibine bağlı korunur ve yetki geri gelince geri konur. Gizli tutar toplam ve raporlarda sıfır sayılmaz (\"gizli\" yazar); bozuk veri ayrıca \"hatalı veri\" diye gösterilir. Tanımlar › Kullanıcılar'da alış / satış görme izinleri yönetilebilir; rol şablonu açıkça verilmiş izinleri silmez. Gün sonu e-postası her alıcıya kendi yetkisiyle süzülerek gider.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -527,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.937", tarih: "17.12.2026", eklenen: ["Tanımlar › Kullanıcılar: \"Alış fiyatlarını görebilir\" / \"Satış fiyatlarını görebilir\" kutuları (cari kutusunun içinde; `yetkiler.fiyat.alisGor / satisGor`).", "Gün sonu e-postası alıcının yetkisiyle süzülür: aynı yetkideki alıcılar bir grup, her gruba ayrı e-posta; görme izni olmayan gruba tutar gitmez (\"gizli\" yazar). Sunucu işlevi (supabase-gun-sonu-fonksiyonu.ts) yeniden yapıştırılmalı."], duzeltilen: ["Mali görme yetkisi / kullanıcı / firma değişince bu cihazdaki cari, kasa ve fiş defteri kopyaları silinir; bekleyen kayıtlar sahibine bağlı korunur (\"mali park\"), yetki geri gelince geri konur; çakışırsa silinmez, Yönetici'ye bildirilir.", "Gizli tutar toplam, süzgeç ve raporlarda sıfır sayılmaz; bozuk veri (\"hatalı veri\") ile yetki nedeniyle gizli değer ayrı gösterilir.", "Rol şablonu uygulanınca açıkça verilmiş izinler (cari / alış / satış görme, modül dışı izinler) korunur ve bildirilir.", "Üretim adımı sunucu denetimi cari tutar gizliliği açıkken maskeli okumaya döner (select=ek,iptal 42501 artık 'doğrulanamadı' vermez)."], degisen: [] },
   { surum: "1.744.936", tarih: "17.12.2026", eklenen: ["Maskeli okuma (045): `fis_listesi` → `rpc/fis_listesi_oku` (sayfalı), `muhasebe` → `rpc/muhasebe_oku`, `fis_defteri` → `rpc/fis_defteri_oku` (sunucu M7b1-fk; doğrudan okuma 42501).", "Tanımlar › Kullanıcılar: Yönetici olmayan kullanıcıya \"Cari tutarlarını görebilir\" kutusu (`yetkiler.fiyat.cariGor`; tek izin — planlardaki `gor.cari` aynı iznin adıdır, ayrı izin değildir; varsayılan kapalı)."], duzeltilen: ["Gizli kasa / banka hareketi, çek, fiş başlığı ve kalem fiyatı olan ekranlarda (Kasa & Banka, Çek & Senet, kasa hareketleri, muhasebe, fişler, finans raporu, kâr-zarar, gün sonu, mutabakat, sipariş ödeme özeti, sevkiyat, e-fatura, ürün kartı, veri denetimi, Excel yedeği) toplam / bakiye eksik veriden hesaplanmaz: \"gizli\" yazar. Gizli kayıtta düzenle / sil / çek işlemi / mutabakat gönderimi / fatura kesimi yerine neden gösterilir.", "Fiş defteri onarımı (077): maskeli kopyadan eksik alan tamamlamaz (gizli alanlar boş sayılıp sunucuya yazılmazdı; KR168 ile takılı bekleyen kayıt oluşurdu)."], degisen: [] },
   { surum: "1.744.935", tarih: "16.12.2026", eklenen: ["Cari hareketi maskeli okuma (045): sunucu M7b1-cari bayrağı açıkken `cari_hareketleri` doğrudan okuması 42501 alır → oturum boyunca `rpc/cari_hareketleri_oku` (yetkiye göre tutar / açıklama / ek mali alanları kaldırılmış, `gizli_alanlar` işaretli). Sıra istemcide tarih azalan, kimlik artan."], duzeltilen: ["Gizli tutar sıfır sayılıyordu (200 `cariBakiyeleri` `h.tutar || 0`): kapsamda bir gizli satır varsa bakiye GİZLİ işaretli döner; `bakiyeMetni`, `bakiyeAyir`, `bakiyeleriTopla`, `bakiyeYonu` işareti taşır. Bağlanan gösterimler: cari listesi özeti ve dip toplamı, ödeme formu bakiyesi (260), ana sayfa alacak / borç / bu ay tahsilat-ödeme ve son işlemler (110), cari raporu (262), cari kartı ekstresi koşan bakiye ve toplamlar (265), yazdırılan ekstre ve paylaşım özeti (275), Excel Cariler sayfası (093, bakiyeMetni üzerinden).", "Cari hareketi yükü (035): gizli açıklama yüke girmez (null gidip silmesin)."], degisen: [] },
   { surum: "1.744.934", tarih: "16.12.2026", eklenen: [], duzeltilen: ["Cari hareketi yükü (035): 933 tutarı yalnız yok / gizliyken yükten çıkarıyordu; gizli olmayan boş tutar (null / \"\") hâlâ 0 gidiyordu. Artık boş tutar null gider (sunucu car_yaz KR010 ile reddeder, satır değişmez); yalnız kullanıcının yazdığı sayı (0 dahil) aynen gider. Mali ek alanlar (birimFiyat, hamBirimFiyat, matrah, kdvOrani, kdvTutari, hesapTutar): yokken null ile tamamlanıyordu — artık yok / gizli → gönderilmez, null / \"\" → null; sunucunun gizli dediği şema dışı anahtar (ör. resmiTutar) da yazmaya girmez. 036: cari hareketi REST toplu yazımı tutarı null'la tamamlamaz."], degisen: [] },

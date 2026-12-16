@@ -721,7 +721,21 @@ async function uretimAdimiSunucudaGecerliMi(uretimId, adlar) {
     const liste = fisler.map((f) => encodeURIComponent(`"${String(f.id).replace(/"/g, '\\"')}"`)).join(",");
     const kume = new Set(adlar || []);
     for (const tablo of ["stk_hareket", "car_hareket"]) {
-      const satirlar = await supabaseIstek(`${tablo}?fis_id=in.(${liste})&select=ek,iptal`);
+      let satirlar;
+      try {
+        satirlar = await supabaseIstek(`${tablo}?fis_id=in.(${liste})&select=ek,iptal`);
+      } catch (e) {
+        // CARİ TUTAR GİZLİLİĞİ AÇIK (7b-1, 937): sunucu M7b1-cari car_hareket'in `ek` sütun hakkını kaldırır → bu okuma Yönetici
+        // dahil 42501 alır ve geri alma "doğrulanamadı" (null) sanılırdı — yetkili kullanıcıda bile geri alma ekranı bozuluyordu.
+        // Aynı satırlar maskeli işlevle okunur: `cari_hareketleri_oku` iptal olmayanları döner, `ek.uretimFisAdi` güvenli listede
+        // (mg__cari_ek_guvenli) olduğundan tutarı görmeyene de kalır; fiş bağı `fis_no` (sunucu fişinde no = stk_fis.id). Tutar /
+        // açıklama hiç kullanılmaz. Seçim: tablo süzgeçsiz sayfalı okunur (işlev cari / fiş süzgeci almıyor; bu yol yalnız üretim
+        // adımı geri almada ve yalnız sütun reddinde koşar — yeni sunucu işlevi açılmadı).
+        if (tablo !== "car_hareket" || !/42501|permission denied/i.test(String((e && e.message) || e))) throw e;
+        const fisKume = new Set(fisler.map((f) => String(f.id)));
+        const hepsi = await maskeliTumSatirlar("cari_hareketleri", "");
+        return hepsi.some((h) => h && fisKume.has(String(h.fis_no || "")) && h.ek && kume.has(h.ek.uretimFisAdi));
+      }
       if (!Array.isArray(satirlar)) return null;
       if (satirlar.some((h) => h && !h.iptal && h.ek && kume.has(h.ek.uretimFisAdi))) return true;
     }

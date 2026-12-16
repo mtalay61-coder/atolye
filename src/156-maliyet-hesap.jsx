@@ -23,6 +23,9 @@ function urunMaliyetHesabi(urun, ctx = {}) {
   const recete = satinAlinanMi(urun) ? [] : (urun.recete || []);
   if (recete.length === 0) {
     const f = parseFloat(urun.alisFiyati) || 0;
+    // 7b-1 (17 Aralık, 937): kart alış fiyatı maskeliyse (248 `finansKartFiyatGizliMi`) "fiyat yok" DEĞİL "fiyat gizli" — eksik veri
+    // ile yetki ayrı söylenir; maliyet hesaplanmaz (tamTL null), `gizli: true`.
+    if (!(f > 0) && finansKartFiyatGizliMi(urun, "alisFiyati")) return { tur: "alis", hammadde: 0, iscilik: 0, genel: 0, tamTL: null, gizli: true, eksikler: [`alış fiyatı ${GIZLI_HUCRE}`] };
     if (!(f > 0)) return { tur: "yok", hammadde: 0, iscilik: 0, genel: 0, tamTL: null, eksikler: ["reçete de alış fiyatı da yok"] };
     const pb = alisPbKodu(urun);
     const kur = pb === "TRY" ? 1 : parseFloat(kurlar[pb]) || 0;
@@ -34,6 +37,7 @@ function urunMaliyetHesabi(urun, ctx = {}) {
   const renkler = Array.from(new Set((urun.variants || []).map((v) => v.renk)));
   const receteRengi = renkler.find((mr) => recete.some((r) => r.mamulRenk === mr));
   let hammadde = 0;
+  let gizli = false;   // 7b-1 (937): bir hammaddenin fiyatı gizli → hammadde / tam maliyet hesaplanmaz
   if (!receteRengi) eksikler.push("reçete hiçbir renge bağlı değil");
   else {
     const ilgili = maliyetTemsiliSatirlar(recete.filter((r) => r.mamulRenk === receteRengi));   // v1.568: tek beden
@@ -44,6 +48,9 @@ function urunMaliyetHesabi(urun, ctx = {}) {
         const ad = hm ? hm.ad : (s.hammaddeAd || "?");
         if (!hm) { eksikler.push(`${ad}: stok kartı bulunamadı`); return; }
         const bf = hammaddeBirimFiyati(hm, s.renk, s.beden, kurlar, { cariler: ctx.cariler || [], kurGecmisi: ctx.kurGecmisi || [], stok: ctx.tumUrunler || null });
+        // 7b-1 (937): gizli fiyat (077 son alış gizli → NaN; kart fiyatı maskeli → 0) "fiyatı yok" sayılıyordu — eksik veri gibi
+        // görünüp kullanıcıyı fiyat girmeye yöneltirdi. Ayrı yazılır; satır toplama NaN katar (tam maliyet null = hesaplanamadı).
+        if (stokBirimFiyatGizliMi(hm, bf)) { gizli = true; eksikler.push(`${ad}${s.renk ? ` · ${s.renk}` : ""}: fiyat ${GIZLI_HUCRE}`); hammadde = NaN; return; }
         if (!(bf.kendiFiyat > 0)) eksikler.push(`${ad}${s.renk ? ` · ${s.renk}` : ""}: fiyatı yok`);
         else if (bf.pb !== "TRY" && !(parseFloat(kurlar[bf.pb]) > 0)) eksikler.push(`${bf.pb} kuru girilmemiş (${ad})`);
         hammadde += (s.miktar || 0) * bf.tl;
@@ -68,7 +75,7 @@ function urunMaliyetHesabi(urun, ctx = {}) {
   // DEMİRBAŞ PAYI (v1.705.0, 273): bağlı kalıp/makine alımı ÷ ömür (çift). Tanımlar verilmezse 0 (eski çağrılar).
   const demirbas = ctx.tanimlar ? urunDemirbasPayi(urun, ctx.tanimlar, ctx.cariler || [], kurlar).toplam : 0;
   const tamTL = Math.round((hammadde + iscilik + genel + demirbas) * 100) / 100;
-  return { tur: "recete", hammadde, iscilik, genel, demirbas, tamTL: tamTL > 0 ? tamTL : null, eksikler };
+  return { tur: "recete", hammadde, iscilik, genel, demirbas, tamTL: tamTL > 0 ? tamTL : null, eksikler, ...(gizli ? { gizli: true } : {}) };
 }
 
 // MALİYET OK DURUMU. `urun.maliyetOnay = { tarih, kim, tamTL, tur }` — kullanıcı "Maliyet OK" dediği an.

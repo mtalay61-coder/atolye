@@ -200,25 +200,31 @@ function FisYazdir({ fis, siparis, cari, stok, onClose, onMinimize, firmaBilgile
   // Fiş kalem kalem yazıldığı için her hareket kendi birim fiyatını ve para birimini taşıyor.
   // Bir satırda (model+renk) bedenler farklı fiyatlanabilir; o durumda tek bir sayı yazmak
   // yanlış olurdu, "karışık" denir ve toplam yine doğru kalır.
+  // 7b-1 (17 Aralık, 937): gizli birim fiyat / tutar (sunucu maskesi) `|| 0` ile 0 basılıyordu — fiş çıktısında ve paylaşılan PDF'te
+  // gizli tutar "0" görünürdü. Satırda gizli fiyat → `fiyatGizli`, tutar toplam taşıyıcıyla (200 `gizliToplamEkle`): gizli →
+  // "gizli", bozuk → "hatalı veri", kısmi toplam basılmaz. Gizli / bozuk yoksa çıktı aynen.
   const satirFiyatBilgisi = (g) => {
+    const fiyatGizli = g.satirlar.some((h) => hareketEkAlanGizliMi(h, "birimFiyat"));
     const fiyatlar = Array.from(new Set(g.satirlar.map((h) => h.birimFiyat || 0)));
     const paraBirimleri = Array.from(new Set(g.satirlar.map((h) => h.paraBirimi || "TRY")));
-    const tutar = g.satirlar.reduce((t, h) => t + (h.tutar || 0), 0);
+    const tutarT = g.satirlar.reduce((t, h) => gizliToplamEkle(t, tutarDurumu(h), h.tutar), undefined) || { toplam: 0, durum: "tamam" };
+    const tutar = tutarT.toplam;
     const sembol = paraBirimleri.length === 1 ? (PARA_SEMBOLU[paraBirimleri[0]] || paraBirimleri[0]) : "";
     return {
       sembol,
       karisikPB: paraBirimleri.length > 1,
       birimFiyat: fiyatlar.length === 1 ? fiyatlar[0] : null,
-      tutar,
+      fiyatGizli,
+      tutar, tutarT,
     };
   };
 
   // Toplam para birimine göre ayrılır: farklı para birimlerindeki tutarları toplayıp tek sembolle
   // yazmak, olmayan bir kur çevrimi yapmış gibi görünürdü.
-  const pbToplam = {};
+  const pbToplam = {};   // 937: değer toplam taşıyıcı { toplam, durum }
   tekilHareketler.forEach((h) => {
     const pb = h.paraBirimi || "TRY";
-    pbToplam[pb] = (pbToplam[pb] || 0) + (h.tutar || 0);
+    pbToplam[pb] = gizliToplamEkle(pbToplam[pb], tutarDurumu(h), h.tutar);
   });
 
   const toplamAdet = urunRenkGruplari.reduce((s, g) => s + Object.values(g.bedenler).reduce((a, b) => a + b, 0), 0);
@@ -305,12 +311,14 @@ function FisYazdir({ fis, siparis, cari, stok, onClose, onMinimize, firmaBilgile
                         {satirToplam} {g.birim}
                       </td>
                       <td className="mono" style={{ fontSize: 12, textAlign: "right", padding: "6px 8px", borderBottom: "1px solid var(--erp-line-soft)", borderLeft: "1px dashed var(--erp-line)", whiteSpace: "nowrap" }}>
-                        {fiyat.birimFiyat == null
+                        {fiyat.fiyatGizli
+                          ? GIZLI_HUCRE
+                          : fiyat.birimFiyat == null
                           ? <span style={{ color: "var(--erp-text-2)" }}>karışık</span>
                           : `${fiyat.birimFiyat.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fiyat.sembol}`}
                       </td>
                       <td className="mono" style={{ fontSize: 12, fontWeight: 600, textAlign: "right", padding: "6px 8px", borderBottom: "1px solid var(--erp-line-soft)", whiteSpace: "nowrap" }}>
-                        {fiyat.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {fiyat.sembol}
+                        {gizliToplamMetni(fiyat.tutarT, (v) => `${v.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${fiyat.sembol}`)}
                       </td>
                     </tr>
                   );
@@ -326,14 +334,16 @@ function FisYazdir({ fis, siparis, cari, stok, onClose, onMinimize, firmaBilgile
             {/* KDV'Lİ FİŞ (v1.496.0): matrah ve KDV ayrı, toplam KDV dahil (cariye yazılan). */}
             {tekilHareketler.some((h) => h.kdvTutari != null) && (() => {
               const pbMatrah = {}; const pbKdv = {};
+              // 937: matrah gizliyse (ya da matrah yok ve tutar gizli) / KDV gizliyse o birimin toplamı "gizli" (0 sayılmaz).
               tekilHareketler.forEach((h) => {
                 const pb = h.paraBirimi || "TRY";
-                pbMatrah[pb] = (pbMatrah[pb] || 0) + (h.matrah != null ? h.matrah : (h.tutar || 0));
-                pbKdv[pb] = (pbKdv[pb] || 0) + (h.kdvTutari || 0);
+                const matrahD = h.matrah != null ? "tamam" : hareketEkAlanGizliMi(h, "matrah") ? "gizli" : tutarDurumu(h);
+                pbMatrah[pb] = gizliToplamEkle(pbMatrah[pb], matrahD, h.matrah != null ? h.matrah : h.tutar);
+                pbKdv[pb] = gizliToplamEkle(pbKdv[pb], hareketEkAlanGizliMi(h, "kdvTutari") ? "gizli" : "tamam", h.kdvTutari);
               });
               const yaz = (m) => Object.entries(m).map(([pb, t], i) => (
                 <span key={pb} className="mono" style={{ fontWeight: 700, marginLeft: i ? 10 : 0 }}>
-                  {t.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {PARA_SEMBOLU[pb] || pb}
+                  {gizliToplamMetni(t, (v) => `${v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`)}
                 </span>
               ));
               return (<><div data-fis-yazdir-matrah="1">Matrah: {yaz(pbMatrah)}</div><div data-fis-yazdir-kdv="1">KDV: {yaz(pbKdv)}</div></>);
@@ -342,7 +352,7 @@ function FisYazdir({ fis, siparis, cari, stok, onClose, onMinimize, firmaBilgile
               {tekilHareketler.some((h) => h.kdvTutari != null) ? "Toplam Tutar (KDV dahil):" : "Toplam Tutar:"}{" "}
               {Object.entries(pbToplam).map(([pb, t], i) => (
                 <span key={pb} className="mono" style={{ fontWeight: 700, marginLeft: i ? 10 : 0 }}>
-                  {t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[pb] || pb}
+                  {gizliToplamMetni(t, (v) => `${v.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`)}
                 </span>
               ))}
             </div>
@@ -405,26 +415,34 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
   // tek bir toplamda birleştirmek matematiksel olarak yanlış olur (1 USD ≠ 1 ₺). Her fiş grubunun
   // kendi para birimi, o gruptaki İLK hareketten alınır (bir fiş genelde tek para biriminde olur).
   const kosanBakiyeler = {};
+  const kosanDurumlar = {};
   const satirlar = gruplar.map((g) => {
     const grupPB = (g.hareketler[0] && g.hareketler[0].paraBirimi) || "TRY";
     // 7b-1: gizli kalemli grup NaN (265 ile aynı kural); gösterimde "gizli", koşan bakiye o para biriminde gizli kalır.
-    const grupGizli = g.hareketler.some(cariTutarGizliMi);
+    // 937: NaN'ın nedeni kaynaktan (200 `kapsamTutarDurumu`): gizli → "gizli", gizli olmayan sayı dışı / boş tutar → "hatalı veri".
+    const grupDurum = kapsamTutarDurumu(g.hareketler);
+    const grupGizli = grupDurum !== "tamam";
     const grupBorc = grupGizli ? NaN : g.hareketler.filter((h) => h.yon === "Borç").reduce((s, h) => s + h.tutar, 0);
     const grupAlacak = grupGizli ? NaN : g.hareketler.filter((h) => h.yon !== "Borç").reduce((s, h) => s + h.tutar, 0);
     kosanBakiyeler[grupPB] = (kosanBakiyeler[grupPB] || 0) + grupBorc - grupAlacak;
+    kosanDurumlar[grupPB] = durumBirlestir(kosanDurumlar[grupPB], grupDurum);
     const kosanBakiye = kosanBakiyeler[grupPB];
+    const kosanDurum = kosanDurumlar[grupPB];
     const urunGruplari = urunRenkGrupla(g.hareketler);
     const yapisizHareketler = g.hareketler.filter((h) => !h.urunAd);
-    return { ...g, urunGruplari, yapisizHareketler, grupBorc, grupAlacak, kosanBakiye, grupPB };
+    return { ...g, urunGruplari, yapisizHareketler, grupBorc, grupAlacak, kosanBakiye, kosanDurum, grupDurum, grupPB };
   });
   // Toplam Borç/Alacak/Bakiye de aynı sebeple para birimine göre AYRI AYRI hesaplanır — sadece TEK bir
   // para birimi varsa tek satır, birden fazlaysa her biri kendi satırında gösterilir.
   const pbToplamlari = {};
   siraliHareketler.forEach((h) => {
     const pb = h.paraBirimi || "TRY";
-    if (!pbToplamlari[pb]) pbToplamlari[pb] = { borc: 0, alacak: 0 };
-    if (h.yon === "Borç") pbToplamlari[pb].borc += h.tutar;
-    else pbToplamlari[pb].alacak += h.tutar;
+    if (!pbToplamlari[pb]) pbToplamlari[pb] = { borc: 0, alacak: 0, durum: "tamam" };
+    // 937: gizli / bozuk satır NaN yapar; etiket için durum ayrıca biriktirilir (gizli öncelikli).
+    const d = tutarDurumu(h);
+    pbToplamlari[pb].durum = durumBirlestir(pbToplamlari[pb].durum, d);
+    if (h.yon === "Borç") pbToplamlari[pb].borc += d !== "tamam" ? NaN : h.tutar;
+    else pbToplamlari[pb].alacak += d !== "tamam" ? NaN : h.tutar;
   });
   // Basım anı SAATLİ: aynı gün birden çok kez basılan bir belgede hangisinin güncel olduğu
 // yalnızca günle anlaşılmıyordu.
@@ -502,13 +520,13 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
                       ))}
                     </td>
                     <td className="mono" style={{ fontSize: 12, color: "var(--erp-warn)" }}>
-                      {Number.isNaN(g.grupBorc) ? GIZLI_HUCRE : g.grupBorc > 0 ? `${g.grupBorc.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.grupPB] || g.grupPB}` : ""}
+                      {Number.isNaN(g.grupBorc) ? hesaplanamazMetni(g.grupDurum) : g.grupBorc > 0 ? `${g.grupBorc.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.grupPB] || g.grupPB}` : ""}
                     </td>
                     <td className="mono" style={{ fontSize: 12, color: "var(--erp-primary)" }}>
-                      {Number.isNaN(g.grupAlacak) ? GIZLI_HUCRE : g.grupAlacak > 0 ? `${g.grupAlacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.grupPB] || g.grupPB}` : ""}
+                      {Number.isNaN(g.grupAlacak) ? hesaplanamazMetni(g.grupDurum) : g.grupAlacak > 0 ? `${g.grupAlacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.grupPB] || g.grupPB}` : ""}
                     </td>
                     <td className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
-                      {cariTutarMetni(g.kosanBakiye, PARA_SEMBOLU[g.grupPB] || g.grupPB)}
+                      {cariTutarMetni(g.kosanBakiye, PARA_SEMBOLU[g.grupPB] || g.grupPB, g.kosanDurum)}
                     </td>
                   </tr>
                 ))}
@@ -527,9 +545,9 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
                 const pbBakiye = t.borc - t.alacak;
                 return (
                   <div key={pb} style={{ display: "flex", gap: 24 }}>
-                    <div>Toplam Borç ({pb}): <span className="mono" style={{ fontWeight: 600, color: "var(--erp-warn)" }}>{cariTutarMetni(t.borc, sembol)}</span></div>
-                    <div>Toplam Alacak ({pb}): <span className="mono" style={{ fontWeight: 600, color: "var(--erp-primary)" }}>{cariTutarMetni(t.alacak, sembol)}</span></div>
-                    <div>Bakiye ({pb}): <span className="mono" style={{ fontWeight: 700 }}>{cariTutarMetni(pbBakiye, sembol)}</span></div>
+                    <div>Toplam Borç ({pb}): <span className="mono" style={{ fontWeight: 600, color: "var(--erp-warn)" }}>{cariTutarMetni(t.borc, sembol, t.durum)}</span></div>
+                    <div>Toplam Alacak ({pb}): <span className="mono" style={{ fontWeight: 600, color: "var(--erp-primary)" }}>{cariTutarMetni(t.alacak, sembol, t.durum)}</span></div>
+                    <div>Bakiye ({pb}): <span className="mono" style={{ fontWeight: 700 }}>{cariTutarMetni(pbBakiye, sembol, t.durum)}</span></div>
                   </div>
                 );
               })
@@ -544,7 +562,7 @@ function CariEkstre({ cari, onClose, onMinimize, firmaBilgileri, defterFiltre })
           {(() => {
             const pbSatirlari = Object.entries(pbToplamlari)
               // 7b-1: paylaşım özeti de gizli tutarı "gizli" yazar (cariTutarMetni; NaN = gizli kalemli toplam).
-              .map(([pb, t]) => `${pb}: Borç ${cariTutarMetni(t.borc, "")}, Alacak ${cariTutarMetni(t.alacak, "")}, Bakiye ${cariTutarMetni(t.borc - t.alacak, "")}`.replace(/ ,/g, ",").trim())
+              .map(([pb, t]) => `${pb}: Borç ${cariTutarMetni(t.borc, "", t.durum)}, Alacak ${cariTutarMetni(t.alacak, "", t.durum)}, Bakiye ${cariTutarMetni(t.borc - t.alacak, "", t.durum)}`.replace(/ ,/g, ",").trim())
               .join("\n");
             return (
               <PaylasSeridi
@@ -642,7 +660,11 @@ function MaliyetYazdir({ product, tumUrunler, tanimlarProsesler, tanimlarAraPros
   const hedefKur = istenen === "TRY" ? 1 : parseFloat((kurlar || {})[istenen]) || 0;
   const hedefPb = hedefKur > 0 ? istenen : "TRY";
   const hedefe = (tl) => (hedefPb === "TRY" ? tl : tl / hedefKur);
-  const para = (v, pb) => `${(Math.round((v || 0) * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PB_SIMGE[pb] || pb}`;
+  // 7b-1 (17 Aralık, 937): gizli alış fiyatı (077 son alış gizli → `tl: NaN`; kart alış fiyatı maskeli → 246 `stokBirimFiyatGizliMi`)
+  // NaN taşınır; `(v || 0)` onu "0,00" yapıp maliyeti / satış önerisini gizli fiyatı yok sayan yanlış bir rakamla basıyordu. NaN →
+  // "gizli" (bu ekranda hammadde fiyatında NaN'ın başka kaynağı yok: kart / kural fiyatı `parseFloat(..) || 0`). Toplam, tam maliyet,
+  // kâr ve satış fiyatı zincirle gizli. Gizli yoksa aynen.
+  const para = (v, pb) => (Number.isNaN(v) ? GIZLI_HUCRE : `${(Math.round((v || 0) * 100) / 100).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PB_SIMGE[pb] || pb}`);
   const yaz = (tl) => para(hedefe(tl), hedefPb);
 
   // Satırlar (ürün kartıyla aynı gruplama)
@@ -659,9 +681,10 @@ function MaliyetYazdir({ product, tumUrunler, tanimlarProsesler, tanimlarAraPros
         const miktar = g.satirlar[0].miktar || 0;
         // Renk ve boy dahil (21 Eylül) — ürün kartıyla aynı yardımcı; son alış önce (v1.499.0).
         const bf = hammaddeBirimFiyati(hammadde, g.satirlar[0].renk, g.satirlar[0].beden, kurlar, { cariler, kurGecmisi, stok: tumUrunler });
-        const tl = miktar * bf.tl;
+        const fiyatGizli = !!hammadde && stokBirimFiyatGizliMi(hammadde, bf);   // 937
+        const tl = fiyatGizli ? NaN : miktar * bf.tl;
         const pb = bf.pb;
-        const kendiFiyat = bf.kendiFiyat;
+        const kendiFiyat = fiyatGizli ? NaN : bf.kendiFiyat;
         hammaddeToplami += tl;
         if (!dagilim[pb]) dagilim[pb] = { kendi: 0, tl: 0 };
         dagilim[pb].kendi += kendiFiyat * miktar; dagilim[pb].tl += tl;
@@ -739,7 +762,7 @@ function MaliyetYazdir({ product, tumUrunler, tanimlarProsesler, tanimlarAraPros
           {Object.keys(dagilim).length > 1 && (
             <div style={{ fontSize: 11, color: "var(--erp-text-2)", marginBottom: 14 }}>
               Para birimi dağılımı: {Object.entries(dagilim).sort((a, b) => b[1].tl - a[1].tl).map(([pb, v]) =>
-                `${para(v.kendi, pb)}${pb !== "TRY" ? ` (${para(v.tl, "TRY")})` : ""} · %${hammaddeToplami > 0 ? Math.round((v.tl / hammaddeToplami) * 100) : 0}`).join("   ")}
+                `${para(v.kendi, pb)}${pb !== "TRY" ? ` (${para(v.tl, "TRY")})` : ""} · %${Number.isNaN(hammaddeToplami) ? GIZLI_HUCRE : hammaddeToplami > 0 ? Math.round((v.tl / hammaddeToplami) * 100) : 0}`).join("   ")}
             </div>
           )}
 

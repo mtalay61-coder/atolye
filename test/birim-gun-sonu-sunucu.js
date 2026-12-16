@@ -69,6 +69,8 @@ function veritabani(gunSonuAyar, fisDenetimi) {
         tablolar[tablo].push({ ...r }); return Promise.resolve({ error: null });
       },
       update: (r) => { s.guncelle = r; return q; },
+      // Gerçek Supabase sorgusu `await` edilebilir (937: bayrak okuması `select(...)` sonucunu doğrudan bekler).
+      then: (coz, red) => Promise.resolve({ data: satirlar(), error: null }).then(coz, red),
     };
     return q;
   };
@@ -77,8 +79,9 @@ function veritabani(gunSonuAyar, fisDenetimi) {
   return { tablolar, istemci: { from: sorgu, ...(rpc ? { rpc } : {}), auth: { getUser: async (j) => (j === "gecerli" ? { data: { user: { id: "u" } }, error: null } : { data: null, error: { message: "x" } }) } } };
 }
 
-async function kur(gunSonuAyar, fisDenetimi) {
+async function kur(gunSonuAyar, fisDenetimi, degistir) {
   const db = veritabani(gunSonuAyar, fisDenetimi);
+  if (degistir) degistir(db.tablolar);
   const gonderilen = [];
   let isleyici = null;
   const kaynak = fs.readFileSync(path.join(__dirname, "..", "supabase-gun-sonu-fonksiyonu.ts"), "utf8")
@@ -147,6 +150,36 @@ async function kur(gunSonuAyar, fisDenetimi) {
   await f.cagir(zaman);
   bekle("temiz denetim: eski fişsiz satır sorun sayılmaz", [/Fiş defteri denetimi: temiz/.test(String((f.gonderilen[0] || {}).content)), /kurallar açılmadan önceki eski kayıtlar/.test(String((f.gonderilen[0] || {}).html))], [true, true]);
 
+  // 937 — ALICININ YETKİSİ: 'cari' bayrağı açık; alıcılar Yönetici, mali görmesi olmayan kullanıcı, dış adres, cari + alış gören.
+  // Beklenen: üç grup (CAS / boş / CA), her gruba kendi görmesiyle hesaplanmış ayrı rapor; görmeyene tutar gitmez.
+  {
+    const g = await kur({ otomatik: true, saat: "00:00", alicilar: "yon@test, cg@test, dis@test, ca@test", defter: "Tümü" }, undefined, (t) => {
+      Object.assign(t.tanimlar[0].veri, { girisAktifMi: true, kullanicilar: [
+        { id: "y", kullaniciAdi: "yon", eposta: "yon@test", rol: "Yönetici", yetkiler: {} },
+        { id: "g", kullaniciAdi: "cg", eposta: "cg@test", rol: "Kullanıcı", yetkiler: {} },
+        { id: "a", kullaniciAdi: "ca", eposta: "ca@test", rol: "Kullanıcı", yetkiler: { fiyat: { cariGor: true, alisGor: true } } },
+      ] });
+      t.mali_gizlilik = [{ tablo: "cari", etkin: true }, { tablo: "urunler", etkin: false }];
+      t.stk_fis = [{ id: "AF-1", aile: "stok", onek: "AF", tur: "Alış" }, { id: "SF-1", aile: "stok", onek: "SF", tur: "Satış" }];
+      t.cari_hareketleri.forEach((h) => { if (h.fis_no === "AF-1" || h.fis_no === "SF-1") h.fis_id = h.fis_no; });
+    });
+    const yG = await g.cagir(zaman);
+    const kime = (e) => g.gonderilen.find((m) => (m.to || []).includes(e));
+    bekle("üç yetki grubu, üç ayrı e-posta", [yG.tamam, g.gonderilen.length, g.gonderilen.map((m) => m.to.join(",")).sort()], [true, 3, ["ca@test", "cg@test,dis@test", "yon@test"]]);
+    const yon = kime("yon@test"); const cg = kime("cg@test"); const ca = kime("ca@test");
+    const sayilar = ["1.200,00", "500,00", "1.300,00", "300,00"];
+    bekle("Yönetici: alış / satış / kasa tutarları var", sayilar.map((x) => String(yon && yon.content).includes(x)), [true, true, true, true]);
+    bekle("görmeyen (cg + dış adres): metinde hiçbir tutar yok", sayilar.filter((x) => String(cg && cg.content).includes(x)), []);
+    bekle("görmeyen: HTML / ek dosyada tutar yok", sayilar.filter((x) => String(cg && cg.html).includes(x)), []);
+    bekle("görmeyen: özet 'gizli' yazar (NaN değil)", [/Satış: gizli/.test(String(cg && cg.content)), /NaN/.test(String(cg && cg.content) + String(cg && cg.html))], [true, false]);
+    bekle("cari + alış gören: alış görünür, satış gizli", [/Alış: 1\.200,00 TRY/.test(String(ca && ca.content)), /Satış: gizli/.test(String(ca && ca.content))], [true, true]);
+  }
+  // Bayrak tablosu yoksa (paket kurulmamış): tek e-posta, bugünkü rapor (yukarıdaki 1. durumla aynı).
+  {
+    const b = await kur({ otomatik: true, saat: "00:00", alicilar: "x@test, z@test", defter: "Tümü" });
+    await b.cagir(zaman);
+    bekle("bayrak tablosu yok: tek e-posta, tutarlar var", [b.gonderilen.length, /1\.200,00/.test(String(b.gonderilen[0] && b.gonderilen[0].content))], [1, true]);
+  }
   if (hata) { console.log("birim-gun-sonu-sunucu: HATA"); process.exit(1); }
   console.log("birim-gun-sonu-sunucu: tamam");
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -176,8 +176,9 @@ const basla = async (s) => {
   let d = await dokum(sayfa);
   not(`     A stokuSunucudanUygula → ${JSON.stringify(uygulandi)}`);
   k_("A yüklendi", d0, "hazir");
-  k_(BAYRAK ? "A sahip etiketi: g7yon · AS · maskeli" : "A (bayrak kapalı) sahip etiketi YOK — 049 çalışmadı", d.etiket.map((e) => [e.kullanici, e.gor, e.maskeli]),
-    BAYRAK ? [["g7yon@atolye.local", "AS", true]] : []);
+  // 937: görme özeti cari harfini de taşır (Yönetici → "CAS"; 049 maliGormeOzeti). Önceki beklenti "AS" idi.
+  k_(BAYRAK ? "A sahip etiketi: g7yon · CAS · maskeli" : "A (bayrak kapalı) sahip etiketi YOK — 049 çalışmadı", d.etiket.map((e) => [e.kullanici, e.gor, e.maskeli]),
+    BAYRAK ? [["g7yon@atolye.local", "CAS", true]] : []);
   if (process.env.O4_AYIKLA) console.log(JSON.stringify(await sayfa.evaluate(() => ({ kalici: Object.keys(JSON.parse(localStorage.getItem("__o4_depo") || "{}")),
     depo: window.__depo ? Object.keys(window.__depo) : null, ls: Object.keys(localStorage), stokBoy: (window.__depo && window.__depo["stok:items"] || "").length,
     stokOrnek: (window.__depo && window.__depo["stok:items"] || "").slice(0, 400) }))));

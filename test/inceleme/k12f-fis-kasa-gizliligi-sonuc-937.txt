@@ -1,0 +1,455 @@
+{"grup":"-","ad":"ÖNCE: M7b1-fk YOK, cari bayrağı açık","sablon":"den210y_m7c"}
+{"grup":"F5","kim":"cg","ad":"ÖNCE: eski_cari_hareketleri kör yazma (maskeli okuma altında)","patch_tutar_null":{"status":204},"patch_suzgec_tutar":{"status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri"},"upsert":{"status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri"},"sil":{"status":204},"yeni_ekle":{"status":201},"c_gorunur_satir_patch":{"status":204},"once":"k12-e1=57575.75/K12F-ESKINOT-1 k12-e2=58585.85/K12F-ESKINOT-2","sonra":"k12-e1=∅/K12F-ESKINOT-1 k12-e9=9/∅","deger_kaybi":true,"not":"paket yok (den210y_m7c): ölçüm — değer kaybı varsa kanıt"}
+{"grup":"K","kim":"yon","ad":"bayrak kapalı: fis_listesi okunur (bugünkü davranış)","status":200,"satir":4}
+{"grup":"K","kim":"cg","ad":"bayrak kapalı: fis_listesi okunur (bugünkü davranış)","status":200,"satir":4}
+{"grup":"K","kim":"yon","ad":"bayrak kapalı: muhasebe okunur (bugünkü davranış)","status":200,"satir":1}
+{"grup":"K","kim":"cg","ad":"bayrak kapalı: muhasebe okunur (bugünkü davranış)","status":200,"satir":1}
+{"grup":"K","kim":"yon","ad":"bayrak kapalı: fis_defteri okunur (bugünkü davranış)","status":200,"satir":1}
+{"grup":"K","kim":"cg","ad":"bayrak kapalı: fis_defteri okunur (bugünkü davranış)","status":200,"satir":1}
+{"grup":"K","kim":"yon","ad":"bayrak kapalı: stk_fis tutar okunur (bugünkü davranış)","status":200,"satir":4}
+{"grup":"K","kim":"cg","ad":"bayrak kapalı: stk_fis tutar okunur (bugünkü davranış)","status":200,"satir":4}
+{"grup":"K","kim":"yon","ad":"bayrak kapalı: kas_hareket veri okunur (bugünkü davranış)","status":200,"satir":3}
+{"grup":"K","kim":"cg","ad":"bayrak kapalı: kas_hareket veri okunur (bugünkü davranış)","status":200,"satir":3}
+{"grup":"-","ad":"cari bayrağı açıldı (yalnız bu sınama kopyası)","veritabani":"k12f_<pid>","sablon":"den210y_m7e","surum":"1.744.936"}
+{"grup":"F1","kim":"yon","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"yon","ad":"fis_defteri (istemci 090:354)","status":200,"sizan":[],"beklenen":"200 (tam gören)"}
+{"grup":"F1","kim":"yon","ad":"lst_kayit tablo=fis_defteri","status":200,"sizan":[],"beklenen":"200 (tam gören)"}
+{"grup":"F1","kim":"yon","ad":"lst_kayit süzgeç veri","status":200,"sizan":[],"beklenen":"200 (tam gören)"}
+{"grup":"F1","kim":"yon","ad":"rpc lst_belge fis_defteri (POST)","status":200,"sizan":[],"beklenen":"200 (tam gören)"}
+{"grup":"F1","kim":"yon","ad":"stk_fis güvenli sütunlar (istemci 078:340)","status":200,"sizan":[],"satir":4}
+{"grup":"F1","kim":"yon","ad":"kas_hareket güvenli sütunlar","status":200,"sizan":[],"satir":3}
+{"grup":"F1","kim":"cg","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"fis_defteri (istemci 090:354)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"lst_kayit tablo=fis_defteri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"cg","ad":"lst_kayit süzgeç veri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"cg","ad":"rpc lst_belge fis_defteri (POST)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cg","ad":"stk_fis güvenli sütunlar (istemci 078:340)","status":200,"sizan":[],"satir":4}
+{"grup":"F1","kim":"cg","ad":"kas_hareket güvenli sütunlar","status":200,"sizan":[],"satir":3}
+{"grup":"F1","kim":"c","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"fis_defteri (istemci 090:354)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"lst_kayit tablo=fis_defteri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"c","ad":"lst_kayit süzgeç veri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"c","ad":"rpc lst_belge fis_defteri (POST)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"c","ad":"stk_fis güvenli sütunlar (istemci 078:340)","status":200,"sizan":[],"satir":4}
+{"grup":"F1","kim":"c","ad":"kas_hareket güvenli sütunlar","status":200,"sizan":[],"satir":3}
+{"grup":"F1","kim":"ca","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"fis_defteri (istemci 090:354)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"lst_kayit tablo=fis_defteri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"ca","ad":"lst_kayit süzgeç veri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"ca","ad":"rpc lst_belge fis_defteri (POST)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"ca","ad":"stk_fis güvenli sütunlar (istemci 078:340)","status":200,"sizan":[],"satir":4}
+{"grup":"F1","kim":"ca","ad":"kas_hareket güvenli sütunlar","status":200,"sizan":[],"satir":3}
+{"grup":"F1","kim":"cs","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"fis_defteri (istemci 090:354)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"lst_kayit tablo=fis_defteri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"cs","ad":"lst_kayit süzgeç veri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"cs","ad":"rpc lst_belge fis_defteri (POST)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cs","ad":"stk_fis güvenli sütunlar (istemci 078:340)","status":200,"sizan":[],"satir":4}
+{"grup":"F1","kim":"cs","ad":"kas_hareket güvenli sütunlar","status":200,"sizan":[],"satir":3}
+{"grup":"F1","kim":"cas","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"cas","ad":"fis_defteri (istemci 090:354)","status":200,"sizan":[],"beklenen":"200 (tam gören)"}
+{"grup":"F1","kim":"cas","ad":"lst_kayit tablo=fis_defteri","status":200,"sizan":[],"beklenen":"200 (tam gören)"}
+{"grup":"F1","kim":"cas","ad":"lst_kayit süzgeç veri","status":200,"sizan":[],"beklenen":"200 (tam gören)"}
+{"grup":"F1","kim":"cas","ad":"rpc lst_belge fis_defteri (POST)","status":200,"sizan":[],"beklenen":"200 (tam gören)"}
+{"grup":"F1","kim":"cas","ad":"stk_fis güvenli sütunlar (istemci 078:340)","status":200,"sizan":[],"satir":4}
+{"grup":"F1","kim":"cas","ad":"kas_hareket güvenli sütunlar","status":200,"sizan":[],"satir":3}
+{"grup":"F1","kim":"as","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"fis_defteri (istemci 090:354)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"lst_kayit tablo=fis_defteri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"as","ad":"lst_kayit süzgeç veri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"as","ad":"rpc lst_belge fis_defteri (POST)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"as","ad":"stk_fis güvenli sütunlar (istemci 078:340)","status":200,"sizan":[],"satir":4}
+{"grup":"F1","kim":"as","ad":"kas_hareket güvenli sütunlar","status":200,"sizan":[],"satir":3}
+{"grup":"F1","kim":"td","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"fis_defteri (istemci 090:354)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"lst_kayit tablo=fis_defteri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"td","ad":"lst_kayit süzgeç veri","status":200,"sizan":[],"beklenen":"200 boş (satır kuralı)"}
+{"grup":"F1","kim":"td","ad":"rpc lst_belge fis_defteri (POST)","status":403,"kod":"42501","ileti":"permission denied: fiş defteri mali alanları maskeli okunur (fis_defteri_oku)","sizan":[],"beklenen":"42501"}
+{"grup":"F1","kim":"td","ad":"stk_fis güvenli sütunlar (istemci 078:340)","status":200,"sizan":[],"satir":4}
+{"grup":"F1","kim":"td","ad":"kas_hareket güvenli sütunlar","status":200,"sizan":[],"satir":3}
+{"grup":"F1","kim":"anon","ad":"stk_fis select=*","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"stk_fis tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"stk_fis kdv/kur","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"stk_fis kalemler","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"stk_fis aciklama/ek","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"stk_fis iptal_sebebi","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"stk_fis süzgeç tutar=eq","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"stk_fis sıralama tutar","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"stk_fis süzgeç ek->>kdvTutari","status":403,"kod":"42501","ileti":"permission denied for table stk_fis","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"fis_listesi (istemci 078:1107)","status":403,"kod":"42501","ileti":"permission denied for view fis_listesi","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"kas_hareket select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"kas_hareket süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_hareket","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"kas_cek select=*","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"kas_cek süzgeç veri->>tutar","status":403,"kod":"42501","ileti":"permission denied for table kas_cek","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"muhasebe (istemci 090:331)","status":403,"kod":"42501","ileti":"permission denied for view muhasebe","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"kas_muhasebe_g","status":403,"kod":"42501","ileti":"permission denied for view kas_muhasebe_g","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"fis_defteri (istemci 090:354)","status":403,"kod":"42501","ileti":"permission denied for view fis_defteri","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"lst_kayit tablo=fis_defteri","status":403,"kod":"42501","ileti":"permission denied for table lst_kayit","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"lst_kayit süzgeç veri","status":403,"kod":"42501","ileti":"permission denied for table lst_kayit","sizan":[],"beklenen":"ret"}
+{"grup":"F1","kim":"anon","ad":"rpc lst_belge fis_defteri (POST)","status":403,"kod":"42501","ileti":"permission denied for function lst_belge","sizan":[],"beklenen":"ret"}
+{"grup":"F2","kim":"yon","ad":"fis_listesi_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"yon","ad":"muhasebe_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"yon","ad":"fis_defteri_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"yon","ad":"fiş SF1 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"fiş AF1 (c∧a)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"fiş TH1 (c)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"fiş SY1 (c∧a∧s)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"kasa k1 (c)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"kasa k2 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"kasa k3 (c)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"çek q1 (c)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"muhasebe_oku = kas_muhasebe_g (tam gören, işlev)"}
+{"grup":"F2","kim":"yon","ad":"defter d1 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"defter d2 (c∧a)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"defter d3 (c∧a∧s)","gorunur":true}
+{"grup":"F2","kim":"yon","ad":"fis_defteri doğrudan = fis_defteri_oku (tam gören, işlev)","status":200}
+{"grup":"F2","kim":"cg","ad":"fis_listesi_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cg","ad":"muhasebe_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cg","ad":"fis_defteri_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cg","ad":"fiş SF1 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"cg","ad":"fiş AF1 (c∧a)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"cg","ad":"fiş TH1 (c)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"cg","ad":"fiş SY1 (c∧a∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"cg","ad":"kasa k1 (c)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"cg","ad":"kasa k2 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"cg","ad":"kasa k3 (c)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"cg","ad":"çek q1 (c)","gorunur":false,"gizliAlanlar":["islemler","not","tlKarsiligi","tutar"]}
+{"grup":"F2","kim":"cg","ad":"defter d1 (c∧s)","gorunur":false}
+{"grup":"F2","kim":"cg","ad":"defter d2 (c∧a)","gorunur":false}
+{"grup":"F2","kim":"cg","ad":"defter d3 (c∧a∧s)","gorunur":false}
+{"grup":"F2","kim":"c","ad":"fis_listesi_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"c","ad":"muhasebe_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"c","ad":"fis_defteri_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"c","ad":"fiş SF1 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"c","ad":"fiş AF1 (c∧a)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"c","ad":"fiş TH1 (c)","gorunur":true}
+{"grup":"F2","kim":"c","ad":"fiş SY1 (c∧a∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"c","ad":"kasa k1 (c)","gorunur":true}
+{"grup":"F2","kim":"c","ad":"kasa k2 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"c","ad":"kasa k3 (c)","gorunur":true}
+{"grup":"F2","kim":"c","ad":"çek q1 (c)","gorunur":true}
+{"grup":"F2","kim":"c","ad":"defter d1 (c∧s)","gorunur":false}
+{"grup":"F2","kim":"c","ad":"defter d2 (c∧a)","gorunur":false}
+{"grup":"F2","kim":"c","ad":"defter d3 (c∧a∧s)","gorunur":false}
+{"grup":"F2","kim":"ca","ad":"fis_listesi_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"ca","ad":"muhasebe_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"ca","ad":"fis_defteri_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"ca","ad":"fiş SF1 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"ca","ad":"fiş AF1 (c∧a)","gorunur":true}
+{"grup":"F2","kim":"ca","ad":"fiş TH1 (c)","gorunur":true}
+{"grup":"F2","kim":"ca","ad":"fiş SY1 (c∧a∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"ca","ad":"kasa k1 (c)","gorunur":true}
+{"grup":"F2","kim":"ca","ad":"kasa k2 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"ca","ad":"kasa k3 (c)","gorunur":true}
+{"grup":"F2","kim":"ca","ad":"çek q1 (c)","gorunur":true}
+{"grup":"F2","kim":"ca","ad":"defter d1 (c∧s)","gorunur":false}
+{"grup":"F2","kim":"ca","ad":"defter d2 (c∧a)","gorunur":true}
+{"grup":"F2","kim":"ca","ad":"defter d3 (c∧a∧s)","gorunur":false}
+{"grup":"F2","kim":"cs","ad":"fis_listesi_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cs","ad":"muhasebe_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cs","ad":"fis_defteri_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cs","ad":"fiş SF1 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"cs","ad":"fiş AF1 (c∧a)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"cs","ad":"fiş TH1 (c)","gorunur":true}
+{"grup":"F2","kim":"cs","ad":"fiş SY1 (c∧a∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"cs","ad":"kasa k1 (c)","gorunur":true}
+{"grup":"F2","kim":"cs","ad":"kasa k2 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"cs","ad":"kasa k3 (c)","gorunur":true}
+{"grup":"F2","kim":"cs","ad":"çek q1 (c)","gorunur":true}
+{"grup":"F2","kim":"cs","ad":"defter d1 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"cs","ad":"defter d2 (c∧a)","gorunur":false}
+{"grup":"F2","kim":"cs","ad":"defter d3 (c∧a∧s)","gorunur":false}
+{"grup":"F2","kim":"cas","ad":"fis_listesi_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cas","ad":"muhasebe_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cas","ad":"fis_defteri_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"cas","ad":"fiş SF1 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"fiş AF1 (c∧a)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"fiş TH1 (c)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"fiş SY1 (c∧a∧s)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"kasa k1 (c)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"kasa k2 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"kasa k3 (c)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"çek q1 (c)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"muhasebe_oku = kas_muhasebe_g (tam gören, işlev)"}
+{"grup":"F2","kim":"cas","ad":"defter d1 (c∧s)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"defter d2 (c∧a)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"defter d3 (c∧a∧s)","gorunur":true}
+{"grup":"F2","kim":"cas","ad":"fis_defteri doğrudan = fis_defteri_oku (tam gören, işlev)","status":200}
+{"grup":"F2","kim":"as","ad":"fis_listesi_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"as","ad":"muhasebe_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"as","ad":"fis_defteri_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"as","ad":"fiş SF1 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"as","ad":"fiş AF1 (c∧a)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"as","ad":"fiş TH1 (c)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"as","ad":"fiş SY1 (c∧a∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"as","ad":"kasa k1 (c)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"as","ad":"kasa k2 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"as","ad":"kasa k3 (c)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"as","ad":"çek q1 (c)","gorunur":false,"gizliAlanlar":["islemler","not","tlKarsiligi","tutar"]}
+{"grup":"F2","kim":"as","ad":"defter d1 (c∧s)","gorunur":false}
+{"grup":"F2","kim":"as","ad":"defter d2 (c∧a)","gorunur":false}
+{"grup":"F2","kim":"as","ad":"defter d3 (c∧a∧s)","gorunur":false}
+{"grup":"F2","kim":"td","ad":"fis_listesi_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"td","ad":"muhasebe_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"td","ad":"fis_defteri_oku","status":200,"sizan":[]}
+{"grup":"F2","kim":"td","ad":"fiş SF1 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"td","ad":"fiş AF1 (c∧a)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"td","ad":"fiş TH1 (c)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"td","ad":"fiş SY1 (c∧a∧s)","gorunur":false,"gizliAlanlar":["aciklama","iptalSebebi","kdv","kur","tutar","ek.kdvTutari"]}
+{"grup":"F2","kim":"td","ad":"kasa k1 (c)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"td","ad":"kasa k2 (c∧s)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"td","ad":"kasa k3 (c)","gorunur":false,"gizliAlanlar":["aciklama","karsiTutar","tutar"]}
+{"grup":"F2","kim":"td","ad":"çek q1 (c)","gorunur":false,"gizliAlanlar":["islemler","not","tlKarsiligi","tutar"]}
+{"grup":"F2","kim":"td","ad":"defter d1 (c∧s)","gorunur":false}
+{"grup":"F2","kim":"td","ad":"defter d2 (c∧a)","gorunur":false}
+{"grup":"F2","kim":"td","ad":"defter d3 (c∧a∧s)","gorunur":false}
+{"grup":"F2","kim":"anon","ad":"fis_listesi_oku","status":403,"kod":"42501","ileti":"permission denied for function fis_listesi_oku","sizan":[]}
+{"grup":"F2","kim":"anon","ad":"muhasebe_oku","status":403,"kod":"42501","ileti":"permission denied for function muhasebe_oku","sizan":[]}
+{"grup":"F2","kim":"anon","ad":"fis_defteri_oku","status":403,"kod":"42501","ileti":"permission denied for function fis_defteri_oku","sizan":[]}
+{"grup":"F2","kim":"anon","ad":"anon işlevleri","durumlar":[403,403,403]}
+{"grup":"F3","kim":"cg","ad":"kasa k2: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k2). Hiçbir şey değişm","gorunur":false}
+{"grup":"F3","kim":"cg","ad":"kasa k3: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k3). Hiçbir şey değişm","gorunur":false}
+{"grup":"F3","kim":"cg","ad":"kâhin: kasa k3 doğru / yanlış tutar","dogru":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k3). Hiçbir şey değişm"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k3). Hiçbir şey değişm"}}
+{"grup":"F3","kim":"cg","ad":"kâhin: çek önceki = doğru / yanlış","dogru":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-q1). Hiçbir şey değişm"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-q1). Hiçbir şey değişm"}}
+{"grup":"F3","kim":"cg","ad":"kâhin: çek iptali önceki = doğru / yanlış","dogru":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-q1). Hiçbir şey değişm"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-q1). Hiçbir şey değişm"}}
+{"grup":"F3","kim":"cg","ad":"defter d1: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"}
+{"grup":"F3","kim":"cg","ad":"kâhin: defter d1 aynı / farklı veri","dogru":{"status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"}}
+{"grup":"F3","kim":"cg","ad":"fis_bilgi görünmeyen fiş: açıklama","status":400,"kod":"KR168","ileti":"Bu fişin tutarını görme yetkiniz yok; açıklaması ve mali ek alanları bu yoldan değiştirilemez (k12-SF1). Hiçbi"}
+{"grup":"F3","kim":"cg","ad":"fis_bilgi görünmeyen fiş: mali ek anahtarı","status":400,"kod":"KR168","ileti":"Bu fişin tutarını görme yetkiniz yok; açıklaması ve mali ek alanları bu yoldan değiştirilemez (k12-SF1). Hiçbi"}
+{"grup":"F3","kim":"c","ad":"kasa k2: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k2). Hiçbir şey değişm","gorunur":false}
+{"grup":"F3","kim":"c","ad":"kasa k3: maskeli kopya geri yazma","status":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (kas_hareket k12-k3) — eski yazma yolu kapalı","gorunur":true}
+{"grup":"F3","kim":"c","ad":"defter d1: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"}
+{"grup":"F3","kim":"c","ad":"kâhin: defter d1 aynı / farklı veri","dogru":{"status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"}}
+{"grup":"F3","kim":"c","ad":"fis_bilgi görünmeyen fiş: açıklama","status":400,"kod":"KR168","ileti":"Bu fişin tutarını görme yetkiniz yok; açıklaması ve mali ek alanları bu yoldan değiştirilemez (k12-SF1). Hiçbi"}
+{"grup":"F3","kim":"c","ad":"fis_bilgi görünmeyen fiş: mali ek anahtarı","status":400,"kod":"KR168","ileti":"Bu fişin tutarını görme yetkiniz yok; açıklaması ve mali ek alanları bu yoldan değiştirilemez (k12-SF1). Hiçbi"}
+{"grup":"F3","kim":"ca","ad":"kasa k2: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k2). Hiçbir şey değişm","gorunur":false}
+{"grup":"F3","kim":"ca","ad":"kasa k3: maskeli kopya geri yazma","status":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (kas_hareket k12-k3) — eski yazma yolu kapalı","gorunur":true}
+{"grup":"F3","kim":"ca","ad":"defter d1: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"}
+{"grup":"F3","kim":"ca","ad":"kâhin: defter d1 aynı / farklı veri","dogru":{"status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"}}
+{"grup":"F3","kim":"ca","ad":"fis_bilgi görünmeyen fiş: açıklama","status":400,"kod":"KR168","ileti":"Bu fişin tutarını görme yetkiniz yok; açıklaması ve mali ek alanları bu yoldan değiştirilemez (k12-SF1). Hiçbi"}
+{"grup":"F3","kim":"ca","ad":"fis_bilgi görünmeyen fiş: mali ek anahtarı","status":400,"kod":"KR168","ileti":"Bu fişin tutarını görme yetkiniz yok; açıklaması ve mali ek alanları bu yoldan değiştirilemez (k12-SF1). Hiçbi"}
+{"grup":"F3","kim":"as","ad":"kasa k2: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k2). Hiçbir şey değişm","gorunur":false}
+{"grup":"F3","kim":"as","ad":"kasa k3: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k3). Hiçbir şey değişm","gorunur":false}
+{"grup":"F3","kim":"as","ad":"kâhin: kasa k3 doğru / yanlış tutar","dogru":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k3). Hiçbir şey değişm"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-k3). Hiçbir şey değişm"}}
+{"grup":"F3","kim":"as","ad":"kâhin: çek önceki = doğru / yanlış","dogru":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-q1). Hiçbir şey değişm"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-q1). Hiçbir şey değişm"}}
+{"grup":"F3","kim":"as","ad":"kâhin: çek iptali önceki = doğru / yanlış","dogru":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-q1). Hiçbir şey değişm"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu kasa / çek kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-q1). Hiçbir şey değişm"}}
+{"grup":"F3","kim":"as","ad":"defter d1: maskeli kopya geri yazma","status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"}
+{"grup":"F3","kim":"as","ad":"kâhin: defter d1 aynı / farklı veri","dogru":{"status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"},"yanlis":{"status":400,"kod":"KR168","ileti":"Bu fiş defteri kaydının tutarını görme yetkiniz yok; kayıt bu yoldan değiştirilemez (k12-d1). Hiçbir şey değiş"}}
+{"grup":"F3","kim":"as","ad":"fis_bilgi görünmeyen fiş: açıklama","status":400,"kod":"KR168","ileti":"Bu fişin tutarını görme yetkiniz yok; açıklaması ve mali ek alanları bu yoldan değiştirilemez (k12-SF1). Hiçbi"}
+{"grup":"F3","kim":"as","ad":"fis_bilgi görünmeyen fiş: mali ek anahtarı","status":400,"kod":"KR168","ileti":"Bu fişin tutarını görme yetkiniz yok; açıklaması ve mali ek alanları bu yoldan değiştirilemez (k12-SF1). Hiçbi"}
+{"grup":"F3","kim":"cg","ad":"fis_bilgi görünmeyen fiş: irsaliye (aynı değer) açık","status":200}
+{"grup":"F3","kim":"cg","ad":"defter: yeni kayıt (KR168 dışı; bugünkü kural)","status":200}
+{"grup":"F3","kim":"cg","ad":"defter: yeni kayıt KR168 almaz"}
+{"grup":"F3","kim":"cg","ad":"kasa: yeni hareket KR168 almaz (bugünkü fiş kuralı geçerli)","status":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (kas_hareket k12-kyeni) — eski yazma yolu kapalı"}
+{"grup":"F3","kim":"cg","ad":"defter: görünmeyen kaydın iptal işareti (değer değişmez) açık","status":200}
+{"grup":"F3","kim":"yon","ad":"fis_bilgi Yönetici (aynı açıklama) açık","status":200}
+{"grup":"F3","kim":"-","ad":"fiş / kasa / çek / defter / eski kayıt değerleri değişmedi","once":"1bb274fe27fc85fc7ace217dc7f3d28d","sonra":"1bb274fe27fc85fc7ace217dc7f3d28d"}
+{"grup":"F4","kim":"yon","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"F4","kim":"yon","ad":"günlük k12f-g1 (uretim)","gorunur":true,"eylem":"Üretim silme reddedildi (K12F): Fiş toplamı 61616.16 tutmuyor"}
+{"grup":"F4","kim":"yon","ad":"günlük k12f-g2 (veri)","gorunur":true,"eylem":"cariler: K12 Müşteri tutar 62626.26 → 1"}
+{"grup":"F4","kim":"yon","ad":"günlük k12f-g3 (guvenlik)","gorunur":true,"eylem":"Sunucu kuralı reddetti (KR999): car_hareket k12-x 63636.36"}
+{"grup":"F4","kim":"yon","ad":"günlük k12f-g4 (muhasebe)","gorunur":true,"eylem":"Çek K12: A9 → TH9"}
+{"grup":"F4","kim":"yon","ad":"günlük k12f-g5 (cari)","gorunur":true,"eylem":"Para fişi kesildi: Tahsilat → TH9"}
+{"grup":"F4","kim":"yon","ad":"günlük k12f-g6 (tanimlar)","gorunur":true,"eylem":"Ölçü adı değişti: K12F-A → K12F-B"}
+{"grup":"F4","kim":"yon","ad":"günlük k12f-g7 (oturum)","gorunur":true,"eylem":"Giriş yapıldı (K12F)"}
+{"grup":"F4","kim":"cg","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"F4","kim":"cg","ad":"günlük k12f-g1 (uretim)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"cg","ad":"günlük k12f-g2 (veri)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"cg","ad":"günlük k12f-g3 (guvenlik)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"cg","ad":"günlük k12f-g4 (muhasebe)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"cg","ad":"günlük k12f-g5 (cari)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"cg","ad":"günlük k12f-g6 (tanimlar)","gorunur":true,"eylem":"Ölçü adı değişti: K12F-A → K12F-B"}
+{"grup":"F4","kim":"cg","ad":"günlük k12f-g7 (oturum)","gorunur":true,"eylem":"Giriş yapıldı (K12F)"}
+{"grup":"F4","kim":"c","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"F4","kim":"c","ad":"günlük k12f-g1 (uretim)","gorunur":true,"eylem":"Üretim silme reddedildi (K12F): Fiş toplamı 61616.16 tutmuyor"}
+{"grup":"F4","kim":"c","ad":"günlük k12f-g2 (veri)","gorunur":true,"eylem":"cariler: K12 Müşteri tutar 62626.26 → 1"}
+{"grup":"F4","kim":"c","ad":"günlük k12f-g3 (guvenlik)","gorunur":true,"eylem":"Sunucu kuralı reddetti (KR999): car_hareket k12-x 63636.36"}
+{"grup":"F4","kim":"c","ad":"günlük k12f-g4 (muhasebe)","gorunur":true,"eylem":"Çek K12: A9 → TH9"}
+{"grup":"F4","kim":"c","ad":"günlük k12f-g5 (cari)","gorunur":true,"eylem":"Para fişi kesildi: Tahsilat → TH9"}
+{"grup":"F4","kim":"c","ad":"günlük k12f-g6 (tanimlar)","gorunur":true,"eylem":"Ölçü adı değişti: K12F-A → K12F-B"}
+{"grup":"F4","kim":"c","ad":"günlük k12f-g7 (oturum)","gorunur":true,"eylem":"Giriş yapıldı (K12F)"}
+{"grup":"F4","kim":"ca","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"F4","kim":"ca","ad":"günlük k12f-g1 (uretim)","gorunur":true,"eylem":"Üretim silme reddedildi (K12F): Fiş toplamı 61616.16 tutmuyor"}
+{"grup":"F4","kim":"ca","ad":"günlük k12f-g2 (veri)","gorunur":true,"eylem":"cariler: K12 Müşteri tutar 62626.26 → 1"}
+{"grup":"F4","kim":"ca","ad":"günlük k12f-g3 (guvenlik)","gorunur":true,"eylem":"Sunucu kuralı reddetti (KR999): car_hareket k12-x 63636.36"}
+{"grup":"F4","kim":"ca","ad":"günlük k12f-g4 (muhasebe)","gorunur":true,"eylem":"Çek K12: A9 → TH9"}
+{"grup":"F4","kim":"ca","ad":"günlük k12f-g5 (cari)","gorunur":true,"eylem":"Para fişi kesildi: Tahsilat → TH9"}
+{"grup":"F4","kim":"ca","ad":"günlük k12f-g6 (tanimlar)","gorunur":true,"eylem":"Ölçü adı değişti: K12F-A → K12F-B"}
+{"grup":"F4","kim":"ca","ad":"günlük k12f-g7 (oturum)","gorunur":true,"eylem":"Giriş yapıldı (K12F)"}
+{"grup":"F4","kim":"cs","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"F4","kim":"cs","ad":"günlük k12f-g1 (uretim)","gorunur":true,"eylem":"Üretim silme reddedildi (K12F): Fiş toplamı 61616.16 tutmuyor"}
+{"grup":"F4","kim":"cs","ad":"günlük k12f-g2 (veri)","gorunur":true,"eylem":"cariler: K12 Müşteri tutar 62626.26 → 1"}
+{"grup":"F4","kim":"cs","ad":"günlük k12f-g3 (guvenlik)","gorunur":true,"eylem":"Sunucu kuralı reddetti (KR999): car_hareket k12-x 63636.36"}
+{"grup":"F4","kim":"cs","ad":"günlük k12f-g4 (muhasebe)","gorunur":true,"eylem":"Çek K12: A9 → TH9"}
+{"grup":"F4","kim":"cs","ad":"günlük k12f-g5 (cari)","gorunur":true,"eylem":"Para fişi kesildi: Tahsilat → TH9"}
+{"grup":"F4","kim":"cs","ad":"günlük k12f-g6 (tanimlar)","gorunur":true,"eylem":"Ölçü adı değişti: K12F-A → K12F-B"}
+{"grup":"F4","kim":"cs","ad":"günlük k12f-g7 (oturum)","gorunur":true,"eylem":"Giriş yapıldı (K12F)"}
+{"grup":"F4","kim":"cas","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"F4","kim":"cas","ad":"günlük k12f-g1 (uretim)","gorunur":true,"eylem":"Üretim silme reddedildi (K12F): Fiş toplamı 61616.16 tutmuyor"}
+{"grup":"F4","kim":"cas","ad":"günlük k12f-g2 (veri)","gorunur":true,"eylem":"cariler: K12 Müşteri tutar 62626.26 → 1"}
+{"grup":"F4","kim":"cas","ad":"günlük k12f-g3 (guvenlik)","gorunur":true,"eylem":"Sunucu kuralı reddetti (KR999): car_hareket k12-x 63636.36"}
+{"grup":"F4","kim":"cas","ad":"günlük k12f-g4 (muhasebe)","gorunur":true,"eylem":"Çek K12: A9 → TH9"}
+{"grup":"F4","kim":"cas","ad":"günlük k12f-g5 (cari)","gorunur":true,"eylem":"Para fişi kesildi: Tahsilat → TH9"}
+{"grup":"F4","kim":"cas","ad":"günlük k12f-g6 (tanimlar)","gorunur":true,"eylem":"Ölçü adı değişti: K12F-A → K12F-B"}
+{"grup":"F4","kim":"cas","ad":"günlük k12f-g7 (oturum)","gorunur":true,"eylem":"Giriş yapıldı (K12F)"}
+{"grup":"F4","kim":"as","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"F4","kim":"as","ad":"günlük k12f-g1 (uretim)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"as","ad":"günlük k12f-g2 (veri)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"as","ad":"günlük k12f-g3 (guvenlik)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"as","ad":"günlük k12f-g4 (muhasebe)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"as","ad":"günlük k12f-g5 (cari)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"as","ad":"günlük k12f-g6 (tanimlar)","gorunur":true,"eylem":"Ölçü adı değişti: K12F-A → K12F-B"}
+{"grup":"F4","kim":"as","ad":"günlük k12f-g7 (oturum)","gorunur":true,"eylem":"Giriş yapıldı (K12F)"}
+{"grup":"F4","kim":"td","ad":"gunluk_oku","status":200,"sizan":[]}
+{"grup":"F4","kim":"td","ad":"günlük k12f-g1 (uretim)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"td","ad":"günlük k12f-g2 (veri)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"td","ad":"günlük k12f-g3 (guvenlik)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"td","ad":"günlük k12f-g4 (muhasebe)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"td","ad":"günlük k12f-g5 (cari)","gorunur":false,"eylem":"(ayrıntı gizli)"}
+{"grup":"F4","kim":"td","ad":"günlük k12f-g6 (tanimlar)","gorunur":true,"eylem":"Ölçü adı değişti: K12F-A → K12F-B"}
+{"grup":"F4","kim":"td","ad":"günlük k12f-g7 (oturum)","gorunur":true,"eylem":"Giriş yapıldı (K12F)"}
+{"grup":"F4","kim":"anon","ad":"gunluk_oku","status":403,"kod":"42501","ileti":"permission denied for function gunluk_oku","sizan":[]}
+{"grup":"F4","kim":"cg","ad":"gunluk select=* (doğrudan)","status":403,"kod":"42501","ileti":"permission denied for table gunluk","sizan":[],"beklenen":"42501"}
+{"grup":"F5","kim":"cg","ad":"SONRA: eski_cari_hareketleri kör yazma (maskeli okuma altında)","patch_tutar_null":{"status":400,"kod":"KR168","ileti":"Bu eski cari hareketinin tutarını görme yetkiniz yok; satır bu yoldan değiştirilemez / silinemez (k12-e1). Hiç"},"patch_suzgec_tutar":{"status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri"},"upsert":{"status":403,"kod":"42501","ileti":"permission denied for table eski_cari_hareketleri"},"sil":{"status":400,"kod":"KR168","ileti":"Bu eski cari hareketinin tutarını görme yetkiniz yok; satır bu yoldan değiştirilemez / silinemez (k12-e2). Hiç"},"yeni_ekle":{"status":201},"c_gorunur_satir_patch":{"status":204},"once":"k12-e1=57575.75/K12F-ESKINOT-1 k12-e2=58585.85/K12F-ESKINOT-2","sonra":"k12-e1=57575.75/K12F-ESKINOT-1 k12-e2=58585.85/K12F-ESKINOT-2 k12-e9=9/∅","deger_kaybi":false}
+{"grup":"F6","kim":"cg","ad":"teklifler (öteki liste) okunur — satır kuralı yalnız fis_defteri","status":200,"kayit":4}
+{"grup":"F6","kim":"c","ad":"teklifler (öteki liste) okunur — satır kuralı yalnız fis_defteri","status":200,"kayit":4}
+{"grup":"F7","kim":"td","ad":"Yönetici olmayan kendine cariGor veremez","gorebilir_once":false,"yazma":{"status":403,"kod":"42501","ileti":"Kullanıcı listesini ve giriş ayarını yalnız Yönetici değiştirebilir"},"gorebilir_sonra":false}
+{"grup":"F7","kim":"yon","ad":"tek izin: yetkiler.gor.cari etkisiz, yetkiler.fiyat.cariGor etkili","gor_cari_yazma":{"status":201},"gorebilir_gor_cari":false,"cariGor_yazma":{"status":201},"gorebilir_cariGor":true}
+{"grup":"K","kim":"yon","ad":"bayrak yeniden kapalı: fis_listesi okunur (bugünkü davranış)","status":200,"satir":4}
+{"grup":"K","kim":"cg","ad":"bayrak yeniden kapalı: fis_listesi okunur (bugünkü davranış)","status":200,"satir":4}
+{"grup":"K","kim":"yon","ad":"bayrak yeniden kapalı: muhasebe okunur (bugünkü davranış)","status":200,"satir":1}
+{"grup":"K","kim":"cg","ad":"bayrak yeniden kapalı: muhasebe okunur (bugünkü davranış)","status":200,"satir":1}
+{"grup":"K","kim":"yon","ad":"bayrak yeniden kapalı: fis_defteri okunur (bugünkü davranış)","status":200,"satir":1}
+{"grup":"K","kim":"cg","ad":"bayrak yeniden kapalı: fis_defteri okunur (bugünkü davranış)","status":200,"satir":1}
+{"grup":"K","kim":"yon","ad":"bayrak yeniden kapalı: stk_fis tutar okunur (bugünkü davranış)","status":200,"satir":4}
+{"grup":"K","kim":"cg","ad":"bayrak yeniden kapalı: stk_fis tutar okunur (bugünkü davranış)","status":200,"satir":4}
+{"grup":"K","kim":"yon","ad":"bayrak yeniden kapalı: kas_hareket veri okunur (bugünkü davranış)","status":200,"satir":3}
+{"grup":"K","kim":"cg","ad":"bayrak yeniden kapalı: kas_hareket veri okunur (bugünkü davranış)","status":200,"satir":3}
+{"grup":"-","ad":"F8: gizli fiş iptali (ayrı kopya, cari bayrağı açık)","sablon":"den210y_m7e"}
+{"grup":"F8","kim":"cg(silmesiz)","ad":"silme yetkisi yokken gizli fişin iptali reddedilir (bugünkü işlem yetkisi)","status":403,"kod":"42501","ileti":"Bu işlem için yetkiniz yok: bu işlem (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden bir"}
+{"grup":"F8","kim":"cg(silmesiz)","ad":"aynı ret başka gizli fişte de (kapı görünürlükten bağımsız)","status":403,"kod":"42501","ileti":"Bu işlem için yetkiniz yok: bu işlem (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden bir"}
+{"grup":"F8","kim":"cg","ad":"silme yetkili, tutarı görmeyen: gizli fişin iptal yanıtı","status":200,"sizan":[],"iptalOnce":"k12-TH1=false k12-h-th1=false k12-k1=false"}
+{"grup":"F8","kim":"cg","ad":"iptal mali sonucu değiştirdi mi (fiş + cari + kasa satırı)","iptalSonra":"k12-TH1=true k12-h-th1=true k12-k1=true","iptal_eden":"k12cg@…","durum":200,"not":"iptal tutarı taşımaz ama bakiyeyi değiştirir — işlem yetkisi (silme) kapısı aynen korunur; görme şartı EKLENMEDİ (seçim, 937)"}
+{"grup":"F8","kim":"cg","ad":"iptal geçerli işlem yetkisiyle yapılır ve iz yazılır","durum":200}
+# özet: satır 453 · sızıntı 0 · sorun 0
+rc=0

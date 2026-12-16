@@ -70,6 +70,11 @@ function fisDetaySatirlari(f, stok) {
     // defterinin kopyasından doldurulur (077 `defterdenEksikAlanlariTamamla`), ilk oturumda boştur; ondan okumak parantezdeki eski adı
     // oturuma göre gösterip gizliyordu (ekran-urun-adi-kimlik 3c / 7a).
     if (c.urunAd) ek.islemAdi = c.urunAd;
+    // 7b-1 (17 Aralık, 937): cari satırında GİZLİ olan para alanı (değer yok + `gizliAlanlar`) kopyalanmıyordu ama işareti de
+    // taşınmıyordu — stok satırında tutar / fiyat "kayıtlı değil" (—) ya da miktar × 0 görünürdü. İşaret (yalnız para alanları;
+    // ek içi "ek.<ad>" dahil) stok satırına eklenir; matris (260 FisKalemMatrisi) "gizli" yazar. Gizli yoksa satır aynen.
+    const cg = [...gizliAlanKumesi(c)].filter((a) => FIS_DETAY_PARA_ALANLARI.includes(String(a).replace(/^ek\./, "")) && c[String(a).replace(/^ek\./, "")] == null);
+    if (cg.length) ek.gizliAlanlar = Array.from(new Set([...gizliAlanKumesi(h), ...cg]));
     return { ...h, ...ek };
   });
 }
@@ -138,6 +143,12 @@ function tumFisleriTopla(cariler, stok, kasa) {
     const kasaCikis = kasaSatirlari.filter((h) => h.yon === "Çıkış");
     const kasaToplami = (kasaCikis.length ? kasaCikis : kasaSatirlari).reduce((s, h) => s + (Number(h.tutar) || 0), 0);
     const toplam = cariSatirlari.length || !kasaSatirlari.length ? cariSatirlari.reduce((s, h) => s + (h.tutar || 0), 0) : kasaToplami;
+    // 7b-1 (17 Aralık, 937): TOPLAMIN DURUMU — tek kaynak (250 `fisToplamGizliMi` bunu okur). `toplam` gizli tutarı `|| 0` ile 0
+    // sayıyordu; rakam geriye uyum için aynen kalır (gizli yoksa hiçbir şey değişmez) ama toplama giren satırlardan biri gizliyse
+    // "gizli", gizli değil de sayı değilse "bozuk" — gösteren yer rakam yerine durumun metnini yazar (200 `hesaplanamazMetni`).
+    // Seçim toplamınkiyle aynı: fişin kendi cari satırları (yoksa kasaya bağlı cari satırı); cari satırı yoksa kasa satırlarının
+    // HEPSİ (sayılmayan giriş ayağı da: virmanın iki ayağı aynı tutardır, biri gizliyken öteki rakamı ele verirdi — eski 250 seçimi).
+    const toplamDurumu = cariSatirlari.length || !kasaSatirlari.length ? kapsamTutarDurumu(cariSatirlari) : kapsamTutarDurumu(kasaSatirlari);
     // PARA BİRİMİ fişin kendi para birimidir. Toplam ekranda sabit "₺" ile yazılıyordu: dolar
     // kesilmiş bir fiş "18,67 ₺" görünüyor, rakam doğru ama para birimi YANLIŞ okunuyordu.
     // Fiş tek para biriminde yazılır (kalemler kayıt para birimine çevrilir); yine de karışık
@@ -193,7 +204,7 @@ function tumFisleriTopla(cariler, stok, kasa) {
       if (g.fisNo.endsWith("-İşçilik")) tip = "İşçilik";
       else tip = (g.fisNo.endsWith("-Giriş") || g.fisNo === g.siparisNo) ? "Üretim Girişi" : "Üretim Çıkışı";
     }
-    return { ...g, toplam, tip, paraBirimi, odemeSekli, vade };
+    return { ...g, toplam, toplamDurumu, tip, paraBirimi, odemeSekli, vade };
   }).sort((a, b) => new Date(b.tarih) - new Date(a.tarih));
 }
 
@@ -264,9 +275,43 @@ function alanGizliMi(x, alan) { return !!x && (x[alan] === undefined || x[alan] 
 // Kayıtta HERHANGİ bir mali alan gizli mi (toplamın hesaplanamayacağını söylemek için): listedeki alanlardan biri gizliyse evet.
 // Ad: 036 `maliAlanGizliMi(kayit, uygAlan, tip)` ile ÇAKIŞMASIN diye "cari" önekli (tek kapsam; aynı ad ötekini ezer).
 function cariMaliAlanGizliMi(x, alanlar) { return (alanlar || ["tutar"]).some((a) => alanGizliMi(x, a)); }
+// GİZLİ ≠ BOZUK (7b-1 (17 Aralık, 937); kullanıcı: "gerçek bozuk veri ile yetki nedeniyle gizlenen veri ayrı gösterilsin").
+// Önceki tur gizli değeri NaN ile taşıyıp `Number.isNaN(x) → "gizli"` yazıyordu; ama gizli OLMAYAN, sayı da olmayan bir tutar
+// (eski / elle bozulmuş kayıt) da NaN üretir ve "gizli" etiketiyle yetki sorunuymuş gibi görünürdü. Etiket artık KAYNAKTAN
+// okunur: sunucu bu alanı gizledi mi (alanGizliMi) — evet → "gizli"; değer var ama sonlu sayı değil → "bozuk"; boş (null /
+// undefined / "") ve gizli değil → "tamam" (bugünkü davranış: boş tutar toplamlara 0 / yok sayılarak girer — K11 boş ≠ sıfır
+// ayrımı kayıt tarafında, burada değişmez).
+const BOZUK_HUCRE = "hatalı veri";
+function tutarDurumu(x, alan = "tutar") {
+  if (alanGizliMi(x, alan)) return "gizli";
+  const v = x ? x[alan] : undefined;
+  if (v === undefined || v === null || v === "") return "tamam";
+  return Number.isFinite(Number(v)) ? "tamam" : "bozuk";
+}
+// İki durumun birleşimi: gizli > bozuk > tamam. Gizli öncelikli: bir toplamda gizli satır varsa toplamın asıl engeli yetkidir
+// ("hatalı veri" demek gizli satırın varlığını örtüp kullanıcıyı veri düzeltmeye yöneltirdi).
+function durumBirlestir(a, b) { return a === "gizli" || b === "gizli" ? "gizli" : a === "bozuk" || b === "bozuk" ? "bozuk" : "tamam"; }
+// Toplam taşıyıcı (saf; yeni nesne döner): { toplam, durum }. Gizli / bozuk girdi toplama EKLENMEZ ve durumu bozar — kısmi
+// toplam gösterilmez (240 S-2: kısmi toplam gizli tutarı farkla ele verir; bozuk veride de yanlış ama inandırıcı rakam olur).
+function gizliToplamEkle(acc, durum, deger) {
+  const a = acc || { toplam: 0, durum: "tamam" };
+  if (durum === "gizli" || durum === "bozuk") return { toplam: a.toplam, durum: durumBirlestir(a.durum, durum) };
+  return { toplam: a.toplam + (Number(deger) || 0), durum: a.durum };
+}
+// Hesaplanamayan değerin metni: gizli → "gizli", aksi (bozuk / bilinmeyen NaN) → "hatalı veri". NaN tek başına "gizli" demez.
+function hesaplanamazMetni(durum) { return durum === "gizli" ? GIZLI_HUCRE : BOZUK_HUCRE; }
+// Taşıyıcı metni: durum tamam ve toplam sonluysa `bicim(toplam)`, değilse hesaplanamaz metni.
+function gizliToplamMetni(acc, bicim) {
+  const a = acc || { toplam: 0, durum: "tamam" };
+  return a.durum === "tamam" && Number.isFinite(a.toplam) ? bicim(a.toplam) : hesaplanamazMetni(a.durum);
+}
+// Kayıt listesinin bir alanı için birleşik durum (toplamın etiketini kaynaktan bulmak için).
+function kapsamTutarDurumu(kayitlar, alan = "tutar") { return (kayitlar || []).reduce((d, x) => durumBirlestir(d, tutarDurumu(x, alan)), "tamam"); }
 // Tutar / koşan bakiye metni: gizli (NaN — 265 ekstre gizli kalemi böyle taşır — ya da yok) → "gizli".
-function cariTutarMetni(x, sembol) {
-  return typeof x !== "number" || Number.isNaN(x) ? GIZLI_HUCRE : `${x.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}`;
+// 937: `durum` (200 `tutarDurumu` / `kapsamTutarDurumu`) verilirse sayı olmayan değerin etiketi ondan ("bozuk" → "hatalı veri");
+// verilmezse eski etiket ("gizli") — NaN'ın nedenini bilen çağıranlar (265 / 275 ekstre) durumu geçirir.
+function cariTutarMetni(x, sembol, durum) {
+  return typeof x !== "number" || Number.isNaN(x) ? (durum ? hesaplanamazMetni(durum) : GIZLI_HUCRE) : `${x.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembol}`;
 }
 // Bakiye sözlüğünün eksi işaretlisi (borç gösterimi) — gizlilik işareti korunur.
 function bakiyeEksi(b) { return bakiyeGizliMi(b) ? gizliBakiye() : Object.fromEntries(Object.entries(b || {}).map(([pb, t]) => [pb, -t])); }

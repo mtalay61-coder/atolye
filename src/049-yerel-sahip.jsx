@@ -20,7 +20,17 @@
 // hiç açılmamış kurulumda davranış BUGÜNKÜYLE AYNIDIR (silme / taşıma yok) — bayrak kapalı sınama çıktıları değişmez.
 // SINIR: giriş sistemi kapalı firmada jeton yok → kullanıcı "oturumsuz"; o cihazdaki herkes aynı sahiptir (158 ile aynı sınır, ölçülmedi).
 const YEREL_SAHIP_TABAN = "yerel:sahip";
-const MALI_YEREL_ANAHTARLAR = { "stok:items": "urunler", "cop:data": "cop" };
+// 7b-1 (17 Aralık, 937): CARİ AİLESİ — `cari:data` (cari hareketleri), `muhasebe:data` (kasa / banka / çek), `fisdefter:data` (eski fiş
+// defteri) da aynı cari tutarını taşır (sunucu M7b1-cari + M7b1-fk). ÖLÇÜM (test/inceleme/k13-cari-yerel-kopya, ÖNCE = 936): cariGor'u
+// kaldırılan kullanıcının bekleyen cari yazması varken eski TAM `cari:data` kopyası "yerel kazanır" yoluyla belleğe girdi, ekranda tutarlar
+// ve açıklamalar göründü; daralmış oturumla yeniden gönderim değişmemiş satırları da KR168'e soktu; günlük cihaz yedeği (`yedek:<gün>`)
+// bütün tohumları taşıdı (görme özetinde cari yoktu). Bu üç anahtar aşağıdaki kurala bağlanır; bekleyen varken "maskele" DEĞİL "park"
+// (CARI_MALI_YEREL — yerelMaliKarar'daki not).
+const CARI_MALI_YEREL = { "cari:data": "cariler", "muhasebe:data": "muhasebe", "fisdefter:data": "fis_defteri" };
+const MALI_YEREL_ANAHTARLAR = { "stok:items": "urunler", "cop:data": "cop", ...CARI_MALI_YEREL };
+// Sahip etiketinin cari görmeyi de izlediğini söyleyen işaret (937). İşaretsiz etiket (936 ve öncesi) cari görmeyi bilmez: o etikette
+// görme özeti "cari VARDI" sayılır (en geniş varsayım → daralma kaçmaz).
+const MALI_ETIKET_CARI = 1;
 const YEREL_PARK_TABAN = "bekleyen:park";
 
 function _yerelFirma() {
@@ -42,18 +52,28 @@ function _oturumTanimKullanicisi(tanimlar) {
   const liste = (tanimlar && Array.isArray(tanimlar.kullanicilar)) ? tanimlar.kullanicilar : [];
   return liste.find((k) => k && String(kullaniciEposta(k) || "").trim().toLowerCase() === e) || null;
 }
-// "AS" / "A" / "S" / "" ; kayıt bulunamazsa "?" (bilinmiyor — daralma sayılır, temkinli yön).
+// "CAS" / "AS" / "C" / … / "" ; kayıt bulunamazsa "?" (bilinmiyor — daralma sayılır, temkinli yön).
+// 7b-1 (17 Aralık, 937): "C" = cari tutarlarını görme (`yetkiler.fiyat.cariGor`; sunucu `gorebilir('cari')` aynı kayıttan okur). Önce
+// yalnız "A" / "S" vardı: cariGor'u kaldırılan kullanıcıda daralma görülmüyor, günlük cihaz yedeği (093) ve mali önbellek tutuluyordu
+// (K13 ÖNCE). Harf sırası sabit (C, A, S); karşılaştırma harf kümesiyle (`_gormeDaraldiMi`), sıra önemsiz.
 function maliGormeOzeti(tanimlar) {
   const k = _oturumTanimKullanicisi(tanimlar);
   if (!k) return "?";
-  if (k.rol === "Yönetici") return "AS";
+  if (k.rol === "Yönetici") return "CAS";
   const f = (k.yetkiler && k.yetkiler.fiyat) || {};
-  return `${f.alisGor === true ? "A" : ""}${f.satisGor === true ? "S" : ""}`;
+  return `${f.cariGor === true ? "C" : ""}${f.alisGor === true ? "A" : ""}${f.satisGor === true ? "S" : ""}`;
 }
 function yerelSahipSimdiki(tanimlar, maskeli) {
   let kullanici = "oturumsuz";
   try { kullanici = stk2OturumKullanicisi() || "oturumsuz"; } catch (e) { /* */ }
-  return { firma: _yerelFirma(), kullanici, gor: tanimlar ? maliGormeOzeti(tanimlar) : "?", maskeli: !!maskeli };
+  return { firma: _yerelFirma(), kullanici, gor: tanimlar ? maliGormeOzeti(tanimlar) : "?", maskeli: !!maskeli, cari: MALI_ETIKET_CARI };
+}
+// Etiketin görme özeti (937): cari işareti olmayan eski etikette "C" EKLENİR (o sürüm cariyi izlemiyordu; vardı say — daralma kaçmasın).
+function _etiketGorme(et) {
+  if (!et) return "?";
+  const g = String(et.gor == null ? "?" : et.gor);
+  if (g === "?" || et.cari === MALI_ETIKET_CARI || g.includes("C")) return g;
+  return `C${g}`;
 }
 // Görme daraldı mı: eskide olup yenide olmayan harf varsa ya da yeni "?" ise.
 function _gormeDaraldiMi(eski, yeni) {
@@ -69,33 +89,108 @@ function _gormeDaraldiMi(eski, yeni) {
 //   "maskele": kopya silinmez (gönderilmemiş değişiklik onda), açılışta belleğe alınırken şimdiki görmeye göre maskelenir (090
 //   `yerelKazansin` → `yerelUrunMaskele`). Maskelenen alan kayıtta YOKTUR ve `gizliAlanlar`dadır → yazma katmanı onu göndermez (036
 //   `korunanGonderilmezMi`); sunucu gizli değeri eskisinden korur (M7-0b1 tetikleyicisi). Sahip GÜNCEL yetkisiyle uzlaşır.
-function yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme) {
+//   7b-1 (17 Aralık, 937) — CARİ AİLESİ (`CARI_MALI_YEREL`): bekleyen VARSA "park". Kullanıcı (17 Aralık): "bekleyen yazmaları ve belirsiz
+//   işlemleri sahibine bağlı koru"; ölçüm (K13 ÖNCE): maskeleme yerine yerel kopya kazanınca tutarlar ekranda göründü, daralmış oturumla
+//   yeniden gönderim değişmemiş satırları KR168'e soktu. Cari satırının hangi alanının gizleneceğini istemci bilemez (S-3 fiş bağına göre
+//   sunucuda karar verilir) ve gizli alan gönderilmeyince kullanıcının o alandaki gönderilmemiş değişikliği sessizce düşerdi. Bu yüzden
+//   demet (bekleyen defterler + içerik) SAHİBİNE VE O ANKİ GÖRMESİNE bağlı park edilir (`<kullanıcı>~<görme>`): içerik gösterilmez, daralmış
+//   yetkiyle GÖNDERİLMEZ; aynı kullanıcı o görmeyi (ya da genişini) yeniden aldığında geri konur ve olağan yoldan (Jut) gönderilir. Demetin
+//   TAMAMI park edilir (yalnız cari kısmı değil): bir fiş birden çok tabloyu birlikte yazar (zarf); parçalamak stok kısmını cari kısmı olmadan
+//   gönderebilirdi. Sonucu belirsiz fiş doğrulaması (`fis:dogrulanacak`) da cari ailesi için bekleyen sayılır.
+//   Ürün / çöp anahtarları (7-0b-1) önceki kuralla aynen: "maskele".
+function yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme, belirsizFis) {
   const sonuc = {};
   const maskeli = !!((eski && eski.maskeli) || (yeni && yeni.maskeli));
-  const degisti = !eski || eski.kullanici !== yeni.kullanici || _gormeDaraldiMi(eski.gor, yeni.gor);
+  const degisti = !eski || eski.kullanici !== yeni.kullanici || _gormeDaraldiMi(_etiketGorme(eski), yeni.gor);
+  const bekliyorMu = (anahtar, tablo) => !!((bekleyenYazma || {})[anahtar] || (bekleyenKayit || {})[tablo]
+    || ((inceleme || {})[tablo] && Object.keys(inceleme[tablo]).length));
+  // Cari ailesi TEK birim: park bütün demeti taşır (zarf bütünlüğü), bu yüzden ailenin herhangi bir anahtarında bekleyen (ya da belirsiz
+  // fiş) varsa üçü birden "park" — biri park, öteki "sil" denince aynı demetin iki farklı sona gittiği izlenimi doğmasın.
+  const cariBekliyor = !!belirsizFis || Object.entries(CARI_MALI_YEREL).some(([a, t]) => bekliyorMu(a, t));
   for (const [anahtar, tablo] of Object.entries(MALI_YEREL_ANAHTARLAR)) {
     if (!maskeli || !degisti) { sonuc[anahtar] = "tut"; continue; }
-    const bekliyor = !!((bekleyenYazma || {})[anahtar] || (bekleyenKayit || {})[tablo] || ((inceleme || {})[tablo] && Object.keys(inceleme[tablo]).length));
-    sonuc[anahtar] = bekliyor ? "maskele" : "sil";
+    if (CARI_MALI_YEREL[anahtar]) { sonuc[anahtar] = cariBekliyor ? "park" : "sil"; continue; }
+    sonuc[anahtar] = bekliyorMu(anahtar, tablo) ? "maskele" : "sil";
   }
   return sonuc;
 }
+// Mali park sahibi adı: `<kullanıcı>~<görme>`. Görme bilinmiyorsa (eski etiket yok) en geniş ("CAS") sayılır — geri koyma ancak tam görmeyle
+// (temkinli yön; seçim — 240 §26). Saf.
+function maliParkSahibi(kullanici, gor) { return `${kullanici}~${gor && gor !== "?" ? gor : "CAS"}`; }
+// Park geri konabilir mi: şimdiki görme parktakinin bütün harflerini içeriyor. Saf.
+function maliParkGeriKonurMu(parkGor, simdikiGor) {
+  if (simdikiGor == null || simdikiGor === "?") return false;   // "" = BİLİNEN "hiç mali görme yok" (bilinmiyor değil)
+  return [...String(parkGor || "")].every((h) => String(simdikiGor).includes(h));
+}
 // Mali önbellek kararını uygular (bulut okunduktan sonra; görme özeti Tanımlar'dan). "sil" → yeniden okunabilir kopya silinir;
 // "maskele" → kopya durur, 090 belleğe alırken maskeler. Etiketin görme özeti ve "maskeli" işareti güncellenir.
+// 7b-1 (937): önce bu kullanıcının görme yüzünden park edilmiş demeti varsa ve şimdiki görme onu karşılıyorsa (canlı demet boşken) GERİ
+// KONUR — ardından karar "tut" çıkar (etiket güncellenir) ve demet olağan yoldan gönderilir. Karar "park" ise demet `<kullanıcı>~<görme>`
+// adına park edilir (049 `_demetiParkEt`, bekleyen sahipliğiyle AYNI biçim ve sıra: içerik kopyası → park kaydı → canlı defter → canlı
+// içerik), ardından cari ailesinin canlı kopyaları silinir (yeniden okunabilir; sahibin içeriği parkta). Hata yukarı çıkar: çağıran (090)
+// maskelemeyi yine yapar; park yarıda kalırsa kayıt iki yerde olur, hiçbir yerde olmaması mümkün değildir (Jut).
 async function yerelMaliSahiplikUygula(yeni) {
   const eski = yerelSahipOku();
-  const rapor = { silinen: [], maskelenecek: [] };
-  let bekleyenYazma = {}; let bekleyenKayit = {}; let inceleme = {};
+  const rapor = { silinen: [], maskelenecek: [], parklanan: null, geriKonan: false, bekleyenMaliPark: 0 };
+  let geriKonanIcerik = new Set();
+  const firma = yeni.firma || _yerelFirma();
+  // (1) Görme geri geldiyse kendi mali parkını geri koy (en eskisi). Canlı demet boşsa doğrudan; doluysa ÇAKIŞMASIZ birleştirerek
+  // (maliParkBirlestir). Neden birleştirme: K13 SONRA ilk koşu — Yönetici olmayan kullanıcının girişte reddedilen (KR040) Tanımlar yazması
+  // defterde kalıcı duruyor (936'da da aynı; bu işin kapsamı dışı), "canlı demet boş" şartıyla park PRATİKTE HİÇ geri konmuyordu. Çakışma
+  // varsa geri koyma YAPILMAZ, park olduğu gibi kalır (Jut: hiçbir kayıt düşmez; bildirim parkın sürdüğünü söyler).
+  if (yeni.gor != null && yeni.gor !== "?") {
+    const on = _demetParkOnEki(firma, `${yeni.kullanici}~`).replace(/#$/, "");
+    const uygun = _parkAnahtarlari(on).filter((a) => {
+      const sahip = a.slice(`${YEREL_PARK_TABAN}@${firma}/`.length, a.lastIndexOf("#"));
+      return sahip.startsWith(`${yeni.kullanici}~`) && maliParkGeriKonurMu(sahip.slice(yeni.kullanici.length + 1), yeni.gor);
+    });
+    if (uygun.length) {
+      const pa = uygun[0];
+      const sahipAd = pa.slice(`${YEREL_PARK_TABAN}@${firma}/`.length, pa.lastIndexOf("#"));
+      try { geriKonanIcerik = new Set((JSON.parse(window.localStorage.getItem(pa) || "null") || {}).icerik || []); } catch (e) { geriKonanIcerik = new Set(); }
+      if (!bekleyenDemetiDoluMu()) { await _parkiGeriKoy(pa, sahipAd); rapor.geriKonan = true; }
+      else {
+        const b = await _parkiBirlestirerekGeriKoy(pa, sahipAd);
+        rapor.geriKonan = b.tamam;
+        if (!b.tamam) rapor.geriKonamadi = b.cakisma;
+      }
+    }
+  }
+  let bekleyenYazma = {}; let bekleyenKayit = {}; let inceleme = {}; let belirsiz = false;
   try { bekleyenYazma = bekleyenYazmalariOku(); } catch (e) { /* */ }
   try { bekleyenKayit = bekleyenKayitlariOku(); } catch (e) { /* */ }
   try { inceleme = incelemeOku(); } catch (e) { /* */ }
-  const karar = yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme);
-  for (const [anahtar, k] of Object.entries(karar)) {
-    if (k === "sil") { try { await window.storage.delete(anahtar); rapor.silinen.push(anahtar); } catch (e) { /* yoksa zaten silinmiş */ } }
-    else if (k === "maskele") rapor.maskelenecek.push(anahtar);
+  try { belirsiz = _demetDegeriDoluMu(_lsOku("fis:dogrulanacak")); } catch (e) { /* */ }
+  const karar = yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme, belirsiz);
+  // Az önce geri konan içerik BU kullanıcınındır ve şimdiki görme onu karşılar (maliParkGeriKonurMu): etiket önceki kullanıcıya ait olsa
+  // bile (K13 D: hic'ten sonra tam) yeniden park edilmez / silinmez — "tut" (K13 SONRA 3. koşu: geri konup hemen yeniden park ediliyordu).
+  // Canlı demet artık bu kullanıcınındır (başkasınınki 090'da bekleyen sahipliğiyle park edildi): geri koyma olduysa "park" kalmaz —
+  // geri konmayan cari anahtarı önceki kullanıcının yeniden okunabilir kopyasıdır, silinir.
+  if (rapor.geriKonan) Object.keys(karar).forEach((a) => { if (geriKonanIcerik.has(a)) karar[a] = "tut"; else if (karar[a] === "park") karar[a] = "sil"; });
+  if (Object.values(karar).includes("park")) {
+    const sahip = maliParkSahibi(yeni.kullanici, eski ? _etiketGorme(eski) : "?");
+    await _demetiParkEt(firma, sahip);
+    rapor.parklanan = sahip;
+    for (const a of Object.keys(CARI_MALI_YEREL)) {
+      try { await window.storage.delete(a); rapor.silinen.push(a); } catch (e) { /* yoksa zaten yok */ }
+    }
   }
-  yerelSahipYaz({ ...yeni, maskeli: !!((eski && eski.maskeli) || yeni.maskeli) });
+  for (const [anahtar, k] of Object.entries(karar)) {
+    if (k === "sil") { try { await window.storage.delete(anahtar); if (!rapor.silinen.includes(anahtar)) rapor.silinen.push(anahtar); } catch (e) { /* yoksa zaten silinmiş */ } }
+    else if (k === "maskele" && !rapor.parklanan) rapor.maskelenecek.push(anahtar);
+  }
+  // Etiket: park edildiyse ESKİ (geniş) görme korunmaz — park kendi görmesini adında taşır; etiket şimdiki görmeyle yazılır.
+  yerelSahipYaz({ ...yeni, maskeli: !!((eski && eski.maskeli) || yeni.maskeli), cari: MALI_ETIKET_CARI });
+  try { rapor.bekleyenMaliPark = _parkAnahtarlari(`${YEREL_PARK_TABAN}@${firma}/${yeni.kullanici}~`).length; } catch (e) { /* */ }
   return rapor;
+}
+// Kullanıcıya bildirim (içerik yok): görme yüzünden bekleyen demet.
+function maliParkBildirimi(r) {
+  if (!r) return "";
+  if (r.geriKonan) return "Yetkiniz geri geldiği için bu cihazda bekleyen kayıtlarınız geri kondu; olağan yoldan gönderilecek.";
+  if (r.geriKonamadi && r.geriKonamadi.length) return `Mali görme yetkiniz geri geldi, ancak bu cihazda korunan ${r.bekleyenMaliPark || 1} kayıt demetiniz şimdiki bekleyen kayıtlarla çakıştığı için geri konamadı; içeriği gösterilmez, silinmez — Yönetici ile ele alınmalıdır.`;
+  if (r.bekleyenMaliPark) return `Mali görme yetkiniz daraldığı için bu cihazda gönderilmemiş ${r.bekleyenMaliPark} kayıt demetiniz korunuyor; içeriği gösterilmez, bu yetkiyle gönderilmez — yetki geri verilince gönderilir ya da Yönetici ile ele alınmalıdır.`;
+  return "";
 }
 
 // ═════════════ BEKLEYEN YAZMANIN SAHİBİ — BÜTÜN TABLOLAR (1.744.926, 16 Aralık; yalnız yerel dal) ═════════════
@@ -233,6 +328,103 @@ function bekleyenDemetiDoluMu() {
   return bekleyenDemetDoluAnahtarlar(g).length > 0;
 }
 
+// PARK İLKELLERİ (937'de bekleyenSahiplikUygula'dan ayrıldı; davranış aynı). Park: canlı demetin içerik kopyası → park kaydı → canlı defter
+// → canlı içerik (Tanımlar canlıda kalır). Geri koyma: içerik → defter → park kaydı silinir → park içerikleri silinir.
+async function _demetiParkEt(firma, sahip) {
+  const goruntu = {}; BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { goruntu[a] = _lsOku(a); });
+  const damga = `${Date.now()}`;
+  const icerik = bekleyenDemetIcerikAnahtarlari(goruntu);
+  const kopyalanan = [];
+  for (const a of icerik) {
+    let deger = null;
+    try { const r = await window.storage.get(a, true); deger = r ? r.value : null; } catch (e) { deger = null; }
+    if (deger != null) { await window.storage.set(_parkIcerikAnahtari(a, sahip, damga), deger); kopyalanan.push(a); }
+  }
+  const defter = {};
+  BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { if (goruntu[a] != null) defter[a] = goruntu[a]; });
+  window.localStorage.setItem(`${_demetParkOnEki(firma, sahip)}${damga}`,
+    JSON.stringify({ surum: 2, zaman: new Date().toISOString(), defter, icerik: kopyalanan }));
+  BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { try { window.localStorage.removeItem(a); } catch (e) { /* */ } });
+  // Canlı içerik (Tanımlar hariç — yukarıdaki not): yalnız parka KOPYALANMIŞ olanlar kaldırılır; kopyalanamayan (okunamayan) dokunulmaz.
+  for (const a of kopyalanan) {
+    if (a === "tanimlar:data") continue;
+    try { await window.storage.delete(a); } catch (e) { /* kaldırılamazsa önbellek olarak kalır — içerik parkta da var */ }
+  }
+  try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti({}); } catch (e) { /* */ }
+}
+async function _parkiGeriKoy(pa, sahip) {
+  const damga = pa.slice(pa.lastIndexOf("#") + 1);
+  const p = JSON.parse(window.localStorage.getItem(pa) || "null");
+  if (!p || typeof p !== "object") return false;
+  for (const a of (p.icerik || [])) {
+    const r = await window.storage.get(_parkIcerikAnahtari(a, sahip, damga), true);
+    if (r && r.value != null) await window.storage.set(a, r.value);
+  }
+  Object.entries(p.defter || {}).forEach(([a, v]) => { if (BEKLEYEN_DEMET_ANAHTARLARI.includes(a) && v != null) window.localStorage.setItem(a, v); });
+  window.localStorage.removeItem(pa);
+  for (const a of (p.icerik || [])) { try { await window.storage.delete(_parkIcerikAnahtari(a, sahip, damga)); } catch (e) { /* */ } }
+  try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti(bekleyenYazmalariOku()); } catch (e) { /* */ }
+  return true;
+}
+
+// ÇAKIŞMASIZ BİRLEŞTİRME (937, saf). Canlı demet + park defteri → birleşik defter ya da çakışma listesi. Kural: değer yalnız bir yanda
+// doluysa o alınır; ikisi eşitse aynı kalır; ikisi de JSON nesnesiyse anahtar anahtar (iki düzey: defter → tablo → kimlik) birleşir.
+// Tek istisna TANIMLAR: `bekleyen:yazma` içindeki "tanimlar:data" ve Tanımlar'ın bekleyen tabanı (`tanimlar:bekleyen-taban`, `-kayip`).
+// Tanımlar park sırasında canlıda kaldı (049 park ilkesi), canlıdaki girdi daha yeni — canlı tutulur, parktaki düşer (içeriği canlıda). Başka her farklılık ÇAKIŞMA: geri koyma yapılmaz.
+function maliParkBirlestir(canli, parkDefter) {
+  const js = (v) => { try { const o = JSON.parse(v); return o && typeof o === "object" && !Array.isArray(o) ? o : null; } catch (e) { return null; } };
+  const sonuc = {}; const cakisma = [];
+  BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => {
+    const L = (canli || {})[a]; const P = (parkDefter || {})[a];
+    if (!_demetDegeriDoluMu(P)) { if (L != null) sonuc[a] = L; return; }
+    if (!_demetDegeriDoluMu(L) || L === P) { sonuc[a] = P; return; }
+    // Tanımlar'ın bekleyen tabanı da Tanımlar'a aittir (canlıda kaldı, canlıdaki yenidir) — canlı tutulur (K13 SONRA 2. koşu çakışması).
+    if (a === "tanimlar:bekleyen-taban" || a === "tanimlar:bekleyen-taban-kayip") { sonuc[a] = L; return; }
+    const lo = js(L); const po = js(P);
+    if (!lo || !po) { cakisma.push(a); return; }
+    const m = { ...lo };
+    Object.keys(po).forEach((k) => {
+      if (!(k in lo)) { m[k] = po[k]; return; }
+      if (JSON.stringify(lo[k]) === JSON.stringify(po[k])) return;
+      if (a === "bekleyen:yazma" && k === "tanimlar:data") return;
+      const l2 = lo[k]; const p2 = po[k];
+      // İkinci düzey yalnız tablo → kimlik defterlerinde (kayıtlar / inceleme / uçuşta); yazma defterinin girdisi tek birimdir.
+      if (a !== "bekleyen:yazma" && l2 && p2 && typeof l2 === "object" && typeof p2 === "object" && !Array.isArray(l2) && !Array.isArray(p2)) {
+        const m2 = { ...l2 };
+        Object.keys(p2).forEach((id) => {
+          if (!(id in l2)) m2[id] = p2[id];
+          else if (JSON.stringify(l2[id]) !== JSON.stringify(p2[id])) cakisma.push(`${a}/${k}/${id}`);
+        });
+        m[k] = m2; return;
+      }
+      cakisma.push(`${a}/${k}`);
+    });
+    sonuc[a] = JSON.stringify(m);
+  });
+  return { defter: sonuc, cakisma };
+}
+// Birleştirerek geri koyma: çakışma yoksa içerik (Tanımlar HARİÇ — canlıdaki yenidir) → birleşik defter → park kaydı silinir → park
+// içerikleri silinir (park ilkeleriyle aynı sıra; yarıda kalırsa kayıt iki yerde olur, hiçbir yerde olmaz değil). Çakışma varsa hiçbir şey
+// yazılmaz.
+async function _parkiBirlestirerekGeriKoy(pa, sahip) {
+  const damga = pa.slice(pa.lastIndexOf("#") + 1);
+  const p = JSON.parse(window.localStorage.getItem(pa) || "null");
+  if (!p || typeof p !== "object") return { tamam: false, cakisma: ["park okunamadı"] };
+  const canli = {}; BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { canli[a] = _lsOku(a); });
+  const b = maliParkBirlestir(canli, p.defter || {});
+  if (b.cakisma.length) return { tamam: false, cakisma: b.cakisma };
+  for (const a of (p.icerik || [])) {
+    if (a === "tanimlar:data") continue;
+    const r = await window.storage.get(_parkIcerikAnahtari(a, sahip, damga), true);
+    if (r && r.value != null) await window.storage.set(a, r.value);
+  }
+  Object.entries(b.defter).forEach(([a, v]) => { if (v != null) window.localStorage.setItem(a, v); });
+  window.localStorage.removeItem(pa);
+  for (const a of (p.icerik || [])) { try { await window.storage.delete(_parkIcerikAnahtari(a, sahip, damga)); } catch (e) { /* */ } }
+  try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti(bekleyenYazmalariOku()); } catch (e) { /* */ }
+  return { tamam: true, cakisma: [] };
+}
+
 // Uygular. `simdiki` = { firma, kullanici } (yerelSahipSimdiki'nin ilk iki alanı yeter; görme özeti burada kullanılmaz). Dönüş:
 //   { parklanan: sahip | null, geriKonan: bool, digerParkSayisi, sahipsizParkSayisi, beklemede: bool (oturumsuz — gönderim kapalı) }.
 // Hata (depo dolu vb.) yukarı çıkar: onay VERİLMEZ, gönderim kapalı kalır (temkinli yön; defterler yerinde).
@@ -252,52 +444,21 @@ async function bekleyenSahiplikUygula(simdiki, secenek) {
   const dolu = bekleyenDemetDoluAnahtarlar(goruntu);
   const karar = bekleyenSahiplikKarari(eski, simdiki, dolu.length > 0);
   if (karar.park) {
-    const damga = `${Date.now()}`;
-    const icerik = bekleyenDemetIcerikAnahtarlari(goruntu);
-    const kopyalanan = [];
-    for (const a of icerik) {
-      let deger = null;
-      try { const r = await window.storage.get(a, true); deger = r ? r.value : null; } catch (e) { deger = null; }
-      if (deger != null) { await window.storage.set(_parkIcerikAnahtari(a, karar.park, damga), deger); kopyalanan.push(a); }
-    }
-    const defter = {};
-    BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { if (goruntu[a] != null) defter[a] = goruntu[a]; });
-    window.localStorage.setItem(`${_demetParkOnEki(simdiki.firma, karar.park)}${damga}`,
-      JSON.stringify({ surum: 2, zaman: new Date().toISOString(), defter, icerik: kopyalanan }));
-    BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { try { window.localStorage.removeItem(a); } catch (e) { /* */ } });
-    // Canlı içerik (Tanımlar hariç — yukarıdaki not): yalnız parka KOPYALANMIŞ olanlar kaldırılır; kopyalanamayan (okunamayan) dokunulmaz.
-    for (const a of kopyalanan) {
-      if (a === "tanimlar:data") continue;
-      try { await window.storage.delete(a); } catch (e) { /* kaldırılamazsa önbellek olarak kalır — içerik parkta da var */ }
-    }
-    try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti({}); } catch (e) { /* */ }
+    await _demetiParkEt(simdiki.firma, karar.park);
     rapor.parklanan = karar.park;
   }
   // Canlı demet artık boş: kendi parkı varsa EN ESKİSİ geri konur (birden çoksa biri; ötekiler sonraki açılışta, bu demet gönderilince).
   if (karar.geriKoy && (karar.park || !dolu.length)) {
     const parklar = _parkAnahtarlari(_demetParkOnEki(simdiki.firma, simdiki.kullanici));
-    if (parklar.length) {
-      const pa = parklar[0];
-      const damga = pa.slice(pa.lastIndexOf("#") + 1);
-      const p = JSON.parse(window.localStorage.getItem(pa) || "null");
-      if (p && typeof p === "object") {
-        for (const a of (p.icerik || [])) {
-          const r = await window.storage.get(_parkIcerikAnahtari(a, simdiki.kullanici, damga), true);
-          if (r && r.value != null) await window.storage.set(a, r.value);
-        }
-        Object.entries(p.defter || {}).forEach(([a, v]) => { if (BEKLEYEN_DEMET_ANAHTARLARI.includes(a) && v != null) window.localStorage.setItem(a, v); });
-        window.localStorage.removeItem(pa);
-        for (const a of (p.icerik || [])) { try { await window.storage.delete(_parkIcerikAnahtari(a, simdiki.kullanici, damga)); } catch (e) { /* */ } }
-        try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti(bekleyenYazmalariOku()); } catch (e) { /* */ }
-        rapor.geriKonan = true;
-      }
-    }
+    if (parklar.length && await _parkiGeriKoy(parklar[0], simdiki.kullanici)) rapor.geriKonan = true;
   }
   // Başka sahiplerin parkları: YALNIZ SAYI (içerik ayrıştırılmaz, gösterilmez).
   try {
     const on = `${YEREL_PARK_TABAN}@${simdiki.firma}/`;
     const kendi = _demetParkOnEki(simdiki.firma, simdiki.kullanici);
-    const diger = Object.keys(window.localStorage).filter((a) => a.startsWith(on) && !a.startsWith(kendi));
+    // 937: kendi görme parkı (`<kullanıcı>~<görme>#…`) başkasının sayılmaz (ayrı bildirim: 049 `maliParkBildirimi`).
+    const kendiMali = `${on}${simdiki.kullanici}~`;
+    const diger = Object.keys(window.localStorage).filter((a) => a.startsWith(on) && !a.startsWith(kendi) && !a.startsWith(kendiMali));
     rapor.digerParkSayisi = diger.length;
     // "oturumsuz" adına park (oturum açılmadan oluşmuş demet; girişli firmada kişiye bağlanamaz) de sahibi belirlenemeyen sayılır.
     rapor.sahipsizParkSayisi = diger.filter((a) => a.startsWith(_demetParkOnEki(simdiki.firma, SAHIPSIZ)) || a.startsWith(_demetParkOnEki(simdiki.firma, "oturumsuz"))).length;

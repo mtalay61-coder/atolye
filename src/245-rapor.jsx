@@ -40,6 +40,11 @@ RAPOR_SUZGEC_ISLEMLERI.para = RAPOR_SUZGEC_ISLEMLERI.sayi;
 
 function rMetin(v) { return String(v == null ? "" : v).toLocaleLowerCase("tr-TR").trim(); }
 function rSayi(v) { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; }
+// 7b-1 (17 Aralık, 937): yetki nedeniyle GİZLİ sayı hücresinin işareti (satır nesnesinde sayı yerine konur). `rSayi` NaN / null'ı 0
+// sayıyordu: "<100" süzgeci gizli tutarlı satırı 0 diye EŞLEŞTİRİR, ">100" ELERDİ — ikisi de gizli tutar hakkında bilgi verir.
+// SEÇİM: gizli satır sayı süzgecinde "bilinemez" — ne eşleşir ne elenir; gösterilir ve hücresi "gizli" yazar (210 eşik
+// süzgeciyle aynı seçim). Gizli olmayan bozuk değer bu işareti TAŞIMAZ (eski davranış: rSayi 0).
+const RAPOR_GIZLI_SAYI = Object.freeze({ raporGizliSayi: true });
 function rSayiMi(tip) { return tip === "sayi" || tip === "para"; }
 
 // Boş tanım: sütunlar hepsi seçili, gruplama yok.
@@ -207,7 +212,7 @@ function raporKolonAra(satirlar, alanlar, kolonAramalari) {
   const kosullar = Object.entries(kolonAramalari || {}).map(([k, girdi]) => {
     const alan = alanIndex[k];
     if (!alan || alan.tip === "resim" || String(girdi || "").trim() === "") return null;
-    if (rSayiMi(alan.tip)) { const kosul = raporSayiKosulu(girdi); return kosul ? (r) => kosul(rSayi(r[k])) : null; }
+    if (rSayiMi(alan.tip)) { const kosul = raporSayiKosulu(girdi); return kosul ? (r) => r[k] === RAPOR_GIZLI_SAYI || kosul(rSayi(r[k])) : null; }
     // Tarih kutusuna "12.09.2026" (ekranda görünen biçim) yazılırsa kayıttaki "2026-09-12" ile eşlensin.
     const q = alan.tip === "tarih" ? raporTarihGirdisi(girdi) : rMetin(girdi);
     return (r) => rMetin(r[k]).includes(q);

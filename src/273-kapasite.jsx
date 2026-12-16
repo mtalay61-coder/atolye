@@ -405,17 +405,23 @@ function amortismanAraligi(tutarTL, tarih, ay, aralik) {
 }
 
 // Dönem amortismanı, gider kartı adına göre: { toplam, kartlar: { "Kalıp Amortismanı": x } }
+// 7b-1 (17 Aralık, 937): alım tutarı gizliyse (maskeli cari hareketi) `demirbasTL` 0 verir, pay 0 → kart sessizce düşerdi. Gizli
+// alımın bu döneme payı VARSA (büyük bir sınama tutarıyla aralık sınanır — yuvarlama 0 vermesin) kart ve toplam NaN (gizli) olur; `gizli: true` nedeni söyler (247).
+// Gizli yoksa sonuç aynen.
 function donemAmortismani(cariler, kurlar, aralik, kapsar) {
-  const kartlar = {}; let toplam = 0;
+  const kartlar = {}; let toplam = 0; let gizli = false;
   demirbasAlimlari(cariler).forEach(({ h }) => {
     if (kapsar && !kapsar(h.defter)) return;
-    const v = amortismanAraligi(demirbasTL(h, kurlar), h.tarih, h.demirbas.amortismanAy, aralik);
-    if (!v) return;
+    const tutarGizli = cariTutarGizliMi(h);
+    const v0 = amortismanAraligi(tutarGizli ? 1e6 : demirbasTL(h, kurlar), h.tarih, h.demirbas.amortismanAy, aralik);
+    if (!v0) return;
+    const v = tutarGizli ? NaN : v0;
+    if (tutarGizli) gizli = true;
     const ad = `${h.demirbas.tur || "Demirbaş"} Amortismanı`;
     kartlar[ad] = Math.round(((kartlar[ad] || 0) + v) * 100) / 100;
     toplam += v;
   });
-  return { toplam: Math.round(toplam * 100) / 100, kartlar };
+  return { toplam: Math.round(toplam * 100) / 100, kartlar, ...(gizli ? { gizli: true } : {}) };   // gizli yoksa sonuç eskisiyle birebir
 }
 
 // Ürünün çift başı demirbaş payı: { toplam, satirlar: [{ ad, tur, alim, omur, pay }] }

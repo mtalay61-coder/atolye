@@ -71,6 +71,14 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
   const kapsar = (d) => defterKapsar(d, defter);
   const kurlar = (muhasebe && muhasebe.kurlar) || {};
   const kurEksik = new Set();
+  // 7b-1 (17 Aralık, 937): NaN'ın NEDENİ. Gizli girdi NaN olarak taşınır; ama gizli OLMAYAN, sayı da olmayan (bozuk) tutar da
+  // NaN (döviz) ya da metin birleştirme (TL: `"abc" || 0`) üretiyordu ve ekranda "gizli" yazıyordu. Artık bozuk tutar açıkça NaN
+  // ve `bozukGirdi`; gizli girdi `gizliGirdi`. Gösterim (`hesaplanamazDurumu`): gizli varsa "gizli", yoksa "hatalı veri".
+  // SINIR: neden RAPOR düzeyinde tutulur — hem gizli hem bozuk girdi olan raporda yalnız bozuktan NaN olan bir toplam da "gizli"
+  // yazar (gizli öncelikli). Rakam yine gösterilmez; yalnız etiket kabadır.
+  let gizliGirdi = false; let bozukGirdi = false;
+  const gz = () => { gizliGirdi = true; return NaN; };
+  const kzT = (t, pb) => { if (t != null && t !== "" && !Number.isFinite(Number(t))) { bozukGirdi = true; return NaN; } return kzTL(t, pb, kurlar, kurEksik); };
 
   // ---- 1) SATIŞ GELİRİ ve SMM — stok hareketlerinden.
   // Cari hareketinden değil stok hareketinden okunuyor: fişin PARA ayağı cari defterinde,
@@ -108,15 +116,15 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
       if (d && d.kurYok) kurEksik.add(d.kurYok);
       // 7b-1 (17 Aralık, M7b1-fk): reçete hammaddesinin son alış fiyatı gizli (077) → maliyet gizli (NaN). Eskiden `d.hammadde > 0`
       // tutmayınca kart alış fiyatına düşülüyordu: gizli fiyat yerine başka bir rakam. Kartın kendi alış fiyatı gizliyse de aynı.
-      if (d && d.gizli) deger = NaN;
-      else if (!(d && d.hammadde > 0) && finansKartFiyatGizliMi(p, "alisFiyati")) deger = NaN;
+      if (d && d.gizli) deger = gz();
+      else if (!(d && d.hammadde > 0) && finansKartFiyatGizliMi(p, "alisFiyati")) deger = gz();
       else if (d && d.hammadde > 0) deger = d.hammadde;
       else { deger = alisFiyatiTL(p, kurlar); if (parseFloat(p.alisFiyati) > 0) kurYoksa(alisPbKodu(p)); }
     } else {
       const bf = hammaddeBirimFiyati(p, h.renk, h.beden, kurlar, maliyetBaglami);
       if (bf.kendiFiyat > 0) kurYoksa(bf.pb);
       // 7b-1 (17 Aralık, M7b1-fk): alış yok ve kart alış fiyatı gizli → maliyet gizli (karttan okunan 0 değil). Gizli son alış zaten NaN.
-      deger = bf.kaynak === "Kart" && finansKartFiyatGizliMi(p, "alisFiyati") ? NaN : bf.tl;
+      deger = (bf.kaynak === "Kart" && finansKartFiyatGizliMi(p, "alisFiyati")) || bf.gizli ? gz() : bf.tl;
     }
     birimMaliyetOnbellek.set(anahtar, deger);
     return deger;
@@ -138,10 +146,10 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
       // 7b-1 (17 Aralık, M7b1-fk): cari ayağının tutarı / matrahı gizli → gelir gizli (NaN). Eskiden `ch.tutar || 0` → 0 gelir.
       // Matrah gizliyken KDV dahil tutar da kullanılmaz (gelir matrahtır).
       if (ch && typeof ch.matrah !== "number" && (cariTutarGizliMi(ch) || hareketEkAlanGizliMi(ch, "matrah"))) {
-        gelir = NaN;
+        gelir = gz();
       } else if (ch) {
         const net = typeof ch.matrah === "number" ? ch.matrah : (ch.tutar || 0);
-        gelir = kzTL(net, ch.paraBirimi, kurlar, kurEksik);
+        gelir = kzT(net, ch.paraBirimi);
       } else if (h.birimFiyat) {
         gelir = kzTL(h.birimFiyat * adet, h.paraBirimi, kurlar, kurEksik);
       } else {
@@ -170,10 +178,10 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
       // (kasa TL çıksa da gider USD tutulmuş olabilir); yoksa kasanın kendi tutarı.
       // 7b-1 (17 Aralık, M7b1-fk): maskeli kasa / banka hareketinde tutar ve çevrim alanları yoktur; hangisi kullanılacak olsa
       // bilinmediği için biri gizliyse tutar gizli (NaN — `kzTL` NaN'ı `|| 0` ile sıfırlardı). Gider grubu / kart toplamı gizli olur.
-      const tutar = ["tutar", "karsiTutar", "resmiTutar"].some((a) => alanGizliMi(h, a)) ? NaN
-        : (defter === "Resmi" && h.resmiPB && h.resmiTutar != null) ? kzTL(h.resmiTutar, h.resmiPB, kurlar, kurEksik)
-        : (defter !== "Resmi" && h.karsiPB && h.karsiTutar != null) ? kzTL(h.karsiTutar, h.karsiPB, kurlar, kurEksik)
-        : kzTL(h.tutar || 0, hes.paraBirimi, kurlar, kurEksik);
+      const tutar = ["tutar", "karsiTutar", "resmiTutar"].some((a) => alanGizliMi(h, a)) ? gz()
+        : (defter === "Resmi" && h.resmiPB && h.resmiTutar != null) ? kzT(h.resmiTutar, h.resmiPB)
+        : (defter !== "Resmi" && h.karsiPB && h.karsiTutar != null) ? kzT(h.karsiTutar, h.karsiPB)
+        : kzT(h.tutar || 0, hes.paraBirimi);
       if (h.yon === "Giriş") { digerGelir += tutar; return; }
       giderToplam += tutar;
       const anahtar = kart.grup || "yonetim";
@@ -216,7 +224,7 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
       // işçilik hareketi yok. Yöne bakmak eski kayıtları ya da yenileri rapordan düşürürdü.
       if (!kzTarihUygun(h.tarih, aralik) || !kapsar(h.defter)) return;
       // 7b-1 (17 Aralık, M7b1-fk): gizli işçilik tutarı NaN (0 değil) → işçilik ve kâr gizli.
-      const tutar = cariTutarGizliMi(h) ? NaN : kzTL(h.tutar || 0, h.paraBirimi, kurlar, kurEksik);
+      const tutar = cariTutarGizliMi(h) ? gz() : kzT(h.tutar || 0, h.paraBirimi);
       uretimIscilik += tutar;
       iscilikDetay[c.unvan] = (iscilikDetay[c.unvan] || 0) + tutar;
     });
@@ -231,7 +239,7 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
       if (!kart) return;
       if (!kzTarihUygun(h.tarih, aralik) || !kapsar(h.defter)) return;
       // 7b-1 (17 Aralık, M7b1-fk): gizli maaş / işçilik tutarı NaN — gider kartı ve toplam gizli.
-      const tutar = cariTutarGizliMi(h) ? NaN : kzTL(h.tutar || 0, h.paraBirimi, kurlar, kurEksik);
+      const tutar = cariTutarGizliMi(h) ? gz() : kzT(h.tutar || 0, h.paraBirimi);
       giderToplam += tutar;
       const anahtar = kart.grup || "uretim";
       if (!gruplar[anahtar]) gruplar[anahtar] = { toplam: 0, kartlar: {} };
@@ -248,7 +256,7 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
       if (!kart) return;
       if (!kzTarihUygun(h.tarih, aralik) || !kapsar(h.defter)) return;
       // 7b-1 (17 Aralık, M7b1-fk): gizli maaş / işçilik tutarı NaN — gider kartı ve toplam gizli.
-      const tutar = cariTutarGizliMi(h) ? NaN : kzTL(h.tutar || 0, h.paraBirimi, kurlar, kurEksik);
+      const tutar = cariTutarGizliMi(h) ? gz() : kzT(h.tutar || 0, h.paraBirimi);
       giderToplam += tutar;
       const anahtar = kart.grup || "uretim";
       if (!gruplar[anahtar]) gruplar[anahtar] = { toplam: 0, kartlar: {} };
@@ -259,8 +267,10 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
 
   // BAĞIMSIZ STOK GİRİŞ/ÇIKIŞ (v1.694, 246): giriş Diğer gelir, çıkış kartının grubunda gider.
   const sm = stokManuelToplamlari(tanimlar, stok, kurlar, (t) => kzTarihUygun(t, aralik));
-  if (sm.girisKart && sm.giris > 0) digerGelir += sm.giris;
-  if (sm.cikisKart && sm.cikis > 0) {
+  // 7b-1 (937): gizli birim fiyatlı stok fişi toplamı NaN (246) — `NaN > 0` yanlış olduğu için sessizce DÜŞERDİ (0 sayılmak).
+  if (sm.girisGizli || sm.cikisGizli) gizliGirdi = true;
+  if (sm.girisKart && (sm.giris > 0 || sm.girisGizli)) digerGelir += sm.giris;
+  if (sm.cikisKart && (sm.cikis > 0 || sm.cikisGizli)) {
     giderToplam += sm.cikis;
     const anahtar = sm.cikisKart.grup || "uretim";
     if (!gruplar[anahtar]) gruplar[anahtar] = { toplam: 0, kartlar: {} };
@@ -270,6 +280,7 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
   // DEMİRBAŞ AMORTİSMANI (v1.705.0, 273): makine/kalıp/bıçak alımının bu döneme düşen aylık payı, "Üretim" grubunda
   // "Makine Amortismanı" gibi kartlara. Alım hareketi (Alış) rapora tam girmiyor; yalnız bu pay → çift sayım yok.
   const amort = donemAmortismani(cariler, kurlar, aralik, kapsar);
+  if (amort.gizli) gizliGirdi = true;   // 7b-1 (937): gizli alımın dönem payı NaN (273)
   Object.entries(amort.kartlar).forEach(([ad, v]) => {
     giderToplam += v;
     if (!gruplar.uretim) gruplar.uretim = { toplam: 0, kartlar: {} };
@@ -280,11 +291,14 @@ function karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem, defter
   const netKar = brutKar - giderToplam + digerGelir;
   // ATÖLYE İÇİ BÖLÜMLER (v1.585.0): bölümün dönem tahakkuku (ürünlere yüklenen parça başı) − maaşları.
   const bolumler = ((tanimlar && tanimlar.bolumler) || []).map((b) => ({ id: b.id, ad: b.ad,
-    ...bolumKarZarar(b, uretim, cariler, (t) => kzTarihUygun(t, aralik)) }));
+    // 7b-1 (937): gizli maaşlı bölümde maaş / kâr gizli (246 `bolumKarZararGizliDahil`; 015 `bolumKarZarar` 0 sayıyordu).
+    ...bolumKarZararGizliDahil(b, uretim, cariler, (t) => kzTarihUygun(t, aralik)) }));
+  if (bolumler.some((b) => b.gizli)) gizliGirdi = true;
   return {
     aralik, satisGeliri, smm, fiyatsizSatir, uretimIscilik, iscilikDetay, brutKar, giderToplam, digerGelir, netKar, bolumler,
     gruplar, satisKalemleri,
     kurEksik: [...kurEksik],
+    hesaplanamazDurumu: gizliGirdi ? "gizli" : bozukGirdi ? "bozuk" : "tamam",
     // Gider kartı hiç yoksa kullanıcıya yol göstermek için.
     kartYok: (giderKartlari || []).length === 0,
   };
@@ -299,7 +313,8 @@ function KarZararPaneli({ stok, cariler, muhasebe, giderKartlari, tanimlar, uret
   const sonuc = karZararHesapla({ stok, cariler, muhasebe, giderKartlari, donem: etkinDonem, defter, uretim, tanimlar });
   const [acikBolum, setAcikBolum] = useState(null);   // bölüm dökümü (v1.586.0)
   // 7b-1 (17 Aralık, M7b1-fk): gizli kalem NaN taşır → "gizli" (eskiden "NaN ₺" ya da 0).
-  const para = (v) => (Number.isNaN(v) ? GIZLI_HUCRE : `${Math.round(v).toLocaleString("tr-TR")} ₺`);
+  // 937: NaN'ın metni kaynaktan — rapor düzeyindeki neden (`hesaplanamazDurumu`): gizli → "gizli", aksi → "hatalı veri".
+  const para = (v) => (Number.isNaN(v) ? hesaplanamazMetni(sonuc.hesaplanamazDurumu) : `${Math.round(v).toLocaleString("tr-TR")} ₺`);
   const gizliMi = (v) => Number.isNaN(v);
 
   const satir = (etiket, deger, renk, kalin, ipucu) => (
@@ -407,7 +422,7 @@ function KarZararPaneli({ stok, cariler, muhasebe, giderKartlari, tanimlar, uret
               <div key={g.key} data-kz-grup={g.key} style={{ borderBottom: "1px solid var(--erp-head)", padding: "8px 12px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span style={{ flex: 1, fontSize: 13, fontWeight: 700, color: "var(--erp-text)" }}>{g.ad}</span>
-                  <span className="mono" style={{ fontSize: 11, color: "var(--erp-text-3)" }}>{oranGizli ? GIZLI_HUCRE : `%${oran.toFixed(0)}`}</span>
+                  <span className="mono" style={{ fontSize: 11, color: "var(--erp-text-3)" }}>{oranGizli ? hesaplanamazMetni(sonuc.hesaplanamazDurumu) : `%${oran.toFixed(0)}`}</span>
                   <span className="mono" style={{ fontSize: 13, fontWeight: 700, color: "var(--erp-warn)" }}>{para(veri.toplam)}</span>
                 </div>
                 {/* Oran çubuğu: sayıyı okumadan da hangi grubun ağır bastığı görünsün. */}
@@ -442,10 +457,10 @@ function KarZararPaneli({ stok, cariler, muhasebe, giderKartlari, tanimlar, uret
               {/* DÖNEM ÇİFT BAŞI GERÇEK (v1.744.32): seçili dönemin maaşı ÷ dönemde bölümün yaptığı adet (boş aylar dahil). */}
               <span className="mono" data-kz-bolum-cift={b.ad} style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-text)" }}
                 title="Seçili dönemin bölüm maaşı ÷ dönemde bölüm personelinin teslim ettiği adet">
-                çift başı {b.adet > 0 ? `${(Math.round((b.maas / b.adet) * 100) / 100).toLocaleString("tr-TR")} ₺` : "—"}
+                çift başı {b.gizli ? GIZLI_HUCRE : b.adet > 0 ? `${(Math.round((b.maas / b.adet) * 100) / 100).toLocaleString("tr-TR")} ₺` : "—"}
               </span>
-              <span className="mono" data-kz-bolum-kar={b.ad} style={{ fontSize: 14, fontWeight: 700, color: b.kar >= 0 ? "var(--erp-ok)" : "var(--erp-danger)" }}>
-                {b.kar >= 0 ? "kâr" : "zarar"} {para(Math.abs(b.kar))}
+              <span className="mono" data-kz-bolum-kar={b.ad} style={{ fontSize: 14, fontWeight: 700, color: b.gizli ? "var(--erp-text-3)" : b.kar >= 0 ? "var(--erp-ok)" : "var(--erp-danger)" }}>
+                {b.gizli ? `kâr / zarar ${GIZLI_HUCRE}` : <>{b.kar >= 0 ? "kâr" : "zarar"} {para(Math.abs(b.kar))}</>}
               </span>
             </div>
             {acikBolum === b.id && (() => {
@@ -454,6 +469,10 @@ function KarZararPaneli({ stok, cariler, muhasebe, giderKartlari, tanimlar, uret
               const bolum = ((tanimlar && tanimlar.bolumler) || []).find((x) => x.id === b.id);
               if (!bolum) return null;
               const aylik = bolumAylikDokum(bolum, uretim, cariler);
+              // 7b-1 (937): döküm 015'te maaşı `|| 0` ile sayar. Bölüm maaşlarından biri gizliyse (aylık: tüm zamanlar; sezon: dönem)
+              // maaştan türeyen sütunlar (maaş, verim, çift başı, kâr) "gizli" — tahakkuk ve adet maaştan bağımsız, gösterilir.
+              const aylikGizli = bolumMaasGizliMi(bolum, cariler, null);
+              const ayGizli = (k) => aylikGizli && bolumMaasGizliMi(bolum, cariler, (t) => String(t || "").slice(0, 7) === k.ay);
               const girisler = bolumGirisleri(bolum, uretim, cariler, (t) => kzTarihUygun(t, sonuc.aralik));
               const kisiler = bolumPersonelDokumu(girisler);
               const sezon = bolumSezonDokumu(bolum, uretim, cariler, siparisler, (t) => kzTarihUygun(t, sonuc.aralik));
@@ -473,10 +492,10 @@ function KarZararPaneli({ stok, cariler, muhasebe, giderKartlari, tanimlar, uret
                               <td className="mono" style={{ ...td, textAlign: "left", fontWeight: 700 }}>{k.ay}</td>
                               <td className="mono" style={td}>{k.adet.toLocaleString("tr-TR")}</td>
                               <td className="mono" style={td}>{para(k.tahakkuk)}</td>
-                              <td className="mono" style={td}>{para(k.maas)}</td>
-                              <td className="mono" style={{ ...td, fontWeight: 700, color: k.verim == null ? "var(--erp-text-3)" : k.verim >= 100 ? "var(--erp-ok)" : "var(--erp-danger)" }}>{yuzde(k.verim)}</td>
-                              <td className="mono" style={td}>{k.ciftMaliyeti == null ? "—" : `${(Math.round(k.ciftMaliyeti * 100) / 100).toLocaleString("tr-TR")} ₺`}</td>
-                              <td className="mono" style={{ ...td, fontWeight: 700, color: k.kar >= 0 ? "var(--erp-ok)" : "var(--erp-danger)" }}>{para(k.kar)}</td>
+                              <td className="mono" style={td}>{ayGizli(k) ? GIZLI_HUCRE : para(k.maas)}</td>
+                              <td className="mono" style={{ ...td, fontWeight: 700, color: k.verim == null || ayGizli(k) ? "var(--erp-text-3)" : k.verim >= 100 ? "var(--erp-ok)" : "var(--erp-danger)" }}>{ayGizli(k) ? GIZLI_HUCRE : yuzde(k.verim)}</td>
+                              <td className="mono" style={td}>{ayGizli(k) ? GIZLI_HUCRE : k.ciftMaliyeti == null ? "—" : `${(Math.round(k.ciftMaliyeti * 100) / 100).toLocaleString("tr-TR")} ₺`}</td>
+                              <td className="mono" style={{ ...td, fontWeight: 700, color: ayGizli(k) ? "var(--erp-text-3)" : k.kar >= 0 ? "var(--erp-ok)" : "var(--erp-danger)" }}>{ayGizli(k) ? GIZLI_HUCRE : para(k.kar)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -494,8 +513,8 @@ function KarZararPaneli({ stok, cariler, muhasebe, giderKartlari, tanimlar, uret
                             <tr key={z.sezon} data-kz-bolum-sezon-satir={z.sezon}>
                               <td style={{ ...td, textAlign: "left", fontWeight: 700 }}>{z.sezon}</td>
                               <td className="mono" style={td}>{z.adet.toLocaleString("tr-TR")}</td>
-                              <td className="mono" style={td}>{para(z.maliyet)}</td>
-                              <td className="mono" style={{ ...td, fontWeight: 700 }}>{z.ciftMaliyeti == null ? "—" : `${z.ciftMaliyeti.toLocaleString("tr-TR")} ₺`}</td>
+                              <td className="mono" style={td}>{b.gizli ? GIZLI_HUCRE : para(z.maliyet)}</td>
+                              <td className="mono" style={{ ...td, fontWeight: 700 }}>{b.gizli ? GIZLI_HUCRE : z.ciftMaliyeti == null ? "—" : `${z.ciftMaliyeti.toLocaleString("tr-TR")} ₺`}</td>
                               <td className="mono" style={td}>{z.receteOrtalamasi == null ? "—" : `${z.receteOrtalamasi.toLocaleString("tr-TR")} ₺`}</td>
                             </tr>
                           ))}

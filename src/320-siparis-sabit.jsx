@@ -53,11 +53,15 @@ function siparisOdemeOzeti(siparis, cari, siparisToplami, siparisPB) {
   // 7b-1 (17 Aralık, M7b1-fk): tutarı gizli ödeme 0 sayılmaz — o para biriminin toplamı NaN (ekranda "gizli"),
   // `gizli: true` döner; "ödenen/kalan" eksik veriden hesaplanmaz. Gizli yoksa eski toplam aynen.
   let gizli = false;
+  // 937: gizli PB ayrı kümede — eskiden NaN yazıldıktan SONRA gelen görünür ödeme `(NaN || 0) + t` ile NaN'ı silip kısmi toplamı
+  // (gizli tutarı farkla ele veren rakamı) geri getiriyordu (sıra: gizli ödeme önce, görünür sonra).
+  const gizliPB = new Set();
   odemeler.forEach((h) => {
     const pb = h.paraBirimi || "TRY";
-    if (cariTutarGizliMi(h)) { gizli = true; toplamlar[pb] = NaN; return; }
+    if (cariTutarGizliMi(h)) { gizli = true; gizliPB.add(pb); return; }
     toplamlar[pb] = (toplamlar[pb] || 0) + (Number(h.tutar) || 0);
   });
+  gizliPB.forEach((pb) => { toplamlar[pb] = NaN; });
   const pb = siparisPB || "TRY";
   const odenen = gizli && Number.isNaN(toplamlar[pb]) ? NaN : (toplamlar[pb] || 0);
   // KDV DAHİL KARŞILAŞTIRMA (v1.639.0, denetim): teslim fişi cariye KDV DAHİL yazılıyor (078) ve tahsilat KDV dahil

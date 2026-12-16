@@ -80,4 +80,58 @@ ok("defter onarımı: maskeli defter kopyasının gizliAlanlar listesi harekete 
   const h = E.defterdenEksikAlanlariTamamla(cariler, [], defter).cariler[0].hareketler[0];
   assert.equal(h.gizliAlanlar, undefined); assert.equal(h.islemTipi, "Satış"); assert.equal(h.tutar, 7);
 });
+// 7b-1 (17 Aralık, 937): gizli ≠ bozuk. Gizli değer toplamlara 0 olarak girmez; gerçek bozuk veri "hatalı veri" diye ayrı görünür.
+ok("tutarDurumu: gizli / bozuk / tamam; boş (gizli değil) bugünkü gibi tamam", () => {
+  assert.equal(E.tutarDurumu(gizli("g")), "gizli");
+  assert.equal(E.tutarDurumu(acik("a", 12.5)), "tamam");
+  assert.equal(E.tutarDurumu(acik("a", 0)), "tamam", "açık sıfır bozuk değil");
+  assert.equal(E.tutarDurumu(acik("a", "abc")), "bozuk");
+  assert.equal(E.tutarDurumu(acik("a", NaN)), "bozuk", "gizli işareti olmayan NaN gizli SAYILMAZ");
+  assert.equal(E.tutarDurumu({ id: "x", yon: "Borç" }), "tamam", "listesiz eksik tutar: eski kayıt, bugünkü davranış");
+  assert.equal(E.tutarDurumu({ id: "x", tutar: "" }), "tamam");
+  assert.equal(E.tutarDurumu({ id: "k", karsiTutar: undefined, gizliAlanlar: ["karsiTutar"] }, "karsiTutar"), "gizli");
+  assert.equal(E.tutarDurumu({ ...acik("a", 5), gizliAlanlar: ["tutar"] }), "tamam", "değer varsa gizli sayılmaz");
+});
+ok("durumBirlestir: gizli > bozuk > tamam", () => {
+  assert.equal(E.durumBirlestir("tamam", "tamam"), "tamam");
+  assert.equal(E.durumBirlestir("tamam", "bozuk"), "bozuk");
+  assert.equal(E.durumBirlestir("bozuk", "gizli"), "gizli");
+  assert.equal(E.durumBirlestir(undefined, "tamam"), "tamam");
+});
+ok("gizliToplamEkle: gizli / bozuk toplama girmez, kısmi toplam gösterilmez; gizli yoksa toplam aynen", () => {
+  const l = (xs) => xs.reduce((acc, h) => E.gizliToplamEkle(acc, E.tutarDurumu(h), h.tutar), undefined);
+  const bic = (v) => `${v} ₺`;
+  assert.deepEqual(l([acik("a", 100), acik("b", 30)]), { toplam: 130, durum: "tamam" });
+  assert.equal(E.gizliToplamMetni(l([acik("a", 100), acik("b", 30)]), bic), "130 ₺");
+  const g = l([acik("a", 100), gizli("g")]);
+  assert.equal(g.durum, "gizli"); assert.equal(E.gizliToplamMetni(g, bic), "gizli", "100 ₺ (kısmi) DEĞİL, 0 DEĞİL");
+  const b = l([acik("a", 100), acik("b", "abc")]);
+  assert.equal(b.durum, "bozuk"); assert.equal(E.gizliToplamMetni(b, bic), E.BOZUK_HUCRE);
+  assert.equal(E.BOZUK_HUCRE, "hatalı veri");
+  assert.equal(E.gizliToplamMetni(l([acik("b", "abc"), gizli("g")]), bic), "gizli", "ikisi birden: gizli öncelikli");
+  assert.equal(E.gizliToplamMetni(undefined, bic), "0 ₺", "boş liste: 0 (eski davranış)");
+  const once = { toplam: 5, durum: "tamam" }; E.gizliToplamEkle(once, "gizli"); assert.deepEqual(once, { toplam: 5, durum: "tamam" }, "saf: girdi değişmez");
+});
+ok("hesaplanamazMetni / kapsamTutarDurumu / cariTutarMetni: NaN tek başına 'gizli' demez — neden kaynaktan", () => {
+  assert.equal(E.hesaplanamazMetni("gizli"), "gizli"); assert.equal(E.hesaplanamazMetni("bozuk"), "hatalı veri");
+  assert.equal(E.kapsamTutarDurumu([acik("a", 1), acik("b", "x")]), "bozuk");
+  assert.equal(E.kapsamTutarDurumu([acik("a", 1), gizli("g"), acik("b", "x")]), "gizli");
+  assert.equal(E.kapsamTutarDurumu([]), "tamam");
+  assert.equal(E.cariTutarMetni(NaN, "₺", "bozuk"), "hatalı veri"); assert.equal(E.cariTutarMetni(NaN, "₺", "gizli"), "gizli");
+  assert.equal(E.cariTutarMetni(NaN, "₺"), "gizli", "durum verilmezse eski etiket");
+});
+ok("sayı süzgeci (245 raporKolonAra): gizli hücre 'bilinemez' — ne eşleşir ne elenir; gizli değilse eski süzgeç", () => {
+  const sat = [{ k: 1, t: 50 }, { k: 2, t: 500 }, { k: 3, t: E.RAPOR_GIZLI_SAYI }, { k: 4, t: null }];
+  const al = [{ anahtar: "t", tip: "sayi" }];
+  assert.deepEqual(E.raporKolonAra(sat, al, { t: ">100" }).map((r) => r.k), [2, 3]);
+  assert.deepEqual(E.raporKolonAra(sat, al, { t: "<100" }).map((r) => r.k), [1, 3, 4], "null eskisi gibi 0 sayılır; gizli 0 sayılmaz");
+  assert.deepEqual(E.raporKolonAra(sat, al, { t: "" }).map((r) => r.k), [1, 2, 3, 4]);
+});
+ok("tumFisleriTopla: toplamDurumu tek kaynak — gizli kalemli fiş 'gizli', bozuk 'bozuk', gizli yoksa 'tamam' ve toplam aynen", () => {
+  const c = (h) => [{ id: "c1", unvan: "X", tip: "Müşteri", hareketler: h }];
+  const f1 = E.tumFisleriTopla(c([acik("a", 100, { fisNo: "SF-1" }), acik("b", 20, { fisNo: "SF-1" })]), [])[0];
+  assert.equal(f1.toplam, 120); assert.equal(f1.toplamDurumu, "tamam");
+  assert.equal(E.tumFisleriTopla(c([acik("a", 100, { fisNo: "SF-2" }), gizli("g", { fisNo: "SF-2" })]), [])[0].toplamDurumu, "gizli");
+  assert.equal(E.tumFisleriTopla(c([acik("a", 100, { fisNo: "SF-3" }), acik("b", "x", { fisNo: "SF-3" })]), [])[0].toplamDurumu, "bozuk");
+});
 console.log(`birim-cari-bakiye-gizli: ${n}/${n}`);

@@ -59,9 +59,10 @@ function uretimHammaddeCikislari(stok, kurlar) {
       if (h.kaynak !== "Üretim" || !h.fisNo || /-Giriş$/.test(h.fisNo)) return;
       const m = -(parseFloat(h.miktar) || 0);
       if (!m) return;
-      let tl = 0;
-      try { tl = (hammaddeBirimFiyati(p, h.renk, h.beden, kurlar || {}) || {}).tl || 0; } catch (e) { tl = 0; }
+      let tl = 0; let gizli = false;
+      try { const bf = hammaddeBirimFiyati(p, h.renk, h.beden, kurlar || {}) || {}; gizli = stokBirimFiyatGizliMi(p, bf); tl = bf.tl || 0; } catch (e) { tl = 0; }
       const f = fisler[h.fisNo] || (fisler[h.fisNo] = { fisNo: h.fisNo, tarih: String(h.tarih || "").slice(0, 10), tutar: 0, kalem: 0, siparisNo: h.siparisNo });
+      if (gizli) f.gizli = true;   // 7b-1 (937): gizli birim fiyat 0 sayılmaz — fiş tutarı gizli
       f.tutar += m * tl;
       f.kalem += 1;
     });
@@ -79,7 +80,7 @@ function kartUretimHareketleri(tanimlar, cariler, stok, kurlar, kartId) {
   satisAlisKartHareketleri(tanimlar, cariler, kurlar, kartId).forEach((h) => liste.push(h));
   const hk = hammaddeCikisGiderKarti(tanimlar);
   if (hk && hk.id === kartId) {
-    uretimHammaddeCikislari(stok, kurlar).forEach((f) => liste.push({ id: `uhc-${f.fisNo}`, fisNo: f.fisNo, tarih: f.tarih, tutar: Math.round(f.tutar * 100) / 100,
+    uretimHammaddeCikislari(stok, kurlar).forEach((f) => liste.push({ id: `uhc-${f.fisNo}`, fisNo: f.fisNo, tarih: f.tarih, ...stokKartTutari(f.tutar, f.gizli),
       yon: "Çıkış", paraBirimi: "TRY", hesapAd: `Hammadde çıkışı · ${f.kalem} kalem`, aciklama: `Üretim ${f.siparisNo || ""} hammadde tüketimi`, uretimKarsiligi: true }));
   }
   return liste;
@@ -91,7 +92,7 @@ function karsiliksizUretimFisleri(tanimlar, cariler, stok, kurlar) {
   const hammadde = hammaddeCikisGiderKarti(tanimlar) ? [] : uretimHammaddeCikislari(stok, kurlar);
   const kv = (id) => id && ((tanimlar && tanimlar.giderKartlari) || []).some((k) => k.id === id);
   const manuel = stokManuelFisleri(stok, kurlar);
-  const stokSayisi = manuel.filter((f) => (f.giris > 0 && !kv(tanimlar && tanimlar.stokGirisGelirKartId)) || (f.cikis > 0 && !kv(tanimlar && tanimlar.stokCikisGiderKartId))).length;
+  const stokSayisi = manuel.filter((f) => ((f.giris > 0 || f.girisGizli) && !kv(tanimlar && tanimlar.stokGirisGelirKartId)) || ((f.cikis > 0 || f.cikisGizli) && !kv(tanimlar && tanimlar.stokCikisGiderKartId))).length;
   const satisAlisSayisi = satisAlisFisleri(cariler, kurlar).filter((f) => !kv(f.tip === "Satış" ? (tanimlar && tanimlar.satisGelirKartId) : (tanimlar && tanimlar.alisGiderKartId))).length;
   // MAAŞ (v1.697): bölümünün gider kartı olmayan maaş fişleri (015 maasGiderKarti).
   let maasSayisi = 0;
@@ -254,15 +255,24 @@ function otomatikGiderKartiMi(tanimlar, k) {
 // karşılığı olmayan tek stok hareketidir. Ürün ne olursa olsun hepsi TEK karta: girişler `stokGirisGelirKartId`
 // (gelir), çıkışlar `stokCikisGiderKartId` (gider). Tutar = miktar × birim fiyat (maliyetle aynı `hammaddeBirimFiyati`).
 // Açılış (ACILIS-) devirdir, gelir/gider değildir — sayılmaz. Bunlar SMM'de olmadığı için Kâr/Zarar'a da girer.
+// 7b-1 (17 Aralık, 937): birim fiyat yetki nedeniyle gizli mi. `hammaddeBirimFiyati` (015) son alış gizliyse `{tl: NaN, gizli}`
+// döner (077); kart fiyatına düştüyse ve kartın alış fiyatı maskeliyse (248 `finansKartFiyatGizliMi`) `tl` 0'dır — ikisi de eskiden
+// `.tl || 0` ile SESSİZCE 0 sayılıyordu. Fiyat kuralından (fiyatKurallari) gelen fiyatın gizliliği burada ölçülmedi.
+function stokBirimFiyatGizliMi(p, bf) { return !!(bf && (bf.gizli || (bf.kaynak === "Kart" && finansKartFiyatGizliMi(p, "alisFiyati")))); }
+// Sentetik kart hareketinin tutarı: gizliyse tutar YOK + `gizliAlanlar: ["tutar"]` (sunucu maskesiyle aynı sözleşme — 200
+// `tutarDurumu` / `alanGizliMi` okur); değilse eskisi gibi yuvarlanmış tutar.
+function stokKartTutari(t, gizli) { return gizli ? { gizliAlanlar: ["tutar"] } : { tutar: Math.round(t * 100) / 100 }; }
 function stokManuelFisleri(stok, kurlar) {
   const fisler = {};
   (stok || []).forEach((p) => (p.hareketler || []).forEach((h) => {
     if (h.kaynak !== "Manuel" || !/^MNL-/.test(String(h.fisNo || ""))) return;
     const m = parseFloat(h.miktar) || 0;
     if (!m) return;
-    let tl = 0;
-    try { tl = (hammaddeBirimFiyati(p, h.renk, h.beden, kurlar || {}) || {}).tl || 0; } catch (e) { tl = 0; }
+    let tl = 0; let gizli = false;
+    try { const bf = hammaddeBirimFiyati(p, h.renk, h.beden, kurlar || {}) || {}; gizli = stokBirimFiyatGizliMi(p, bf); tl = bf.tl || 0; } catch (e) { tl = 0; }
     const f = fisler[h.fisNo] || (fisler[h.fisNo] = { fisNo: h.fisNo, tarih: String(h.tarih || "").slice(0, 10), giris: 0, cikis: 0, urunler: new Set() });
+    // 7b-1 (937): gizli birim fiyatlı satır o yönün tutarını gizler (0 sayılmaz; kısmi tutar da gösterilmez).
+    if (gizli) { if (m > 0) f.girisGizli = true; else f.cikisGizli = true; }
     if (m > 0) f.giris += m * tl; else f.cikis += -m * tl;
     f.urunler.add(p.ad);
   }));
@@ -273,8 +283,9 @@ function stokKartHareketleri(tanimlar, stok, kurlar, kartId) {
   if (kartId !== gi && kartId !== ci) return [];
   const l = [];
   stokManuelFisleri(stok, kurlar).forEach((f) => {
-    if (kartId === gi && f.giris > 0) l.push({ id: `sg-${f.fisNo}`, fisNo: f.fisNo, tarih: f.tarih, tutar: Math.round(f.giris * 100) / 100, yon: "Giriş", paraBirimi: "TRY", hesapAd: `Stok girişi · ${f.urunSayisi} ürün`, aciklama: "Bağımsız stok girişi", uretimKarsiligi: true });
-    if (kartId === ci && f.cikis > 0) l.push({ id: `sc-${f.fisNo}`, fisNo: f.fisNo, tarih: f.tarih, tutar: Math.round(f.cikis * 100) / 100, yon: "Çıkış", paraBirimi: "TRY", hesapAd: `Stok çıkışı · ${f.urunSayisi} ürün`, aciklama: "Bağımsız stok çıkışı", uretimKarsiligi: true });
+    // 937: gizli fiş tutarı 0 sayılıp listeden DÜŞMEZ — satır "gizli" tutarla durur (kart toplamı da gizli olur).
+    if (kartId === gi && (f.giris > 0 || f.girisGizli)) l.push({ id: `sg-${f.fisNo}`, fisNo: f.fisNo, tarih: f.tarih, ...stokKartTutari(f.giris, f.girisGizli), yon: "Giriş", paraBirimi: "TRY", hesapAd: `Stok girişi · ${f.urunSayisi} ürün`, aciklama: "Bağımsız stok girişi", uretimKarsiligi: true });
+    if (kartId === ci && (f.cikis > 0 || f.cikisGizli)) l.push({ id: `sc-${f.fisNo}`, fisNo: f.fisNo, tarih: f.tarih, ...stokKartTutari(f.cikis, f.cikisGizli), yon: "Çıkış", paraBirimi: "TRY", hesapAd: `Stok çıkışı · ${f.urunSayisi} ürün`, aciklama: "Bağımsız stok çıkışı", uretimKarsiligi: true });
   });
   return l;
 }
@@ -284,8 +295,11 @@ function stokManuelToplamlari(tanimlar, stok, kurlar, tarihUygun) {
   const giris = gk.find((k) => k.id === (tanimlar && tanimlar.stokGirisGelirKartId)) || null;
   const cikis = gk.find((k) => k.id === (tanimlar && tanimlar.stokCikisGiderKartId)) || null;
   let g = 0, c = 0;
-  stokManuelFisleri(stok, kurlar).forEach((f) => { if (tarihUygun && !tarihUygun(f.tarih)) return; g += f.giris; c += f.cikis; });
-  return { girisKart: giris, cikisKart: cikis, giris: g, cikis: c };
+  // 7b-1 (17 Aralık, 937): dönemde gizli birim fiyatlı fiş varsa o yönün toplamı NaN (gizli) — `girisGizli` / `cikisGizli` nedeni
+  // söyler (247 NaN'ı "gizli" yazarken kaynağa bakar). Gizli yoksa toplam aynen.
+  let gG = false, cG = false;
+  stokManuelFisleri(stok, kurlar).forEach((f) => { if (tarihUygun && !tarihUygun(f.tarih)) return; g += f.giris; c += f.cikis; if (f.girisGizli) gG = true; if (f.cikisGizli) cG = true; });
+  return { girisKart: giris, cikisKart: cikis, giris: gG ? NaN : g, cikis: cG ? NaN : c, girisGizli: gG, cikisGizli: cG };
 }
 
 // ================= SATIŞ / ALIŞ FİŞLERİ → GELİR / GİDER KARTI (v1.695) =================
@@ -307,6 +321,8 @@ function satisAlisFisleri(cariler, kurlar) {
     const pb = h.paraBirimi || "TRY";
     const kur = pb === "TRY" ? 1 : ((kurlar || {})[pb] || 1);
     const f = fisler[h.fisNo] || (fisler[h.fisNo] = { fisNo: h.fisNo, tip, tarih: String(h.tarih || "").slice(0, 10), tutar: 0, cari: c.unvan });
+    // 7b-1 (937): gizli cari tutarı 0 sayılmaz — fiş tutarı gizli (kart satırında "gizli").
+    if (cariTutarGizliMi(h)) f.gizli = true;
     f.tutar += (parseFloat(h.tutar) || 0) * kur;
   }));
   return Object.values(fisler);
@@ -316,6 +332,20 @@ function satisAlisKartHareketleri(tanimlar, cariler, kurlar, kartId) {
   if (kartId !== si && kartId !== ai) return [];
   return satisAlisFisleri(cariler, kurlar)
     .filter((f) => (f.tip === "Satış" && kartId === si) || (f.tip === "Alış" && kartId === ai))
-    .map((f) => ({ id: `sa-${f.fisNo}`, fisNo: f.fisNo, tarih: f.tarih, tutar: Math.round(f.tutar * 100) / 100, yon: f.tip === "Satış" ? "Giriş" : "Çıkış",
+    .map((f) => ({ id: `sa-${f.fisNo}`, fisNo: f.fisNo, tarih: f.tarih, ...stokKartTutari(f.tutar, f.gizli), yon: f.tip === "Satış" ? "Giriş" : "Çıkış",
       paraBirimi: "TRY", hesapAd: `${f.tip} fişi · ${f.cari}`, aciklama: `${f.tip} fişi`, uretimKarsiligi: true }));
+}
+
+// 7b-1 (17 Aralık, 937): BÖLÜM KÂR/ZARARINDA GİZLİ MAAŞ. `bolumKarZarar` (015) maaşı `Number(h.tutar) || 0` ile topluyor — maskeli
+// (gizli tutarlı) maaş hareketi SESSİZCE 0 sayılır, bölüm kâr gösterir. 015'e dokunmadan aynı kapsam (maaş hareketi; bölüme bağlı
+// ya da bölümsüz ama bölüm personeli; dönem süzgeci) burada yeniden okunur: kapsamda gizli maaş varsa maaş ve kâr NaN (gizli).
+function bolumMaasGizliMi(bolum, cariler, tarihUygun) {
+  if (!bolum) return false;
+  const uyeler = new Set((bolum.personel || []).map((p) => p.cariId));
+  return (cariler || []).some((c) => (c.hareketler || []).some((h) => maasHareketiMi(h)
+    && (h.bolumId === bolum.id || (!h.bolumId && uyeler.has(c.id))) && (!tarihUygun || tarihUygun(h.tarih)) && cariTutarGizliMi(h)));
+}
+function bolumKarZararGizliDahil(bolum, uretim, cariler, tarihUygun) {
+  const s = bolumKarZarar(bolum, uretim, cariler, tarihUygun);
+  return bolumMaasGizliMi(bolum, cariler, tarihUygun) ? { ...s, maas: NaN, kar: NaN, gizli: true } : s;
 }

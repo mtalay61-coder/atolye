@@ -25,7 +25,7 @@ const O = require("../ortak.js");
 const { kopruKur } = require("../gercek-pg-kopru.js");
 const KOK = O.TEST_KOK;
 const KOPRU = fs.readFileSync(path.join(__dirname, "..", "..", "depo-koprusu.js"), "utf8");
-const SABLON = process.env.K12E_SABLON || "den210y_m7d";
+const SABLON = process.env.K12E_SABLON || "den210y_m7e";
 const PSQL = `psql -U ${process.env.PGUSER || "postgres"} -h ${process.env.PGHOST || "localhost"} -X -q`;
 const MODS = ["stok", "siparis", "uretim", "cari", "muhasebe", "fisler", "tanimlar"];
 const yetki = (yaz, fiyat) => ({ ...Object.fromEntries(MODS.map((m) => [m, { goruntuleme: true, kaydetme: yaz.includes(m), duzenleme: yaz.includes(m), silme: yaz.includes(m) }])), ...(fiyat ? { fiyat } : {}) });
@@ -182,6 +182,38 @@ async function rolOlc(D, kim) {
         await kutu.uncheck(); await sayfa.waitForTimeout(2500);
         k_("yon Tanımlar: kaldırınca sunucuda cariGor", sunucuCariGor(), "false");
       }
+      // 937 — ALIŞ / SATIŞ GÖRME KUTULARI ve ŞABLON İZİN KORUMASI: cg'nin kaydı SQL ile saklanır, ölçümden sonra birebir geri
+      // konur (sonraki rollerin ölçümü değişmesin). Şablon ("Muhasebe") uygulanınca açıkça atanmış fiyat izinleri sunucuda KALMALI
+      // ve bildirim bunu söylemeli; modül kutuları şablondan gelir.
+      const cgKayit = () => D.sql(`select (k->'yetkiler')::text from public.tanimlar t, jsonb_array_elements(t.veri->'kullanicilar') k
+        where t.id='tekil' and k->>'kullaniciAdi'='k12cg'`);
+      const cgIzin = (a) => D.sql(`select coalesce((select (k->'yetkiler'->'fiyat'->>'${a}') from public.tanimlar t, jsonb_array_elements(t.veri->'kullanicilar') k
+        where t.id='tekil' and k->>'kullaniciAdi'='k12cg'), 'yok')`);
+      const cgOnce = D.sql(`select k::text from public.tanimlar t, jsonb_array_elements(t.veri->'kullanicilar') k where t.id='tekil' and k->>'kullaniciAdi'='k12cg'`);
+      for (const a of ["alisGor", "satisGor"]) {
+        const fk = sayfa.locator(`[data-fiyat-gor="${a}"][data-fiyat-gor-kullanici="k12cg"]`);
+        k_(`yon Tanımlar: cg satırında ${a} kutusu var`, await fk.count(), 1);
+        if (await fk.count() === 1) {
+          k_(`yon Tanımlar: ${a} kutusu sunucuyla aynı (kapalı)`, await fk.isChecked(), cgIzin(a) === "true");
+          await fk.check(); await sayfa.waitForTimeout(2500);
+          k_(`yon Tanımlar: ${a} işaretleyince sunucuda`, cgIzin(a), "true");
+        }
+      }
+      if (kutuSay === 1) { await kutu.check(); await sayfa.waitForTimeout(2500); }
+      const sec = sayfa.locator('[data-rol-sablonu="k12cg"]');
+      if (await sec.count() === 1) {
+        await sec.selectOption("Muhasebe"); await sayfa.waitForTimeout(2500);
+        const tost = await sayfa.evaluate(() => [...document.querySelectorAll('[data-toast="1"]')].map((x) => x.innerText).join(" | "));
+        k_("yon Tanımlar: şablon sonrası sunucuda cariGor korundu", cgIzin("cariGor"), "true");
+        k_("yon Tanımlar: şablon sonrası sunucuda alisGor korundu", cgIzin("alisGor"), "true");
+        k_("yon Tanımlar: şablon sonrası sunucuda satisGor korundu", cgIzin("satisGor"), "true");
+        k_("yon Tanımlar: şablon bildirimi korunan izinleri söylüyor", /3 izin korundu/.test(tost) && /cari tutarı görme/.test(tost), true);
+        k_("yon Tanımlar: şablonun modül kutuları uygulandı (muhasebe.goruntuleme)", /"muhasebe":\s*\{[^}]*"goruntuleme":\s*true/.test(cgKayit() || ""), true);
+      } else k_("yon Tanımlar: rol şablonu seçicisi var", 0, 1);
+      // Geri koy (SQL, birebir): ölçüm dışı yan etki bırakma.
+      D.sql(`update public.tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when k->>'kullaniciAdi'='k12cg' then '${cgOnce.replace(/'/g, "''")}'::jsonb else k end order by o)
+        from jsonb_array_elements(veri->'kullanicilar') with ordinality x(k, o))) where id='tekil'`);
+      k_("yon Tanımlar: cg kaydı ölçüm öncesine döndü", D.sql(`select k::text from public.tanimlar t, jsonb_array_elements(t.veri->'kullanicilar') k where t.id='tekil' and k->>'kullaniciAdi'='k12cg'`), cgOnce);
     }
     const yerel = await sayfa.evaluate(async () => { const al = async (a) => { try { const o = await window.storage.get(a); return o && o.value ? o.value : ""; } catch (e) { return "okunamadı"; } };
       return [await al("cari:data"), await al("muhasebe:data"), await al("fisdefter:data")].join("\n"); });

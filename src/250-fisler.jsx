@@ -22,15 +22,9 @@ const FIS_SAYFA = 100;
 // Toplama giren satırlardan biri gizliyse (200'deki seçimin aynısı: fişin kendi cari satırları, yoksa kasaya bağlı
 // cari satırı; cari satırı yoksa kasa satırları) fiş toplamı "gizli" yazılır — eksik veriden rakam gösterilmez.
 // Gizli yoksa false döner, ekran eskisiyle aynı.
-function fisToplamGizliMi(f) {
-  const hs = (f && f.hareketler) || [];
-  const tumCari = hs.filter((h) => h.kaynakTip === "cari");
-  const kendi = tumCari.filter((h) => !h.muhasebeBagId);
-  const cariSatirlari = kendi.length > 0 ? kendi : tumCari;
-  const kasaSatirlari = hs.filter((h) => h.kaynakTip === "kasa");
-  if (cariSatirlari.length || !kasaSatirlari.length) return cariSatirlari.some((h) => cariTutarGizliMi(h));
-  return kasaSatirlari.some((h) => alanGizliMi(h, "tutar"));
-}
+// 937: seçim tek kaynakta — 200 `tumFisleriTopla` `toplamDurumu`nu aynı satır seçimiyle hesaplar (önceden burada kopyasıydı).
+function fisToplamDurumu(f) { return (f && f.toplamDurumu) || "tamam"; }
+function fisToplamGizliMi(f) { return fisToplamDurumu(f) === "gizli"; }
 
 function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, uretim, onGoToCari, onGoToSiparis, onGoToUretim, onYetimFisTemizle, hedefFisNo, onHedefTuketildi, faturalar, onFaturaAc, fisDefteri }) {
   const [filtreTip, setFiltreTip] = useState("Tümü");
@@ -103,7 +97,8 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
   const kolonSuzgecVar = Object.values(kolonAra).some((v) => String(v || "").trim());
   const kolonGecen = !kolonSuzgecVar ? null : new Set(raporKolonAra(tumFisler.map((f) => ({
     key: f.key, tip: f.tip, fisNo: f.fisNo || "", cari: f.cariAd || "Dahili işlem", tarih: String(f.tarih || "").slice(0, 10),
-    siparisNo: f.siparisNo || "", defter: fisinDefteri(f) || "", toplam: Number(f.toplam) || 0,
+    // 937: gizli toplam sayı süzgecinde "bilinemez" (245 RAPOR_GIZLI_SAYI; 0 sayılmaz — SEÇİM: gösterilir, "gizli" yazar).
+    siparisNo: f.siparisNo || "", defter: fisinDefteri(f) || "", toplam: fisToplamGizliMi(f) ? RAPOR_GIZLI_SAYI : Number(f.toplam) || 0,
   })), FIS_KOLONLARI, kolonAra).map((x) => x.key));
   const filtreli = tumFisler.filter((f) => {
     if (kolonGecen && !kolonGecen.has(f.key)) return false;
@@ -446,7 +441,7 @@ function FislerModule({ tanimlar, kapsam, muhasebe, cariler, stok, siparisler, u
                   })()}
                   <span className="mono" style={{ marginLeft: "auto", fontWeight: 700, fontSize: 14 }}>
                     {/* 7b-1 (17 Aralık, M7b1-fk): toplama giren satır gizliyse rakam yerine "gizli". */}
-                    {fisToplamGizliMi(f) ? GIZLI_HUCRE : f.toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[f.paraBirimi] || f.paraBirimi}
+                    {fisToplamDurumu(f) !== "tamam" ? hesaplanamazMetni(fisToplamDurumu(f)) : f.toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[f.paraBirimi] || f.paraBirimi}
                   </span>
                   {acik ? <ChevronDown size={18} color="var(--erp-text-3)" /> : <ChevronRight size={18} color="var(--erp-text-3)" />}
                 </button>

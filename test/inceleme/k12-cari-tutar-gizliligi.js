@@ -26,7 +26,7 @@ const path = require("path");
 const fs = require("fs");
 const { execSync } = require("child_process");
 const { kopruKur } = require("../gercek-pg-kopru.js");
-const SABLON = process.env.K12_SABLON || "den210y_m7d";   // 17 Aralık: m7c + M7b1-fk (O4 yolları kapandı; tohumlu ölçüm K12F)
+const SABLON = process.env.K12_SABLON || "den210y_m7e";   // 17 Aralık: m7c + M7b1-fk (O4 yolları kapandı; tohumlu ölçüm K12F)
 const DB = `k12_${process.pid}`;
 const PSQL = `psql -U ${process.env.PGUSER || "postgres"} -h ${process.env.PGHOST || "localhost"} -X -q`;
 const SURUM = (fs.readFileSync(path.join(__dirname, "..", "..", "src", "015-sabitler.jsx"), "utf8").match(/const SURUM = "([^"]+)"/) || [])[1];

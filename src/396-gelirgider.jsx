@@ -93,11 +93,16 @@ function GelirGiderEkrani({ onFisIptal, tanimlar, onSave, muhasebe, stok, carile
   // YÖN KARTIN TÜRÜNE GÖRE (v1.695.1, kullanıcı: "neden başında - var, karışıklık var gibi"): toplam kartın kendi
   // yönünde artı. Gider kartında çıkış (+), giriş (iade) eksi; GELİR kartında giriş (+), çıkış eksi. Önceden her kart
   // gider gibi sayılıyor, satış gelirleri "-1.000 ₺" görünüyordu.
+  // 7b-1 (17 Aralık, 937): gizli tutarlı hareket (maskeli kasa / maaş / işçilik ya da gizli fiyatlı stok karşılığı, 246
+  // `stokKartTutari`) `h.tutar || 0` ile 0 sayılıyordu — kart ve grup toplamı yanlış ama inandırıcı bir rakamdı. Toplam taşıyıcı
+  // (200 `gizliToplamEkle`): gizli → "gizli", bozuk → "hatalı veri", kısmi toplam gösterilmez. Gizli yoksa rakam aynen.
   const kartToplami = (kartId) => {
     const gelirMi = (((tanimlar.giderKartlari || []).find((k) => k.id === kartId)) || {}).tur === "gelir";
     return kartHareketleri(kartId)
-      .reduce((t, h) => t + (h.yon === "Giriş" ? -1 : 1) * (gelirMi ? -1 : 1) * kzTL(h.tutar || 0, h.paraBirimi, (muhasebe && muhasebe.kurlar) || {}), 0);
+      .reduce((acc, h) => gizliToplamEkle(acc, tutarDurumu(h), (h.yon === "Giriş" ? -1 : 1) * (gelirMi ? -1 : 1) * kzTL(h.tutar || 0, h.paraBirimi, (muhasebe && muhasebe.kurlar) || {})),
+        { toplam: 0, durum: "tamam" });
   };
+  const ggTL = (t) => gizliToplamMetni(t, (v) => `${v.toLocaleString("tr-TR")} ₺`);
   return (
     <div style={{ display: "grid", gap: 14 }}>
     {/* İKİ BÖLÜM (20 Eylül): kartlar GERÇEKLEŞEN ödemeyi izler, genel gider defteri PLANLANAN
@@ -253,7 +258,8 @@ function GelirGiderEkrani({ onFisIptal, tanimlar, onSave, muhasebe, stok, carile
                   const grubun = kartlar.filter((k) => k.grup === g.key);
                   if (grubun.length === 0) return null;
                   const grupAcik = acikGruplar.has(g.key);
-                  const grupToplam = grubun.reduce((t, k) => t + kartToplami(k.id), 0);
+                  const grupT = grubun.reduce((t, k) => { const kt = kartToplami(k.id); return { toplam: t.toplam + kt.toplam, durum: durumBirlestir(t.durum, kt.durum) }; }, { toplam: 0, durum: "tamam" });
+                  const grupToplam = grupT.toplam;
                   return (
                     <div key={g.key}>
                       <button type="button" data-gg-grup={g.key} data-acik={grupAcik ? "1" : "0"} onClick={() => grupAcKapa(g.key)}
@@ -264,7 +270,7 @@ function GelirGiderEkrani({ onFisIptal, tanimlar, onSave, muhasebe, stok, carile
                         {g.ad} <span className="mono" style={{ fontSize: 11, color: "var(--erp-text-3)", fontWeight: 400 }}>{g.tdhp}</span>
                         <span style={{ fontSize: 11, color: "var(--erp-text-3)", fontWeight: 400 }}>· {grubun.length} kart</span>
                         <span className="mono" style={{ marginLeft: "auto", fontSize: 12, color: grupToplam ? "var(--erp-warn)" : "var(--erp-text-3)" }}>
-                          {grupToplam.toLocaleString("tr-TR")} ₺
+                          {ggTL(grupT)}
                         </span>
                       </button>
                       {grupAcik && grubun.map((k) => (
@@ -284,7 +290,7 @@ function GelirGiderEkrani({ onFisIptal, tanimlar, onSave, muhasebe, stok, carile
                               Tutar, o karta yazılmış bütün kasa/banka hareketlerinin toplamı. */}
                           <span className="mono" style={{ marginLeft: "auto", fontSize: 12, fontWeight: 700,
                             color: k.tur === "gelir" ? "var(--erp-primary)" : "var(--erp-warn)" }}>
-                            {kartToplami(k.id).toLocaleString("tr-TR")} ₺
+                            {ggTL(kartToplami(k.id))}
                           </span>
                           <button type="button" className="btn-ghost" data-kart-ekstre={k.ad}
                             style={{ padding: "2px 8px", fontSize: 11 }}
@@ -319,7 +325,7 @@ function GelirGiderEkrani({ onFisIptal, tanimlar, onSave, muhasebe, stok, carile
                                   <span style={{ flex: 1 }}>{h.aciklama || ""}</span>
                                   {h.fisNo && <span style={{ color: "var(--erp-text-3)" }}>{h.fisNo}</span>}
                                   <span style={{ fontWeight: 700, color: h.yon === "Giriş" ? "var(--erp-primary)" : "var(--erp-warn)" }}>
-                                    {h.yon === "Giriş" ? "+" : "−"}{(h.tutar || 0).toLocaleString("tr-TR")}
+                                    {tutarDurumu(h) !== "tamam" ? hesaplanamazMetni(tutarDurumu(h)) : <>{h.yon === "Giriş" ? "+" : "−"}{(h.tutar || 0).toLocaleString("tr-TR")}</>}
                                   </span>
                                   {/* Maaş tahakkuku cari hareketidir (personelin kartından yönetilir); burada yalnız kasa/banka hareketi silinir. */}
                                   {h.hesapId && onMuhasebeKaydet && !kartSilGizliMi(kullaniciYetkisiVar, onaySistemiAcikMi(tanimlar)) ? (

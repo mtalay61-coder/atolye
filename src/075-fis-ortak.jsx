@@ -437,6 +437,9 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
     // (tarih · fiş no · kasa) → büyük, çerçeveli KALAN. Siparişin birimi dışında (ör. USD siparişe TL tahsilat) satır
     // yine eksi gösterilir ama toplamdan düşülmez; kalan yalnız siparişin birimindeki tahsilattan hesaplanır.
     const tahsilat = oz.beklenenTip === "Ödeme" ? "Ödeme" : "Tahsilat";
+    // 7b-1 (17 Aralık, 937): gizli ödemede (320 `gizli`) o birimin toplamı ve kalan NaN — `para`nın `Number(v || 0)`ı onu "0" yapıp
+    // "KALAN BAKİYE 0" gibi yanlış ama inandırıcı bir çıktı veriyordu; gizli ödeme satırı da "− 0" yazıyordu. Artık "gizli".
+    const odemePara = (v, pb) => (Number.isNaN(v) ? GIZLI_HUCRE : para(v, pb));
     const tarihYaz = (t) => (t ? String(t).slice(0, 10).split("-").reverse().join(".") : "");
     const satirStil = "font-size:13px;padding:5px 10px;border-bottom:1px solid #eee";
     const satirlar = [...oz.odemeler].sort((x, y) => String(x.tarih || "").localeCompare(String(y.tarih || ""))).map((h) => {
@@ -444,7 +447,7 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
       const dusulmez = siparisPB && pb !== siparisPB;
       return `<tr data-cikti-odeme-satiri="1">
         <td style="${satirStil}">${tahsilat} · <span class="mono">${esc(tarihYaz(h.tarih))}</span>${h.fisNo ? ` · <span class="mono">${esc(h.fisNo)}</span>` : ""}${h.hesapAd ? ` · ${esc(h.hesapAd)}` : ""}${h.hesapPB && h.hesapPB !== pb && h.hesapTutar != null ? ` <span style="color:#7A6A50">(${para(h.hesapTutar, h.hesapPB)})</span>` : ""}${dusulmez ? ` <span style="color:#7A6A50">— farklı para birimi, toplamdan düşülmedi</span>` : ""}</td>
-        <td class="mono" style="${satirStil};text-align:right;white-space:nowrap;font-weight:700;color:#1E7A46">− ${para(h.tutar, pb)}</td>
+        <td class="mono" style="${satirStil};text-align:right;white-space:nowrap;font-weight:700;color:#1E7A46">− ${cariTutarGizliMi(h) ? GIZLI_HUCRE : para(h.tutar, pb)}</td>
       </tr>`;
     }).join("");
     const kalanVar = siparisPB != null;
@@ -455,11 +458,11 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
           <td class="mono" style="font-size:14px;font-weight:700;padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #ccc">${Object.entries(pbToplam).map(([pb, v]) => para(v, pb)).join(" + ")}</td>
         </tr>
         ${satirlar}
-        ${kalanVar ? `<tr data-cikti-kalan="${oz.kalan}" style="background:#FFF1B8">
+        ${kalanVar ? `<tr data-cikti-kalan="${Number.isNaN(oz.kalan) ? GIZLI_HUCRE : oz.kalan}" style="background:#FFF1B8">
           <td style="font-size:17px;font-weight:800;padding:10px;border-top:2px solid #33281C">KALAN BAKİYE</td>
-          <td class="mono" style="font-size:20px;font-weight:800;padding:10px;text-align:right;white-space:nowrap;border-top:2px solid #33281C">${para(oz.kalan, siparisPB)}</td>
+          <td class="mono" style="font-size:20px;font-weight:800;padding:10px;text-align:right;white-space:nowrap;border-top:2px solid #33281C">${odemePara(oz.kalan, siparisPB)}</td>
         </tr>` : `<tr><td style="font-size:13px;font-weight:700;padding:8px 10px;border-top:2px solid #33281C">Toplam ${tahsilat.toLocaleLowerCase("tr-TR")}</td>
-          <td class="mono" style="font-size:14px;font-weight:700;padding:8px 10px;text-align:right;border-top:2px solid #33281C">${Object.entries(oz.toplamlar).map(([pb, v]) => para(v, pb)).join(" + ")}</td></tr>`}
+          <td class="mono" style="font-size:14px;font-weight:700;padding:8px 10px;text-align:right;border-top:2px solid #33281C">${Object.entries(oz.toplamlar).map(([pb, v]) => odemePara(v, pb)).join(" + ")}</td></tr>`}
       </tbody></table></div>`;
   })();
   const renkBasligiMetni = ortakRenkBasligi(modeller.map((m) => (stok || []).find((x) => x.ad === m.urunAd) || {})) || "Renk";

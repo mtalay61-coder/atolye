@@ -1213,6 +1213,12 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
             // kayıtlarda miktar/fiyat eksik olduğu için tutar 0 görünürdü — cariye gerçekten
             // yazılmış rakam varken ekranda sıfır göstermek en yanıltıcı hata olurdu.
             const tutarBilinen = items.some((h) => h.tutar != null);
+            // 7b-1 (17 Aralık, 937): gizli tutar / birim fiyat (sunucu maskesi; stok satırına 200 `fisDetaySatirlari` taşır). Eskiden gizli
+            // birim fiyat "—" (kayıtlı değil), gizli tutarlı satır miktar × 0 ile toplama girerdi. Kalemlerden birinin tutarı ya da
+            // (tutarı olmayan satırda) fiyatı gizliyse satır tutarı "gizli"; fiyatı gizliyse BR. FİYAT "gizli". Gizli yoksa aynen.
+            const fiyatGizli = items.some((h) => hareketEkAlanGizliMi(h, "birimFiyat") || hareketEkAlanGizliMi(h, "hamBirimFiyat"));
+            const tutarGizli = items.some((h) => alanGizliMi(h, "tutar") || (h.tutar == null && hareketEkAlanGizliMi(h, "birimFiyat")));
+            const kdvGizli = items.some((h) => hareketEkAlanGizliMi(h, "kdvTutari"));
             const toplamTutar = stokYuvarla(items.reduce(
               (t, h) => t + (h.tutar != null ? h.tutar : (h.miktar || 0) * (h.birimFiyat || 0)), 0));
             const pb = (items[0] || {}).paraBirimi || "TRY";
@@ -1281,7 +1287,9 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
                 </td>
                 {/* GİRİLEN fiyat, girildiği para biriminde. */}
                 <td className="mono" style={{ ...td, textAlign: "right" }}>
-                  {tekGirilen != null
+                  {fiyatGizli
+                    ? <span data-fis-kalem-fiyat-gizli="1" style={{ color: "var(--erp-text-3)" }} title="Birim fiyat bu kullanıcıya gizli">{GIZLI_HUCRE}</span>
+                    : tekGirilen != null
                     ? `${tekGirilen.toLocaleString("tr-TR", { maximumFractionDigits: 4 })} ${girilenSembol}`
                     : girilenler.length > 1
                       ? <span style={{ color: "var(--erp-warn)" }} title="Bedenler farklı birim fiyatta">farklı</span>
@@ -1320,14 +1328,16 @@ function FisKalemMatrisi({ urunGruplari, stok, kompakt }) {
                   const oranlar = Array.from(new Set(items.filter((h) => h.kdvOrani != null).map((h) => h.kdvOrani)));
                   return (
                     <td className="mono" data-fis-kalem-kdv={ug.key} style={{ ...td, textAlign: "right" }}>
-                      {items.some((h) => h.kdvTutari != null)
+                      {kdvGizli ? GIZLI_HUCRE : items.some((h) => h.kdvTutari != null)
                         ? <>{oranlar.length === 1 ? <span style={{ color: "var(--erp-text-3)" }}>%{oranlar[0]} </span> : null}{kdvToplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</>
                         : <span style={{ color: "var(--erp-line-soft)" }}>—</span>}
                     </td>
                   );
                 })()}
                 <td className="mono" style={{ ...td, textAlign: "right", fontWeight: 700 }}>
-                  {(tutarBilinen || toplamTutar > 0)
+                  {tutarGizli
+                    ? <span data-fis-kalem-tutar-gizli="1" style={{ color: "var(--erp-text-3)" }}>{GIZLI_HUCRE}</span>
+                    : (tutarBilinen || toplamTutar > 0)
                     ? <>{toplamTutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {sembol}</>
                     : <span style={{ fontWeight: 400, color: "var(--erp-line-soft)" }}>—</span>}
                 </td>

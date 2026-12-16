@@ -5601,7 +5601,10 @@ function ProductMatrixCard({
                   // RENK VE BOY DAHİL fiyat (21 Eylül): boy kuralındaki fiyat da okunuyor.
                   // SON ALIŞ ÖNCE (v1.499.0, 077-alis-ortalama): son 3 ayın alış ortalaması / eski alış USD ile.
                   const bf = hammaddeBirimFiyati(hammadde, g.satirlar[0].renk, g.satirlar[0].beden, kurlar, { cariler, kurGecmisi, stok: tumUrunler });
-                  const fiyat = bf.tl;
+                  // 7b-1 (17 Aralık, 937): kart alış fiyatı maskeli hammadde (alış yok, kaynak "Kart") `tl` 0 döndürüyordu — "fiyat yok" ve
+                  // maliyete 0 katkı. 246 `stokBirimFiyatGizliMi` iki gizli yolu da (son alış gizli / kart maskesi) yakalar: fiyat NaN.
+                  const fiyatGizli = !!hammadde && stokBirimFiyatGizliMi(hammadde, bf);
+                  const fiyat = fiyatGizli ? NaN : bf.tl;
                   if (bf.kendiFiyat > 0 && bf.pb !== "TRY" && !(parseFloat((kurlar || {})[bf.pb]) > 0)) kuruEksikler.add(bf.pb);
                   hammaddeToplami += miktar * fiyat;
                   maliyetDokumu.push({
@@ -5610,11 +5613,11 @@ function ProductMatrixCard({
                     ad: hammadde ? hammadde.ad : (g.satirlar[0].hammaddeAd || "?"),
                     renk: g.satirlar[0].renk || "", boy: g.satirlar[0].beden || "",
                     miktar, birim: g.satirlar[0].birim || (hammadde && hammadde.birim) || "",
-                    pb: bf.pb, kendiFiyat: bf.kendiFiyat, kendiTutar: bf.kendiFiyat * miktar, tl: miktar * fiyat, kaynak: bf.kaynak,
+                    pb: bf.pb, kendiFiyat: fiyatGizli ? NaN : bf.kendiFiyat, kendiTutar: fiyatGizli ? NaN : bf.kendiFiyat * miktar, tl: miktar * fiyat, kaynak: bf.kaynak,
                     alisKaynakli: !!bf.alisSayisi,
                     // 7b-1 (17 Aralık, M7b1-fk): son alış fiyatı gizli — satır "fiyat yok" değil "fiyat gizli" der; alıştan geldiği için
                     // düzenleme kutusu zaten açılmaz (gizli değer karta / kurala yazılamaz).
-                    gizli: !!bf.gizli,
+                    gizli: fiyatGizli,
                   });
                 });
               });
@@ -5746,7 +5749,8 @@ function ProductMatrixCard({
                             <td className="mono" style={{ padding: "4px 8px", textAlign: "right", whiteSpace: "nowrap" }}>
                               {/* Alıştan gelen fiyat DÜZENLENMEZ: kutuya yazılan karta/kurala giderdi ama ekranda yine
                                   alış ortalaması görünürdü — kullanıcı değişikliğinin tutmadığını sanırdı. Fiyatı alış fişi belirler. */}
-                              {d.hammaddeId && !d.alisKaynakli
+                              {/* 937: gizli fiyatta kutu açılmaz — kutu gizli değeri 0 gösterip karta / kurala yazdırırdı. */}
+                              {d.hammaddeId && !d.alisKaynakli && !d.gizli
                                 ? <span style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>{sayiKutusu(d.kendiFiyat, (v) => birimFiyatKaydet(d, v), `hm-${d.hammaddeId}-${d.renk}-${d.boy}`)}
                                     <ParaBirimiSecici deger={d.pb} veri={`maliyet|${d.hammaddeId}|${d.renk}|${d.boy}`} onDegis={(y) => { if (y !== d.pb) birimFiyatKaydet(d, d.kendiFiyat, y); }} /></span>
                                 : para(d.kendiFiyat, d.pb)}

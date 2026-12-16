@@ -1,6 +1,6 @@
 -- M7b1-fk GERİ ALMA — M7b1-cari-fis-kasa-gizliligi.sql'in yaptığını birebir geri alır (YALNIZ YEREL). Cari bayrağı açıkken çalışmaz.
 -- Döner: mg__cari_haklari_uygula, gunluk_oku, lst_belge M7b1-cari gövdesine (aşağıdaki metinler kurulu hâlden alınmıştır);
--- kas_yaz / lst_yaz / fis_bilgi sarmalayıcıları kalkar, özgün gövdeler adlarına ve authenticated hakkına döner; lst_okuma kuralı
+-- kas_yaz / lst_yaz / fis_bilgi / fis_iptal (937) sarmalayıcıları kalkar, özgün gövdeler adlarına ve authenticated hakkına döner; lst_okuma kuralı
 -- `true`ya döner; eski_cari_hareketleri tetikleyicisi ve yeni işlevler kaldırılır. İdempotent (kurulu değilse yine aynı son hâl).
 do $$ begin
   if exists (select 1 from public.mali_gizlilik where tablo = 'cari' and etkin) then
@@ -23,6 +23,11 @@ do $$ begin
     drop function if exists public.lst_yaz(jsonb);
     alter function public.lst_yaz__m7b1fk(jsonb) rename to lst_yaz;
     grant execute on function public.lst_yaz(jsonb) to authenticated;
+  end if;
+  if to_regprocedure('public.fis_iptal__m7b1fk(jsonb)') is not null then
+    drop function if exists public.fis_iptal(jsonb);
+    alter function public.fis_iptal__m7b1fk(jsonb) rename to fis_iptal;
+    grant execute on function public.fis_iptal(jsonb) to authenticated;
   end if;
   if to_regprocedure('public.fis_bilgi__m7b1fk(jsonb)') is not null then
     drop function if exists public.fis_bilgi(jsonb);

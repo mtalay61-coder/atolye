@@ -1,0 +1,45 @@
+# K13 — cari / kasa / fiş defteri yerel kopyası; veritabanı k13_659 (şablon den210y_m7d, 'cari' bayrağı AÇIK yalnız bu kopyada)
+
+■ A · tam (cariGor + alisGor + satisGor; Yönetici değil) girer
+  ✓ [A yüklendi] "hazir"
+     A cihaz anahtarlarında tohum sayısı: {"cari:data":8,"muhasebe:data":"yok","fisdefter:data":"yok"} · ekranda 13
+  ✓ [A önkoşul: tam ekranda tohumları görüyor (tam yetki)] true
+  ✓ [A önkoşul: cihazdaki cari:data tohum taşıyor] true
+
+■ A' · tam'ın gönderilemeyen cari yazması (h1 açıklaması; eski yol, ağ düşer)
+     A' tabloYaz → {"hata":null,"defter":["tanimlar:data","cari:data"]} · istekler [["rpc/cari_hareketleri_oku",200,false],["rpc/cop_oku",200,false],["rpc/muhasebe_oku",200,false],["rpc/fis_listesi_oku",200,false],["gunluk",201,false],["rpc/korumali_yaz",200,false],["rpc/korumali_yaz",200,false],["rpc/korumali_yaz",200,false],["rpc/korumali_yaz",200,false],["rpc/korumali_yaz",200,false],["rpc/site_kayit_listesi",404,false],["rpc/site_kayit_listesi",404,false],["cariler",204,false],["gunluk",201,false],["cari_hareketleri",403,false],["tanimlar",200,false],["gunluk",201,false],["tanimlar",400,false],["rpc/fis_listesi_oku",200,false],["rpc/korumali_yaz",200,false],["rpc/car_yaz","düştü",true],["rpc/car_yaz","düştü",true],["rpc/car_yaz","düştü",true],["rpc/car_yaz","düştü",true]]
+  ✓ [A' bekleyen defterde cari:data var; cihaz kopyasında bekleyen açıklama] [true,true]
+  ✓ [A' sunucuda h1 değişmedi] "K12NOT-ALFA|1111.17"
+
+■ B · Yönetici tam'ın cariGor'unu kaldırır (sunucu tanimlar); tam'ın sayfası yenilenir (aynı oturum)
+  ✓ [B sunucu: tam artık cari görmüyor] "f"
+  ✓ [B yüklendi] "hazir"
+     B cihaz anahtarlarında tohum: {"cari:data":5,"muhasebe:data":"yok","fisdefter:data":"yok"} · etiket []
+     B yazma istekleri: [["rpc/cari_hareketleri_oku",200,null,false],["rpc/cop_oku",200,null,false],["rpc/muhasebe_oku",200,null,false],["rpc/fis_defteri_oku",200,null,false],["rpc/fis_listesi_oku",200,null,false],["gunluk",201,null,false],["rpc/korumali_yaz",200,null,false],["rpc/site_kayit_listesi",404,"PGRST202",false],["rpc/site_kayit_listesi",404,"PGRST202",false],["gunluk",201,null,false],["gunluk",201,null,false],["rpc/korumali_yaz",200,null,false],["gunluk",201,null,false],["rpc/korumali_yaz",200,null,false],["gunluk",201,null,false],["rpc/korumali_yaz",200,null,false],["cariler",204,null,false],["gunluk",201,null,false],["cari_hareketleri",403,"42501",false],["rpc/cari_hareketleri_oku",200,null,false],["rpc/fis_listesi_oku",200,null,false],["gunluk",201,null,false]]
+     B defter ["tanimlar:data"] · inceleme {"cariler":["k12-h1","k12-h4","k12-h2"]} · park içinde bekleyen false
+  ✗ [B cihaz deposu (park / sahibine bağlı koruma hariç): cari tohumu yok] ["1111.17","2222.27","4444.47","9191.19","3434.34","4545.45","370.37","1851.93","5151.15","5252.52","K12NOT-ALFA","K12NOT-BETA","K12NOT-DELTA","K12NOT-ETA","K12KASA-1","K12KASA-2","K12KASA-3","K12CEK-NOT","K12FIS-SF","K12DEF-1"] · beklenen []
+  ✗ [B localStorage (park hariç): cari tohumu yok] ["1111.17","2222.27","4444.47","K12NOT-BETA","K12NOT-DELTA"] · beklenen []
+  ✗ [B ekran: cari tohumu yok] ["1111.17","2222.27","4444.47","K12NOT-BETA","K12NOT-DELTA"] · beklenen []
+  ✗ [B bekleyen açıklama ekranda yok (yetkisiz kalan mali satır içeriği)] true · beklenen false
+  ✓ [B sunucuda car_hareket değişmedi (değer kaybı yok)] "c7b9a9d1"
+  ✓ [B bekleyen kaybolmadı (defter içeriği / sahibine bağlı koruma / inceleme)] true
+  ✓ [B daralmış oturumla gizli satır değişikliği sunucuya GİTMEDİ (ya da KR168 ile reddedildi)] 0
+
+■ C · tam çıkar → hic (mali izin yok) girer
+  ✓ [C yüklendi] "hazir"
+     C cihaz anahtarlarında tohum: {"cari:data":"yok","muhasebe:data":"yok","fisdefter:data":"yok"} · yazma istekleri [["gunluk","k13tam@…",201,false],["rpc/cari_hareketleri_oku","k13hic@…",200,false],["rpc/cop_oku","k13hic@…",200,false],["rpc/muhasebe_oku","k13hic@…",200,false],["rpc/fis_defteri_oku","k13hic@…",200,false],["rpc/fis_listesi_oku","k13hic@…",200,false],["gunluk","k13hic@…",201,false],["rpc/site_kayit_listesi","k13hic@…",404,false],["rpc/site_kayit_listesi","k13hic@…",404,false],["tanimlar","k13hic@…",400,false]]
+  ✓ [C cihaz deposu (park hariç): cari tohumu yok] []
+  ✓ [C localStorage (park hariç): cari tohumu yok] []
+  ✓ [C ekran: cari tohumu yok] []
+  ✓ [C tam'ın bekleyeni hic oturumuyla GÖNDERİLMEDİ] 0
+  ✓ [C sunucuda car_hareket değişmedi] "c7b9a9d1"
+
+■ D · hic çıkar; tam'a cariGor geri verilir; tam girer
+  ✓ [D yüklendi] "hazir"
+     D sunucu h1 "K12NOT-ALFA|1111.17" · istekler [["gunluk",201,null,false],["rpc/cari_hareketleri_oku",200,null,false],["rpc/cop_oku",200,null,false],["rpc/muhasebe_oku",200,null,false],["rpc/fis_listesi_oku",200,null,false],["gunluk",201,null,false],["rpc/site_kayit_listesi",404,"PGRST202",false],["rpc/site_kayit_listesi",404,"PGRST202",false]] · defter ["tanimlar:data"] · inceleme ["cariler"]
+  ✓ [D bekleyen kaybolmadı (sunucuda / defterde / koruma kaydında / incelemede)] true
+  ✓ [D sunucuda h1 tutarı değişmedi] true
+  ✓ [D bekleyen yalnız tam oturumuyla gönderildi (gönderildiyse)] true
+  ✓ [sayfa hatası yok] []
+
+# özet: geçen 21 · kalan 4

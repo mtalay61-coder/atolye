@@ -75,7 +75,13 @@ function cariRaporu(cari, siparisler, secenek = {}) {
   const topla = (liste, alan) => {
     const t = {};
     liste.forEach((r) => Object.entries(r[alan] || {}).forEach(([pb, v]) => { t[pb] = (t[pb] || 0) + v; }));
-    Object.keys(t).forEach((pb) => { t[pb] = Math.round(t[pb] * 100) / 100; if (!t[pb]) delete t[pb]; });
+    // 7b-1 (17 Aralık, 937): gizli ödemeli siparişin `odenen`i NaN (320 `siparisOdemeOzeti`); `!NaN` doğru olduğu için o para
+    // birimi toplamdan SİLİNİYORDU (gizli 0 sayılıp "—" ya da öteki birimler gösteriliyordu). NaN kalır → "gizli". `(NaN || 0) + v`
+    // de NaN'ı sileceği için gizli birim ayrıca işaretlenir.
+    const gizliPB = new Set();
+    liste.forEach((r) => Object.entries(r[alan] || {}).forEach(([pb, v]) => { if (Number.isNaN(v)) gizliPB.add(pb); }));
+    Object.keys(t).forEach((pb) => { t[pb] = Math.round(t[pb] * 100) / 100; if (!t[pb] && !gizliPB.has(pb)) delete t[pb]; });
+    gizliPB.forEach((pb) => { t[pb] = NaN; });
     return t;
   };
   const acikSiparisler = siparisSatirlari.filter((r) => r.kalanAdet > 0);
@@ -126,7 +132,9 @@ function cariRaporu(cari, siparisler, secenek = {}) {
   };
 }
 
-const cariRaporPara = (v, pb) => `${(Number(v) || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`;
+// 7b-1 (17 Aralık, 937): NaN (gizli ödeme — 320 `siparisOdemeOzeti`; bu rapordaki öteki tutarlar `Number(..) || 0` ile okunduğu için
+// NaN'ın başka kaynağı yok) "0" değil "gizli" yazar; eskiden `Number(v) || 0` gizli ödeneni / kalanı 0 gösteriyordu.
+const cariRaporPara = (v, pb) => (typeof v === "number" && Number.isNaN(v) ? GIZLI_HUCRE : `${(Number(v) || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`);
 const cariRaporParaListe = (t) => (Object.keys(t || {}).length ? Object.entries(t).map(([pb, v]) => cariRaporPara(v, pb)).join(" + ") : "—");
 const cariRaporTarih = (t) => (t ? String(t).slice(0, 10).split("-").reverse().join(".") : "—");
 

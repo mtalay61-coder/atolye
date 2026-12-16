@@ -94,12 +94,18 @@ useEffect(() => {
           // etiket): kullanıcı / görme değiştiyse yeniden okunabilir mali kopya silinir; gönderilmemiş değişiklik taşıyan kopya (artık yalnız
           // şimdiki kullanıcınındır — başkasınınki yukarıda park edildi) silinmez, aşağıda belleğe alınırken şimdiki görmeye göre maskelenir.
           // Bayrak hiç görülmediyse çağrılmaz (bugünkü davranış).
-          if (maskeliOkumaKullaniliyorMu("urunler") || ((yerelSahipOku() || {}).maskeli === true)) {
-            const simdikiMali = yerelSahipSimdiki(bulut.tanimlar, maskeliOkumaKullaniliyorMu("urunler"));
+          // 7b-1 (17 Aralık, 937): cari tutar gizliliğinin maskeli okumaları da (cari hareketleri, fiş listesi, muhasebe, fiş defteri) mali yol
+          // sayılır — önce yalnız ürün okuması bakılıyordu; yalnız 'cari' bayrağı açık kurulumda etiket hiç yazılmıyor, eski tam cari kopyası
+          // bekleyen varken belleğe giriyordu (K13 ÖNCE).
+          const maliYolGoruldu = ["urunler", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri"].some((t) => maskeliOkumaKullaniliyorMu(t));
+          if (maliYolGoruldu || ((yerelSahipOku() || {}).maskeli === true)) {
+            const simdikiMali = yerelSahipSimdiki(bulut.tanimlar, maliYolGoruldu);
             maliYerelGor = simdikiMali.gor;
             try {
               const r = await yerelMaliSahiplikUygula(simdikiMali);
-              if (r.silinen.length || r.maskelenecek.length) console.warn("Yerel mali kopya:", JSON.stringify(r));
+              if (r.silinen.length || r.maskelenecek.length || r.parklanan || r.geriKonan) console.warn("Yerel mali kopya:", JSON.stringify({ ...r, parklanan: r.parklanan ? "kendi (görme)" : null }));
+              const mb = maliParkBildirimi(r);
+              if (mb) showToast(mb);
             } catch (e) {
               // Karar uygulanamadıysa (depo hatası) maskeleme yine yapılır (maliYerelGor dolu): yerel kopya belleğe ancak maskeli girer.
               console.error("Yerel mali kopya sahipliği uygulanamadı:", e);

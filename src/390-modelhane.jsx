@@ -512,7 +512,14 @@ function ModelKarti({ tanimlarProsesler, tanimlarAraProsesler, model, onGuncelle
         // PARA BİRİMİ (20 Eylül): USD/EUR alış fiyatı kurla TL'ye.
         // Renk ve boy dahil (21 Eylül) — ürün kartıyla aynı yardımcı.
         // Son alış önce (v1.499.0, 077-alis-ortalama) — ürün kartıyla aynı maliyet.
-        const fiyatR = (r) => hammaddeBirimFiyati(hammaddeler.find((u) => u.id === r.hammaddeUrunId), r.renk, r.beden, kurlar, { cariler, kurGecmisi, stok }).tl;
+        // 7b-1 (17 Aralık, 937): gizli alış fiyatı (077 son alış gizli → `tl: NaN`; kart fiyatı maskeli → 246 `stokBirimFiyatGizliMi`, `tl` 0)
+        // NaN döner: satır "fiyat gizli" (eskiden `NaN > 0` yanlış → "fiyat yok"; kart maskesinde 0 → "fiyat yok"), toplam toplama
+        // KATILMAZ, "gizli" yazar ve hedef karşılaştırması yapılmaz (kısmi toplam gizli fiyatı yok sayardı). Gizli yoksa aynen.
+        const fiyatR = (r) => {
+          const h = hammaddeler.find((u) => u.id === r.hammaddeUrunId);
+          const bf = hammaddeBirimFiyati(h, r.renk, r.beden, kurlar, { cariler, kurGecmisi, stok });
+          return h && stokBirimFiyatGizliMi(h, bf) ? NaN : bf.tl;
+        };
         const fiyat = (id) => alisFiyatiTL(hammaddeler.find((u) => u.id === id), kurlar);
         const birim = (id) => { const h = hammaddeler.find((u) => u.id === id); return h ? (h.birim || "") : ""; };
         const toplam = satirlar.reduce((t, r) => t + (parseFloat(r.miktar) || 0) * fiyatR(r), 0);
@@ -651,7 +658,7 @@ function ModelKarti({ tanimlarProsesler, tanimlarAraProsesler, model, onGuncelle
                         );
                       })()}
                       <span className="mono" style={{ fontSize: 12, minWidth: 110, textAlign: "right", color: "var(--erp-text-2)" }}>
-                        {f > 0 ? `${(f * (parseFloat(r.miktar) || 0)).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺` : "fiyat yok"}
+                        {Number.isNaN(f) ? `fiyat ${GIZLI_HUCRE}` : f > 0 ? `${(f * (parseFloat(r.miktar) || 0)).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺` : "fiyat yok"}
                       </span>
                       <SilOnayButonu onConfirm={() => guncelle(satirlar.filter((x) => x.id !== r.id))} />
                     </div>
@@ -661,8 +668,8 @@ function ModelKarti({ tanimlarProsesler, tanimlarAraProsesler, model, onGuncelle
                   background: "var(--erp-panel-2)", fontSize: 13, fontWeight: 700 }}>
                   <span>Hammadde maliyeti (bir çift)</span>
                   <span className="mono" data-model-recete-toplam="1">
-                    {toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺
-                    {hedef > 0 && (
+                    {Number.isNaN(toplam) ? GIZLI_HUCRE : <>{toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺</>}
+                    {hedef > 0 && !Number.isNaN(toplam) && (
                       <span style={{ marginLeft: 10, fontSize: 11, fontWeight: 700,
                         color: toplam <= hedef ? "var(--erp-primary)" : "var(--erp-danger)" }}>
                         hedef {hedef.toLocaleString("tr-TR")} ₺ · {toplam <= hedef ? "sığıyor" : `${(toplam - hedef).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ₺ aşıyor`}

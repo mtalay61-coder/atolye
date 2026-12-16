@@ -75,17 +75,21 @@ function GenelGiderEkrani({ tanimlar, onSave, stok, muhasebe, showToast }) {
   const aySonuIlk = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0, 23, 59, 59);
   const kartGerceklesen = (kartId) => {
     if (!kartId) return null;
-    let toplam = 0;
+    // 7b-1 (17 Aralık, 937): gizli tutarlı kasa / banka hareketi `h.tutar || 0` ile 0 sayılıyordu ("gerçek" eksik ama inandırıcı).
+    // Toplam taşıyıcı (200 `gizliToplamEkle`): gizli / bozuk varsa sonuç { toplam, durum } ile döner, gösterim "gizli" / "hatalı veri".
+    let toplam = 0; let durum = "tamam";
     [...((muhasebe && muhasebe.kasalar) || []), ...((muhasebe && muhasebe.bankalar) || [])].forEach((hes) => {
       (hes.hareketler || []).forEach((h) => {
         if (h.giderKartId !== kartId) return;
         const t = new Date(h.tarih);
         if (Number.isNaN(t.getTime()) || t < ayBasiIlk || t > aySonuIlk) return;
         // Hesabın para birimiyle TL'ye (v1.639.0, denetim; 396 ile aynı).
+        const d = tutarDurumu(h);
+        if (d !== "tamam") { durum = durumBirlestir(durum, d); return; }
         toplam += (h.yon === "Giriş" ? -1 : 1) * kzTL(h.tutar || 0, hes.paraBirimi, (muhasebe && muhasebe.kurlar) || {});
       });
     });
-    return toplam;
+    return durum === "tamam" ? toplam : { hesaplanamaz: durum };
   };
   const hedef = parseFloat(tanimlar.aylikUretimHedefi) || 0;
   const [yeni, setYeni] = useState({ ad: "", grup: "uretim", aylikTutar: "", kartId: "" });
@@ -275,6 +279,10 @@ function GenelGiderEkrani({ tanimlar, onSave, stok, muhasebe, showToast }) {
                       const gercek = kartGerceklesen(k.giderKartId);
                       if (gercek === null) {
                         return <span style={{ fontSize: 10, color: "var(--erp-border)", minWidth: 150 }}>gerçekleşen yok</span>;
+                      }
+                      // 937: gizli / bozuk tutarlı hareket varsa gerçekleşen, sapma ve çift başı hesaplanmaz.
+                      if (gercek && gercek.hesaplanamaz) {
+                        return <span className="mono" data-gg-gercek-gizli={gercek.hesaplanamaz} style={{ fontSize: 11, color: "var(--erp-text-3)", fontWeight: 700, minWidth: 150, textAlign: "right" }}>gerçek {hesaplanamazMetni(gercek.hesaplanamaz)}</span>;
                       }
                       const plan = parseFloat(k.aylikTutar) || 0;
                       const fark = gercek - plan;

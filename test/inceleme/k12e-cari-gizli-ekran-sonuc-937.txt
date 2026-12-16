@@ -1,0 +1,148 @@
+# K12E — gerçek istemci; şablon den210y_m7e; cari bayrağı açık (yalnız k12e_<pid> kopyası)
+
+── yon (c+a+s) ──
+  ✓ [yon açıldı] true
+  ✓ [yon Tanımlar: cg satırında cariGor kutusu var] 1
+  ✓ [yon Tanımlar: Yönetici satırında cariGor kutusu yok] 0
+  ✓ [yon Tanımlar: cg kutusu varsayılan kapalı] false
+  ✓ [yon Tanımlar: sunucuda cg cariGor önce] "yok"
+  ✓ [yon Tanımlar: işaretleyince sunucuda cariGor] "true"
+  ✓ [yon Tanımlar: kaldırınca sunucuda cariGor] "false"
+  ✓ [yon Tanımlar: cg satırında alisGor kutusu var] 1
+  ✓ [yon Tanımlar: alisGor kutusu sunucuyla aynı (kapalı)] false
+  ✓ [yon Tanımlar: alisGor işaretleyince sunucuda] "true"
+  ✓ [yon Tanımlar: cg satırında satisGor kutusu var] 1
+  ✓ [yon Tanımlar: satisGor kutusu sunucuyla aynı (kapalı)] false
+  ✓ [yon Tanımlar: satisGor işaretleyince sunucuda] "true"
+  ✓ [yon Tanımlar: şablon sonrası sunucuda cariGor korundu] "true"
+  ✓ [yon Tanımlar: şablon sonrası sunucuda alisGor korundu] "true"
+  ✓ [yon Tanımlar: şablon sonrası sunucuda satisGor korundu] "true"
+  ✓ [yon Tanımlar: şablon bildirimi korunan izinleri söylüyor] true
+  ✓ [yon Tanımlar: şablonun modül kutuları uygulandı (muhasebe.goruntuleme)] true
+  ✓ [yon Tanımlar: cg kaydı ölçüm öncesine döndü] "{\"ad\": \"K12 Görüntüleyen\", \"id\": \"k12-cg\", \"rol\": \"Kullanıcı\", \"eposta\": \"k12cg@atolye.local\", \"yetkiler\": {\"cari\": {\"silme\": true, \"kaydetme\": true, \"duzenleme\": true, \"goruntuleme\": true}, \"stok\": {\"silme\": true, \"kaydetme\": true, \"duzenleme\": true, \"goruntuleme\": true}, \"fiyat\": {\"cariGor\": false}, \"fisler\": {\"silme\": true, \"kaydetme\": true, \"duzenleme\": true, \"goruntuleme\": true}, \"uretim\": {\"silme\": false, \"kaydetme\": false, \"duzenleme\": false, \"goruntuleme\": true}, \"siparis\": {\"silme\": true, \"kaydetme\": true, \"duzenleme\": true, \"goruntuleme\": true}, \"muhasebe\": {\"silme\": true, \"kaydetme\": true, \"duzenleme\": true, \"goruntuleme\": true}, \"tanimlar\": {\"silme\": false, \"kaydetme\": false, \"duzenleme\": false, \"goruntuleme\": true}}, \"bulutHesabi\": true, \"kullaniciAdi\": \"k12cg\"}"
+  ✓ [yon maskeli okuma isteği] true
+  ✓ [yon doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [yon anasayfa: gizli tohum yok] []
+  ✓ [yon anasayfa: NaN / undefined yok] false
+  ✓ [yon cariListesi: gizli tohum yok] []
+  ✓ [yon cariListesi: NaN / undefined yok] false
+  ✓ [yon cariKarti: gizli tohum yok] []
+  ✓ [yon cariKarti: NaN / undefined yok] false
+  ✓ [yon kasaBanka: gizli tohum yok] []
+  ✓ [yon kasaBanka: NaN / undefined yok] false
+  ✓ [yon cekler: gizli tohum yok] []
+  ✓ [yon cekler: NaN / undefined yok] false
+  ✓ [yon fisler: gizli tohum yok] []
+  ✓ [yon fisler: NaN / undefined yok] false
+  ✓ [yon finansRaporu: gizli tohum yok] []
+  ✓ [yon finansRaporu: NaN / undefined yok] false
+  ✓ [yon yerel cari:data / muhasebe:data / fisdefter:data: gizli tohum yok] []
+  · maskeli işlev istekleri: {"fis_listesi_oku":4,"muhasebe_oku":1,"fis_defteri_oku":0} · doğrudan: [403,200,403]
+  ✓ [yon maskeli okuma istekleri (fis_listesi_oku, muhasebe_oku)] true
+  ✓ [yon doğrudan fis_listesi / muhasebe / fis_defteri okuması reddedildi (geçiş)] true
+  ✓ [yon gizli kayda yazma denemesi yok (KR168 yanıtı)] []
+  ✓ [yon bekleyen yazma kalmadı] false
+  ✓ [yon Kasa & Banka'da "gizli" yazısı yok] false
+  ✓ [yon Kasa & Banka'da görünmesi gereken tutarlar] []
+  ✓ [yon cari kartında "gizli" yazısı yok] false
+  ✓ [yon cari listesinde "gizli" yazısı yok] false
+  ✓ [yon cari kartında görünmesi gereken tutarlar] []
+  ✓ [yon sayfa hatası yok] []
+
+── cg (mali izin yok) ──
+  ✓ [cg açıldı] true
+  ✓ [cg maskeli okuma isteği] true
+  ✓ [cg doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [cg anasayfa: gizli tohum yok] []
+  ✓ [cg anasayfa: NaN / undefined yok] false
+  ✓ [cg cariListesi: gizli tohum yok] []
+  ✓ [cg cariListesi: NaN / undefined yok] false
+  ✓ [cg cariKarti: gizli tohum yok] []
+  ✓ [cg cariKarti: NaN / undefined yok] false
+  ✓ [cg kasaBanka: gizli tohum yok] []
+  ✓ [cg kasaBanka: NaN / undefined yok] false
+  ✓ [cg cekler: gizli tohum yok] []
+  ✓ [cg cekler: NaN / undefined yok] false
+  ✓ [cg fisler: gizli tohum yok] []
+  ✓ [cg fisler: NaN / undefined yok] false
+  ✓ [cg finansRaporu: gizli tohum yok] []
+  ✓ [cg finansRaporu: NaN / undefined yok] false
+  ✓ [cg yerel cari:data / muhasebe:data / fisdefter:data: gizli tohum yok] []
+  · maskeli işlev istekleri: {"fis_listesi_oku":1,"muhasebe_oku":1,"fis_defteri_oku":1} · doğrudan: [403,403,403]
+  ✓ [cg maskeli okuma istekleri (fis_listesi_oku, muhasebe_oku, fis_defteri_oku)] true
+  ✓ [cg doğrudan fis_listesi / muhasebe / fis_defteri okuması reddedildi (geçiş)] true
+  ✓ [cg gizli kayda yazma denemesi yok (KR168 yanıtı)] []
+  ✓ [cg bekleyen yazma kalmadı] false
+  ✓ [cg Kasa & Banka'da "gizli" yazısı var] true
+  ✓ [cg Kasa & Banka'da görünmesi gereken tutarlar] []
+  ✓ [cg cari kartında "gizli" yazısı var] true
+  ✓ [cg cari listesinde "gizli" yazısı var] true
+  ✓ [cg cari kartında görünmesi gereken tutarlar] []
+  ✓ [cg sayfa hatası yok] []
+
+── c (c) ──
+  ✓ [c açıldı] true
+  ✓ [c maskeli okuma isteği] true
+  ✓ [c doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [c anasayfa: gizli tohum yok] []
+  ✓ [c anasayfa: NaN / undefined yok] false
+  ✓ [c cariListesi: gizli tohum yok] []
+  ✓ [c cariListesi: NaN / undefined yok] false
+  ✓ [c cariKarti: gizli tohum yok] []
+  ✓ [c cariKarti: NaN / undefined yok] false
+  ✓ [c kasaBanka: gizli tohum yok] []
+  ✓ [c kasaBanka: NaN / undefined yok] false
+  ✓ [c cekler: gizli tohum yok] []
+  ✓ [c cekler: NaN / undefined yok] false
+  ✓ [c fisler: gizli tohum yok] []
+  ✓ [c fisler: NaN / undefined yok] false
+  ✓ [c finansRaporu: gizli tohum yok] []
+  ✓ [c finansRaporu: NaN / undefined yok] false
+  ✓ [c yerel cari:data / muhasebe:data / fisdefter:data: gizli tohum yok] []
+  · maskeli işlev istekleri: {"fis_listesi_oku":1,"muhasebe_oku":1,"fis_defteri_oku":1} · doğrudan: [403,403,403]
+  ✓ [c maskeli okuma istekleri (fis_listesi_oku, muhasebe_oku, fis_defteri_oku)] true
+  ✓ [c doğrudan fis_listesi / muhasebe / fis_defteri okuması reddedildi (geçiş)] true
+  ✓ [c gizli kayda yazma denemesi yok (KR168 yanıtı)] []
+  ✓ [c bekleyen yazma kalmadı] false
+  ✓ [c Kasa & Banka'da "gizli" yazısı var] true
+  ✓ [c Kasa & Banka'da görünmesi gereken tutarlar] []
+  ✓ [c cari kartında "gizli" yazısı var] true
+  ✓ [c cari listesinde "gizli" yazısı var] true
+  ✓ [c cari kartında görünmesi gereken tutarlar] []
+  ✓ [c sayfa hatası yok] []
+
+── cs (c+s) ──
+  ✓ [cs açıldı] true
+  ✓ [cs maskeli okuma isteği] true
+  ✓ [cs doğrudan cari_hareketleri okuması reddedildi (42501 → geçiş)] true
+  ✓ [cs anasayfa: gizli tohum yok] []
+  ✓ [cs anasayfa: NaN / undefined yok] false
+  ✓ [cs cariListesi: gizli tohum yok] []
+  ✓ [cs cariListesi: NaN / undefined yok] false
+  ✓ [cs cariKarti: gizli tohum yok] []
+  ✓ [cs cariKarti: NaN / undefined yok] false
+  ✓ [cs kasaBanka: gizli tohum yok] []
+  ✓ [cs kasaBanka: NaN / undefined yok] false
+  ✓ [cs cekler: gizli tohum yok] []
+  ✓ [cs cekler: NaN / undefined yok] false
+  ✓ [cs fisler: gizli tohum yok] []
+  ✓ [cs fisler: NaN / undefined yok] false
+  ✓ [cs finansRaporu: gizli tohum yok] []
+  ✓ [cs finansRaporu: NaN / undefined yok] false
+  ✓ [cs yerel cari:data / muhasebe:data / fisdefter:data: gizli tohum yok] []
+  · maskeli işlev istekleri: {"fis_listesi_oku":1,"muhasebe_oku":1,"fis_defteri_oku":1} · doğrudan: [403,403,403]
+  ✓ [cs maskeli okuma istekleri (fis_listesi_oku, muhasebe_oku, fis_defteri_oku)] true
+  ✓ [cs doğrudan fis_listesi / muhasebe / fis_defteri okuması reddedildi (geçiş)] true
+  ✓ [cs gizli kayda yazma denemesi yok (KR168 yanıtı)] []
+  ✓ [cs bekleyen yazma kalmadı] false
+  ✓ [cs Kasa & Banka'da "gizli" yazısı yok] false
+  ✓ [cs Kasa & Banka'da görünmesi gereken tutarlar] []
+  ✓ [cs cari kartında "gizli" yazısı yok] false
+  ✓ [cs cari listesinde "gizli" yazısı yok] false
+  ✓ [cs cari kartında görünmesi gereken tutarlar] []
+  ✓ [cs sayfa hatası yok] []
+
+  car_hareket k12 satırları md5 (ölçüm sırasında yazma yok): 713ef319
+
+# özet: geçen 130 · kalan 0
+rc=0

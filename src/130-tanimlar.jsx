@@ -590,20 +590,27 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
 
   // ROL ŞABLONU UYGULA: rolü yazar ve yetki kutularını şablondan doldurur. "Özel (elle)" seçilirse
   // yalnız rol boşalır, kutulara DOKUNULMAZ — kullanıcı elle kurduğu yetkileri kaybetmesin.
+  // Şablon yalnız modül kutularını kurar; açıkça atanmış ek izinler (fiyat görme, Stk2 ekleri…) KORUNUR ve bildirilir
+  // (015 rolSablonuIzinBirlestir — 937, "sessizce kaybolmasın" kararı).
   function rolSablonuUygula(id, rolKey) {
+    let korunan = [];
     const liste = (tanimlar.kullanicilar || []).map((k) => {
       if (k.id !== id) return k;
       if (!rolKey) return { ...k, rol: "" };
       const sablon = rolSablonu(rolKey);
+      const b = rolSablonuIzinBirlestir(k.yetkiler, rolYetkileriKur(rolKey, MODULLER), MODULLER);
+      korunan = b.korunan;
       return {
         ...k,
         rol: rolKey,
-        yetkiler: rolYetkileriKur(rolKey, MODULLER),
+        yetkiler: b.yetkiler,
         panelEkrani: sablon && sablon.panelMi ? (k.panelEkrani || "barkod") : undefined,
       };
     });
     onSave({ ...tanimlar, kullanicilar: liste });
-    showToast(rolKey ? `${rolKey} şablonu uygulandı` : "Yetkiler elle düzenlenecek");
+    const adlar = { "fiyat.cariGor": "cari tutarı görme", "fiyat.alisGor": "alış fiyatı görme", "fiyat.satisGor": "satış fiyatı görme" };
+    const ek = korunan.length ? ` — açıkça atanmış ${korunan.length} izin korundu (${korunan.map((x) => adlar[x] || x).join(", ")}); gerekmiyorsa ayrıca kaldırın` : "";
+    showToast(rolKey ? `${rolKey} şablonu uygulandı${ek}` : "Yetkiler elle düzenlenecek");
   }
 
   function kullaniciAlanDegistir(id, alanlar) {
@@ -2502,9 +2509,10 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                         <Stk2YetkiEki kullanici={k} degistir={kullaniciYetkiDegistir} />
                         {/* CARİ TUTARI GÖRME (7b-1, 17 Aralık — yalnız yerel dal; sunucu M7b1-cari `gorebilir('cari')`). TEK izin:
                             `yetkiler.fiyat.cariGor`. 240'taki "gor.cari" adı bu iznin plan adıdır — ayrı bir anahtar YOKTUR, yazılmaz.
-                            Varsayılan KAPALI (K-6): yeni kullanıcıda ve rol şablonunda bu anahtar hiç yoktur; şablon uygulamak yetkileri
-                            baştan kurduğu için izni de kaldırır (güvenli yön). Yönetici her zaman görür (sunucu kuralı), kutu ona çizilmez.
-                            Fiş kaynaklı cari satırında (S-3) ayrıca alış / satış fiyatı görme izni gerekir — bunlar bu ekranda değil. */}
+                            Varsayılan KAPALI (K-6): yeni kullanıcıda ve rol şablonunda bu anahtar hiç yoktur. Şablon uygulamak artık
+                            açıkça atanmış bu izinleri KORUR ve bildirir (937; eskiden sessizce siliyordu). Yönetici her zaman görür
+                            (sunucu kuralı). Fiş kaynaklı cari satırında (S-3) ayrıca alış / satış fiyatı görme izni gerekir — 937'den
+                            beri aynı kutuda (`fiyat.alisGor`, `fiyat.satisGor`; eskiden bu ekranda yönetilemiyordu). */}
                         <div data-cari-gor-kutu={k.kullaniciAdi} style={{ marginTop: 10, background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 8 }}>
                           <div style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12 }}>
                             <input type="checkbox" data-cari-gor={k.kullaniciAdi}
@@ -2518,6 +2526,16 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                               </div>
                             </div>
                           </div>
+                          {[["alisGor", "Alış fiyatlarını görebilir", "Alış fişi / alış fiyatı ve bundan gelen cari satırı tutarı (S-3: cari satırında ayrıca cari tutarı görme gerekir)."],
+                            ["satisGor", "Satış fiyatlarını görebilir", "Satış fişi / satış fiyatı ve bundan gelen cari satırı tutarı (S-3: cari satırında ayrıca cari tutarı görme gerekir)."]].map(([a, ad, ac]) => (
+                            <div key={a} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginTop: 6 }}>
+                              <input type="checkbox" data-fiyat-gor={a} data-fiyat-gor-kullanici={k.kullaniciAdi}
+                                checked={((k.yetkiler || {}).fiyat || {})[a] === true}
+                                onChange={(e) => kullaniciYetkiDegistir(k.id, "fiyat", a, e.target.checked)}
+                                style={{ cursor: "pointer", marginTop: 2 }} />
+                              <div><b>{ad}</b><div style={{ fontSize: 11, color: "var(--erp-text-2)" }}>{ac}</div></div>
+                            </div>
+                          ))}
                         </div>
                         {/* GÖRÜNÜRLÜK (v1.689): yetki tablosu "ne YAPABİLİR"i söyler; bu kutular "ne GÖREBİLİR"i.
                             Liste GORUNURLUK_ALANLARI'ndan (094) gelir — yeni gizli bilgi türü oraya bir satırla eklenir.

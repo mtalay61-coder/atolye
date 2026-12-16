@@ -72,21 +72,29 @@ function KasaBankaHareketleri({ muhasebe, cariler }) {
     const gecen = new Set(raporKolonAra(satirlar.map((x, i) => ({
       __i: i, tarih: String(x.tarih || "").slice(0, 10), hesap: `${x.hesap.tur} ${x.hesap.ad}`,
       karsi: x.cariId ? cariAd(x.cariId) : x.giderKartAd || (x.virmanMi ? "virman" : ""), aciklama: x.aciklama || "",
-      // 7b-1: gizli tutar süzgeçte 0 sayılmaz (boş — sayı süzgecine uymaz).
-      defter: x.defter || "Genel", fisNo: x.fisNo || "", giris: x.yon === "Giriş" && !alanGizliMi(x, "tutar") ? Number(x.tutar) || 0 : null,
-      cikis: x.yon !== "Giriş" && !alanGizliMi(x, "tutar") ? Number(x.tutar) || 0 : null, cevrilmis: cevrilmis(x).map(([d, t]) => `${d} ${t}`).join(" "),
+      // 7b-1: gizli tutar süzgeçte 0 sayılmaz. 937: eskiden null veriliyordu ve 245 `rSayi` null'ı yine 0 sayıyordu ("<100" gizliyi
+      // eşleştirir, ">100" elerdi). SEÇİM: gizli satır sayı süzgecinde "bilinemez" — ne eşleşir ne elenir, gösterilir ("gizli").
+      // Karşı yönün sütunu boş (null) kalır: o yönde tutar YOK, bilinmiyor değil.
+      defter: x.defter || "Genel", fisNo: x.fisNo || "", giris: x.yon === "Giriş" ? (alanGizliMi(x, "tutar") ? RAPOR_GIZLI_SAYI : Number(x.tutar) || 0) : null,
+      cikis: x.yon !== "Giriş" ? (alanGizliMi(x, "tutar") ? RAPOR_GIZLI_SAYI : Number(x.tutar) || 0) : null, cevrilmis: cevrilmis(x).map(([d, t]) => `${d} ${t}`).join(" "),
     })), KBH_ALANLAR, kolonAra).map((r) => r.__i));
     return satirlar.filter((_, i) => gecen.has(i));
   })();
   const toplam = {};
   gorunen.forEach((x) => {
     const pb = x.hesap.paraBirimi || "TRY";
-    toplam[pb] = toplam[pb] || { giris: 0, cikis: 0 };
-    // 7b-1 (17 Aralık, M7b1-fk): görünen hareketlerden biri gizliyse o birimin giriş / çıkış (ve net) toplamı gizli (NaN → "gizli").
-    const t = alanGizliMi(x, "tutar") ? NaN : Number(x.tutar) || 0;
-    if (x.yon === "Giriş") toplam[pb].giris += t; else toplam[pb].cikis += t;
+    toplam[pb] = toplam[pb] || { giris: undefined, cikis: undefined };
+    // 7b-1 (17 Aralık, M7b1-fk): görünen hareketlerden biri gizliyse o birimin giriş / çıkış (ve net) toplamı gizli.
+    // 937: toplam taşıyıcı (200 `gizliToplamEkle`): gizli → "gizli", gizli olmayan sayı dışı tutar → "hatalı veri" (eskiden
+    // `Number(..) || 0` ile 0 sayılıyordu); ikisi de toplama girmez, kısmi toplam gösterilmez.
+    const k = x.yon === "Giriş" ? "giris" : "cikis";
+    toplam[pb][k] = gizliToplamEkle(toplam[pb][k], tutarDurumu(x), x.tutar);
   });
-  const para = (t, pb) => (Number.isNaN(t) ? GIZLI_HUCRE : `${t.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`);
+  // Toplam satırı: taşıyıcı ya da tek satırın {toplam, durum}'u. Durum tamam değilse durumun metni ("gizli" / "hatalı veri").
+  const bos = { toplam: 0, durum: "tamam" };
+  const netT = (t) => ({ toplam: (t.giris || bos).toplam - (t.cikis || bos).toplam, durum: durumBirlestir((t.giris || bos).durum, (t.cikis || bos).durum) });
+  const para = (t, pb) => gizliToplamMetni(t || bos, (v) => `${v.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`);
+  const satirT = (x) => ({ toplam: Number(x.tutar) || 0, durum: tutarDurumu(x) });
   const cip = (deger, set, secenekler, veri) => (
     <div style={{ display: "flex", gap: 4 }}>
       {secenekler.map((s) => (
@@ -117,7 +125,7 @@ function KasaBankaHareketleri({ muhasebe, cariler }) {
           <span key={pb} className="mono">
             <span style={{ color: HAREKET_TIPI_RENK["Tahsilat"] }}>+{para(t.giris, pb)}</span>{"  "}
             <span style={{ color: HAREKET_TIPI_RENK["Ödeme"] }}>−{para(t.cikis, pb)}</span>{"  "}
-            <b>= {para(t.giris - t.cikis, pb)}</b>
+            <b>= {para(netT(t), pb)}</b>
           </span>
         ))}
       </div>
@@ -148,8 +156,8 @@ function KasaBankaHareketleri({ muhasebe, cariler }) {
                 <td style={{ padding: 6, color: "var(--erp-text-2)" }}>{alanGizliMi(x, "aciklama") ? GIZLI_HUCRE : x.aciklama}</td>
                 <td style={{ padding: 6 }}>{x.defter || "Genel"}</td>
                 <td className="mono" style={{ padding: 6, whiteSpace: "nowrap" }}>{x.fisNo || ""}</td>
-                <td className="mono" style={{ padding: 6, textAlign: "right", color: HAREKET_TIPI_RENK["Tahsilat"] }}>{x.yon === "Giriş" ? para(alanGizliMi(x, "tutar") ? NaN : Number(x.tutar) || 0, pb) : ""}</td>
-                <td className="mono" style={{ padding: 6, textAlign: "right", color: HAREKET_TIPI_RENK["Ödeme"] }}>{x.yon !== "Giriş" ? para(alanGizliMi(x, "tutar") ? NaN : Number(x.tutar) || 0, pb) : ""}</td>
+                <td className="mono" style={{ padding: 6, textAlign: "right", color: HAREKET_TIPI_RENK["Tahsilat"] }}>{x.yon === "Giriş" ? para(satirT(x), pb) : ""}</td>
+                <td className="mono" style={{ padding: 6, textAlign: "right", color: HAREKET_TIPI_RENK["Ödeme"] }}>{x.yon !== "Giriş" ? para(satirT(x), pb) : ""}</td>
                 <td data-kbh-cevrilmis="1" className="mono" style={{ padding: 6, fontSize: 11, whiteSpace: "nowrap" }}>
                   {cevrilmis(x).map(([d, t]) => <div key={d}><span style={{ color: d === "Resmi" ? "var(--erp-info)" : "var(--erp-text-2)" }}>{d}:</span> <b>{t}</b></div>)}
                 </td>

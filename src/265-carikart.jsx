@@ -1683,6 +1683,7 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
             // birebir aynı. Gruplar burada ESKİDEN YENİYE sıralanmış durumda hesaplanır, gösterimde ise
             // en yeni en üstte kalacak şekilde ters çevrilir.
             const kosanBakiyeler = {};
+            const kosanDurumlar = {};
             const satirlar = gruplarSirali.map((g) => {
               // İMZA TEKİLLEŞTİRME KALKTI (v1.639.0, denetim): Genel+Resmi ikiz kayıt döneminden kalmaydı; ikizler açılış
               // göçüyle (200 `esIkizleriBirlestir`) tek "Muhasebe" kaydına indi. Süzgeç kalınca Resmi fişte aynı ürün/renk/
@@ -1691,15 +1692,19 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
               // 7b-1: gizli tutarlı kalem (200 `cariTutarGizliMi`) toplamı ve o para biriminin koşan bakiyesini NaN yapar — gösterimde
               // `cariTutarMetni` "gizli" yazar; 0 sayılsaydı ekstre yanlış ama inandırıcı bir sayı gösterirdi. NaN sonraki satırlara da
               // geçer (gizli tutardan sonraki koşan bakiye de gizlidir — fark gizli tutarı verirdi).
-              const toplamTutar = tekilHareketler.some(cariTutarGizliMi) ? NaN : tekilHareketler.reduce((s, h) => s + h.tutar, 0);
+              // 937: NaN'ın nedeni kaynaktan (200 `kapsamTutarDurumu`): gizli → "gizli"; gizli olmayan boş / sayı dışı tutar (eskiden
+              // `s + h.tutar` ile NaN ya da metin olup YİNE "gizli" yazıyordu) → "hatalı veri". Koşan bakiyenin durumu PB başına birikir.
+              const grupDurum = kapsamTutarDurumu(tekilHareketler);
+              const toplamTutar = grupDurum !== "tamam" ? NaN : tekilHareketler.reduce((s, h) => s + h.tutar, 0);
               const ilk = g.hareketler[0];
               const grupPB = ilk.paraBirimi || "TRY";
               kosanBakiyeler[grupPB] = (kosanBakiyeler[grupPB] || 0) + (g.yon === "Borç" ? toplamTutar : -toplamTutar);
+              kosanDurumlar[grupPB] = durumBirlestir(kosanDurumlar[grupPB], grupDurum);
               const defterlerSet = new Set(g.hareketler.map((h) => h.defter || "Genel"));
               const defterEtiketi = defterlerSet.size > 1 ? "Muhasebe (Genel+Resmi)" : [...defterlerSet][0];
               const urunGruplari = urunRenkGrupla(tekilHareketler, stok, { fiyatAyri: true });
               const yapisizHareketler = tekilHareketler.filter((h) => !h.urunAd);
-              return { g, ilk, toplamTutar, defterEtiketi, urunGruplari, yapisizHareketler, grupPB, kosanBakiye: kosanBakiyeler[grupPB] };
+              return { g, ilk, toplamTutar, grupDurum, defterEtiketi, urunGruplari, yapisizHareketler, grupPB, kosanBakiye: kosanBakiyeler[grupPB], kosanDurum: kosanDurumlar[grupPB] };
             }).reverse();
 
             // KRİTİK: koşan bakiye YUKARIDA, filtrelenmemiş tüm satırlar üzerinden hesaplandı ve
@@ -1806,7 +1811,7 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
                         </td>
                       </tr>
                     )}
-                    {gorunenSatirlar.map(({ g, ilk, toplamTutar, defterEtiketi, urunGruplari, yapisizHareketler, grupPB, kosanBakiye }) => {
+                    {gorunenSatirlar.map(({ g, ilk, toplamTutar, grupDurum, defterEtiketi, urunGruplari, yapisizHareketler, grupPB, kosanBakiye, kosanDurum }) => {
                       const sembolG = PARA_SEMBOLU[grupPB] || grupPB;
                       return (
                         <tr key={g.key} style={{ borderTop: "1px solid var(--erp-line-soft)", verticalAlign: "top" }}>
@@ -2037,15 +2042,15 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
                             )}
                           </td>
                           <td className="mono" style={{ padding: "6px 6px", textAlign: "right", color: "var(--erp-warn)", fontWeight: 600, whiteSpace: "nowrap" }}>
-                            {g.yon === "Borç" ? cariTutarMetni(toplamTutar, sembolG) : ""}
+                            {g.yon === "Borç" ? cariTutarMetni(toplamTutar, sembolG, grupDurum) : ""}
                           </td>
                           <td className="mono" style={{ padding: "6px 6px", textAlign: "right", color: "var(--erp-primary)", fontWeight: 600, whiteSpace: "nowrap" }}>
-                            {g.yon !== "Borç" ? cariTutarMetni(toplamTutar, sembolG) : ""}
+                            {g.yon !== "Borç" ? cariTutarMetni(toplamTutar, sembolG, grupDurum) : ""}
                           </td>
                           {/* Koşan bakiye kart başlığıyla AYNI kuralla renkleniyor: aynı sayının
                               iki yerde iki farklı renkte görünmesi kafa karıştırıyordu. */}
                           <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontWeight: 700, whiteSpace: "nowrap", color: bakiyeRengi(kosanBakiye) }}>
-                            {cariTutarMetni(kosanBakiye, sembolG)}
+                            {cariTutarMetni(kosanBakiye, sembolG, kosanDurum)}
                           </td>
                           <td style={{ padding: "6px 2px", textAlign: "center" }}>
                             {/* FİŞİN TAMAMI silinir, ilk satırı değil.
@@ -2090,8 +2095,9 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
                       Para birimleri ayrı toplanır — farklı birimleri toplamak anlamsız olurdu. */}
                   {gorunenSatirlar.length > 0 && (() => {
                     const toplamlar = {};
-                    gorunenSatirlar.forEach(({ g, toplamTutar, grupPB }) => {
-                      if (!toplamlar[grupPB]) toplamlar[grupPB] = { borc: 0, alacak: 0 };
+                    gorunenSatirlar.forEach(({ g, toplamTutar, grupPB, grupDurum }) => {
+                      if (!toplamlar[grupPB]) toplamlar[grupPB] = { borc: 0, alacak: 0, durum: "tamam" };
+                      toplamlar[grupPB].durum = durumBirlestir(toplamlar[grupPB].durum, grupDurum);   // 937: NaN'ın nedeni
                       if (g.yon === "Borç") toplamlar[grupPB].borc += toplamTutar;
                       else toplamlar[grupPB].alacak += toplamTutar;
                     });
@@ -2111,17 +2117,17 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
                                 {pbListesi.length > 1 ? pbx : ""}
                               </td>
                               <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: "var(--erp-warn)" }}>
-                                {Number.isNaN(t.borc) ? GIZLI_HUCRE : t.borc > 0 ? t.borc.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "—"}
+                                {Number.isNaN(t.borc) ? hesaplanamazMetni(t.durum) : t.borc > 0 ? t.borc.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "—"}
                               </td>
                               <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: "var(--erp-primary)" }}>
-                                {Number.isNaN(t.alacak) ? GIZLI_HUCRE : t.alacak > 0 ? t.alacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "—"}
+                                {Number.isNaN(t.alacak) ? hesaplanamazMetni(t.durum) : t.alacak > 0 ? t.alacak.toLocaleString("tr-TR", { maximumFractionDigits: 2 }) : "—"}
                               </td>
                               {/* KURAL TERSTİ: pozitif net (cari bize borçlu) kırmızı yazılıyordu,
                                   kart başlığında ise aynı sayı yeşildi. Ayrıca `Math.abs` işareti
                                   siliyor, yönü yalnızca renge bırakıyordu — renk de yanlış olunca
                                   bakiyenin yönü ekranda hiç görünmüyordu. */}
                               <td className="mono" style={{ padding: "6px 6px", textAlign: "right", fontSize: 12, fontWeight: 700, color: bakiyeRengi(netT) }}>
-                                {Number.isNaN(netT) ? GIZLI_HUCRE : `${netT > 0 ? "+" : ""}${netT.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembolT}`}
+                                {Number.isNaN(netT) ? hesaplanamazMetni(t.durum) : `${netT > 0 ? "+" : ""}${netT.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${sembolT}`}
                               </td>
                               <td></td>
                             </tr>

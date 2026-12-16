@@ -1,0 +1,67 @@
+# K14 — çıktı ve yoklama içeriği, gerçek istemci; şablon den210y_m7e; cari bayrağı açık (yalnız k14_<pid> kopyası)
+
+── yon (c+a+s) ──
+  ✓ [yon açıldı] true
+  ✓ [yon gün sonu ekranı açıldı] true
+  ✓ [yon gün sonu ekranı: gizli tohum yok] []
+  ✓ [yon gün sonu ekranı: NaN / undefined yok] false
+  ✓ [yon gün sonu Excel yakalandı] true
+  ✓ [yon gün sonu Excel: gizli tohum yok] []
+  ✓ [yon gün sonu Excel: NaN / undefined yok] false
+     yon: gün sonu PDF belgesi yakalanmadı (PDF kütüphanesi yüklenemedi?) — PDF içeriği ölçülmedi
+  ✓ [yon gün sonu ekranında görünmesi gereken kasa tutarları] []
+  ✓ [yon Excel özeti yakalandı] true
+  ✓ [yon Excel özeti: gizli tohum yok] []
+  ✓ [yon Excel özeti: NaN / undefined yok] false
+     yon mutabakat WhatsApp: açılan 1 · paylaşım 0 · uyarı var
+  ✓ [yon mutabakat ekranı: gizli tohum yok] []
+  ✓ [yon mutabakat ekranı: NaN / undefined yok] false
+  ✓ [yon mutabakat WhatsApp paylaşımı: gizli tohum yok] []
+  ✓ [yon mutabakat WhatsApp paylaşımı: NaN / undefined yok] false
+  ✓ [yon mutabakat WhatsApp: paylaşım açıldı] true
+  ✓ [yon yoklama çalıştı: yeni satır kimliğiyle tazelendi (konsol)] true
+  ✓ [yon yoklama: yeni satırın tutarı ekranda görünür] true
+  ✓ [yon yoklama sonrası ekran: gizli tohum yok] []
+  ✓ [yon yoklama sonrası ekran: NaN / undefined yok] false
+  ✓ [yon sayfa hatası yok] []
+
+── cg (mali izin yok) ──
+  ✓ [cg açıldı] true
+     cg: menüde "Finans Raporu" yok (rol izni) — gün sonu ekranı bu rolde açılamaz
+  ✓ [cg Excel özeti yakalandı] true
+  ✓ [cg Excel özeti: gizli tohum yok] []
+  ✓ [cg Excel özeti: NaN / undefined yok] false
+     cg mutabakat WhatsApp: açılan 0 · paylaşım 0 · uyarı yok
+  ✓ [cg mutabakat ekranı: gizli tohum yok] []
+  ✓ [cg mutabakat ekranı: NaN / undefined yok] false
+  ✓ [cg mutabakat WhatsApp paylaşımı: gizli tohum yok] []
+  ✓ [cg mutabakat WhatsApp paylaşımı: NaN / undefined yok] false
+  ✓ [cg mutabakat WhatsApp: gizli bakiye paylaşılmadı] true
+  ✓ [cg yoklama çalıştı: yeni satır kimliğiyle tazelendi (konsol)] true
+  ✓ [cg yoklama: yeni satırın tutarı ekranda görünmez] false
+  ✓ [cg yoklama: yeni satırın tutarı / açıklaması yerel kopyada yok] []
+  ✓ [cg yoklama: açıklama ekranda yok] false
+  ✓ [cg yoklama sonrası ekran: gizli tohum yok] []
+  ✓ [cg yoklama sonrası ekran: NaN / undefined yok] false
+  ✓ [cg sayfa hatası yok] []
+
+── c (c) ──
+  ✓ [c açıldı] true
+     c: menüde "Finans Raporu" yok (rol izni) — gün sonu ekranı bu rolde açılamaz
+  ✓ [c Excel özeti yakalandı] true
+  ✓ [c Excel özeti: gizli tohum yok] []
+  ✓ [c Excel özeti: NaN / undefined yok] false
+     c mutabakat WhatsApp: açılan 0 · paylaşım 0 · uyarı yok
+  ✓ [c mutabakat ekranı: gizli tohum yok] []
+  ✓ [c mutabakat ekranı: NaN / undefined yok] false
+  ✓ [c mutabakat WhatsApp paylaşımı: gizli tohum yok] []
+  ✓ [c mutabakat WhatsApp paylaşımı: NaN / undefined yok] false
+  ✓ [c mutabakat WhatsApp: gizli bakiye paylaşılmadı] true
+  ✓ [c yoklama çalıştı: yeni satır kimliğiyle tazelendi (konsol)] true
+  ✓ [c yoklama: yeni satırın tutarı ekranda görünür] true
+  ✓ [c yoklama sonrası ekran: gizli tohum yok] []
+  ✓ [c yoklama sonrası ekran: NaN / undefined yok] false
+  ✓ [c sayfa hatası yok] []
+
+# özet: geçen 51 · kalan 0
+rc=0
