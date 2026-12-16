@@ -5920,6 +5920,29 @@ function AtolyeUygulamasi() {
                     </span>
                   </span>
                 )}
+                {/* TANIM TABANI DOĞRULANAMADI (1.744.931, 030 `tanimIlkYazmaSerbestMi`): sunucu Tanımlar okumasına satırsız yanıt verdi; bu cihaz
+                    satırın var olduğunu biliyor. Değişiklik gönderilmedi, yerel kopyada duruyor. "Sunucuyla yeniden karşılaştır" yazmayı bir kez
+                    daha dener: sunucu artık okunuyorsa sürüm koşullu üç yönlü yol çalışır — ortak öğedeki farklar ÇAKIŞMA olarak sorulur (eski kopya
+                    sessizce yazılmaz); okunamıyorsa yine burada durur. "Sunucudakini al" çakışma şeridindekiyle aynı (yerel kopya günlüğe yedeklenir). */}
+                {tablo === "tanimlar" && v.kod === "TABAN_DOGRULANAMADI" && (
+                  <span data-tanim-taban="1" style={{ flexBasis: "100%", display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button type="button" className="btn-primary" data-tanim-taban-karsilastir="1" style={{ padding: "3px 8px", fontSize: 11 }}
+                      onClick={() => {
+                        incelemeSil(tablo, sid);
+                        yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", tanimlar, { tetikleyen: "taban doğrulama" }), "Tanımlar", tanimlar);
+                      }}>Sunucuyla yeniden karşılaştır</button>
+                    <button type="button" className="btn-ghost" data-tanim-taban-sunucu="1" style={{ padding: "3px 8px", fontSize: 11 }}
+                      onClick={() => {
+                        if (!window.confirm("Bu cihazın gönderilmemiş Tanımlar değişiklikleri BIRAKILACAK; sunucudaki hâl geçerli olur (yerel kopya günlüğe yedeklenir). Devam?")) return;
+                        gunlukYaz("Tanım tabanı doğrulanamadı: sunucudaki hâl alındı, yerel değişiklik bırakıldı", "tanimlar", { yerelYedek: tanimlar });
+                        try { window.localStorage.setItem(`inceleme-yedek:tanimlar:${Date.now()}`, JSON.stringify(tanimlar)); } catch (e) { /* */ }
+                        incelemeSil(tablo, sid);
+                        if (v.anahtar) bekleyenYazmaSil(v.anahtar);
+                        tanimBekleyenTabanSil();
+                        bulutDegisikligiUygula(["tanimlar"]).then(() => showToast("Sunucudaki Tanımlar alındı")).catch((e) => showToast(`Tanımlar alınamadı: ${e && e.message}`));
+                      }}>Sunucudakini al</button>
+                  </span>
+                )}
                 {/* KİMLİK REDDİ (v1.744.56): satır sunucuda YOK. "Yeniden dene" anlamsız (aynı kural yine reddeder) — sebep düzeltilip renk / ölçü
                     yeniden eklenir. "Kaydı kapat" satırı bu ekrandan da kaldırır ve inceleme kaydını siler; günlüğe yazılır. */}
                 {tablo === KIMLIK_REDDI_TABLO && (

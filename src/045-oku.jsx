@@ -735,7 +735,7 @@ async function supabasedenOku(secenek = {}) {
   // uzlaştırması (089 `tanimlarUzlastir`) ve otomatik tanım yazmalarının "taze mi?" sorusu buna dayanır.
   if (okunur("tanimlar")) {
     const tv = (tanimSatir[0] && tanimSatir[0].veri) || null;
-    if (tv) tekilTabanAyarla("tanimlar", tv);
+    if (tv) { tekilTabanAyarla("tanimlar", tv); tanimSunucudaGoruldu(); }   // 1.744.931 (030): satır sunucuda görüldü
     tanimlarOkundu();
   }
   const sonuc = {

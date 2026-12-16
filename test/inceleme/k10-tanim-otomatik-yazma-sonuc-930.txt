@@ -1,0 +1,57 @@
+k10 · istemci 1.744.930 · şablon den210_m70a
+
+■ T-BOS
+  ✓ [HAZIRLIK g7yon girdi (bulut ön giriş)] "hazir"
+  ✓ [HAZIRLIK kayıtlı oturum kuruldu] "hazir"
+     hazırlık: yerel Tanımlar {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}
+  ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
+     T-BOS · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · bbd931490914b97b869051a9fba7c7f5 s6
+     T-BOS · (A) açılış: menü true · Tanımlar yazmaları [{"yontem":"POST","kosul":"yok","durum":201,"jeton":true,"yuk":{"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}},{"yontem":"POST","kosul":"yok","durum":201,"jeton":true,"yuk":{"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}}]
+     T-BOS · (A) sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · 6491cf60d59f9916268822041400fb7d s8 · defter [] · inceleme [] · başarı iletisi false · şerit ""
+  ✗ [T-BOS (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] ["POST yok","POST yok"] · beklenen []
+  ✗ [T-BOS (A) sunucu Tanımlar içeriği = S1 (md5)] false · beklenen true
+  ✗ [T-BOS (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"yeniRenk":false,"girisAktifMi":true} · beklenen {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-BOS · (B) iyileşme: Tanımlar yazmaları []
+     T-BOS · (B) sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · inceleme [] · yerel {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · başarı iletisi false · şerit ""
+  ✗ [T-BOS (B) iyileşmeden sonra kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"yeniRenk":false,"girisAktifMi":true} · beklenen {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-BOS · sayfa hataları []
+
+■ T-HATA
+  ✓ [HAZIRLIK g7yon girdi (bulut ön giriş)] "hazir"
+  ✓ [HAZIRLIK kayıtlı oturum kuruldu] "hazir"
+     hazırlık: yerel Tanımlar {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}
+  ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
+     T-HATA · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · fb403d31c1cc8bfb455c8252fa6e9932 s6
+     T-HATA · (A) açılış: menü true · Tanımlar yazmaları []
+     T-HATA · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · fb403d31c1cc8bfb455c8252fa6e9932 s6 · defter ["tanimlar:data"] · inceleme [] · başarı iletisi false · şerit ""
+  ✓ [T-HATA (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] []
+  ✓ [T-HATA (A) sunucu Tanımlar içeriği = S1 (md5)] true
+  ✓ [T-HATA (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-HATA · (B) iyileşme: Tanımlar yazmaları []
+     T-HATA · (B) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · defter ["tanimlar:data (inceleme CAKISMA)"] · inceleme ["tanimlar"] · yerel {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · başarı iletisi false · şerit "Tanımlar · Tanımlar çakışması — başka cihaz aynı öğeleri değiştirdi; bu cihazın değişikliği BEKLETİLİYOR "
+  ✓ [T-HATA (B) iyileşmeden sonra kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-HATA · sayfa hataları []
+
+■ T-BEK
+  ✓ [HAZIRLIK g7yon girdi (bulut ön giriş)] "hazir"
+  ✓ [HAZIRLIK kayıtlı oturum kuruldu] "hazir"
+     hazırlık: yerel Tanımlar {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}
+  ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
+     T-BEK · kullanıcı değişikliği sonrası defter ["tanimlar:data"]
+  ✓ [T-BEK kullanıcının tanım değişikliği bekleyen defterde] true
+     T-BEK · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · 9bfb2947cf9f7738dd6234654cb37bc9 s6
+     T-BEK · (A) açılış: menü true · Tanımlar yazmaları [{"yontem":"POST","kosul":"yok","durum":201,"jeton":true,"yuk":{"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-kul","r-siyah","r-vizon"],"girisAktifMi":true}},{"yontem":"POST","kosul":"yok","durum":201,"jeton":true,"yuk":{"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-kul","r-siyah","r-vizon"],"girisAktifMi":true}}]
+     T-BEK · (A) sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-kul","r-siyah","r-vizon"],"girisAktifMi":true} · 7c46920eb93574221816b202d5f764ff s8 · defter [] · inceleme [] · başarı iletisi false · şerit ""
+  ✗ [T-BEK (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] ["POST yok","POST yok"] · beklenen []
+  ✗ [T-BEK (A) sunucu Tanımlar içeriği = S1 (md5)] false · beklenen true
+  ✗ [T-BEK (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"yeniRenk":false,"girisAktifMi":true} · beklenen {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-BEK · (B) iyileşme: Tanımlar yazmaları []
+     T-BEK · (B) sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-kul","r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · inceleme [] · yerel {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-kul","r-siyah","r-vizon"],"girisAktifMi":true} · başarı iletisi false · şerit ""
+  ✗ [T-BEK (B) iyileşmeden sonra kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"yeniRenk":false,"girisAktifMi":true} · beklenen {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-BEK · kullanıcı değişikliği (r-kul): sunucuda true · defterde false · yerel kopyada true
+  ✓ [T-BEK (B) kullanıcının bekleyen değişikliği KAYBOLMADI (sunucuda ya da defterde)] true
+  ✗ [T-BEK (A) kullanıcının değişikliği taban doğrulanmadan sunucuya YAZILMADI] true · beklenen false
+     T-BEK · sayfa hataları []
+
+ÖZET {"T-BOS":{"A":["POST/yok 201","POST/yok 201"],"B":[]},"T-HATA":{"A":[],"B":[]},"T-BEK":{"A":["POST/yok 201","POST/yok 201"],"B":[]}}
+SONUÇ: 15 geçti, 9 kaldı

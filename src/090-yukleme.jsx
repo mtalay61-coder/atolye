@@ -176,6 +176,7 @@ useEffect(() => {
             // TABAN (v1.725.0, 030 `tekilTabanAyarla`): bu cihazın bildiği bulut hâli — sonraki yazmalar bununla üç yönlü birleşir.
             // Bulut okunamadıysa taban kurulmaz: yazma birleşimle gider, buluttaki hiçbir kayıt düşmez.
             if (bulutVeri != null) tekilTabanAyarla(tablo, bulutVeri);
+            if (bulutVeri != null && tablo === "tanimlar") tanimSunucudaGoruldu();   // 1.744.931 (030): satır sunucuda görüldü
             if (bulutVeri == null) return yerelVeri;
             if (bekleyenler[anahtar] && yerelVeri != null) {
               console.warn(`Bekleyen yazma: ${anahtar} — yerel kopya esas, buluttakiyle birleştirildi`);
@@ -228,6 +229,9 @@ useEffect(() => {
           if (!bulut.tanimlar) {
             const karar = await bosBulutTanimKarari();
             if (karar === "yerel") throw new Error(BOS_BULUT_TANIM_ILETISI);
+            // 1.744.931 (030 `tanimIlkYazmaSerbestMi`): yalnız "yeni" kararında satırsız ilk Tanımlar yazmasına izin — öbür her yolda
+            // (yerel kopya, bekleyen kayıt, belirsiz) boş yanıt "sunucu tabanı doğrulanamadı" sayılır.
+            if (karar === "yeni") tanimSunucuBosOnayla(true);
             if (karar === "belirsiz") {
               console.warn("Bulut tanımları boş, giriş kararı belirsiz — giriş ekranı, yazma kapalı");
               yazmaGirisDurumuBildir(true);

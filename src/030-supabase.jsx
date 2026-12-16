@@ -772,6 +772,35 @@ const TANIM_BEKLEYEN_TABAN = "tanimlar:bekleyen-taban";
 function tanimBekleyenTabanOku() {
   try { const m = window.localStorage.getItem(TANIM_BEKLEYEN_TABAN); return m ? JSON.parse(m) : undefined; } catch (e) { return undefined; }
 }
+// BOŞ SATIR ≠ İLK KURULUM (1.744.931 — kullanıcı, 16 Aralık: "Güncel sunucu tabanı doğrulanamıyorsa otomatik Tanımlar yazması
+// beklesin. Kullanıcının bekleyen değişikliği korunup incelemeye alınsın; başarı gösterilmesin."). `tanimSurumlu` (aşağıda) okuma
+// BAŞARILI ama satırsız (`200 []`) döndüğünde "ilk kurulum" sayıp bu cihazın bütün yerel kopyasını koşulsuz `POST merge-duplicates`
+// ile gönderiyordu. Ölçüldü (test/inceleme/k10, 1.744.930, gerçek PG): başka cihaz yeni kullanıcı eklemiş, yetki / ara proses ücreti /
+// fiyat grubu marjı değiştirmiş, yeni renk açmışken (S1) boş okumadan sonra açılış göçü ve bekleyen kayıt bu cihazın ESKİ kopyasını
+// yazdı — yeni kullanıcı silindi, yetki / ücret / marj geri döndü, yeni renk kayboldu (sunucu tetikleyicisi `a0_tanim_gizli_anahtar_koru`
+// yalnız EKSİK anahtarı geri koyar; değişmiş değeri korumaz). RLS'nin oturumsuz / bozuk istekte hata yerine boş liste vermesi bu yanıtı
+// üretebilir. Artık satırsız yanıtla yazma YALNIZ "sunucuda Tanımlar yok" olumlu biçimde biliniyorsa gider:
+//   (1) bu açılışta bulut okuması boş döndü VE 090 kararı "yeni" (yerel tanım yok / girişsiz, gerçek kullanıcı izi yok) →
+//       `tanimSunucuBosOnayla(true)`; bekleyen kayıt yerel kopyayı esas aldırdıysa ya da yerel tanımlar giriş açık diyorsa verilmez;
+//   (2) bu cihazın bilinen bir tabanı yok (`tekilTabanOku` — sunucudan okunmuş hâl ya da bekleyen tabanı);
+//   (3) bu cihaz bu firmada Tanımlar satırını sunucuda HİÇ görmemiş (aşağıdaki işaret; okunduğu her yerde kurulur).
+// Biri tutmazsa yazma durur: kalıcı ret `TABAN_DOGRULANAMADI` → bekleyen defterde "inceleme" (kendiliğinden yeniden gönderilmez),
+// inceleme şeridi (100) "Sunucuyla yeniden karşılaştır" / "Sunucudakini al" sunar; yerel kopya olduğu gibi kalır, başarı bildirilmez.
+// SINIR (ölçülmedi): bu firmayı hiç açmamış YENİ bir cihazda (yerel tanım yok, işaret yok) boş yanıt yine "yeni firma" sayılır — 930
+// kararıyla aynı; ayırt edecek yerel iz yok.
+const TANIM_SUNUCU_GORULDU = "tanimlar:sunucuda-goruldu";
+let _tanimSunucuBosOnayli = false;
+function tanimSunucuBosOnayla(d) { _tanimSunucuBosOnayli = !!d; }
+function tanimSunucudaGoruldu() {
+  _tanimSunucuBosOnayli = false;
+  try { window.localStorage.setItem(`${TANIM_SUNUCU_GORULDU}@${_yerelFirma()}`, "1"); } catch (e) { /* depo yok: (1) ve (2) yine korur */ }
+}
+function tanimSunucudaGorulduMu() {
+  try { return window.localStorage.getItem(`${TANIM_SUNUCU_GORULDU}@${_yerelFirma()}`) === "1"; } catch (e) { return true; }   // okunamıyorsa güvenli yan
+}
+function tanimIlkYazmaSerbestMi(tabanCagri) {
+  return _tanimSunucuBosOnayli === true && tabanCagri === undefined && !tanimSunucudaGorulduMu();
+}
 // TABAN KAYBOLDU İŞARETİ (v1.744.66 — kullanıcı, 29 Kasım: "Bekleyen tanım yazması varken gerçek taban kaybolmuşsa, ortak kayıttaki
 // farklı değerleri sessizce sunucudakiyle değiştirme. Yerel değişikliğin kopyasını inceleme için koru ve açık karar iste").
 // Bu cihazın bir tabanı VARDI (Tanımlar sunucudan okunmuştu) ama bekleyen kayıtla birlikte saklanamadı: 1,5 MB sınırını aştı ya da
@@ -982,6 +1011,13 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
       const satir = Array.isArray(r) && r[0] ? r[0] : null;
       const bulut = satir ? satir.veri : null;
       const surum = satir ? Number(satir.surum) : NaN;
+      // BOŞ SATIR KORUMASI (1.744.931, yukarıda `tanimIlkYazmaSerbestMi`): sunucu tabanı doğrulanamadı → eski kopya gönderilmez.
+      if (satir) tanimSunucudaGoruldu();
+      else if (!tanimIlkYazmaSerbestMi(tabanCagri)) {
+        const e = new Error("Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor");
+        e.kaliciRet = true; e.kod = "TABAN_DOGRULANAMADI";
+        throw e;
+      }
       if (typeof tanimlarOkundu === "function") tanimlarOkundu();
       // TABANSIZ YAZMA YOK (v1.744.66 — tanı 81): taban bilinmiyorsa (bu cihaz Tanımlar'ı sunucudan hiç okumamış) üç yönlü
       // karşılaştırma yapılamıyor, iki yönlü birleştirmede aynı kimlikte bu cihaz kazanıyordu. Taban, tazelemeyle AYNI kuralla kurulur
@@ -1112,6 +1148,9 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
       // TANIM ÇAKIŞMASI (B2): şeritte (100) hangi öğede ne çakıştığı ve iki seçenek — kendiliğinden yeniden gönderilmez.
       if (tablo === "tanimlar" && e && e.kod === "CAKISMA" && typeof incelemeEkle === "function") {
         incelemeEkle("tanimlar", "tekil", { kod: "CAKISMA", sebep: e.message, anahtar, cakismalar: (e.cakismalar || []).slice(0, 30) });
+      }
+      if (tablo === "tanimlar" && e && e.kod === "TABAN_DOGRULANAMADI" && typeof incelemeEkle === "function") {
+        incelemeEkle("tanimlar", "tekil", { kod: "TABAN_DOGRULANAMADI", sebep: e.message, anahtar, tetikleyen });
       }
       if (!(e && e.topluSilmeEngeli) || bekleyenYazmalariOku()[anahtar]) bekleyenYazmaEkle(anahtar, tablo, e && e.message, e && e.kaliciRet ? { inceleme: true, kod: e.kod } : undefined);
       if (typeof window !== "undefined" && window.__supabaseHataBildir) {
