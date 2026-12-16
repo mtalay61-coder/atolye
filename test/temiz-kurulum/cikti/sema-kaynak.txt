@@ -1,22 +1,4 @@
-# Temel şema kaynak ölçümü — taban tk_sema
-SÜTUN 1289: AYNI 1105 · KAYNAKSIZ 184
+# Temel şema kaynak ölçümü — taban tk_son
+SÜTUN 1345: AYNI 1345
 KISIT FARKI 0: 
-KAYNAKSIZ 184 sütun / 18 tablo (türü tahmin; canlı salt okur çıktısıyla kesinleşir):
-  cariler (14): id:text, unvan:text, tip:text, ek:jsonb, telefon:text, vergi_no:text, adres:text, para_birimi:text, resim:text, barkod_kodu:text, bagli_prosesler:jsonb, fiyat_grubu:text, pasif:boolean, surum:integer
-  cop (7): id:text, tur:text, baslik:text, veri:jsonb, silen:text, surum:integer, olusturma:timestamp with time zone
-  eski_cari_hareketleri (17): id:text, cari_id:text, tarih:date, zaman:timestamp with time zone, yon:text, tutar:numeric, para_birimi:text, odeme_sekli:text, vade:text, defter:text, fis_no:text, siparis_no:text, uretim_id:text, urun_ad:text, renk:text, aciklama:text, ek:jsonb
-  eski_gorevler (1): surum:integer
-  eski_modeller (1): surum:integer
-  eski_muhasebe (2): id:text, veri:jsonb
-  eski_stok_hareketleri (17): id:text, urun_id:text, renk:text, beden:text, miktar:numeric, kaynak:text, tarih:text, fis_no:text, siparis_no:text, cari_id:text, uretim_id:text, siparis_id:text, kalem_id:text, rezervasyon_siparis_id:text, fazla_gonderim:boolean, aciklama:text, ek:jsonb
-  eski_varyantlar (6): urun_id:text, renk:text, renk_id:text, beden:text, miktar:numeric, min_stok:numeric
-  gunluk (8): id:text, veri:jsonb, zaman:text, kullanici_id:text, kullanici_ad:text, eylem:text, kapsam:text, ayrinti:jsonb
-  onaylar (5): id:text, tip:text, veri:jsonb, durum:text, surum:integer
-  siparis_kalemleri (15): id:text, siparis_id:text, urun_id:text, urun_ad:text, renk:text, beden:text, miktar:numeric, karsilanan:numeric, fiyat:numeric, para_birimi:text, birim:text, planlama:jsonb, ambalaj:jsonb, rezervasyonlar:jsonb, sira:integer
-  siparisler (15): id:text, siparis_no:text, tip:text, cari_id:text, durum:text, surum:integer, tarih:text, teslim_tarihi:text, musteri_kodu:text, defter_tercihi:text, kayit_para_birimi:text, kayit_kurlari:text, ambalaj:text, not_metni:text, olusturuldu:text
-  stk2_a3_durum_izin (1): xact:xid8
-  stok_rezervasyonlari (13): id:text, siparis_id:text, miktar:numeric, tuketilen:numeric, urun_id:text, urun_ad:text, renk:text, beden:text, birim:text, siparis_no:text, uretim_no:text, tarih:text, surum:integer
-  tanimlar (3): id:text, veri:jsonb, surum:integer
-  uretim (20): id:text, siparis_no:text, urun_id:text, asama:text, surum:integer, rezervasyon_siparis_id:text, takip_kodu:text, model:text, renk:text, adet:numeric, beden_miktarlari:jsonb, proses_ilerleme:jsonb, ambalaj:jsonb, termin:text, stoga_eklendi_mi:boolean, hurda_telafisi_mi:boolean, hurda_kaynak_uretim_no:text, not_metni:text, olusturuldu:text, olusturma:timestamp with time zone
-  uretim_atamalari (16): id:text, uretim_id:text, proses:text, personel_id:text, beden_miktarlari:jsonb, miktar:numeric, verildi_mi:boolean, verilme_tarihi:text, tamamlandi_mi:boolean, tamamlanma_tarihi:text, sonuc:jsonb, tamir_mi:boolean, tamir_kaynak_proses:text, tamir_sebep:text, tamir_ucret:numeric, tamir_hammaddeler:jsonb
-  urunler (23): id:text, ad:text, kategori:text, veri:jsonb, birim:text, malzeme_tipi:text, mamul_tipi:text, olcu_tipi:text, alis_fiyati:numeric, alis_para_birimi:text, satis_fiyati:numeric, tedarikci_id:text, varsayilan_proses:text, paketleme_notu:text, kapak_resmi:text, renk_resimleri:jsonb, recete:jsonb, fiyat_kurallari:jsonb, proses_ucretleri:jsonb, ozel_kodlar:jsonb, pasif:boolean, surum:integer, olusturma:timestamp with time zone
+KAYNAKSIZ 0 sütun / 0 tablo (türü tahmin; canlı salt okur çıktısıyla kesinleşir):

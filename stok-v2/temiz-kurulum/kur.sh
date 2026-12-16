@@ -17,7 +17,7 @@
 #
 #  BİLİNEN SINIRLAR (241 §10'da):
 #   · Temel şema bir YENİDEN KURULUŞTUR: `stok-v2/test/eski-tablolar.sql` + `test/ekran/sema-tamamla.sql` (sütun türleri istemci şemasından
-#     tahmin; depoda kaynağı olan 3 tür + kısıtlar `sema-kaynak-hizala.sql` ile kaynağa çekilir, 184 sütun kaynaksız) + dört hizalama dosyası. Canlının şemasıyla aynı olduğu iddia edilmez. Gerçek projede temel şemanın kaynağı ayrı karardır.
+#     tahmin; depoda kaynağı olan 3 tür + kısıtlar `sema-kaynak-hizala.sql` ile kaynağa çekilir; kalan 183 sütun §4d `temel-sema.sql` ile açıkça tanımlanır, zorlanır, doğrulanır) + dört hizalama dosyası. Canlının şemasıyla aynı olduğu iddia edilmez. Gerçek projede temel şemanın kaynağı ayrı karardır.
 #   · `supabase-taklit.sql` yalnız yerel: Supabase'in hazır verdiği auth şeması / rolleri taklit eder (Supabase'de ÇALIŞTIRILMAZ).
 #
 #  KULLANIM:  YONETICI_EPOSTA=yonetici@ornek.local stok-v2/temiz-kurulum/kur.sh <yeni_veritabani>
@@ -153,6 +153,9 @@ ver crlf $G/16-varsayilan-yetki-kapat.sql
 # 6-fk-dogrula (canlıda 4 Kasım; ACIK-ISLER.md): stk_hareket kalem FK'leri NOT VALID kalmasın (bu adım yokken zincirde ikisi doğrulanmamıştı).
 ver crlf $G/6-fk-dogrula.sql
 sql "anon yalnız yonetici_mi" "do \$\$ begin if (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute') and p.proname <> 'yonetici_mi') <> 0 then raise exception 'anon çalıştırabiliyor'; end if; end \$\$;"
+
+echo "── 4d. Açık temel şema tanımı (241 YÖ-3) — kaynaksız 183 sütunun türü / varsayılanı / boş bırakılabilirliği + gerekli kısıtlar; fark → DUR"
+ver lf stok-v2/temiz-kurulum/temel-sema.sql
 
 echo "── 5. Başlangıç: ilk Yönetici, D1, sürüm kapısı, gizlilik bayrakları"
 # Tanımlar: yalnız ilk Yönetici + giriş açık (öteki tanımlar uygulamadan girilir — 241 Z-6). Hesap ve yetkiler açıkça atanır (K-T4).

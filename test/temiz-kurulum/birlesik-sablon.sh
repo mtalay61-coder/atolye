@@ -5,7 +5,8 @@
 #   1) stok-v2/temiz-kurulum/kur.sh'ın "── 3." bölümünden ÖNCEKİ kısmı OLDUĞU GİBİ (temel taban + kaynaklı tür hizalaması + belgelenen
 #      paketler — 26-b1 dahil; den210y'den farkları bunlar) — betikten satır kesilerek, elle kopyalanmadan;
 #   2) takımların beklediği deneme verisi: den210y ile AYNI dosyalar (test/ekran/kurulum.sql, test/inceleme/tohum.sql,
-#      test/inceleme/zincir-fikstur.sql) — temiz kurulumda iş verisi yoktur; bu yalnız sınama şablonudur;
+#      test/inceleme/zincir-fikstur.sql) + test/temiz-kurulum/birlesik-fikstur.sql (K1 kasa hesabı; eski şablonda taban verisindendi) —
+#      temiz kurulumda iş verisi yoktur; bu yalnız sınama şablonudur;
 #   3) M7-0a (zincirde M1'den önce; den210y_m70a ile aynı yer).
 # Zincirin M1 SONRASI adımları (M7b1…M7b2, M5, sıkılaştırma eşleniği, 16, 6-fk, D1 açılışı) şablona GİRMEZ: takımlar M1…M4'ü kendileri
 # kurar; o adımlar takımların kurduğu paketlerin ÜSTÜNE gelir (sıkılaştırma / 16 sonradan kurulan işlevlerin haklarını değiştirir) —
@@ -24,7 +25,7 @@ cp "$IS/kur-taban.sh" stok-v2/temiz-kurulum/.kur-taban-gecici.sh   # betik kendi
 trap 'rm -rf "$IS"; rm -f stok-v2/temiz-kurulum/.kur-taban-gecici.sh' EXIT
 psql -X -q -d postgres -c "drop database if exists $DB with (force)" > /dev/null
 YONETICI_EPOSTA=tk-yonetici@atolye.local bash stok-v2/temiz-kurulum/.kur-taban-gecici.sh "$DB" | tail -n 3
-for f in test/ekran/kurulum.sql test/inceleme/tohum.sql test/inceleme/zincir-fikstur.sql stok-v2/model2/M7-0a-yazma-korumasi.sql; do
+for f in test/ekran/kurulum.sql test/inceleme/tohum.sql test/inceleme/zincir-fikstur.sql test/temiz-kurulum/birlesik-fikstur.sql stok-v2/model2/M7-0a-yazma-korumasi.sql; do
   psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f" > "$IS/c.txt" 2>&1 || { echo "DUR — $f: $(grep -m1 ERROR "$IS/c.txt")"; exit 1; }
   echo "  ✓ $f"
 done

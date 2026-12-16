@@ -10,13 +10,19 @@
 --  `hy_kart_kullanim_degistir` ile ürün adını, renk / ölçü kullanımını değiştirebiliyordu (doğrudan REST yazması da aynı tetikleyicilerden geçer).
 --  ÇÖZÜM: satır düzeyi BEFORE INSERT / UPDATE tetikleyici `zz_d7_urun_kart_koru` (işlev d7_urun_kart_koru). Kural yalnız gerçekten DEĞİŞEN kart alanına bakar (eski ↔ yeni
 --  karşılaştırması; boş metin / boş nesne / boş dizi / false ≡ NULL), çünkü ürünler satırı operasyonel akışlarda da yazılır:
---    · Kart alanı değişirse: stok · düzenleme YA DA tanımlar · düzenleme.
---    · Yeni ürün (satır yoksa): stok · kaydetme, stok · düzenleme YA DA tanımlar · düzenleme.
+--    · Kart alanı değişirse: stok · düzenleme.
+--    · YALNIZ Tanımlar işlemlerinin yazdığı üç alan (renk_resimleri, harici_barkodlar, ozel_kodlar) değişirse: stok · düzenleme YA DA
+--      tanımlar · düzenleme (kullanıcı, 17 Aralık 6. tur: "tanimlar.duzenleme iznini tüm ürün kartı alanlarına genel alternatif yapma;
+--      yalnız Tanımlar işleminin gerektirdiği alanlara sınırla"). Envanter (istemci + sunucu, 17 Aralık):
+--        renk adı değiştirme  — tanim_renk_ad_degistir (tanımlar · düzenleme ister): recete (kapsam dışı), renk_resimleri, harici_barkodlar;
+--                               hammadde renk adı (082 hammaddeRenkAdDegistir): renk_resimleri, harici_barkodlar (+ alt tablolar).
+--        ölçü adı değiştirme  — 082 olcuAdDegistir: harici_barkodlar (+ varyant / reçete / hareket: alt tablolar ya da kapsam dışı).
+--        özel kod birleştirme — 008 ozelKodAlanlariniBirlestir: ozel_kodlar.
+--      Tanımlar'da ürün AÇAN ya da başka kart alanı yazan işlem bulunmadı. Stok no atama (077 kodlariAta) Paketleme ekranında,
+--      stok no çakışma onarımı otomatik (100) — Tanımlar işlemi değil, stok · düzenleme ister (ölçülmüş sınır: yalnız paketleme /
+--      tanımlar yetkilisinde bu iki yol KR040 alır).
+--    · Yeni ürün (satır yoksa): stok · kaydetme ya da stok · düzenleme (tanımlar yetkisi sayılmaz).
 --  SEÇİMLER (kullanıcı değiştirebilir):
---    · tanımlar · düzenleme de sayılır: Tanımlar'daki toplu işlemler ürün kartlarına yayılıyor — renk / ölçü adı değiştirme (082, harici
---      barkod + renk resmi anahtarları), aynı adlı özel kod alanlarını birleştirme (008), kalıcı kod / stok no tamamlama (077 / 100). Yalnız
---      stok · düzenleme aranırsa bu toplu işlemler Tanımlar yetkilisinde ürünlerin bir kısmında KR040 ile yarım kalır. İstenirse bu madde
---      kaldırılır (tek satır, `v_tanim`).
 --    · Yeni ürün için stok · kaydetme yeter (uygulamada kaydetme = yeni kayıt; Stok › yeni ürün, modelhane numune / koleksiyon).
 --  KAPSAM DIŞI (bilerek):
 --    · Fiyat alanları (alis_fiyati, alis_para_birimi, satis_fiyati, satis_para_birimi, fiyat_kurallari) — B3a-2'de (sipariş / muhasebe düzenleme).
@@ -55,6 +61,8 @@ declare
   v_eski jsonb;
   v_degisen text[] := '{}';
   a text;
+  -- Tanımlar işlemlerinin yazdığı alanlar (başlık envanteri): yalnız bunlar için tanımlar · düzenleme de yeter.
+  v_tanim_alanlari text[] := array['renk_resimleri', 'harici_barkodlar', 'ozel_kodlar'];
   v_tanim boolean;
 begin
   if public.b3a2_serbest() then return new; end if;
@@ -66,7 +74,7 @@ begin
   end if;
   v_tanim := public.b3a2_y('tanimlar', 'duzenleme');
   if not v_var then
-    if not (public.b3a2_y('stok', 'kaydetme') or public.b3a2_y('stok', 'duzenleme') or v_tanim) then
+    if not (public.b3a2_y('stok', 'kaydetme') or public.b3a2_y('stok', 'duzenleme')) then
       perform public.b3a2_red('yeni ürün kartı (' || coalesce(new.ad, new.id) || ')', 'stok: kaydetme ya da düzenleme');
     end if;
     return new;
@@ -75,7 +83,8 @@ begin
   foreach a in array v_alanlar loop
     if public.d7_bos(v_yeni -> a) is distinct from public.d7_bos(v_eski -> a) then v_degisen := v_degisen || a; end if;
   end loop;
-  if cardinality(v_degisen) > 0 and not (public.b3a2_y('stok', 'duzenleme') or v_tanim) then
+  -- Tanımlar yetkisi yalnız değişen alanların HEPSİ Tanımlar alanıysa sayılır (ad + harici barkod birlikte değişirse stok · düzenleme).
+  if cardinality(v_degisen) > 0 and not (public.b3a2_y('stok', 'duzenleme') or (v_tanim and v_degisen <@ v_tanim_alanlari)) then
     perform public.b3a2_red('ürün kartı (' || coalesce(e.ad, e.id) || '; ' || array_to_string(v_degisen, ', ') || ')', 'stok: düzenleme');
   end if;
   return new;

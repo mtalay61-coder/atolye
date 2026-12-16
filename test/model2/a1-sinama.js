@@ -342,8 +342,13 @@ async function grupF() {
     await c.query("select stk2_birim_ekle('Çift', 'çift')");
     const e2 = (await c.query("select urun_id, durum, birim_id is not null b from stk2_birim_eslesme_onerisi order by 1")).rows;
     const nUrun = Number(psql(db, ["-c", "select count(*) from urunler"]).trim());
-    ok("B-8 eşleme önerisi her ürün için bir satır; eşleşmeyen 'eşleşmedi', tanımlanınca 'eşleşti' (ürüne yazmaz)",
-      e1.length === nUrun && e1.every((x) => x.durum === "eşleşmedi") && e2.every((x) => x.durum === "eşleşti" && x.b), `${JSON.stringify(e1)} → ${JSON.stringify(e2)}`);
+    // BEKLENEN İLK DURUM ÜRÜN BAŞINA AÇIK (17 Aralık, YÖ-2): şablondaki zincir fikstürü (test/inceleme/zincir-fikstur.sql) birimi «metre»
+    // olan zc-deri'yi getirir; «Metre» bu grubun fikstüründe zaten tanımlı olduğundan o ürün baştan 'eşleşti'. Önceki beklenti "hepsi
+    // eşleşmedi" bu ürünü hesaba katmıyordu (den210y'de de aynı ✗). Tablo elle yazıldı; listede olmayan ürün ✗ sayılır.
+    const B8_ILK = { "ekr-bot": "eşleşmedi", "inc-bot": "eşleşmedi", "zc-deri": "eşleşti" };
+    ok("B-8 eşleme önerisi her ürün için bir satır; eşleşmeyen 'eşleşmedi', tanımlı birimli 'eşleşti', tanımlanınca 'eşleşti' (ürüne yazmaz)",
+      e1.length === nUrun && e1.every((x) => B8_ILK[x.urun_id] === x.durum) && e1.some((x) => x.durum === "eşleşmedi")
+        && e2.length === nUrun && e2.every((x) => x.durum === "eşleşti" && x.b), `${JSON.stringify(e1)} → ${JSON.stringify(e2)}`);
 
     // ── D-1 … D-6.
     r = await dene(c, "select stk2_depo_ekle('kesimhane ')");
@@ -516,8 +521,13 @@ async function grupGecis() {
     r.a.ok && r.bekledi && r.b.ok && ssa === "4" && kodu(ek) === "M2003", `bekledi ${r.bekledi} · ${kodu(r.a)}/${kodu(r.b)} · stk_stok ${ssa} · sonra ${kodu(ek)}`);
   await c.end();
   x = await hazir("gb");
+  // "Hiçbir şey yazılmaz" = fiş sayısı DEĞİŞMEZ (17 Aralık, YÖ-2): şablonun zincir fikstüründe bir açılış fişi (f-zc-acilis) var; önceki
+  // "stk_fis = 0" denetimi boş taban varsayıyordu (fiş numarasını sunucu verir; sayı aynı = yeni fiş yok).
+  const fisOnce = psql(x.db, ["-c", "select count(*) from stk_fis"]).trim();
   r = await ikili(x.db, ...ac("D1"), ...kes("gb1", 4));
-  ok("Ö-2a-2 açma sürerken eski yazma BEKLER, sonra reddedilir (hiçbir şey yazılmaz)", r.a.ok && r.bekledi && kodu(r.b) === "M2003" && psql(x.db, ["-c", "select count(*) from stk_fis"]).trim() === "0", `bekledi ${r.bekledi} · ${kodu(r.b)}`);
+  const fisSonra = psql(x.db, ["-c", "select count(*) from stk_fis"]).trim();
+  ok("Ö-2a-2 açma sürerken eski yazma BEKLER, sonra reddedilir (hiçbir şey yazılmaz)", r.a.ok && r.bekledi && kodu(r.b) === "M2003" && fisOnce === fisSonra,
+    `bekledi ${r.bekledi} · ${kodu(r.b)} · stk_fis ${fisOnce} → ${fisSonra}`);
   x = await hazir("gc");
   r = await ikili(x.db, ...ac("D1"), "select stk2_fis_yaz($1::jsonb) r", [JSON.stringify(GIR([st(V.S40, x.D.K, 2)]))]);
   ok("Ö-2a-3 açma sürerken yeni yazma BEKLER, sonra D1'e yazar", r.a.ok && r.bekledi && r.b.ok && r.b.rows[0].r.donem_id === "D1", `bekledi ${r.bekledi} · ${kodu(r.b)}`);

@@ -177,8 +177,27 @@ async function main() {
   const p3 = await ky(STK, { id: "u-ham", satis_fiyati: 99 });
   ok("D-7d fiyat alanı D-7'den etkilenmez: stok · düzenleme yetkilisi satış fiyatını yine değiştiremez (B3a-2 / fiyat gizliliği reddi)",
     !p3.ok && (await kart()).satis_fiyati === kart0.satis_fiyati, s7(p3));
+  // D-7e (17 Aralık 6. tur, kullanıcı: tanımlar · düzenleme YALNIZ Tanımlar işlemlerinin alanlarına — renk_resimleri, harici_barkodlar,
+  // ozel_kodlar). Meşru toplu ad değişikliği: Tanımlar › renk adı değiştirme gerçek sunucu işlevi (tanim_renk_ad_degistir) ile.
+  await c.query(`update tanimlar set veri = jsonb_set(veri, '{renkler}', coalesce(veri -> 'renkler', '[]'::jsonb) || '[{"id":"r-d7","ad":"D7 Kırmızı"}]'::jsonb) where id = 'tekil'`);
+  await c.query(`update urunler set renk_resimleri = '{"D7 Kırmızı":"resim-d7"}'::jsonb, harici_barkodlar = '[{"kod":"8690000000017","renk":"D7 Kırmızı","beden":"M"}]'::jsonb where id = 'u-ham'`);
+  const rk = (ad) => ({ p: { renk_id: "r-d7", yeni_ad: ad } });
+  const tc = await oturum(CAR, "select tanim_renk_ad_degistir($1::jsonb) r", [JSON.stringify(rk("Cari Kırmızısı").p)]);
+  const tcd = await oturum(CAR, `update urunler set renk_resimleri = '{"Cari":"x"}'::jsonb where id = 'u-ham'`);
+  const tr = await oturum(TAN, "select tanim_renk_ad_degistir($1::jsonb) r", [JSON.stringify(rk("D7 Bordo").p)]);
+  const kt = (await c.query("select renk_resimleri, harici_barkodlar from urunler where id = 'u-ham'")).rows[0];
+  ok("D-7e Tanımlar yetkilisinin meşru toplu renk adı değişikliği (tanim_renk_ad_degistir) ürün kartında renk resmi + harici barkodu taşır; cari kullanıcı aynı işlevi (42501) ve doğrudan renk resmi yazmasını (KR040) yapamaz",
+    tr.ok && kt.renk_resimleri && kt.renk_resimleri["D7 Bordo"] === "resim-d7" && kt.harici_barkodlar[0].renk === "D7 Bordo" && !tc.ok && tc.kod === "42501" && red(tcd),
+    `tanımlar ${s7(tr)} → ${JSON.stringify(kt)} · cari işlev ${s7(tc)} · cari doğrudan ${s7(tcd)}`);
   const t1 = await ky(TAN, { id: "u-ham", ozel_kodlar: { "sezon": "Kış" } });
-  ok("D-7e tanımlar · düzenleme yetkilisi (Tanımlar'ın toplu kart işlemleri — seçim) kart alanını değiştirir", t1.ok, s7(t1));
+  const t2 = await ky(TAN, { id: "u-ham", harici_barkodlar: [{ kod: "8690000000017", renk: "D7 Bordo", beden: "L" }] });
+  const t3 = await ky(TAN, { id: "u-ham", ad: "Tanımcının adı" });
+  const t4 = await ky(TAN, { id: "u-ham", stok_no: 4321 });
+  const t5 = await ky(TAN, { id: "u-ham", ozel_kodlar: { "sezon": "Yaz" }, kategori: "Tanımcının kategorisi" });
+  const t6 = await ky(TAN, { id: "u-tan-yeni", ad: "Tanımcının ürünü", kategori: "Hammadde", birim: "Adet" });
+  ok("D-7j tanımlar · düzenleme yalnız Tanımlar alanlarında geçer: özel kod + harici barkod (ölçü adı değiştirme yazması) KABUL; ad, stok no, Tanımlar alanıyla birlikte kategori ve yeni ürün KR040",
+    t1.ok && t2.ok && red(t3) && red(t4) && red(t5) && red(t6),
+    `ozel_kodlar ${s7(t1)} · harici_barkodlar ${s7(t2)} · ad ${s7(t3)} · stok_no ${s7(t4)} · ozel_kodlar+kategori ${s7(t5)} · yeni ${s7(t6)}`);
   const y1 = await ky(KAY, { id: "u-kay-yeni", ad: "Kaydedenin ürünü", kategori: "Hammadde", birim: "Adet" });
   const y2 = await ky(KAY, { id: "u-ham", ad: "Kaydedenin adı" });
   ok("D-7f stok · kaydetme yetkilisi yeni ürün açar, var olan kartın adını değiştiremez (düzenleme ister)", y1.ok && red(y2), `yeni ${s7(y1)} · var olan ${s7(y2)}`);

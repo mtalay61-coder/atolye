@@ -10,7 +10,7 @@ import re, subprocess, sys, collections, json
 db = sys.argv[1]
 dosyalar = [f for f in subprocess.check_output(['git','ls-files','*.sql'], text=True).split()
             if not f.startswith(('test/','stok-v2/test/')) and 'geri-al' not in f and 'geri-donus' not in f]
-TUR = r"(?:text\[\]|text|integer|int|bigint|smallint|numeric(?:\([0-9, ]+\))?|boolean|bool|jsonb|json|uuid|date|timestamptz|timestamp(?: with(?:out)? time zone)?|text\[\]|bigserial|serial|double precision|real|char(?:acter)?(?: varying)?(?:\(\d+\))?|varchar(?:\(\d+\))?|bytea|inet)"
+TUR = r"(?:text\[\]|text|integer|int|bigint|smallint|numeric(?:\([0-9, ]+\))?|boolean|bool|jsonb|json|uuid|date|timestamptz|timestamp(?: with(?:out)? time zone)?|text\[\]|bigserial|serial|double precision|real|char(?:acter)?(?: varying)?(?:\(\d+\))?|varchar(?:\(\d+\))?|bytea|inet|xid8)"
 kaynak = collections.defaultdict(list)
 def norm(t):
     t = t.lower().strip()

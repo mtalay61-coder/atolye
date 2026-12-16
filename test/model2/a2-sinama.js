@@ -910,8 +910,11 @@ async function grupR() {
   // R1 / R2
   const db = yeniDb("r", KURULU), c = await baglan(db);
   try {
-    await c.query(`insert into uretim (id, siparis_no, urun_id) values ('ur-r0', 'SNM-R0', '${UE}')`);
-    const z1 = await dene(c, `insert into uretim (id, siparis_no, urun_id, rezervasyon_siparis_id) values ('ur-r1', 'SNM-R1', '${UE}', 'sp-inc-1')`);
+    // FİKSTÜR (17 Aralık, YÖ-2): D0'da açılan eski üretimler aşama «Tamamlandı». M4-mali D1'e geçişi açık eski üretim varken bilerek
+    // reddeder (G-2 önkoşulu, stk2_a4_acik_eski_uretim_v); aşamasız (= «Planlandı») fikstürle A4 kurulu kopyada D1 hiç açılmıyor, grup
+    // BEKLENMEYEN HATA ile duruyordu. Ölçülen kural (eski üretimin rezervasyon bağı D1'de değişmez) aşamaya bağlı değil; beklentiler aynı.
+    await c.query(`insert into uretim (id, siparis_no, urun_id, asama) values ('ur-r0', 'SNM-R0', '${UE}', 'Tamamlandı')`);
+    const z1 = await dene(c, `insert into uretim (id, siparis_no, urun_id, rezervasyon_siparis_id, asama) values ('ur-r1', 'SNM-R1', '${UE}', 'sp-inc-1', 'Tamamlandı')`);
     const z2 = await dene(c, "update uretim set rezervasyon_siparis_id = 'sp-inc-1' where id = 'ur-r0'");
     const z3 = await dene(c, "update uretim set rezervasyon_siparis_id = null where id = 'ur-r0'");
     const z4 = await dene(c, "update uretim set rezervasyon_siparis_id = 'sp-inc-1' where id = 'ur-r0'");
@@ -983,7 +986,7 @@ async function grupR() {
   for (const bagli of [true, false]) {
     const dbx = yeniDb(`r3${bagli ? "a" : "b"}`, KURULU), cx = await baglan(dbx);
     try {
-      const { D, ihtiyac } = await fikstur(cx, { d0Once: async (k) => k.query(`insert into uretim (id, siparis_no, urun_id, rezervasyon_siparis_id) values ('ur-r3', 'SNM-R3', '${UE}', ${bagli ? "'sp-inc-1'" : "null"})`) });
+      const { D, ihtiyac } = await fikstur(cx, { d0Once: async (k) => k.query(`insert into uretim (id, siparis_no, urun_id, rezervasyon_siparis_id, asama) values ('ur-r3', 'SNM-R3', '${UE}', ${bagli ? "'sp-inc-1'" : "null"}, 'Tamamlandı')`) }); // aşama: yukarıdaki FİKSTÜR notu
       await fis(cx, GIR(V.T41, D.A, 30));
       const ih = await ihtiyac("uretim", "ur-r3", V.T41, 50);
       await cagir(cx, "stk2_tahsis_yaz", AYR(ih, D.A, 20));

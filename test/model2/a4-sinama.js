@@ -393,10 +393,12 @@ async function grupY() {
       r1.map(kodu).join(" ") + ` | gorsuz ${r1g.map(kodu).join(" ")} | ${kodu(r1ok)} ${kodu(r1z)}`);
     ok("A4-Y2 yazma dönüşleri tutar taşımaz (yalnız kimlik + istek)", tutarYok(r1ok.s) && tutarYok(r1z.s) && Object.keys(r1ok.s).sort().join(",") === "id,istek",
       JSON.stringify(r1ok.s));
+    // FİKSTÜR (17 Aralık, 241 YÖ-2): iletideki istek kimliği rastgele sayı taşır (ör. uct-30618-131) — "18" araması ona takılıp ücretsiz
+    // iletiyi de reddediyordu. Kimlik çıkarılıp AYNI denetim yapılır (ücret 17,5 / 18 iletinin geri kalanında olmamalı; 874. satırdaki gibi).
     const tekrar = await fn(c, K4.tang, "stk2_ucret_tanimla", ucr);
     const farkli = await fn(c, K4.tang, "stk2_ucret_tanimla", { ...ucr, birim_ucret: 18 });
     ok("A4-Y3 yanıt kaybı: aynı istek aynı içerikle → ilk sonuç (ikinci tanım yok); aynı istek farklı içerikle → M2426, ileti ücret taşımaz",
-      tekrar.ok && tekrar.s.id === r1ok.s.id && kodu(farkli) === "M2426" && !/17[.,]5|18/.test(farkli.ileti)
+      tekrar.ok && tekrar.s.id === r1ok.s.id && kodu(farkli) === "M2426" && !/17[.,]5|18/.test(String(farkli.ileti).split(ucr.istek).join(""))
       && (await deger(c, "select count(*)::int from stk2_ucret_tanim where proses_id = 'prs-a3-kesim'")) === 1, `${kodu(tekrar)} ${kodu(farkli)} ${kisa(farkli.ileti, 100)}`);
     const cak = await fn(c, K4.tang, "stk2_ucret_tanimla", UT({ proses_id: "prs-a3-kesim", birim_ucret: 99 }));
     ok("A4-Y4 ret iletileri ücret sızdırmaz: geçerli tanım varken yeni tanım M2422 — iletide yalnız tanım kimliği, mevcut ücret (17,5) yok",
