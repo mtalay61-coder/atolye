@@ -40,7 +40,13 @@ const fs = require("fs");
 const ISTEMCI = (() => {
   const al = (dosya, ad) => { const m = fs.readFileSync(path.join(__dirname, "../../src", dosya), "utf8").match(new RegExp(`^function ${ad}\\([^]*?^\\}`, "m"));
     if (!m) throw new Error(`istemci işlevi bulunamadı: ${ad}`); return m[0]; };
-  const kod = [al("050-tarih-proses.jsx", "stokYuvarla"), ...["defterKapsar", "hareketDefterde", "cariDefterHareketleri", "cariBakiyeleri"].map((a) => al("200-cari-sabit.jsx", a))].join("\n");
+  // Gizlilik yardımcıları (17 Aralık, E-10): cariBakiyeleri M7b1-fk'dan beri gizli tutarlı satırda gizliBakiye döndürüyor
+  // (cariTutarGizliMi → gizliAlanKumesi). Kesilen parça bunları almayınca sınama ReferenceError verdi; tek satırlık tanımlar da kaynaktan AYNEN alınır.
+  const tek = (dosya, desen) => { const m = fs.readFileSync(path.join(__dirname, "../../src", dosya), "utf8").match(new RegExp(desen, "m"));
+    if (!m) throw new Error(`istemci tanımı bulunamadı: ${desen}`); return m[0]; };
+  const kod = [tek("036-yazma-korumasi.jsx", "^const GIZLI_ALAN_ADI = .*$"), al("036-yazma-korumasi.jsx", "gizliAlanKumesi"),
+    tek("200-cari-sabit.jsx", "^const GIZLI_BAKIYE = .*$"), ...["gizliBakiye", "cariTutarGizliMi"].map((a) => tek("200-cari-sabit.jsx", `^function ${a}\\(.*$`)),
+    al("050-tarih-proses.jsx", "stokYuvarla"), ...["defterKapsar", "hareketDefterde", "cariDefterHareketleri", "cariBakiyeleri"].map((a) => al("200-cari-sabit.jsx", a))].join("\n");
   return new Function(`${kod}; return { cariBakiyeleri };`)();
 })();
 

@@ -248,6 +248,8 @@ async function stk2KuruluMu() {
     const y = await fetch(`${SUPABASE_URL}/rest/v1/stk2_acik_donem_v?select=acik_donem`, { headers: { ...(await yetkiBasliklari()), "x-atolye-surum": SURUM } });
     if (!y.ok) return false;
     const j = await y.json();
+    // E-8 (943): dönem eski yol kapısına da bildirilir (078 `eskiYolDonemAyarla`) — ayrı okuma yok.
+    eskiYolDonemAyarla(Array.isArray(j) && j.length === 1 ? j[0].acik_donem : null);
     return Array.isArray(j) && j.length === 1 && !!j[0].acik_donem;
   } catch (e) { return false; }
 }

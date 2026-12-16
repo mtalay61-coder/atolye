@@ -2873,6 +2873,7 @@ function AtolyeUygulamasi() {
     if (t.durum === "Siparişe dönüştü") { showToast(`${t.teklifNo} zaten siparişe dönüştü`); return; }
     const guncelSiparisler = siparislerGuncelRef.current || siparisler;
     const siparis = teklifiSipariseCevir(t, { siparisler: guncelSiparisler, cop, simdi: new Date().toISOString(), bugun: bugunYerel() });
+    if (siparis.hata) { showToast(siparis.hata); return; }   // gizli fiyatlı kalem: dönüştürülmez (326, E-4)
     if (!siparis.kalemler.length) { showToast("Teklifte miktarlı kalem yok"); return; }
     saveSiparisler([siparis, ...guncelSiparisler]);
     saveTeklifler((teklifRef.current || []).map((x) => (x.id === teklifId
@@ -3294,6 +3295,7 @@ function AtolyeUygulamasi() {
 
   // TÜM verileri (stok, sipariş, üretim, cari, tanımlar) kalıcı olarak siler ve varsayılana döner.
   const veritabaniSifirla = useCallback(async () => {
+    if (eskiYolD1Kapali()) { showToast("Yeni stok modeli açık: veritabanı sıfırlama kullanılmaz (yalnız eski tabloları boşaltırdı). Hiçbir şey silinmedi."); return; }   // E-8 (943), 135 ile aynı kural
     // Sıfırlama uygulamadaki EN AĞIR SONUÇLU işlem.
     //
     // SIRA ÖNEMLİ: önce günlük boşaltılır, SONRA sıfırlama kaydı yazılır. Ters sırada kayıt da

@@ -1,0 +1,13 @@
+# taban den210y_m7g kopyası; kapı 1.744.485
+  ✓ O4-0 önce: eski istemci (1.744.485) oturumla yazdı
+  ✓ O4-1 kapatma TAMAM; kapı 99999.0.0, yedekte önceki 1.744.485
+  ✓ O4-6 rapor — kapsanmayan yazılabilir tablo: urun_renk_gorselleri
+  ✓ O4-2 eski istemci yazması AT001, satır yok
+  ✓ O4-2 yeni sürüm başlığı da AT001, satır değişmedi
+  ✓ O4-3 oturumla okuma açık
+  ✓ O4-4 SQL Editor (JWT yok) yazması geçti (bilerek)
+  ✓ O4-5 ikinci kapatma DURDU, önceki değer korundu
+  ✓ O4-7 geri al: kapı 1.744.485, yedek tablosu kaldırıldı
+  ✓ O4-7 geri alma sonrası eski istemci yeniden yazdı
+  ✓ O4-7 ikinci geri al DURDU
+SONUÇ: 11 ✓ / 0 ✗

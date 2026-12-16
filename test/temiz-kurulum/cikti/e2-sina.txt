@@ -1,0 +1,62 @@
+# Temiz kurulum zinciri sınaması — uygulama sürümü 1.744.943; betik stok-v2/temiz-kurulum/kur.sh
+# kurulum 1: 7 sn · kurulum 2: 7 sn (süre makineye bağlı; bilgi)
+#   ✓  89 lf   stok-v2/model2/M8-fatura.sql
+#   ✓  90 lf   stok-v2/temiz-kurulum/d7-urun-karti-yetkisi.sql
+#   ✓  91 lf   stok-v2/temiz-kurulum/208-esdegeri.sql
+#   ✓  92 lf   stok-v2/model2/M9-fatura-duzeltme.sql
+#   · yeni model + gizlilik + A5: iş verisi satırı yok
+#   ✓  93 lf   stok-v2/temiz-kurulum/sikilastir-esdegeri.sql
+#   ✓  94 crlf stok-v2/guvenlik/16-varsayilan-yetki-kapat.sql
+#   ✓  95 crlf stok-v2/guvenlik/6-fk-dogrula.sql
+#   ✓  96 sql  anon yalnız yonetici_mi
+#   ✓  97 lf   stok-v2/temiz-kurulum/temel-sema.sql
+#   ✓  98 sql  ilk Yönetici + giriş açık
+#   ✓  99 sql  D1 açılışı
+#   ✓ 100 sql  sürüm kapısı = 1.744.943
+#   ✓ 101 sql  gizlilik bayrakları (urunler, cari, siparis) AÇIK
+GEÇTİ K-1 iki boş tabana kurulum hatasız biter — iki çalıştırma da çıkış kodu 0 (ON_ERROR_STOP)
+GEÇTİ K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5) — 1f53de40d9c5688709730ddbb3d0211f / 1f53de40d9c5688709730ddbb3d0211f
+GEÇTİ K-3 kurulum iş verisi taşımaz (ayar tabloları ve kurulum izi dışında satır yok) — satır 0 · iz tanimlar:GORUNTU:tekil | urunler=true:sunucu,cari=true:sunucu,siparis=true:sunucu
+GEÇTİ D-1 açık dönem D1 — açık dönem D1
+GEÇTİ D-2 sürüm kapısı eski uygulamayı reddeder (1.744.1) — ret AT001 AT001: Uygulama eski (1.744.1) — en az 1.744.943 gerekiyor; uygulamayı yenileyin
+GEÇTİ D-3 sürüm başlığı olmayan yazma reddedilir — ret AT001 AT001: Uygulama sürümü doğrulanamadı — uygulamayı yenileyin; kayıt değiştirilmedi
+GEÇTİ D-4 güncel uygulama (1.744.943) yazabilir — kabul
+GEÇTİ D-5 üç gizlilik bayrağı açık — cari=true siparis=true urunler=true
+GEÇTİ Y-1 Yönetici olmayan kullanıcı listesine yazamaz — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo tanimlar, UPDATE). Hiçbir şey değişmedi.
+GEÇTİ Y-2 listede olmayan hesap kullanıcı listesine yazamaz — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo tanimlar, UPDATE). Hiçbir şey değişmedi.
+GEÇTİ Y-3 Yönetici dört rol kullanıcısını açıkça tanımlar (depo, satınalma, muhasebe, dar) — kabul
+GEÇTİ Y-4 tanımlı kullanıcı sayısı 5 (Yönetici + 4) — sayı 5
+GEÇTİ T-1 Yönetici renk / beden tanımlar; sunucu aynası (stk_renk / stk_olcu) dolar — kabul · renk/ölçü 2/2
+GEÇTİ T-2 kaydetme yetkisi olmayan kullanıcı ürün açamaz — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo urunler, INSERT). Hiçbir şey değişmedi.
+GEÇTİ T-3 Yönetici iki ürün açar (mamul + hammadde; istemcinin urunler INSERT yolu) — kabul · kabul
+GEÇTİ T-4 varyant açma (stk_yaz varyantAc) D1'de çalışır; 3 varyant — kabul · u-ham:b-40, u-mamul:b-40, u-mamul:b-41
+GEÇTİ T-5 Yönetici depo / birim / neden / ürün stok ayarını kurar (oturumlu) — kabul · kabul · kabul
+GEÇTİ T-6 dar kullanıcı depo tanımlayamaz — ret 42501 Bu işlem için yetkiniz yok (gereken: tanimlar, stok modüllerinden birinde duzenleme)
+GEÇTİ S-1 dar kullanıcı stok fişi yazamaz — ret 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde kaydetme)
+GEÇTİ S-2 depo kullanıcısı giriş fişi (GİR) yazar — kabul · ham A 50 · mamul B 20
+GEÇTİ S-3 çıkış fişi (ÇIK, neden zorunlu) yazılır — kabul · ham A 47
+GEÇTİ S-4 transfer fişi (TRF) iki depoyu birlikte değiştirir — kabul · B 16 · A 4
+GEÇTİ S-5 stoksuz çıkış: eksi stok kırpılmaz, ya reddedilir ya eksi yazılır (davranış kaydı) — ret M2060 Satır 1: Mamul Depo deposunda yeterli stok yok (var 0, gereken 1). Diğer depolarda: yok — başka depodan düşülmez · mamul-41 B 0
+GEÇTİ S-6 transfer geri alınır; depolar eski hâline döner — kabul · B 20 · A 0
+GEÇTİ A-1 muhasebe kullanıcısı cari açar — kabul
+GEÇTİ A-2 satınalma kullanıcısı alış siparişi + kalemi (alt_yaz) yazar — kabul · kabul
+GEÇTİ A-3 kalem eşlemesi (varyant + birim kimliği kalemde) kurulur — kabul
+GEÇTİ A-4 mal kabulü (2 koli = 20 çift) ALG fişiyle stoğa girer — kabul · 47 → 67 · ALG fişi 1
+GEÇTİ A-5 kalem görünümü: 30 çiftlik kalemin 20'si kabul edildi, 10'u bekliyor — {"a":"30","k":"20","e":"10"}
+GEÇTİ E-1 eski stok hareketi (stk_yaz satirlar) D1'de reddedilir — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
+GEÇTİ E-2 eski stok fişi (fis_kes stok ailesi) D1'de reddedilir — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
+GEÇTİ M-1 muhasebe kullanıcısı bağımsız mali fiş (fis_kes para) keser; cari satırı yazılır — kabul · cari satırı 1
+GEÇTİ M-2 dar kullanıcı mali fiş kesemez — ret KR168 Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (hrk-tk-p-16184-12). Hiçbir şey değişmedi.
+GEÇTİ G-1 Yönetici ürün alış / satış fiyatını görür — {"id":"u-mamul","alis_fiyati":100,"satis_fiyati":250}
+GEÇTİ G-2 dar kullanıcıya ürün fiyatları maskeli gelir — {"id":"u-mamul","gizli_alanlar":["alis_fiyati","satis_fiyati","fiyat_kurallari","ek.ekFiyatlar","ek.fiyatGecmisi"]}
+GEÇTİ G-3 yalnız alış görme izni olan kullanıcı alışı görür, satışı göremez — {"id":"u-mamul","alis_fiyati":100,"gizli_alanlar":["satis_fiyati"]}
+GEÇTİ G-4 ürün fiyat sütunu doğrudan okunamaz (yalnız maskeli okuma işlevi) — ret 42501 permission denied for table urunler
+GEÇTİ G-5 sipariş kalemi fiyat sütunu doğrudan okunamaz — ret 42501 permission denied for table siparis_kalemleri
+GEÇTİ G-6 dar kullanıcı cari tutarını doğrudan okuyamaz — ret 42501 permission denied for table car_hareket
+GEÇTİ Z-1 model 2 denetim görünümü temiz (stk2_denetim_v) — bulgu yok
+GEÇTİ P-1 A5 kullanıcı işlevleri kurulu ve oturumlu kullanıcıya açık (eşleme, satış ihtiyacı, sevk, irsaliye bilgisi) — stk2_satis_ihtiyac_ac,stk2_satis_kalem_esle,stk2_sevk_bilgi,stk2_sevk_yaz
+GEÇTİ P-2 model 2 satış sevki fiş türü (SEV) tanımlı — SEV denetimde 1
+GEÇTİ P-4 girişsiz kullanıcı (anon) yalnız yonetici_mi'yi çalıştırabilir (canlıdaki 2-sikilastir + 16 eşleniği) — yonetici_mi
+GEÇTİ P-5 doğrulanmamış (NOT VALID) kısıt yok (canlıdaki 6-fk-dogrula eşleniği) — yok
+GEÇTİ P-3 alış / satış faturası ve faturalı sevk işlevleri kurulu ve oturumlu kullanıcıya açık (davranış: f8.js) — stk2_alis_faturasi_iptal,stk2_alis_faturasi_onayla,stk2_alis_faturasi_yaz,stk2_fatura_istek_sonuc,stk2_fatura_onizle,stk2_satis_faturasi_yaz,stk2_sevk_faturali_yaz
+# SONUÇ: 45 geçti, 0 kaldı

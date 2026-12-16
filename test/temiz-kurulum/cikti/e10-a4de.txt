@@ -1,0 +1,8 @@
+# E-10 takımları birleşik şablonda — 1.744.943 · şablon tk_birlesik_m70a
+ŞABLON VAR: tk_birlesik_m70a (birlesik-sablon.sh ile kurulmuş; yeniden kurmak için E10_SABLON_YENI=1)
+a4d ekran rc=1 · SONUÇ: 65 ✓ / 1 ✗ (364 sn) — ÇÖKME
+    ✗ ÇÖKME — Error: Menüde "Stok (yeni model)" yok |     at Object.modulAc (<depo>/test/ortak.js:222:9) |     at async modulAc (<depo>/test/model2/a4d-ekran.js:108:3) |     at async Object.sGrup [as S] (<S>
+    | ✗ ÇÖKME — Error: Menüde "Stok (yeni model)" yok |     at Object.modulAc (<depo>/test/ortak.js:222:9) |     at async modulAc (<depo>/test/model2/a4d-ekran.js:108:3) |     at async Object.sGrup [as S] (<S>
+    | 
+    | SONUÇ: 65 ✓ / 1 ✗ (364 sn) — ÇÖKME
+# GENEL: KALAN VAR

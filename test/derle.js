@@ -74,6 +74,7 @@ const DISA_AKTAR = [
   "gunlukYedekKarari", "gunlukYedekSahibiHesapla", "gunlukYedekSahipligiUygula", "gunlukYedekleriCikistaTemizle", "gunlukYedekleriTemizle",   // günlük yedek sahibi (1.744.927)
   "kurtarmaKarari", "kurtarmaKopyasiGorunurMu", "kurtarmaKopyasiniKapat", "kurtarmaKopyasiniIndirVeDogrulat", "kurtarmaAcilisDuzelt", "kurtarmaDurumYaz", "kurtarmaDurumOku", "kurtarmaSahipKimligi", "gunlukYedekGorunurMu", "KURTARMA_ANAHTARI", "firmaDegistirVeYenile", "DEMO_FIRMA", "bekleyenDemetiDoluMu", "kurtarmaDurumunuOnar", "kurtarmaSiniflandir", "kurtarmaDurumunuDenetle", "kurtarmaKopyasiniYaz", "kurtarmaDurumGuncelle", "sahipsizKurtarmaDogrula", "kurtarmaDenetimSonucu", "_yerelFirma",   // kurtarma kopyası (1.744.928; 929)
   "siparisFiyatGizliMi", "siparisTipFiyatGorur", "siparisKalemToplami", "siparisOzetToplami", "siparisFiyatMetni", "kullaniciMaliGormeOzeti", "maskeliOkumaSifirla", "maskeliOkumaKullaniliyorMu", "_maskeliOkuma",   // 7b-2 sipariş fiyatı (v1.744.939)
+  "eskiYolDonemAyarla", "eskiYolD1Kapali", "eskiYolFisiD1Engeli",   // E-8 eski yol D1 kapısı (v1.744.943)
   "yerelMaliKarar", "maliParkSahibi", "maliParkGeriKonurMu", "maliParkBirlestir", "maliParkBildirimi", "rolSablonuIzinBirlestir", "rolYetkileriKur", "maliGormeOzeti", "maliAlanGizliMi", "maliTipGizliMi", "GIZLI_HUCRE", "urunKaynakFiyati", "fiyatListesiTablosu", "fiyatListesiKaynaklari", "MALI_YEREL_ANAHTARLAR",   // 7-0b-1 mali gizlilik (birim-mali-gizlilik)
 ];
 

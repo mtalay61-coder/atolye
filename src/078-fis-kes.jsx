@@ -13,6 +13,24 @@
 // NE ZAMAN: sunucuda fiş defteri kuruluysa (`stk_ayar.fis_aktif` sütunu var) ve stok, cari, kasa, sipariş satırları v2'deyse.
 // Değilse bugünkü yol — güncelleme SQL adımından önce yayınlansa da bir şey bozulmaz. Testlerde sunucu yok: bugünkü yol.
 let _fisDefteriKurulu = false;
+// ESKİ YOL D1 KAPISI (E-8 / Z-5, 17 Aralık; 1.744.943). Yeni model D1 açıkken sunucu eski stok yolunu tetikleyiciyle reddeder
+// (M1 `stk2_eski_yol_koru`: `stk_fis`'e aile ≠ 'para' her yazma → M2003). Envanter (241 E-8): 31 eski giriş noktasının (Stok Girişi, ürün
+// açılışı, alış / satış fişi, sevk, teslim, İşi Ver, numune …) HİÇBİRİNDE dönem kapısı yoktu; kullanıcı formu doldurup sunucu reddiyle
+// karşılaşıyordu. Burada dönem App açılışındaki TEK okumadan (158 `stk2KuruluMu`, `stk2_acik_donem_v`) gelir; kapı gönderimden ÖNCE
+// çalışır (KİMLİK KAPISI ile aynı yer ve biçim: düz hata, ağ hatası değil → bekleyen deftere düşmez, belirsiz sayılmaz, çağıranın olağan
+// hata yolu). Kural sunucununkiyle BİREBİR: yalnız `fis.aile === "stok"` (ya da bağlı fiş) durur; para fişi geçer (mal taşıyan cari satırı
+// M2080 sunucuda kalır). Dönem bilinmiyorsa (okunamadı / D0 / yeni model kurulu değil) kapı AÇIK — karar yine sunucunun; bu kapı yalnız
+// erken ve açık ileti içindir, sunucu korumasının yerini tutmaz. `fis_iptal` ve `tabloYaz` yollarına konmadı (fişin ailesi / Jut fark belleği
+// — sunucu reddi aynen çalışır; 241 E-8 notu).
+let _eskiYolDonem = null;
+function eskiYolDonemAyarla(d) { _eskiYolDonem = typeof d === "string" && d ? d : null; }
+function eskiYolD1Kapali() { return !!_eskiYolDonem && _eskiYolDonem !== "D0"; }
+const ESKI_YOL_D1_ILETISI = "Yeni stok modeli açık: bu eski stok fişi yolu kapalı. İşlemi «Stok (yeni model)» ekranından yapın (giriş / çıkış fişi, mal kabul, satış sevki, üretim). Hiçbir şey kaydedilmedi.";
+function eskiYolFisiD1Engeli(yuk) {
+  if (!eskiYolD1Kapali() || !yuk) return null;
+  const stok = (f) => !!(f && f.aile === "stok");
+  return stok(yuk.fis) || stok(yuk.bagli && yuk.bagli.fis) ? ESKI_YOL_D1_ILETISI : null;
+}
 function fisDefteriKuruluAyarla(v) { _fisDefteriKurulu = !!v; }
 function fisKesYolu() {
   return _fisDefteriKurulu && supabaseAcikMi();
@@ -546,6 +564,9 @@ async function fisKesGonderTek(yuk, rezSecenek) {
   const stokSatirlari = (y) => [...((((y || {}).stok || {}).satirlar) || []), ...(((((y || {}).bagli || {}).stok || {}).satirlar) || [])];
   const hatali = stokSatirlari(yuk).find((s) => s && s._kimlikHatasi);
   if (hatali) throw new Error(hatali._kimlikHatasi);
+  // D1 KAPISI (E-8, yukarıda): eski stok fişi gönderilmez.
+  const d1 = eskiYolFisiD1Engeli(yuk);
+  if (d1) throw new Error(d1);
   // EMİR KAPISI (v1.744.58): reçeteye bağlı tüketim, üretim emri sunucuya kaydedilmeden gönderilmez (030 `receteBagiEmriBekle`).
   await receteBagiEmriBekle(stokSatirlari(yuk));
   const rez = rezSecenek && Array.isArray(rezSecenek.rez) && rezSecenek.rez.length ? rezSecenek.rez : null;

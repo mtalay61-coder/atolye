@@ -521,6 +521,12 @@ function KarZararPaneli({ stok, cariler, muhasebe, giderKartlari, tanimlar, uret
                         </tbody>
                       </table>
                     </div>
+                    {/* E-5 (943): gizli maaşlı ay varsa tutar bilinmiyor (NaN) — sayı yerine "gizli" denir, not düşmez. */}
+                    {Number.isNaN(sezon.dagitilamayan) && (
+                      <div data-kz-bolum-dagitilamayan={b.ad} data-kz-dagitilamayan-gizli style={{ fontSize: 11, color: "var(--erp-text-3)", marginTop: 4 }}>
+                        Teslim girilmeyen aylarda maaş var; tutarı {GIZLI_HUCRE} (sezonlara dağıtılamayan kısım gösterilmez).
+                      </div>
+                    )}
                     {sezon.dagitilamayan > 0 && (
                       <div data-kz-bolum-dagitilamayan={b.ad} style={{ fontSize: 11, color: "var(--erp-warn)", marginTop: 4 }}>
                         Teslim girilmeyen aylardaki {para(sezon.dagitilamayan)} maaş hiçbir sezona dağıtılamadı (dönem çift başına dahil).

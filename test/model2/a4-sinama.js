@@ -132,7 +132,9 @@ const kayit = async (c, islem) => tek(c, `select durum, kaynak, trim_scale(birim
 // ════════════════ K — kurulum, geri alma, erişim ════════════════
 async function grupK() {
   yaz("\n── K — kurulum önkoşulu, geri alma gidiş-dönüşü, veri varken geri alma, erişim");
-  const d0 = A3.yeniDb("k0", "den_canli485");
+  // A4_K_TABAN (17 Aralık, E-10): K1 yalnız "A3 (M3) kurulu olmayan taban" ister. Eski varsayılan den_canli485 (canlıya hizalı) bu ortamda yok;
+  // birleşik temiz kurulum şablonu (M3'süz) verilebilir — ölçülen kural aynı (önkoşul iletisi), taban farkı çıktıda yazılır.
+  const d0 = A3.yeniDb("k0", process.env.A4_K_TABAN || "den_canli485");
   const t0 = psqlDene(d0, ["-f", M4]);
   ok("A4-K1 A3 kurulu değilken (canlıya hizalı taban) M4 kurulmaz", !t0.ok && /A3 \(M3-uretim.sql\) kurulu değil/.test(t0.hata), kisa(t0.hata, 120));
   const d1 = A3.yeniDb("k1", A3.KURULU);

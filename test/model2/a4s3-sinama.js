@@ -687,7 +687,11 @@ async function grupH() {
   try {
     const ISTEMCI = (() => {
       const al = (dosya, ad) => fs.readFileSync(path.join(KOK, "src", dosya), "utf8").match(new RegExp(`^function ${ad}\\([^]*?^\\}`, "m"))[0];
-      return new Function(`${[al("050-tarih-proses.jsx", "stokYuvarla"), ...["defterKapsar", "hareketDefterde", "cariDefterHareketleri", "cariBakiyeleri"].map((a) => al("200-cari-sabit.jsx", a))].join("\n")}; return { cariBakiyeleri, cariDefterHareketleri };`)();
+      // Gizlilik yardımcıları (17 Aralık, E-10; a4d-sinama ile aynı neden): cariBakiyeleri cariTutarGizliMi / gizliBakiye çağırıyor.
+      const tek = (dosya, desen) => fs.readFileSync(path.join(KOK, "src", dosya), "utf8").match(new RegExp(desen, "m"))[0];
+      const giz = [tek("036-yazma-korumasi.jsx", "^const GIZLI_ALAN_ADI = .*$"), al("036-yazma-korumasi.jsx", "gizliAlanKumesi"),
+        tek("200-cari-sabit.jsx", "^const GIZLI_BAKIYE = .*$"), ...["gizliBakiye", "cariTutarGizliMi"].map((a) => tek("200-cari-sabit.jsx", `^function ${a}\\(.*$`))];
+      return new Function(`${[...giz, al("050-tarih-proses.jsx", "stokYuvarla"), ...["defterKapsar", "hareketDefterde", "cariDefterHareketleri", "cariBakiyeleri"].map((a) => al("200-cari-sabit.jsx", a))].join("\n")}; return { cariBakiyeleri, cariDefterHareketleri };`)();
     })();
     // Eski istemcinin okuma yolu: cari_hareketleri görünümünün satırları → hareket nesnesi (ek kökü + sütunlar).
     const gorunum = async () => (await c.query("select id, yon, tutar::float8 tutar, para_birimi, defter, ek from cari_hareketleri where cari_id = $1 order by id", [PER.fasonP])).rows

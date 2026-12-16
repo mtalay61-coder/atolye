@@ -51,6 +51,7 @@ node birim-denetim-iptal.js || HATA=1
 node birim-bulut-sayim.js || HATA=1
 node birim-gecerli-rezervasyon.js || HATA=1
 node birim-teklif.js || HATA=1
+node birim-eski-yol-d1.js || HATA=1
 node birim-mamul-renk-kodlama.js || HATA=1
 node birim-fisyaz-gerial.js || HATA=1
 node birim-uretim-gider-bag.js || HATA=1

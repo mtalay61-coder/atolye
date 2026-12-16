@@ -24,6 +24,13 @@
 #    · veritabanı VARSA betik durur (üstüne kurulmaz; silme yapılmaz).
 #    · ilk hatada durur; hangi adımda durduğunu yazar.
 #    · TMPDIR verilirse ara dosyalar oraya yazılır.
+#  SUPABASE KİPİ (245 Ö-3):  KUR_KIP=supabase YONETICI_EPOSTA=… PGHOST=<yeni proje> PGUSER=… stok-v2/temiz-kurulum/kur.sh postgres
+#    · Veritabanı OLUŞTURULMAZ (Supabase projesinde hazır); hedefin public şemasında tek bir tablo bile varsa DUR (canlı / dolu proje
+#      üstüne kurulmaz — K-T2 (a): yalnız YENİ proje). Eski canlı proje kimliği host / kullanıcı / veritabanı adında geçerse bağlanmadan DUR.
+#    · §0 taklidi ÇALIŞMAZ (gerçek projede auth şeması / roller hazır; taklidin `create or replace auth.jwt()` satırı gerçek işlevi
+#      ezerdi). Yerine yalnız okuyan denetim: anon / authenticated / service_role rolleri, auth şeması, auth.jwt() / auth.uid() var mı.
+#    · Başlamadan "KUR" yazılması istenir (stdin). Parola betiğe verilmez (psql sorar ya da kullanıcının ~/.pgpass'i).
+#    · Gerçek Supabase'de bu kip ÖLÇÜLMEDİ; yalnız yerelde taklitli boş tabanda sınandı (241 §10.8).
 #  ÇIKTI: son satırlarda kurulum parmak izi (bütün public işlev tanımlarının md5'i, tablo / görünüm sayısı) — iki temiz kurulumun aynı
 #  sonucu verdiğini sınamak için.
 # =====================================================================================================================
@@ -40,10 +47,25 @@ E=stok-v2/editor; G=stok-v2/guvenlik; H=test/model2/den210y; M=stok-v2/model2; X
 SURUM=$(sed -n 's/^const SURUM = "\([0-9.]*\)".*/\1/p' src/015-sabitler.jsx | head -1)
 [ -n "$SURUM" ] || { echo "SURUM okunamadı"; exit 2; }
 
-if [ "$(psql -X -At -d postgres -c "select count(*) from pg_database where datname = '$DB'")" != 0 ]; then
-  echo "DUR — '$DB' zaten var. Temiz kurulum yalnız yeni veritabanına yapılır (silme bu betiğin işi değil)."; exit 1
+KIP=${KUR_KIP:-yerel}
+case "$KIP" in yerel|supabase) ;; *) echo "KUR_KIP yalnız 'yerel' ya da 'supabase'"; exit 2;; esac
+if [ "$KIP" = yerel ]; then
+  if [ "$(psql -X -At -d postgres -c "select count(*) from pg_database where datname = '$DB'")" != 0 ]; then
+    echo "DUR — '$DB' zaten var. Temiz kurulum yalnız yeni veritabanına yapılır (silme bu betiğin işi değil)."; exit 1
+  fi
+  psql -X -q -d postgres -c "create database $DB template template0 encoding 'UTF8' lc_collate 'C.UTF-8' lc_ctype 'C.UTF-8'" > /dev/null
+else
+  # Eski canlı proje kimliği (prova-geri-yukle.sh ile aynı sabit): adlarda geçerse BAĞLANMADAN dur. Yeni proje kimliği bilinmediği için
+  # olumlu eşleşme yapılamaz; ikinci koruma "public boş mu" denetimi (canlıda onlarca tablo var).
+  case "$(printf '%s %s %s' "$PGHOST" "$PGUSER" "$DB" | tr '[:upper:]' '[:lower:]')" in
+    *mqdgucoomgqcvhvgixbl*) echo "DUR — hedef ESKİ CANLI proje. Temiz kurulum yalnız yeni projeye yapılır (K-T2 (a))."; exit 1;; esac
+  tablo=$(psql -X -At -v ON_ERROR_STOP=1 -d "$DB" -c "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind in ('r','p','v','m')") \
+    || { echo "DUR — hedefe bağlanılamadı"; exit 1; }
+  [ "$tablo" = 0 ] || { echo "DUR — hedefin public şemasında $tablo tablo / görünüm var. Temiz kurulum yalnız BOŞ projeye yapılır (silme bu betiğin işi değil)."; exit 1; }
+  echo "Hedef boş. Supabase kipinde kurulum başlayacak; onay için KUR yazın:"
+  read -r onay || onay=""
+  [ "$onay" = KUR ] || { echo "DUR — onay verilmedi; hiçbir şey kurulmadı."; exit 1; }
 fi
-psql -X -q -d postgres -c "create database $DB template template0 encoding 'UTF8' lc_collate 'C.UTF-8' lc_ctype 'C.UTF-8'" > /dev/null
 
 ADIM=0
 # ver: kip (crlf|lf) dosya — canlıya Editor'e yapıştırılarak kurulan dosyalar CRLF (den210y-kur.sh ile aynı kip: fis_satir_koru md5 önkoşulu).
@@ -77,8 +99,23 @@ veri_yok() {
   echo "  · $1: iş verisi satırı yok"
 }
 
-echo "── 0. Supabase taklidi (YALNIZ YEREL)"
-ver lf stok-v2/test/supabase-taklit.sql
+if [ "$KIP" = yerel ]; then
+  echo "── 0. Supabase taklidi (YALNIZ YEREL)"
+  ver lf stok-v2/test/supabase-taklit.sql
+else
+  echo "── 0. Supabase önkoşul denetimi (taklit ATLANDI; yalnız okur)"
+  denetim=$(cat <<'SQL'
+do $d$ declare eksik text[] := array[]::text[]; r text; begin
+  foreach r in array array['anon', 'authenticated', 'service_role'] loop
+    if not exists (select 1 from pg_roles where rolname = r) then eksik := eksik || ('rol ' || r); end if; end loop;
+  if not exists (select 1 from pg_namespace where nspname = 'auth') then eksik := eksik || 'şema auth'::text; end if;
+  if to_regprocedure('auth.jwt()') is null then eksik := eksik || 'auth.jwt()'::text; end if;
+  if to_regprocedure('auth.uid()') is null then eksik := eksik || 'auth.uid()'::text; end if;
+  if cardinality(eksik) > 0 then raise exception 'Supabase önkoşulu eksik: %', array_to_string(eksik, ', '); end if; end $d$;
+SQL
+)
+  sql "roller + auth şeması + auth.jwt() / auth.uid()" "$denetim"
+fi
 
 echo "── 1. Temel taban (codex-dort-taban.js sırası; deneme verisi yok)"
 # eski-tablolar.sql deneme satırları taşır (ür. 10032, S-100, c-1 …); geçiş işlevleri bunları v2 tablolarına TAŞIRDI (eski zincir sonra

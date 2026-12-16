@@ -1,0 +1,29 @@
+# K18 — sipariş parkı (yetki daralması), gerçek istemci; şablon den210y_m7g; 'siparis' bayrağı açık (yalnız k18_<pid> kopyası)
+  ✓ [açılış (s, satisGor)] true
+  ✓ [P1 düzenleme formu kaydedildi] true
+  ✓ [P1 yazma ağda kesildi] true
+  ✓ [P1 bekleyen defterde sipariş yazması var] true
+  ✓ [P1 sunucu değişmedi] "10|71717.17"
+  ✓ [P2 yeniden açılış (satisGor kaldırıldı)] true
+  · [P2 park kayıtları] ["bekleyen:park@<firma>/k18s@atolye.local~S#<damga>"]
+  ✓ [P2 eski bekleyen s'nin eski görmesi adına park edildi] true
+  ✓ [P2 canlı defterde sipariş bekleyeni yok] false
+  ✓ [P2 sunucu değişmedi] "10|71717.17"
+  ✓ [P3 ağ açılınca park GÖNDERİLMEDİ (sunucu 10)] "10|71717.17"
+  ✓ [P4 kartta gizli fiyat tohumu yok] []
+  ✓ [P4 yeni düzenleme formu açıldı ve kaydedildi] true
+  ✓ [P4 formda fiyat gizli (tohum yok)] []
+  ✓ [P4 YENİ fiziksel işlem sunucuya gitti: miktar 14, fiyat aynen (kilit yok)] "14|71717.17"
+  ✓ [P4 öteki kalem aynen] "10|72727.27"
+  ✓ [P4 park duruyor (eski kayıt kaybolmadı)] true
+  ✓ [P5 yeniden açılış (satisGor geri)] true
+  · [P5 park kayıtları] []
+  · [P5 canlı defter] ["tanimlar:data"]
+  · [P5 sunucudaki son değer (12 = eski park yeni yazmanın üstüne yazdı; 14 = park gönderilmedi / birleşmedi)] "12|71717.17"
+  ✓ [P5 fiyat aynen] "71717.17"
+  ✓ [P5 kayıp yok: eski yazma ya sunucuda (12) ya parkta ya canlı defterde] true
+  ✓ [KR168 reddi yok] []
+  ✓ [sayfa hatası yok] []
+
+# özet: geçen 21 · kalan 0
+rc=0

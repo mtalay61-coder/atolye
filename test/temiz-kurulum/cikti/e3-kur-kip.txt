@@ -1,0 +1,24 @@
+── K0 bilinmeyen kip
+  ✓ K0 çıkış 2, ileti adıyla
+── K1 eski canlı kimliği
+  ✓ K1 bağlanmadan durdu
+── K2 olmayan hedef
+  ✓ K2 durdu, veritabanı oluşturulmadı
+── K3 dolu hedef
+  ✓ K3 durdu; tablo sayısı 1, satır korunmuş
+── K4 auth / roller olmayan boş hedef
+  ✓ K4 §0 denetiminde durdu (eksikler adıyla); public boş
+── K5 yanlış onay
+  ✓ K5 durdu; public boş
+── K6 taklitli boş hedef + KUR (tam kurulum) ve yerel kiple karşılaştırma
+  ✓ K6 supabase kipi TAMAM (101 adım satırı)
+  ✓ K6 §0 taklit dosyası çalışmadı
+  ✓ K6 auth.jwt() / auth.uid() tanımı ve işareti değişmedi
+  ✓ K6 yerel kip TAMAM (karşılaştırma tabanı)
+  ✓ K6 özet aynı — açık dönem: D1
+  ✓ K6 özet aynı — sürüm kapısı: 1.744.943
+  ✓ K6 özet aynı — gizlilik: cari=açık, siparis=açık, urunler=açık
+  ✓ K6 özet aynı — tablolar: 136 · görünümler: 77
+  ✓ K6 özet aynı — işlevler: 579 · parmak izi: 892adc04fc604a151c56a4cb27026623
+  ✓ K6 özet aynı — iş verisi satırı: 0
+SONUÇ: 16 ✓ / 0 ✗

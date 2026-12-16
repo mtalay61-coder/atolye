@@ -498,6 +498,15 @@ function OtomatikYedekBolumu({ sonYedekTarihi, onSimdiYedekle, onGeriYukle, goru
 function VeritabaniSifirlaBolumu({ onVeritabaniSifirla, supabaseBagli }) {
   const [acik, setAcik] = useState(false);
   const [yazi, setYazi] = useState("");
+  // E-8 / Z-5 (943): düğme yalnız 7 eski tabloyu boşaltır (241 §8.6); yeni model (D1) tablolarına dokunmaz, yarım sıfırlama üretir.
+  // D1'de sunulmaz; temiz kurulumda sıfırlama yeni projeyle yapılır (241 §8, K-T2).
+  if (eskiYolD1Kapali()) {
+    return (
+      <div data-sifirla-d1-kapali style={{ marginTop: 32, border: "1px solid var(--erp-line)", borderRadius: "var(--erp-r-md)", padding: 14, fontSize: 12, color: "var(--erp-text-2)" }}>
+        Veritabanını sıfırlama yeni stok modelinde kullanılmaz: bu düğme yalnız eski tabloları boşaltırdı, yeni modelin kayıtları yarım kalırdı.
+      </div>
+    );
+  }
 
   return (
     <div style={{ marginTop: 32, border: "1.5px solid #9C3D3D", borderRadius: "var(--erp-r-md)", padding: 14, background: "#FCEAEA" }}>

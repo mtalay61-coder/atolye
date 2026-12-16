@@ -1,0 +1,13 @@
+# E-8 ekran sınaması — uygulama sürümü 1.744.943; kapı src/078-fis-kes.jsx (eskiYolFisiD1Engeli), düğme src/135-tanim-bolumler.jsx; taban: birleşik temiz kurulum
+# taban: taze kurulum (kur.sh)
+GEÇTİ H-0 taban açık dönemi D1 — D1
+GEÇTİ E8-1 açılış: yeni model menüsü var ve dönem kapıya ulaştı (eskiYolD1Kapali)
+GEÇTİ E8-2 eski STOK fişi istemcide reddedildi, ileti yeni model ekranını söylüyor — Yeni stok modeli açık: bu eski stok fişi yolu kapalı. İşlemi «Stok (yeni model)» ekranından yapın (giriş / çıkış fişi, mal kabul, satış sevki, üretim). Hiçbir şey kaydedilmedi.
+GEÇTİ E8-3 ret ağ hatası değil (bekleyen deftere / belirsize düşmez)
+GEÇTİ E8-4 bağlı STOK fişi taşıyan yük de reddedildi — Yeni stok modeli açık: bu eski stok fişi yolu kapalı. İşlemi «Stok (yeni model)» ekranından yapın (giriş / çıkış fişi, mal kabul, satış sevki, üretim). Hiçbir şey kaydedilmedi.
+GEÇTİ E8-5 sunucuya fis_kes isteği GİTMEDİ; stk_fis sayısı aynı — istek 0 · fiş 0 → 0
+GEÇTİ E8-6 bekleyen defter ve belirsiz fiş kaydı değişmedi
+GEÇTİ E8-7 PARA fişi kapıdan geçti (istek sunucuya gitti; sunucunun kararı ayrı) — istek 1 · sunucu: Supabase 400: {"code":"23514","message":"Para fişinde cari ya da kasa satırı yok (TAH)","details":null,"hint":null}
+GEÇTİ E8-8 Tanımlar › Bakım: «Veritabanını Sıfırla» düğmesi yok, yerine D1 açıklaması — düğme 0 · açıklama 1
+GEÇTİ E8-9 sayfa hatası yok
+SONUÇ: 10 ✓ / 0 ✗

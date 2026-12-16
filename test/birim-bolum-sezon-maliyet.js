@@ -9,7 +9,7 @@
 //   - teslim girilmeyen ayın maaşı "dağıtılamayan" (sezonlara girmez; dönem çift başına girer)
 //   - siparişsiz üretim "(sezonsuz)"; başka bölümün tahakkuku sayılmaz
 //   - Son 3 / Son 6 ay dönemleri
-const { bolumSezonDokumu, bolumKarZarar, kzDonemAraligi } = require("./erp.cjs");
+const { bolumSezonDokumu, bolumKarZarar, kzDonemAraligi, bolumAylikDokum } = require("./erp.cjs");
 
 let gecti = 0, kaldi = 0;
 const ok = (ad, kosul) => { if (kosul) { gecti++; console.log("  ✓ " + ad); } else { kaldi++; console.log("  ✗ " + ad, kosul); } };
@@ -82,6 +82,25 @@ const da = bolumSezonDokumu(bolum, uretim, cariler, siparisler, icinde);
 ok("Ekim–Kasım aralığında Eylül dağıtılamayanı yok, adet 2000", da.dagitilamayan === 0 && da.satirlar.reduce((t, x) => t + x.adet, 0) === 2000);
 const ters = kzDonemAraligi("aralik:2026-12-01:2026-10-01"), eksik = kzDonemAraligi("aralik::2026-10-01");
 ok("ters / eksik aralık boş (hiçbir tarih uymaz — 'Tümü' sanılmaz)", ters.bas > ters.son && eksik.bas > eksik.son);
+
+// E-5 / 7a kabul engeli (v1.744.943): GİZLİ maaş (tutar yok + gizliAlanlar tutar) 0 sayılmaz — ay maaşı ve türeyenler NaN; bozuk tutar bugünkü gibi 0.
+console.log("── gizli maaş (E-5)");
+const gizliMaas = (cariId, ay) => ({ id: `m-${cariId}-${ay}`, fisNo: `MAŞ-${ay}-${cariId}`, tarih: `${ay}-01`, bolumId: "b1", gizliAlanlar: ["tutar"] });
+const carilerG = [
+  { id: "kemal", hareketler: ["2026-09", "2026-10", "2026-11"].map((a) => maas("kemal", a, 80000)) },
+  { id: "gaffar", hareketler: [gizliMaas("gaffar", "2026-09"), maas("gaffar", "2026-10", 60000), gizliMaas("gaffar", "2026-11")] },
+];
+const ayG = (ay) => bolumAylikDokum(bolum, uretim, carilerG).find((k) => k.ay === ay) || {};
+ok("gizli maaşlı ay: maaş, kâr, verim, çift başı NaN (0 değil)", [ayG("2026-11").maas, ayG("2026-11").kar, ayG("2026-11").verim, ayG("2026-11").ciftMaliyeti].every(Number.isNaN));
+ok("gizli maaşlı ay: tahakkuk ve adet maaştan bağımsız, aynen", ayG("2026-11").adet === 1000 && ayG("2026-11").tahakkuk === 700 * 30 + 300 * 30);
+ok("gizli maaşı olmayan ay (Ekim) aynen: 140.000, çift başı 140", ayG("2026-10").maas === 140000 && ayG("2026-10").ciftMaliyeti === 140);
+const dG = bolumSezonDokumu(bolum, uretim, carilerG, siparisler, hepsi);
+const zG = (ad) => dG.satirlar.find((x) => x.sezon === ad) || {};
+ok("sezon: gizli aylı (Kasım) payı olan sezonun maliyeti NaN; adet aynen", Number.isNaN(zG("İlkbahar/Yaz 2027").maliyet) && zG("İlkbahar/Yaz 2027").adet === 1300);
+ok("sezon: yalnız gizli olmayan ayda (Ekim) üretilen sezon aynen 56.000", zG("Sonbahar/Kış 2026").maliyet === 56000);
+ok("dağıtılamayan: teslimsiz ayın (Eylül) maaşı gizliyse NaN (önce 80.000 — gizli kısım sessizce düşerdi)", Number.isNaN(dG.dagitilamayan));
+const bozuk = [{ id: "kemal", hareketler: [{ ...maas("kemal", "2026-10", 80000), tutar: "x" }] }];
+ok("bozuk tutar (gizli değil) bugünkü gibi 0", (bolumAylikDokum(bolum, uretim, bozuk).find((k) => k.ay === "2026-10") || {}).maas === 0);
 
 console.log(`── bolum-sezon-maliyet: ${gecti} geçti, ${kaldi} kaldı ──`);
 process.exit(kaldi ? 1 : 0);

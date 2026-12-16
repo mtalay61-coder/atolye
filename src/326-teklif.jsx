@@ -65,6 +65,17 @@ function teklifToplami(teklif) {
 // kalemler yeni kimlikle ve `karsilanan: 0`. Teklifin notu ve müşteri kodu geçer; teklif numarası siparişte `teklifNo`.
 // Teslim tarihi teklifte yazıldıysa o, yoksa boş (sipariş kartından girilir).
 function teklifiSipariseCevir(teklif, { siparisler, cop, simdi, bugun }) {
+  // GİZLİ FİYAT SIFIRA DÖNMEZ (E-4 / 7b-2 düzeltmesi, 17 Aralık; 1.744.943). Aşağıdaki `Number(k.birimFiyat) || 0` fiyatı GÖRMEYEN
+  // kullanıcının belleğindeki maskeli kalemi (birimFiyat yok + `gizliAlanlar` fiyat) 0 fiyatlı sipariş kalemine çevirirdi: sunucu yeni
+  // kalemde fiyatı yazandan alır, gizli fiyat sessizce sıfır olurdu (239 K-11, 238 K-6: sessiz sıfır yok). Bugün teklif kalemi maskelenmiyor
+  // (7b-3 açık — 240 §29.1), yani yol tetiklenmiyor; ama 7b-3 maskeyi açtığı gün kendiliğinden yanlış sipariş üretmesin diye kural ŞİMDİ
+  // konur: miktarlı kalemlerden birinin fiyatı gizliyse dönüşüm YAPILMAZ, `hata` döner (çağıran bildirir). Fiyatı görmeyen kullanıcı için
+  // dönüşümü sunucuya yaptırmak (fiyatı kaynak teklif kaleminden) 7b-3'ün işidir. Fiyatı gerçekten BOŞ kalem bugünkü gibi 0 olur — sipariş
+  // formunun fiyatsız kalem kuralı (325) ile aynı; fiyatsız belgenin kesinleşmemesi fatura yazıcısında (Z-8).
+  const gizli = ((teklif && teklif.kalemler) || []).filter((k) => (Number(k.miktar) || 0) > 0 && siparisFiyatGizliMi(k));
+  if (gizli.length) {
+    return { hata: `${gizli.length} kalemin fiyatı sizden gizli — teklif fiyatı görmeyen kullanıcı tarafından siparişe dönüştürülemez (fiyat sıfıra dönerdi); fiyat görme yetkisi olan biri dönüştürmeli`, kalemler: [] };
+  }
   // Kalem sipariş formunun ürettiği kalemin TAM kopyası (notlar, ambalaj, KDV, para birimi… — v1.716.0, form birebir aynı):
   // yalnız kimlik yenilenir, karşılanan sıfırlanır, planlama bağı taşınmaz.
   const kalemler = ((teklif && teklif.kalemler) || []).map((k) => ({

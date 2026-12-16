@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.942";
+const SURUM = "1.744.943";
 const SURUM_TARIHI = "2026-12-17";
-const SURUM_NOTU = "YALNIZ YEREL (E-1, iç fatura düzeltmesi): Stok (yeni model) › Faturalar › kesin fatura › «Düzelt / iade» — kaynağa bağlı ayrı düzeltme belgesi (tam ya da kısmi; miktar ya da fiyat indirimi), önizlemede tutar ve cari bakiye etkisi, hazırla → onay / bekleyen iptali; ayrı fiziksel iade. Kesin fatura değişmez. İç belgedir; resmî e-fatura / e-arşiv iade-iptali DEĞİL.";
+const SURUM_NOTU = "YALNIZ YEREL (E-4 / E-5 / E-8): yeni stok modeli (D1) açıkken eski stok fişi yolları kaydetmeden açık iletiyle durur ve «Stok (yeni model)» ekranını gösterir; Veritabanını Sıfırla D1'de sunulmaz. Gizli maaş bölüm dökümünde 0 sayılmaz. Fiyatı gizli kalem içeren teklif siparişe dönüştürülmez.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.943", tarih: "17.12.2026", duzeltilen: ["Kâr / zarar › bölüm dökümü: gizli maaş aylık dökümde, sezon payında ve «dağıtılamayan maaş» notunda artık 0 sayılmıyor; değer bilinmiyor olarak taşınır ve «gizli» yazılır (önceden dağıtılamayan tutar gizli kısmı sessizce dışarıda bırakıyordu)."], degisen: ["Yeni stok modeli (D1) açıkken eski stok fişi yolları (stok giriş / çıkış, ürün açılışı, alış / satış fişi, sevk, üretim teslimi, İşi Ver, numune …) sunucuya gitmeden durur; ileti işlemin «Stok (yeni model)» ekranından yapılacağını söyler, hiçbir şey kaydedilmez. Para fişi (tahsilat, ödeme) etkilenmez.", "Tanımlar › Bakım: Veritabanını Sıfırla yeni stok modelinde sunulmaz (yalnız eski tabloları boşaltırdı).", "Teklif → sipariş: fiyatı kullanıcıdan gizli (maskeli) kalem içeren teklif siparişe dönüştürülmez, açık ileti verilir; önceden gizli fiyat 0 fiyatlı sipariş kalemine dönüşebilirdi. Bugün teklif fiyatı maskelenmiyor (7b-3 açık) — görünen davranış aynı."], eklenen: [] },
   { surum: "1.744.942", tarih: "17.12.2026", duzeltilen: [], degisen: ["Faturalar sınır notu: kesin fatura yine değişmez; sunucuda düzeltme paketi (M9) kuruluysa hatanın ayrı düzeltme belgesiyle giderileceği yazılır, kurulu değilse eski sınır (iade / düzeltme yok) yazılır."], eklenen: ["Kesin fatura düzeltmesi (yalnız yerel; sunucu M9): Faturalar listesinde kesin faturada «Düzelt / iade». Satırların net durumu (yalnız kesinleşmiş düzeltmeler düşülür); tam ya da kısmi düzeltme — satır başına miktar (iade / eksik) ya da yeni birim fiyat (yalnız indirim); düzeltme belge tarihi ve zorunlu gerekçe. Sunucu önizlemesi kaynak faturanın sabit fiyat / KDV / kurundan hesaplar ve cari bakiyesini önce / sonra gösterir. Düzeltme önce bekleyen olarak hazırlanır, onayda tek ters cari satırı yazılır (satış → Alacak, alış → Borç); bekleyen gerekçeyle iptal edilir, kesin düzeltme iptal edilmez.", "Fiziksel iade: düzeltmeyle birlikte (onayda aynı işlemde) ya da ayrı işlem olarak; satış iadesi depoya giriş, alış iadesi depodan çıkış; fatura satırı miktarını aşamaz. Düzeltme ve iade miktarı yeniden faturalanabilir yapmaz. Ödeme kayıtlarına dokunulmaz."] },
   { surum: "1.744.941", tarih: "17.12.2026", degisen: [], eklenen: ["Faturalar (yalnız yerel; sunucu M8): Stok (yeni model) › Faturalar sekmesi — satış faturası sevk satırlarından, alış faturası mal kabul satırlarından hazırlanır; önizlemede fiyat, KDV oranı ve kaynağı, kur, kur tarihi, belge tarihi, defter ve toplam görünür; fiyatı göremeyen oturumda değer «gizli» yazar, sıfır sayılmaz. Alış faturası bekler; fatura.alis_onay izniyle onaylanır ya da nedenle iptal edilir. Yazdırma.", "Satış sevkinde «Faturalı sevk» seçeneği (fatura.satis izni): sevk ve satış faturası tek işlemde yazılır, biri reddedilirse hiçbiri kalmaz. Faturasız sevk ve sonradan fatura da sürer.", "Sıfır toplamlı fatura cari hareketi üretmez.", "Sınır: bu fatura iç belgedir, resmî e-fatura entegrasyonu değildir; kesinleşen faturanın mali düzeltmesi / iade faturası henüz yoktur."], duzeltilen: ["Mal kabul (yeni model): yeni kurulumda siparişli kabulün alış siparişi ve cari listeleri boş geliyordu (liste, yeni şemada olmayan bir sütuna göre sıralanıyordu); artık sipariş tarihine göre sıralanır."] },
   { surum: "1.744.940", tarih: "17.12.2026", degisen: ["Satış siparişi formu (yeni model D1): kalem, alıştaki gibi varyant + birim kimliğiyle yazılır; birim ürünün satışta izinli birimlerinden seçilir. Satışta barkodla ekleme açık kalır (kalem kimliksiz yazılır, sevk ekranında doğrulamayla eşlenir).", "Sipariş kapatma: yeni modelde eşlenmiş kalemi olan sipariş SİLİNMEZ, iptal edilir (sevk / kabul eski fiş izi bırakmıyor). Ayrılmış malı olan sipariş, ayırma çözülmeden iptal edilemez (sunucu M2528)."], eklenen: ["Stok (yeni model) › Satış sevki (yalnız yerel; sunucu M5): sipariş seçimi; kalem başına eşleme, ana miktar, ayrılan (depo depo), sevk edilen, kalan, faturalanabilir; kimliksiz kalem için doğrulamalı eşleme; ayırma / çözme paneli (yalnız o kalemin ihtiyacı); depo + miktar girerek kısmi sevk; teslim şubesi, adres, plaka, şoför, koli, açıklama; irsaliye listesi, yazdırma (fiyatsız), bilgi düzeltme, geri alma (Stok · Silme + Sevk).", "Tanımlar › Kullanıcılar: Stok (yeni model) işlemlerine \"Satış sevki (irsaliye)\" izni (A5 kurulu tabanda görünür).", "Cari kartı: Teslim yerleri (şubeler) — ad + adres; sevkte seçilir, irsaliyeye kopyalanır."], duzeltilen: [] },
@@ -2393,11 +2394,18 @@ function bolumAylikDokum(bolum, uretim, cariler) {
     if (!(maasHareketiMi(h))) return;
     if (!(h.bolumId === bolum.id || (!h.bolumId && uyeler.has(c.id)))) return;
     if (!h.tarih) return;
-    al(String(h.tarih).slice(0, 7)).maas += Number(h.tutar) || 0;
+    // E-5 / 7a KABUL ENGELİ (17 Aralık; 1.744.943): gizli maaş (sunucu tutarı göndermedi, `gizliAlanlar` tutar — 200 `cariTutarGizliMi`)
+    // 0 SAYILMAZ. Önce `Number(h.tutar) || 0` idi: ekran hücreyi "gizli" basıyordu (247 `ayGizli`) ama bu döküm ve ondan türeyen sezon
+    // maliyeti / "dağıtılamayan maaş" notu gizli maaşı sıfır kabul ediyordu (240 §27.7-9). Artık ayın maaşı NaN (bilinmiyor) olur ve
+    // türeyen her değer (kâr, verim, çift başı, sezon payı, dağıtılamayan) NaN / bilinmiyor taşır — sessiz sıfır yok. Bozuk (gizli DEĞİL,
+    // sayıya çevrilemeyen) tutar bugünkü gibi 0 — gizli ≠ bozuk ayrımı 7b-1 kuralıyla aynı yerde (200).
+    const k = al(String(h.tarih).slice(0, 7));
+    if (cariTutarGizliMi(h)) { k.maas = NaN; k.maasGizli = true; return; }
+    k.maas += Number(h.tutar) || 0;
   }));
   return Array.from(aylar.values()).sort((a, b) => b.ay.localeCompare(a.ay)).map((k) => ({
     ...k, kar: k.tahakkuk - k.maas,
-    verim: k.maas > 0 ? (k.tahakkuk / k.maas) * 100 : null,
+    verim: k.maasGizli ? NaN : k.maas > 0 ? (k.tahakkuk / k.maas) * 100 : null,
     ciftMaliyeti: k.adet > 0 ? k.maas / k.adet : null,
   }));
 }
@@ -2431,7 +2439,10 @@ function bolumSezonDokumu(bolum, uretim, cariler, siparisler, tarihUygun) {
   // Dönemdeki maaşı olup adedi olmayan aylar (maaş tarihine göre)
   let dagitilamayan = 0;
   aylar.forEach((k) => {
-    if (k.adet > 0 || !(k.maas > 0) || !tarihUygun(`${k.ay}-15`)) return;
+    // E-5 (943): gizli maaşlı ay (NaN) adedi yoksa dağıtılamayan tutar BİLİNMİYOR olur (önce `!(NaN > 0)` ile sessizce atlanırdı).
+    if (k.adet > 0 || !tarihUygun(`${k.ay}-15`)) return;
+    if (k.maasGizli) { dagitilamayan = NaN; return; }
+    if (!(k.maas > 0)) return;
     dagitilamayan += k.maas;
   });
   const yuvarla = (v) => Math.round(v * 100) / 100;

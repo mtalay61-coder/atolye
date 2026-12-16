@@ -25,6 +25,15 @@ bekle("sipariş kalemleri birebir, yeni kimlik, karşılanan 0", s.kalemler.map(
 bekle("sipariş kalemi ambalaj null, kdvsiz kalemde kdvOrani yok, planlama taşınmaz", [s.kalemler[0].ambalaj, "kdvOrani" in s.kalemler[2], s.kalemler[0].planlama], [null, false, undefined]);
 const sNot = teklifiSipariseCevir({ ...t, kalemler: [{ ...t.kalemler[0], notlar: [{ proses: "Kesim", metin: "dikkat" }], ambalaj: { renk: "Kahve" }, planlama: { tip: "Üretim" } }] }, { siparisler: [], cop: [], simdi: "x", bugun: "2026-10-23" });
 bekle("kalem notu ve ambalaj birebir geçer (form aynı)", [sNot.kalemler[0].notlar, sNot.kalemler[0].ambalaj, sNot.kalemler[0].planlama], [[{ proses: "Kesim", metin: "dikkat" }], { renk: "Kahve" }, undefined]);
+// E-4 (943): gizli fiyatlı kalem sıfıra dönmez — dönüşüm reddedilir; boş fiyat (gizli değil) bugünkü gibi 0; gizli ama miktarsız kalem engellemez.
+const sGiz = teklifiSipariseCevir({ ...t, kalemler: [t.kalemler[0], { ...t.kalemler[1], birimFiyat: undefined, gizliAlanlar: ["birimFiyat"] }] }, { siparisler: [], cop: [], simdi: "x", bugun: "2026-10-23" });
+bekle("gizli fiyatlı kalem: dönüşüm yok, hata var, kalem yok", [/gizli/.test(sGiz.hata || ""), sGiz.kalemler.length, "siparisNo" in sGiz], [true, 0, false]);
+const sGizF = teklifiSipariseCevir({ ...t, kalemler: [t.kalemler[0], { ...t.kalemler[1], birimFiyat: null, gizliAlanlar: ["fiyat"] }] }, { siparisler: [], cop: [], simdi: "x", bugun: "2026-10-23" });
+bekle("gizli fiyat (fiyat adıyla, null): dönüşüm yok", [!!sGizF.hata, sGizF.kalemler.length], [true, 0]);
+const sBos = teklifiSipariseCevir({ ...t, kalemler: [{ ...t.kalemler[0], birimFiyat: undefined }] }, { siparisler: [], cop: [], simdi: "x", bugun: "2026-10-23" });
+bekle("boş fiyat (gizli değil): bugünkü gibi 0, hata yok", [sBos.hata, sBos.kalemler[0].birimFiyat], [undefined, 0]);
+const sGizMiktarsiz = teklifiSipariseCevir({ ...t, kalemler: [t.kalemler[0], { ...t.kalemler[1], miktar: 0, birimFiyat: undefined, gizliAlanlar: ["birimFiyat"] }] }, { siparisler: [], cop: [], simdi: "x", bugun: "2026-10-23" });
+bekle("gizli fiyatlı ama miktarsız kalem dönüşümü engellemez", [sGizMiktarsiz.hata, sGizMiktarsiz.kalemler.length], [undefined, 1]);
 bekle("doğrulama: boş", teklifKalemHatasi([]), "En az 1 kalem ekleyin");
 bekle("doğrulama: miktarsız", teklifKalemHatasi([{ urunId: "u", urunAd: "Bot", miktar: 0 }]), "Bot: miktar girin");
 bekle("doğrulama: tamam", teklifKalemHatasi(t.kalemler), null);

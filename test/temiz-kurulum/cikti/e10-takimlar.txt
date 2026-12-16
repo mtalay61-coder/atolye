@@ -1,0 +1,16 @@
+# E-10 takımları birleşik şablonda — 1.744.942 · şablon tk_birlesik_m70a
+ŞABLON VAR: tk_birlesik_m70a (birlesik-sablon.sh ile kurulmuş; yeniden kurmak için E10_SABLON_YENI=1)
+a4 K (A4_M44; K1 tabanı tk_birlesik_m70a) rc=0 · SONUÇ: 5 ✓ / 0 ✗ (8 sn)
+a4h (M4-2 hakediş taslağı) rc=0 · SONUÇ: 95 ✓ / 0 ✗ (19 sn)
+a4o (M4-3 hakediş onayı) rc=0 · SONUÇ: 85 ✓ / 0 ✗ (49 sn)
+a4d (M4-4 hakediş düzeltme) rc=1 · SONUÇ: 85 ✓ / 1 ✗ (47 sn)
+    ✗ BEKLENMEYEN HATA — ReferenceError: cariTutarGizliMi is not defined
+    | 
+    | SONUÇ: 85 ✓ / 1 ✗ (47 sn)
+    | Kalanlar: BEKLENMEYEN HATA
+a4s3 (M4-5 S-3 altyapı) rc=1 · SONUÇ (altyapı sınaması): 93 ✓ / 1 ✗ / 0 ⚠ (26 sn)
+    ✗ BEKLENMEYEN HATA — ReferenceError: cariTutarGizliMi is not defined
+    | 
+    | SONUÇ (altyapı sınaması): 93 ✓ / 1 ✗ / 0 ⚠ (26 sn)
+    | Kalanlar: BEKLENMEYEN HATA
+# GENEL: KALAN VAR
