@@ -192,3 +192,6 @@ görünür kalır: mali düzeltme / iade faturası YOK** — kesin fatura deği�
 
 Açık kalanlar: mali düzeltme / iade faturası (K-8-4); resmî e-fatura (kapsam dışı);
 A1/A2 uyumsuzlukları (YÖ-2); 184 sütun + `siparisler.olusturma` (YÖ-3). Canlı, main, yayın ve veri silme kapsam dışı.
+
+**Güncelleme (17 Aralık, 7. tur):** K-8-4 açığı için E-1 yolu YEREL dalda eklendi ve ölçüldü — 244 (M9: ayrı düzeltme belgesi + ters cari satırı,
+ayrı / birlikte fiziksel iade; istemci 1.744.942 adayı). Kesin fatura yine değişmez. Canlıda / yayında yok; kabul kullanıcının.

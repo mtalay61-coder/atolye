@@ -435,16 +435,23 @@ P-5 (NOT VALID yok).
   kur.sh tabanını kurar); birleşik A1–A4 takımları yukarıda (YÖ-2) hepsi rc=0. `kosu.sh` (istemci senaryoları) bu turda koşulmadı — istemci
   değişmedi. Bu ölçümler YALNIZ YERELDİR; canlı, Supabase deneme projesi ve gerçek veri ölçülmedi. "Kurulum kabul edildi" / "genel kullanıma
   hazır" DENMEZ: §10.6'daki engeller açık.
+- **E-1 sonrası tek temiz kurulum ve kabul koşuları (17 Aralık, 7. tur; M9 §4b-5 + istemci 1.744.942 adayı, YALNIZ YEREL):** `kur.sh tk_son`
+  101 adım rc=0; sema-kaynak 1416 sütun AYNI, kısıt farkı 0; e1 43/0, e1-ekran 16/0, m9-geri-al 3/0, dar-yetki 17/0, k208 7/0, f8 81/0,
+  sina 45/0, a5 73/0, f8-ekran 27/0, a5-ekran 17/0, m8-geri-al 3/0, a5-geri-al 4/0, a6-karsilastir 5/0; birleşik A1–A4 takımları hepsi rc=0
+  (0 hata). Ayrıntı 244 §7. `kosu.sh` (eski istemci senaryoları) koşulmadı. Canlı / Supabase / gerçek veri ölçülmedi.
 
 ### 10.6 Kalan zorunlu işler — güncel liste (17 Aralık, 6. tur)
 
 **AÇIK ENGEL — gerçek kullanım:** kesin (onaylı) faturanın mali düzeltme / iade yolu YOK (243). Hatalı kesin fatura bugün düzeltilemez
 (iade faturası, düzeltme faturası, kesin fatura iptali yok). Bu engel kapanmadan yalnız KONTROLLÜ TEST yapılabilir (deneme verisiyle,
 hatalı faturanın geri alınamayacağı bilinerek); sistem genel kullanıma hazır sayılmaz. Fatura iç mali kayıttır, resmî e-fatura değildir.
+**Güncelleme (17 Aralık, 7. tur):** E-1 yolu YEREL dalda uygulandı ve ölçüldü (244: ayrı düzeltme belgesi + ters cari satırı, kısmi / tam,
+ayrı ya da birlikte fiziksel iade; e1 43/0, e1-ekran 16/0). Kabul kullanıcının; canlıda / yayında olmadığından gerçek kullanım için engel
+sürer. Kesin fatura yine değişmez / iptal edilmez; düzeltme ayrı belgedir.
 
 | No | İş | Durum (17 Aralık, 6. tur) |
 |---|---|---|
-| E-1 | Kesin fatura mali düzeltme / iade yolu (yukarıdaki engel) | açık — kapsam ve kullanıcı kararı gerekir |
+| E-1 | Kesin fatura mali düzeltme / iade yolu (yukarıdaki engel) | **yerelde uygulandı ve ölçüldü (17 Aralık, 7. tur; 244 §7)** — kabul kullanıcının; 244 §5 seçimleri (9 madde) kullanıcı aksini derse değişir; canlı / yayın yok |
 | E-2 | B-13: Supabase / Realtime önkoşulları + eski istemci dışlamanın gerçek ortamda ölçümü (Z-2, Z-4) | açık — deneme projesi ayrı onay; yalnız yerel taklitle ölçüldü |
 | E-3 | B-15: §8 sıfırlama / kurulum provası (yedek, salt okur envanter, Supabase'de kurulum sırası) | açık — plan var, prova yapılmadı |
 | E-4 | B-3: 7b-2 kapanışı (görev 13: teslim sunucu fiyatıyla, park kilidi, ekran ölçümleri, KDV gerekçesi) ve dar kabul | açık |
@@ -461,7 +468,7 @@ hatalı faturanın geri alınamayacağı bilinerek); sistem genel kullanıma haz
   Sunucu paketi M8 yerelde ölçüldü (243 §9: `f8.js` 60/0, geri alma 3/0); A1 birlikte (F8-2) ve ekran (F8-9) yapılmadı.
   **Güncelleme (17 Aralık, 4. tur):** faturalı sevk (A1 birlikte), satış / alış ekranları, onay / iptal, yazdırma ve gerçek ekran zinciri
   yerelde ölçüldü (243 §10: `f8.js` 81/0, `f8-ekran.js` 27/0, 1.744.941). Kabul kullanıcının. Mali düzeltme / iade faturası YOK (kullanım sınırı
-  ekranda görünür); resmî e-fatura değil.
+  ekranda görünür); resmî e-fatura değil. **Güncelleme (7. tur):** düzeltme / iade yolu E-1 ile yerelde eklendi (244).
 
 Yayın öncesi ZORUNLU (genel kurulum kabulünün dışında açık; hiçbiri kapanmadan "kurulum kabul edildi" denmez):
 
@@ -469,8 +476,28 @@ Yayın öncesi ZORUNLU (genel kurulum kabulünün dışında açık; hiçbiri ka
 |---|---|---|
 | YÖ-1 | 208'in gerekli eşdeğer koruması: para fişi ↔ üretim kilit sırasının D1'de tek yöne bağlanması (§10.3 A-2; `k208.js` R-5 ters çift) | **yerelde kapandı (17 Aralık, 5. tur):** `temiz-kurulum/208-esdegeri.sql` (+ geri-al), kur.sh §4b-4 — 208'in beş gövdesi birebir (fis_iptal özgün gövdesi zincirdeki `fis_iptal__m7b1fk` adıyla; sarmalayıcı değişmedi); sonuç parmak izleri 208 sonrasıyla aynı. `k208.js` **7/0**: eşdeğer geri alınmışken iki gerçek oturumla sonda uretim_sil / fis_iptal / fis_iptal_toplu'da 40P01 üretir (R-6a; ters çift gerçek), kurulu hâlde üçü de üretimde sıraya girer, kilitlenme yok (R-6b), ters çift yok (R-5). uretim_plan_geri_al ve fis_bag_coz yalnız gövde sırasıyla ölçüldü (plan / sipariş fikstürü yok). Canlıdaki 208 ile aynı metin; canlıya bir şey kurulmadı |
 | YÖ-2 | Birleşik kurulumda A1/A2 uyumsuzlukları: a1 178/6 (B-8, Ö-2a-2, S-3/0, S-3/2, S-3/4, S-3/5), a2 59/1 (D1 önkoşulu, açık eski üretim) — fikstür mü davranış mı, tek tek sınıflanıp giderilecek | **yerelde kapandı (17 Aralık, 6. tur):** hepsi SINAMA HAZIRLIĞI hatası, ürün hatası bulunmadı. S-3/0, /2, /4, /5: birleşik şablonda K1 kasa hesabı yoktu (eski şablon tohum verisinden alıyordu) → `test/temiz-kurulum/birlesik-fikstur.sql` (yalnız K1). B-8: fikstürdeki zc-deri (metre) baştan eşleşik — beklenti ürün başına açık tabloya çevrildi (ekr-bot / inc-bot eşleşmedi, zc-deri eşleşti; gevşetilmedi). Ö-2a-2: fikstürde zaten bir fiş var — "0 fiş" yerine "fiş sayısı değişmedi" (aynı iddia). a2: açık eski üretim fikstürleri (R0 / R1 / R3) M4-mali D1 önkoşuluna takılıyordu → `asama 'Tamamlandı'` ile kuruluyor. Ayrıca a4 A4-Y3: "ileti ücret taşımaz" araması rastgele istek kimliğindeki "18"e takılabiliyordu (oynak) — kimlik çıkarılıp aynı arama. Tek komut `test/temiz-kurulum/birlesik-takimlar.sh`: a1 (M2+M3+M4) 184/0/2⚠, a1 (M2) 184/0/2⚠, a1 (M1) 182/0/2⚠, a2 (A,Y,T,G,R,K,I,V) 88/0/1⚠, a2 Ş 20/0, a3 260/0, a4 (K dışı 12 grup) 119/0 — hepsi rc=0; ⚠'ler takımların kendi SINIR kayıtları (S-3 tamamlanmadı, REZ, A2-R5 yönetici erişimi). Sınır: şablon zincirin §0–2'si + M7-0a; a4 K grubu ve ekran takımları ölçülmedi |
-| YÖ-3 | Kaynaksız 184 sütun: yalnız eski canlıya benzetilerek değil, yeni sistemin gereksinimleriyle (hangi ekran / işlev okuyor-yazıyor, tür ve boşluk kuralı) kesinleştirilecek; canlı salt okur çıktısı yalnız karşılaştırma girdisi. **Ek bulgu (17 Aralık, f8-ekran):** temiz şemada `siparisler.olusturma` YOK, Mal kabul ekranı onunla sıralıyordu (liste boş geliyordu) — istemci `tarih`'e çekildi (1.744.941); şemada eksik kalan sütun bu maddede kararlaştırılacak | **yerelde kapandı (17 Aralık, 6. tur):** `stok-v2/temiz-kurulum/temel-sema.sql` (kur.sh §4d). Kural: sütun ancak sunucu işlevi / görünümü ya da istemci eşlemesi (035-sema) kullanıyorsa tanımlanır — ölçümde 184'ün 184'ü kullanılıyor, çıkarılan / eklenen yok (xact, xid8: kaynağı M3'te, ölçüm düzenli ifadesi düzeltildi). Tür değiştirilmez, doğrulanır; seçim: `surum` NOT NULL DEFAULT 1, `olusturma` NOT NULL DEFAULT now(); öteki alanlar boş olabilir; gerekli kısıtlar (PK, iki FK cascade, urunler denetimleri, stok_no tekil) doğrulanır, fark → kurulum DURUR (dört bozma denemesi yakalandı). Yeni kısıt eklenmedi (seçim). **siparisler.olusturma EKLENMEDİ:** sunucu okumuyor, istemcinin tek kullanımı 1.744.941'de `tarih`'e çekildi — yeterli. sema-kaynak: 1345 sütun AYNI, KAYNAKSIZ 0, kısıt farkı 0 (183'ünün kaynağı artık bu açık tanım; canlıyla karşılaştırma ölçülmedi) |
+| YÖ-3 | **Sınır (kullanıcı, 17 Aralık):** mevcut katalogdan üretilen dosyanın katalogla eşleşmesi türlerin iş açısından doğruluğunu tek başına kanıtlamaz; `temel-sema.sql` temiz kurulumun açık ve tekrarlanabilir şema tanımı olarak kullanılır. Kaynaksız 184 sütun: yalnız eski canlıya benzetilerek değil, yeni sistemin gereksinimleriyle (hangi ekran / işlev okuyor-yazıyor, tür ve boşluk kuralı) kesinleştirilecek; canlı salt okur çıktısı yalnız karşılaştırma girdisi. **Ek bulgu (17 Aralık, f8-ekran):** temiz şemada `siparisler.olusturma` YOK, Mal kabul ekranı onunla sıralıyordu (liste boş geliyordu) — istemci `tarih`'e çekildi (1.744.941); şemada eksik kalan sütun bu maddede kararlaştırılacak | **yerelde kapandı (17 Aralık, 6. tur):** `stok-v2/temiz-kurulum/temel-sema.sql` (kur.sh §4d). Kural: sütun ancak sunucu işlevi / görünümü ya da istemci eşlemesi (035-sema) kullanıyorsa tanımlanır — ölçümde 184'ün 184'ü kullanılıyor, çıkarılan / eklenen yok (xact, xid8: kaynağı M3'te, ölçüm düzenli ifadesi düzeltildi). Tür değiştirilmez, doğrulanır; seçim: `surum` NOT NULL DEFAULT 1, `olusturma` NOT NULL DEFAULT now(); öteki alanlar boş olabilir; gerekli kısıtlar (PK, iki FK cascade, urunler denetimleri, stok_no tekil) doğrulanır, fark → kurulum DURUR (dört bozma denemesi yakalandı). Yeni kısıt eklenmedi (seçim). **siparisler.olusturma EKLENMEDİ:** sunucu okumuyor, istemcinin tek kullanımı 1.744.941'de `tarih`'e çekildi — yeterli. sema-kaynak: 1345 sütun AYNI, KAYNAKSIZ 0, kısıt farkı 0 (183'ünün kaynağı artık bu açık tanım; canlıyla karşılaştırma ölçülmedi) |
 | YÖ-4 | D-7 uygulaması (yukarıda) | **yerelde kapandı (17 Aralık, 5. tur):** `d7-urun-karti-yetkisi.sql`, dar-yetki 16/0 (yukarıda). İstemci düğme gizleme yapılmadı (sınır) |
+
+### 10.7 Bitiş planı — E-2 … E-10 (17 Aralık, 7. tur; sıra SEÇİM, yeni tasarım turu açılmaz)
+
+Kullanıcı: "E-1 kapanınca kalan E-2–E-10 listesini de tek bitiş planında yürütelim; her maddeyi yeni bir tasarım turuna çevirmeyelim."
+Her adım mevcut kararlarla yürür; karar gerektiren nokta çıkarsa adımın sonunda TEK listede toplanır, iş durmaz. Canlı, main, yayın, yeni
+proje ve veri silme bu planın dışında — bunlara dayanan maddeler yerelde yapılabilecek kadarıyla yürür, kalanı "kullanıcı onayı" diye işaretlenir.
+
+| Sıra | Madde | Yerelde yapılacak | Yerelde yapılamayan (onay / donanım) |
+|---|---|---|---|
+| 1 | E-10 ölçüm boşlukları | a4 K grubu şablonu, a1e / a2e / a3e ekran takımları, a4d / a4o / a4h / a4s3 birleşik kurulumda; D-7 istemci düğme gizleme | — |
+| 2 | E-8 (B-10/11/12) | D1 dışı istemci yollarının yeniden sınıflanması ve ölçümü; ilk kurulum / açılış stoğu için mevcut kararla uçtan uca zincir | sıfırlama düğmesinin gerçek veride kullanımı |
+| 3 | E-4 (B-3, görev 13) | 7b-2 kapanışı: teslim sunucu fiyatıyla, park kilidi, ekran ölçümleri, KDV gerekçesi; dar kabul sunumu | — |
+| 4 | E-6 (B-14) | o4 14/1 kalanı ve 7-0b-1 kapanışı yerel kabul için ölçüm | "7-0b açılabilir" kararı kullanıcının |
+| 5 | E-9 (B-4, B-6) | 7b-3 teklif ve dilim 6 iz: mevcut durumun ölçümü ve sınıflanması | — |
+| 6 | E-5 (B-5) | 7a ücret / maaş gizliliği: maaş engelinin (7a) yerel kapanışı | — |
+| 7 | E-7 (B-9) | S-3 kalanının yerel taklitle yapılabilen kısmı | S3a–d gerçek yazıcılarla (donanım) |
+| 8 | E-3 (B-15) | §8 sıfırlama / kurulum provası yerel kopyada (yedek, envanter, kurulum sırası) | Supabase'de prova (ayrı onay) |
+| 9 | E-2 (B-13) | Realtime / eski istemci dışlamanın yerel taklitle ölçümü (yapıldı; tekrar) | deneme projesi — yeni proje kapsam dışı, kullanıcı onayı |
+
+Plan bitince tek bir temiz kurulum + bütün kabul koşuları (§10.5 düzeni) yeniden koşulur; "kurulum kabul edildi" yine kullanıcının kararıdır.
 
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
