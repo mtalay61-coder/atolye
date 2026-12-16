@@ -337,12 +337,42 @@ somut kurulum sonucuyla tek bir uygulama planında sunulacak.
   - (c) bu depodaki yeniden kuruluş.
 
   (a) ve (b) canlıdan **salt okur** alınır; kullanıcı çalıştırır. Bu madde kapanmadan "zincir canlıyla aynı" denmez.
+
+  **Ölçüm (17 Aralık, görev 19; karar yeniden açılmadı):** zincirdeki 1289 public sütun, depodaki test dışı SQL kaynaklarının bildirimiyle
+  karşılaştırıldı (`test/temiz-kurulum/sema-kaynak.py`, çıktı `cikti/sema-kaynak.txt`). Önce: 1102 aynı, **3 tür farkı** (`cariler.kod`,
+  `urunler.sezon_yili`, `urunler.stok_no` — kaynakta integer, zincirde text), 10 varsayılan / NOT NULL farkı, kaynaktaki 2 tekil indeks
+  (`cariler_kod_tekil`, `urunler_stok_no_tekil`) eksik. Yeni adım `temiz-kurulum/sema-kaynak-hizala.sql` + kaynak dosyalar olduğu gibi
+  (cari-kodu, sezon-yili, barkod-semasi, satis-para-birimi, recete-gerceklesme, harici-barkod, kdv-orani, siparis-ek, tablo-ek):
+  sonra **1105 aynı, tür / kısıt farkı 0, iki indeks kurulu**. **184 sütun / 18 tablo kaynaksız** (ilk DDL depoda yok: cariler, siparisler,
+  siparis_kalemleri, urunler'in bir kısmı, uretim, uretim_atamalari, stok_rezervasyonlari, cop, onaylar, gunluk, tanimlar, eski_* arşivleri):
+  türleri tahmin olarak kalır. Kesinleşmeleri için canlıdan salt okur çıktı: `temiz-kurulum/canli-sema-tur-salt-okur.sql` (kullanıcı
+  çalıştırır; iş verisi içermez). A-1 seçimi (a / b / c) uygulama planında kalır.
 - **A-2 208 kurulamıyor.** 208'in önkoşulu, canlıdaki `uretim_sil` gövdesini ister. O gövdenin kaynağı depoda yok; yerel sınama
   tabanları da 208'sizdir. 208'in koruduğu yol (eski üretim silme kilit sırası) D1'de yeni üretim modeliyle ne kadar kullanılıyor,
   ölçülmedi. Bu ölçülecek; ardından 208 ya kaynak gövdeyle zincire alınır ya da gereksizliği gösterilir.
+
+  **Sınıflama (17 Aralık, görev 20; `test/temiz-kurulum/k208.js`, taze zincir, D1, Yönetici oturumu):** 208'in düzelttiği şey kilit
+  SIRASI; ters sıra Postgres'te kilitlenme olarak yakalanır, bir işlem 40P01 ile geri alınır — yarım kayıt kalmaz; etki kullanılabilirlik.
+  | 208 adımı | D1'de | Sınıf |
+  |---|---|---|
+  | rezervasyon kilidi (uretim_plan_geri_al, fis_bag_coz) | rezervasyon satırı doğamaz (M2003, sunucu rolüyle de — R-2) | D1'de boş, gerekmez |
+  | eski STOK fişi ↔ üretim | üretime bağlı stok fişi doğamaz (M2003 — R-1) | D1'de boş, gerekmez |
+  | PARA fişi ↔ üretim (uretim_sil, fis_iptal / fis_iptal_toplu, fis_bag_coz ↔ fis_iptal_rez) | üretime bağlı para fişi **kesilebiliyor** (fis_kes para + uretimId, reçete işaretli — R-3 kabul); bu fişle fis_iptal_rez ve fis_iptal_toplu kabul, uretim_sil KR158 ile ret ama kilitleri denetimden ÖNCE alır (R-4); zincir gövdelerinde ters çift duruyor: uretim_sil ve fis_bag_coz fiş → üretim, fis_iptal_rez üretim → fiş (R-5) | **GEREKLİ** |
+  Sonuç: 208 zorunlu sayılmasının nedeni "eski paket" değil, D1'de de erişilen para fişi ↔ üretim yarışı. 208 dosyası zincire OLDUĞU GİBİ
+  giremez (önkoşulu canlı uretim_sil gövdesini ister; zincirde fis_iptal M7b1 sarmalayıcısıdır). Gereken: aynı kilit sırasını zincirin
+  gövdelerine uygulayan eşdeğer paket (yalnız sıra; denetim / ret / yazma aynı) + yarış ölçümü. **Yapılmadı — açık.** Ölçülmedi: kilitlenmenin
+  kendisi bu zincirde yeniden üretilmedi; istemcinin üretime bağlı para fişi yükü kurup kurmadığı.
 - **A-3 Paketlerin birlikte kurulduğu doğrulandı, sınama takımları birlikte koşmadı.** Model 2 ve M7b paketleri aynı zincirde birlikte
   kuruluyor. Ama mevcut A1–A4 sınama takımları D0 şablonundan başlayıp paketleri kendileri kurar; bu zincirin üstünde koşmadılar.
   Bu zincir üstünde ölçülen yalnız §10.2'deki temel işlemlerdir.
+
+  **Ölçüm (17 Aralık, görev 21):** takımlar zincirin kendi §0–2 satırlarından üretilen şablonda (`test/temiz-kurulum/birlesik-sablon.sh`
+  → zincir tabanı + den210y deneme verisi + M7-0a) ve karşılaştırma için den210y_m70a'da, aynı paketlerle koştu
+  (`test/temiz-kurulum/cikti/a1-a4-birlesik.txt`): a1 (M2+M3+M4) 178/6/2 ⚠, a2 (M3+M4) 59/1, a3 (M4…M4-5b) **260/0**, a4 (M4-2…M4-4, K
+  hariç) **119/0** — **dört takımda kalan listeleri iki şablonda birebir aynı**: birleşik taban sonucu değiştirmiyor. a1'in 6 ve a2'nin 1
+  kalanı takımın den210y deneme verisiyle uyumsuzluğu (boş stk_fis beklentisi, kasa hesabı yok K1, M4 D1 önkoşulunda açık eski üretim);
+  düzeltilmedi, "A1 temiz" denmez. Ölçülmedi: a4 K grubu (den_canli485 kayıp), ekran takımları (a1e / a2e / a3e*), a4d / a4o / a4h / a4s3.
+  Zincirin M1 sonrası adımları şablonda yok; onlar a5.js / sina.js / dar-yetki.js ile taze zincirde ölçülü.
 - **A-4 Yetki adları rol şablonlarında açıkça olmalı (K-T4).** Sınamanın ilk koşusunda iki işlem reddedildi:
   - geri al, `stok.silme` ister;
   - kalem eşleme ve mal kabulü, `stok.mal_kabul` ister.
@@ -359,13 +389,15 @@ Canlıya kurulduğu belgelenen paketler zincirle karşılaştırıldı (kaynak: 
 | Eksik | Ölçülen etkisi | Yapılan |
 |---|---|---|
 | `26-b1-uygula.sql` (B1, ad geçmişi; canlıda 27 Kasım) | 174 plan koruması `tanim_ad_gecmisi`'ni okuyor; tablo yokken satış kaleminin miktar güncellemesi 42P01 ile düştü (`to_regclass` denetimi korumuyor: tablo adı ayrıştırmada çözülür) | zincire canlı sırasıyla (31'den sonra) CRLF eklendi; den210y sınama tabanlarında da yok — A1–A4 takımları bu yolu hiç görmedi |
-| `2-sikilastir.sql` (canlıda 4 Kasım) | zincirde anon **55** public fonksiyon çalıştırabiliyordu (canlıda 9); 16 fonksiyonda sabit `search_path` yok | dosya canlı listelere kilitli, zincirde durur → kilitsiz eşleniği `temiz-kurulum/sikilastir-esdegeri.sql` (authenticated / service_role kümesi değişmedi diye doğrular); sonra anon yalnız `yonetici_mi` |
+| `2-sikilastir.sql` (canlıda 4 Kasım) | zincirde anon **55** public fonksiyon çalıştırabiliyordu (canlıda 9); 16 fonksiyonda sabit `search_path` yok | dosya canlı listelere kilitli, zincirde durur → kilitsiz eşleniği `temiz-kurulum/sikilastir-esdegeri.sql` (authenticated / service_role kümesi değişmedi diye doğrular); sonra anon yalnız `yonetici_mi`. Girişli dar kullanıcı ayrıca ölçüldü (`dar-yetki.js` 7/0): oturumlu hakkı olmayan 281 iç işlev 42501; açık kalan 3 yardımcı yazmaz; yazan 86 açık uçtan dar kullanıcıyla kabul 0 (D-7 ayrı karar) |
 | `16-varsayilan-yetki-kapat.sql` (canlıda 16 Kasım) | yeni fonksiyon PUBLIC / anon'a açık doğuyordu | özgün dosya zincire eklendi (kendi sınaması "anon ✗ · authenticated ✓ · service_role ✓") |
 | `6-fk-dogrula.sql` (canlıda 4 Kasım) | `stk_hareket` iki kalem FK'si NOT VALID | özgün dosya eklendi; NOT VALID kısıt 0 |
 
 Bilinçli dışarıda: site / portal paketleri `0`, `0b`, `7`, `19`, `22` (K-T5 portal kapalı; portal açılırsa bu liste yeniden açılır).
-Ölçülmedi: `24-a6-tanim-kimligi.sql` (A6) — değişiklikleri zincirin kurduğu `editor/15` ve `rls-yazma.sql`'de görünüyor, gövdelerin
-birebirliği ayrıca denetlenmedi. Kök şema dosyaları (`koli`, `atolye-barkod`, `barkod-semasi`, `satis-para-birimi`, `sezon-yili`,
+A6 (`24-a6-tanim-kimligi.sql`) **zincirde karşılanıyor — ölçüldü** (`test/temiz-kurulum/a6-karsilastir.sh` 5/0): zincirin son hâlindeki
+`tanimlar_kullanici_koruma` (son yazan `editor/15-duzeltme.sql`) ve `yetki_var_mi` (son yazan `rls-yazma.sql`) gövdeleri A6'nın kendi
+doğrulama md5'leriyle aynı; A6 zincirin üstüne kurulunca fark yalnız yorum / satır sonu; güvenlik tanımı, search_path, sahip, haklar,
+tetikleyiciler ve öteki bütün işlevler değişmiyor. Kök şema dosyaları (`koli`, `atolye-barkod`, `barkod-semasi`, `satis-para-birimi`, `sezon-yili`,
 `cari-kodu`, `cek-gorselleri`, `recete-gerceklesme` …) A-1 kapsamında (görev 19). 208: A-2 (görev 20).
 Zincir şimdi 86 adım; `sina.js` **44 geçti / 0 kaldı / 1 eksik** (P-3 fatura → dilim 8); yeni denetimler P-4 (anon yalnız `yonetici_mi`),
 P-5 (NOT VALID yok).

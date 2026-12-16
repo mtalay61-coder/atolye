@@ -93,19 +93,75 @@ Koruma tetikleyicileri:
 
 ## 7. Uygulama sonucu (17 Aralık; YALNIZ YEREL — app dalı `claude/model2-yerel`)
 
-- Paket: `stok-v2/model2/M5-satis-sevki.sql` (geri alma `M5-satis-sevki-geri-al.sql`; A5 kaydı varsa geri alma HİÇBİR ŞEY yapmadan durur — veri silinmez).
-  Zincire `kur.sh` §4b olarak, gizlilik paketlerinden sonra girdi.
+Durum: **sunucu ara kabul kanıtı + ekran turu + birleşik kurulum maddeleri tamam; A5 YEREL KABULE SUNULDU (§7.3) — kabul kullanıcının.**
+Canlı, main ve yayın yok.
+
+### 7.1 Sunucu (ara kabul kanıtı)
+
+- Paket: `stok-v2/model2/M5-satis-sevki.sql` (geri alma `M5-satis-sevki-geri-al.sql`; A5 kaydı varsa geri alma HİÇBİR ŞEY yapmadan
+  durur — veri silinmez). Zincire `kur.sh` §4b olarak, gizlilik paketlerinden sonra girdi.
 - Kullanıcı işlevleri: `stk2_satis_kalem_esle` (sevk ya da ayirma), `stk2_satis_ihtiyac_ac` (ayirma), `stk2_sevk_yaz` (sevk),
   `stk2_sevk_bilgi` (sevk). Geri alma olağan `stk2_geri_al` (silme + sevk). Görünümler: `stk2_satis_kalem_v`, `stk2_sevk_v`,
   `stk2_sevk_satir_v`, `stk2_a5_denetim_v`; hiçbirinde fiyat / tutar sütunu yok.
 - Değiştirilen önceki nesneler (fark ölçüldü, yalnız amaçlanan satırlar): `stk2_a3_ih_toplam` (+ geçerli sevk), `stk2_ihtiyac_v`
   (eksik − sevk, sona `sevk_edilen`), `stk2_s3_bagla` (satış faturası CIK ya da SEV), `stk2_ihtiyac` defter koruması (miktar yalnız satış
   kaleminin yeniden eşlenmesinde, işlem içi işaretle).
-- Sınama `test/temiz-kurulum/a5.js` (taze zincir üstünde, oturumlu): **60 geçti / 0 kaldı** — S5-1…S5-12'nin hepsi. Geri alma
-  `a5-geri-al.sh`: **3 / 0** (kayıt varken durur; kayıtsız tabanda şema M5'siz zincirle birebir; yeniden kurulum ilk kurulumla birebir).
-- Seçimler (kod içinde de yazılı): (1) eşleme izni "sevk ya da ayırma"; (2) şubesiz sevkte teslim adresi carinin adresi; (3) sevk önce
-  kalemin O DEPODAKİ ayrılmışını tüketir; başka depoda kalan ayırma + sevk kalemi aşarsa ret (M2526, "önce çözün"); (4) sevk görünümleri
-  A2 kalıbıyla bütün oturumlu kullanıcılara okunur (müşteri adı ve miktar; fiyat yok).
-- Açık / ölçülmedi: D1'de sipariş İPTALİ kullanıcı yolu (KR006: iptal eski `fis_iptal_toplu` işleminden geçer; D1'de çalışıp çalışmadığı
-  ölçülmedi; sınama iptali sunucu rolüyle yazdı). Pasif varyantla sevk 59-v korumasıyla reddedilir (ileti fiş türünü "SEV" diye yazar;
-  ayrıca sınanmadı). İstemci ekranı (görev 18) henüz yok.
+- **Okuma kuralı (düzeltildi):** sevk görünümleri ve tabloları artık yalnız oturumla değil, `stk2_a5_okur()` ile okunur: stok
+  görüntüleme, sipariş görüntüleme ya da `stok.sevk` (sevk eden, sevk ettiğini görebilmeli). `stok.sevk` işlem yetkisi olarak kaldı.
+  Fiyatın olmaması tek başına okuma gerekçesi sayılmadı (müşteri, adres, miktar iş verisi).
+- **Görünüm düzeltmesi (ekran turunda bulundu):** `stk2_satis_kalem_v.esleme_guncel` ve `stk2_sevk_satir_v.faturalanabilir` iç
+  yardımcıları (`stk2_a2_kalem_iz`, `stk2_s3_kalan`) çağırıyordu; Postgres görünüm içindeki işlev hakkını ÇAĞIRANA soruyor, iç
+  yardımcılar oturumlu kullanıcıdan alındığı için oturumlu her okuma 42501 veriyordu. `count(*)` sütunları hesaplamadığı için sunucu
+  sınaması bunu görmemişti. İfadeler görünüme açıldı (yorumda yazılı); S5-13 artık her görünümü `to_jsonb(v)` ile bütün sütunlarıyla
+  okur. `stk2_a5_denetim_v` hâlâ iç yardımcı çağırır: yönetim / SQL Editor görünümü, oturumlu kullanıcı için açılmadı (bulgu).
+- **D1 sipariş iptali (yeni sunucu kuralı):** `stk2_a5_siparis_iptal_koru` (siparisler durum → İptal):
+  ayrılmış malı olan açık satış ihtiyacı varsa **M2528** ("önce ayırmayı ÇÖZ ile bırakın"); yoksa açık satış ihtiyaçları kapatılır.
+  İptal siparişe eşleme / ihtiyaç açma **M2520**. İptal ihtiyaçlı sevkte ayırmadan düşen satır varsa SEV geri alma **M2529**.
+  Sevk satırları ve irsaliye iptalden sonra durur (faturalanabilir değişmez); sevkli sipariş silinmez (M2119 / M2528).
+- Sınamalar (taze zincir, oturumlu): `a5.js` **73 / 0** (S5-1…S5-14); `a5-geri-al.sh` **3 / 0**; `dar-yetki.js` **7 / 0**
+  (oturumlu kullanıcı hakkı olmayan 281 iç işlevin hepsi dar kullanıcıya 42501; açık kalan 3 yardımcı yazmaz; yazan 86 açık uçtan
+  dar kullanıcıyla kabul 0; tablo satırları değişmedi); `sina.js` **44 / 0**. Görünüm düzeltmesinden SONRA hepsi yeniden koşuldu.
+- Açık: **D-7** (yalnız cari yazma yetkili kullanıcı ürün kartının fiyat dışı alanlarını değiştirebiliyor — B3a / B3a-2 tasarımı;
+  karar gerekli, bu işte değiştirilmedi).
+
+### 7.2 İstemci ekranı (sürüm 1.744.940, yerel)
+
+- Yer: **Stok (yeni model) › Satış sevki** sekmesi (`src/159-stk2-sevk.jsx`). §5'teki "sipariş detayındaki sevk paneli" yerine
+  sekme — **seçim** (Model 2 ekranlarının hepsi orada; sipariş kartı eski modelle iç içe). Sekme yalnız A5 kuruluysa ve kullanıcı
+  stok / sipariş görüntüleme ya da `stok.sevk` yetkiliyse görünür.
+- Akış: sipariş seç → kalem durumları (eşleme, ayrılan, sevk edilen, kalan, faturalanabilir) → doğrulamalı eşleme → Ayır (ihtiyacı
+  açar, ihtiyaç ekranını o kaleme süzülmüş gömer) → depo / miktar → şube / adres / plaka / şoför / koli → irsaliye. İrsaliye listesi:
+  fiyatsız yazdırma, bilgi düzeltme, geri al (onaylı). Yazmaların hepsi Stk2 `gonder` yolundan (belirsiz sonuç önce kaydedilir).
+- Cari kartında şube düzenleyici (`ek.subeler`), yalnız müşteri / her ikisi.
+- Sipariş formunda satış kalemlerine de kimlik (varyant / birim) yazılır; barkod bloğu yalnız alışta kalır — barkodla eklenen satış
+  kalemi kimliksiz kalır ve doğrulamayla eşlenir (**seçim**).
+- Sipariş kapatma: yeni modelde geçerli eşlemesi olan sipariş SİLİNMEZ, iptal edilir; bu bilgi okunamazsa kapatma hiçbir şey
+  yapmadan durur (tahmin yok). Onay penceresi de aynı bilgiye göre "iptal" der.
+- Ekran sınaması `test/temiz-kurulum/a5-ekran.js` (taze zincir + gerçek PG köprüsü, fiyat görmeyen `Sevkci` kullanıcısı):
+  **17 / 0** — ayırma 8 → kısmi sevk 5 (3'ü ayrılmıştan) → ekran sayıları → doğrulamalı eşleme → iki kalemli ikinci irsaliye →
+  yazdırma çerçevesinde fiyat yok → bilgi düzeltme → geri al → ekranda ve isteklerde fiyat yok → Yönetici sipariş kapatma: onay
+  "iptal", M2528, hiçbir şey değişmez → ÇÖZ sonrası iptal: sipariş İptal, kalemler ve irsaliye durur, ihtiyaç kapanır → denetim temiz.
+- Sahte sunuculu senaryolar: `test/ortak.js` artık `stk2_*` okumalarına "kurulu değil" (404) verir (gerçek sunucuda kurulmamış model
+  böyle yanıtlar). Önce istek düşüyordu; istemcinin "okunamadı → dur" kuralı sipariş-iptal ve sipariş-düzenle senaryolarını
+  değiştiriyordu. İstemci kuralı gevşetilmedi.
+- Bulgular (düzeltilmedi): (1) silme yolunda çöp kopyası `fis_bag_coz`'dan önce alınıyor — sunucu reddetse de çöpte kopya kalır (eski
+  davranış); (2) M2119 iletisi satış kalemine de "alış kalemi" diyor (A2 metni); (3) sevk geri almada neden seçimi yok (isteğe bağlı alan).
+
+### 7.3 Yerel kabul sunumu (17 Aralık)
+
+Önkoşul olarak istenen dört madde (kanıt dosyaları app dalında, `test/temiz-kurulum/cikti/`):
+
+| Madde | Sonuç | Kanıt |
+|---|---|---|
+| Şema türleri (A-1) | 1289 sütunun 1105'i kaynakla aynı; 3 tür + 10 kısıt farkı kaynağa çekildi (`sema-kaynak-hizala.sql`), 2 tekil indeks kuruldu; **184 sütun kaynaksız — tahmin olarak kalır**, canlı salt okur sorgusu hazır | `sema-kaynak.txt` |
+| 208 sınıflaması (A-2) | rezervasyon / stok fişi adımları D1'de boş; **para fişi ↔ üretim kilit sırası D1'de GEREKLİ** (üretime bağlı para fişi kesilebiliyor, ters çift zincirde) — eşdeğer paket **yapılmadı, açık** | `k208.txt` |
+| A1–A4 birleşik kurulumda | a3 260/0, a4 119/0 (K hariç); a1 178/6, a2 59/1 — dört takımda kalanlar den210y şablonuyla **birebir aynı** (birleşik taban sonucu değiştirmiyor; kalanlar fikstür uyumsuzluğu, düzeltilmedi) | `a1-a4-birlesik.txt` |
+| A6 iddiası | zincirde birebir karşılanıyor (gövde md5, haklar, tetikleyiciler) | `a6-karsilastir.txt` 5/0 |
+
+A5'in kendi ölçümleri: `a5.js` 73/0 · `a5-ekran.js` 17/0 (fiyat görmeyen kullanıcı, ayırma → kısmi sevk → irsaliye → geri al; D1
+sipariş iptali) · `a5-geri-al.sh` 3/0 · `dar-yetki.js` 7/0 · `sina.js` 44/0 · tarayıcı senaryoları 285 AYNI (+ `yedek-fis-kilidi`
+kendi denetimiyle geçti; `recete-kopya-sira-cari` kosu.sh dışında, altını yok).
+
+Kabulün DIŞINDA kalan / açık: 208 eşdeğeri (zincire girmeden canlıya eşdeğer bir kurulum yapılamaz); D-7 (ürün kartı fiyat dışı alanlar,
+karar gerekli); 184 kaynaksız sütun (canlı salt okur çıktısı); `stk2_a5_denetim_v` oturumlu okunamaz; §7.2 bulguları (çöp kopyası
+sırası, M2119 metni, geri almada neden yok); a4 K grubu ve ekran takımları ölçülmedi.
