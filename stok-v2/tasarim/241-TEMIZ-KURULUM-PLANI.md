@@ -517,10 +517,10 @@ Birleşik şablon `tk_birlesik_m70a` (kur.sh zinciri + birleşik fikstür), tek 
 | a4d / a4s3 | **95/0 · 141/0** | ilk koşuda 85/1 ve çöküş: sınamanın istemciden çıkardığı `cariBakiyeleri` artık gizlilik yardımcılarını istiyor (ReferenceError) — SINAMA HAZIRLIĞI; yardımcılar da çıkarıldı, ürün kodu değişmedi |
 | a1e / a2e / a3e (ekran) | **53/0 · 41/0 · 33/0** | |
 | a4e1 / a4he / a4oe (ekran) | **55/0 · 57/0 · 80/0** | |
-| a4de (ekran) | **65/1 — S grubunda ÇÖKME** (iki koşuda aynı) | Aşağıda: neden düzenek (yenilemeden sonra çizmiyor); ürün gerilemesi kanıtı yok, ürün davranışı da ölçülmedi; S dışı gruplar ayrı koşuldu: SÜRÜYOR |
+| a4de (ekran) | **65/1 — S grubunda ÇÖKME** (iki koşuda aynı) | Aşağıda: neden düzenek (yenilemeden sonra çizmiyor); ürün gerilemesi kanıtı yok, ürün davranışı da ölçülmedi; S dışı gruplar ayrı koşuldu: **97/0** (943; `cikti/e10-a4de-sdisi-943.txt`, `e10-takimlar.sh` seçeneği `a4deS`) |
 | D-7 istemci düğme gizleme | **E-8'e taşındı** | ürün kartında ~60 yazma geri çağrısı, modül yazma kapısı yok; sunucu KR040 ile reddeder (ölçülü: dar-yetki 16/0). Kartın fiş yolları ("Farkı açılış hareketi" → stokFisiKes) E-8 kapısına takılır. Düğmelerin gizlenmesi YAPILMADI (sınır) |
 
-Yukarıdaki ekran sonuçları 1.744.942 paketiyle (943 değişiklikleri yazılmadan önce derlenmiş). 943 paketiyle yeniden koşu: SÜRÜYOR (sonuç ayrı commit'te).
+Yukarıdaki ekran sonuçları 1.744.942 paketiyle (943 değişiklikleri yazılmadan önce derlenmiş). 943 paketiyle (aynı birleşik şablon): a1e 53/0, a2e 41/0, a3e 33/0, a4e1 55/0, a4he 57/0, a4oe 80/0 (`cikti/e10-ekran-943.txt`).
 
 **a4de S grubu (H4E-14 "ortak cihaz: kullanıcı değişimi") — teşhis.** Çıkış → başka kullanıcıyla giriş adımında sayfa boş kalıyor (giriş
 formu yok, sayfa hatası yok; yeni model yoklaması 200 / D1). İkiye bölme (aynı düzenek, aynı birleşik taban, yalnız istemci paketi
