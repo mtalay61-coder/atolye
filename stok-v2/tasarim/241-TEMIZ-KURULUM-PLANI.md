@@ -409,6 +409,9 @@ P-5 (NOT VALID yok).
   ailesi açılmaz. Uygulaması açık (dar-yetki D-7 bu yapılınca yeniden ölçülür).
 - **Dilim 8:** kararlar 243 §6'da. Bu dilimdeki fatura iç mali kayıttır; resmî e-fatura entegrasyonu tamamlanmış sayılmaz.
   Sunucu paketi M8 yerelde ölçüldü (243 §9: `f8.js` 60/0, geri alma 3/0); A1 birlikte (F8-2) ve ekran (F8-9) yapılmadı.
+  **Güncelleme (17 Aralık, 4. tur):** faturalı sevk (A1 birlikte), satış / alış ekranları, onay / iptal, yazdırma ve gerçek ekran zinciri
+  yerelde ölçüldü (243 §10: `f8.js` 81/0, `f8-ekran.js` 27/0, 1.744.941). Kabul kullanıcının. Mali düzeltme / iade faturası YOK (kullanım sınırı
+  ekranda görünür); resmî e-fatura değil.
 
 Yayın öncesi ZORUNLU (genel kurulum kabulünün dışında açık; hiçbiri kapanmadan "kurulum kabul edildi" denmez):
 
@@ -416,7 +419,7 @@ Yayın öncesi ZORUNLU (genel kurulum kabulünün dışında açık; hiçbiri ka
 |---|---|---|
 | YÖ-1 | 208'in gerekli eşdeğer koruması: para fişi ↔ üretim kilit sırasının D1'de tek yöne bağlanması (§10.3 A-2; `k208.js` R-5 ters çift) | açık — yapılmadı |
 | YÖ-2 | Birleşik kurulumda A1/A2 uyumsuzlukları: a1 178/6 (B-8, Ö-2a-2, S-3/0, S-3/2, S-3/4, S-3/5), a2 59/1 (D1 önkoşulu, açık eski üretim) — fikstür mü davranış mı, tek tek sınıflanıp giderilecek | açık |
-| YÖ-3 | Kaynaksız 184 sütun: yalnız eski canlıya benzetilerek değil, yeni sistemin gereksinimleriyle (hangi ekran / işlev okuyor-yazıyor, tür ve boşluk kuralı) kesinleştirilecek; canlı salt okur çıktısı yalnız karşılaştırma girdisi | açık |
+| YÖ-3 | Kaynaksız 184 sütun: yalnız eski canlıya benzetilerek değil, yeni sistemin gereksinimleriyle (hangi ekran / işlev okuyor-yazıyor, tür ve boşluk kuralı) kesinleştirilecek; canlı salt okur çıktısı yalnız karşılaştırma girdisi. **Ek bulgu (17 Aralık, f8-ekran):** temiz şemada `siparisler.olusturma` YOK, Mal kabul ekranı onunla sıralıyordu (liste boş geliyordu) — istemci `tarih`'e çekildi (1.744.941); şemada eksik kalan sütun bu maddede kararlaştırılacak | açık |
 | YÖ-4 | D-7 uygulaması (yukarıda) | açık |
 
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)

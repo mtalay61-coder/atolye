@@ -132,6 +132,59 @@ $ → USD, € → EUR; fatura tarihi verilmezse bugün, gelecek tarih ret; deft
 KDV satır başına yuvarlanır; bağ defterine fatura tablosuna yabancı anahtar eklenmedi (denetim F2/F4 tutarlılığı ölçer); onaylayan, faturayı
 yazanla aynı kişi olabilir (iki izni birlikte taşıyorsa).
 
-Yapılmayan / açık: **F8-2 A1 birlikte (sevk + fatura tek işlem)**; **F8-9 ekran** (istemci yok — kullanıcı bu fatura yollarını henüz
-göremez); mali düzeltme / iade faturası (K-8-4 açık iş); kesin faturaların yazdırma çıktısı; resmî e-fatura (kapsam dışı). 208 eşdeğeri,
-A1/A2 uyumsuzlukları, 184 sütun ve D-7 (241 §10.5 YÖ-1…4) dilim 8'den bağımsız, açık.
+Yapılmayan / açık (o günkü durum; §10'da kapananlar işaretli): ~~F8-2 A1 birlikte~~; ~~F8-9 ekran~~; ~~yazdırma çıktısı~~; mali düzeltme /
+iade faturası (K-8-4 açık iş); resmî e-fatura (kapsam dışı). 208 eşdeğeri, A1/A2 uyumsuzlukları, 184 sütun ve D-7 (241 §10.5 YÖ-1…4) açık.
+
+## 10. Uçtan uca sonuç — faturalı sevk, ekranlar, gerçek ekran ölçümü (17 Aralık; YALNIZ YEREL, app sürümü 1.744.941)
+
+Durum: **Dilim 8 sunucu + istemci + gerçek ekran zinciri yerelde ölçüldü. Kabul kullanıcının.** Fatura uygulamanın İÇ mali belgesidir;
+resmî e-fatura / e-arşiv entegrasyonu yapılmadı ve bu sonuç onun tamamlandığı anlamına gelmez. **Mali düzeltme / iade faturası YOK:**
+kesin fatura (satış ya da onaylı alış) ekrandan ve sunucudan değiştirilemez / iptal edilemez; ekranda bu sınır her fatura sekmesinde ve
+kesin faturanın satırında yazılı (`STK2_FATURA_SINIR_NOTU`, `data-stk2-fl-kesin-not`), çıktının altında da basılı.
+
+Kullanıcı talimatı (17 Aralık) → karşılığı:
+
+| Talimat | Uygulama | Ölçüm |
+|---|---|---|
+| Seçilirse sevk + fatura aynı sunucu işleminde; biri reddedilirse hiçbiri | `stk2_sevk_faturali_yaz`: `stk2_sevk_yaz` aynı işlemde çağrılır (SEV fişi işlem grubuyla açılır — `stk2_a2_fis_ac` kancası), fatura bağı `birlikte` (S-3 grup kapısı) | F8-2c/g/h/i/l; ekran E-11/E-12 |
+| Faturasız sevk ve sonradan fatura korunur | Sevk ekranında seçenek kapalıyken eski yol; Faturalar › Satış faturası sevk satırlarından | F8-2j; ekran E-1, E-3…E-8 |
+| Tekrar gönderim / eşzamanlılıkta aynı miktar iki kez işlenmez | istek defteri (aynı istek → aynı sonuç, farklı içerik M2013); kalem kilidi + kalan (M2521), hareket kilidi + kalan (M2505); birlikte faturalanan satır sonradan faturalanamaz | F8-2d/e/f/k, F8-7 |
+| Önizlemede fiyat, KDV, kur, tarih, defter, toplam açık; gizli ≠ 0 | `stk2_fatura_onizle` başlık + satır (fiyat, oran, kaynak) + toplamlar; liste / ayrıntı / çıktı `null` → «gizli» | ekran E-4, E-7, E-11, E-15 |
+| Sipariş → sevk → kısmi → kalan → cari ekstre / bakiye | Faturaci ekranı; Cari kartı (Ali) | ekran E-1…E-6, E-14, E-16, E-17 |
+| Mal kabul → bekleyen → onay; cari kayıt bir kez | Kabulcu siparişli kabul; AlisFat hazırla / iptal / onayla | ekran A-1…A-7; E-14 |
+
+Seçimler (kullanıcının 17 Aralık tercihleriyle):
+- **Cari satırı belge para biriminde** — kabul ÖLÇÜLEREK verildi: USD faturası (48 USD, kur 35,5) ekstrede `48 $` satırı olarak, koşan bakiye
+  para birimi başına ayrı (TRY 1.375 → 4.500 → 4.860; USD 48), kart başlığında «+48 $ · +4.860 ₺» (toplanmadı, TRY'ye çevrilmedi) = sunucu
+  `cari_bakiye_oku` {TRY 4860, USD 48} (E-16, E-17). Alışta −2.400 ₺ BORÇ = sunucu (A-7). Kur ve TRY karşılığı cari satırının `ek`'inde.
+- **Tarih**: boş → bugün (İstanbul), gelecek tarih ret; **kur tarihi belge tarihinden ayrı sütun** (E-7: belge 16.12, kur 15.12).
+- **Defter zorunlu** (önizleme düğmesi defter seçilmeden kapalı; sunucu da ister — K3g).
+- **KDV satır başına yuvarlanır; belge toplamı yuvarlanmış satırların toplamı** (F8-R: 2 × 0,005 → 0,02; belgeden yuvarlansa 0,01 olurdu).
+- **Hazırlayan kendi alış faturasını onaylayabilir** (iki izin birlikte); hazırlayan / onaylayan / iptal eden ayrı sütun + zaman (F8-4m, A-5).
+- **Sıfır toplamlı belge** (açık 0 fiyat): fatura kesin + stok bağı yazılır; para fişi ve cari satırı YAZILMAZ; ekranda «cari hareketi yok»
+  (F8-Z1/Z2, E-8, E-9; denetim F7 bunun tersini yakalar).
+
+Ölçülen sınır (seçim değil, PostgreSQL davranışı): faturalı sevkte sevk yazıldıktan SONRA cari yazma koşulu (b2) reddederse her şey geri alınır
+ama SEV sıra numarası tüketilir (dizi işlemle geri alınmaz) — F8-2l. Önlem: fatura yarısının bütün denetimleri (fiyat, KDV, kur, iz) sevk
+yazılmadan ÖNCE çalışır, numara yalnız b2 gibi geç koşullarda boşa gider. Sıra numarasında boşluk «kayıt silindi» anlamına gelmez.
+
+Ekran sırasında bulunan ve düzeltilen hata (dilim 8 dışı, A2): **Mal kabul › siparişli kabulün sipariş ve cari listesi temiz kurulumda
+boştu** — liste `siparisler.olusturma` ile sıralanıyordu; bu sütun temiz kurulum şemasında yok (241 YÖ-3 sınıfı: canlı şemanın kaynağı
+depoda yok), istek 400 dönüyor ve `Promise.all` cari listesini de düşürüyordu. Sıralama `tarih` sütununa çekildi (iki şemada da var);
+A2 ekran sınaması `a2e-ekran.js` 41/0 (den210y tabanı), f8-ekran A-1 geçti. Temiz şemada `siparisler.olusturma`'nın eksik olması YÖ-3
+listesine bulgu olarak eklenmeli (canlıda var mı — ölçülmedi; depodaki `test/sb/tohum-veri.sql` dökümünde sütun var).
+
+| Ölçüm (taze kur.sh, 17 Aralık) | Sonuç | Kanıt |
+|---|---|---|
+| `f8.js` (F8-1…F8-8, F8-2 birlikte a–m, F8-Z, F8-R, F8-4m, F8-5g, K-8) | **81 / 0** | `test/temiz-kurulum/cikti/f8.txt` |
+| `f8-ekran.js` (gerçek-pg-köprü + Chromium; 7 kullanıcı; satış + alış zinciri, cari ekstre / bakiye) | **27 / 0** | `cikti/f8-ekran.txt` |
+| `m8-geri-al.sh` | 3 / 0 | `cikti/m8-geri-al.txt` |
+| `sina.js` | 45 / 0 | `cikti/sina.txt` |
+| `dar-yetki.js` (iç işlev 292, hepsi 42501; yazan açık uç 89, dar kabul 0) | 7 / 0 (D-7 AÇIK) | `cikti/dar-yetki.txt` |
+| `a5.js`, `a5-ekran.js` | 73 / 0, 17 / 0 | `cikti/a5.txt`, `cikti/a5-ekran.txt` |
+| `a2e-ekran.js` (Mal kabul düzeltmesi sonrası, den210y) | 41 / 0 | koşu günlüğü (çıktı dosyası yazmaz) |
+| Tarayıcı senaryoları (287) | 285 AYNI; 2'sinin altın dosyası yok (`recete-kopya-sira-cari`, `yedek-fis-kilidi` — kendi denetimli, hata yok) | yerel koşu |
+| `yap.sh` (tüm denetimler) | temiz | 1.744.941 |
+
+Açık kalanlar: mali düzeltme / iade faturası (K-8-4); resmî e-fatura (kapsam dışı); D-7 ve 208 eşdeğeri (241 YÖ-4 / YÖ-1 — sıradaki iş);
+A1/A2 uyumsuzlukları (YÖ-2); 184 sütun + `siparisler.olusturma` (YÖ-3). Canlı, main, yayın ve veri silme kapsam dışı.
