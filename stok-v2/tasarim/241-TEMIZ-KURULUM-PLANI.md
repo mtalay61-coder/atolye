@@ -449,6 +449,8 @@ hatalı faturanın geri alınamayacağı bilinerek); sistem genel kullanıma haz
 ayrı ya da birlikte fiziksel iade; e1 43/0, e1-ekran 16/0). Kabul kullanıcının; canlıda / yayında olmadığından gerçek kullanım için engel
 sürer. Kesin fatura yine değişmez / iptal edilmez; düzeltme ayrı belgedir.
 
+Güncel durum (8. tur): §10.8.
+
 | No | İş | Durum (17 Aralık, 6. tur) |
 |---|---|---|
 | E-1 | Kesin fatura mali düzeltme / iade yolu (yukarıdaki engel) | **satış düzeltme kapsamı YERELDE KABUL EDİLDİ (kullanıcı, 17 Aralık)**; kapanış ölçümleri (alış iadesi reddinde mali yazılmaz, iade geri alma zinciri, alış / döviz ekranı, Resmi / Muhasebe defter) yerelde temiz — 244 §8 (e1-kapanis 16/0, e1-ekran 24/0). Kullanım sınırı açık: yazdırma yok, yalnız depo kullanıcısı iadeye erişemez. Canlı / yayın yok |
@@ -493,11 +495,148 @@ proje ve veri silme bu planın dışında — bunlara dayanan maddeler yerelde y
 | 4 | E-6 (B-14) | o4 14/1 kalanı ve 7-0b-1 kapanışı yerel kabul için ölçüm | "7-0b açılabilir" kararı kullanıcının |
 | 5 | E-9 (B-4, B-6) | 7b-3 teklif ve dilim 6 iz: mevcut durumun ölçümü ve sınıflanması | — |
 | 6 | E-5 (B-5) | 7a ücret / maaş gizliliği: maaş engelinin (7a) yerel kapanışı | — |
-| 7 | E-7 (B-9) | S-3 kalanının yerel taklitle yapılabilen kısmı | S3a–d gerçek yazıcılarla (donanım) |
+| 7 | E-7 (B-9) | S-3 kalanının yerel taklitle yapılabilen kısmı | ~~S3a–d gerçek yazıcılarla (donanım)~~ — YANLIŞ: "yazıcı" sunucu işlevi, yerelde yapılır (§10.8.7) |
 | 8 | E-3 (B-15) | §8 sıfırlama / kurulum provası yerel kopyada (yedek, envanter, kurulum sırası) | Supabase'de prova (ayrı onay) |
 | 9 | E-2 (B-13) | Realtime / eski istemci dışlamanın yerel taklitle ölçümü (yapıldı; tekrar) | deneme projesi — yeni proje kapsam dışı, kullanıcı onayı |
 
 Plan bitince tek bir temiz kurulum + bütün kabul koşuları (§10.5 düzeni) yeniden koşulur; "kurulum kabul edildi" yine kullanıcının kararıdır.
+
+### 10.8 Bitiş planı yürütme kaydı (17 Aralık, 8. tur; YALNIZ YEREL)
+
+Kullanıcı: "Ardından E-2…E-10 bitiş planına mevcut yetkilendirmeyle devam et. Yerel işler için tekrar onay bekleme; gerçek Supabase, yeni proje,
+silme ve yayın adımlarını somut uygulama planıyla ayrıca sun." Sıra §10.7. İstemci **1.744.943** (yalnız yerel dal; yayın / `surum.json` /
+main / canlı SQL / yeni proje / silme YOK). Karar gerektiren noktalar sonda TEK listede (§10.8.10).
+
+#### 10.8.1 E-10 — ölçüm boşlukları
+Birleşik şablon `tk_birlesik_m70a` (kur.sh zinciri + birleşik fikstür), tek komut `test/temiz-kurulum/e10-takimlar.sh`.
+
+| Takım | Sonuç | Not |
+|---|---|---|
+| a4 K grubu (şablon kaybı) | **5/0** | K1 tabanı `A4_K_TABAN` ile birleşik şablona bağlandı |
+| a4h / a4o | **95/0 · 85/0** | |
+| a4d / a4s3 | **95/0 · 141/0** | ilk koşuda 85/1 ve çöküş: sınamanın istemciden çıkardığı `cariBakiyeleri` artık gizlilik yardımcılarını istiyor (ReferenceError) — SINAMA HAZIRLIĞI; yardımcılar da çıkarıldı, ürün kodu değişmedi |
+| a1e / a2e / a3e (ekran) | **53/0 · 41/0 · 33/0** | |
+| a4e1 / a4he / a4oe (ekran) | **55/0 · 57/0 · 80/0** | |
+| a4de (ekran) | **65/1 — S grubunda ÇÖKME** (iki koşuda aynı) | Aşağıda: neden düzenek (yenilemeden sonra çizmiyor); ürün gerilemesi kanıtı yok, ürün davranışı da ölçülmedi; S dışı gruplar ayrı koşuldu: SÜRÜYOR |
+| D-7 istemci düğme gizleme | **E-8'e taşındı** | ürün kartında ~60 yazma geri çağrısı, modül yazma kapısı yok; sunucu KR040 ile reddeder (ölçülü: dar-yetki 16/0). Kartın fiş yolları ("Farkı açılış hareketi" → stokFisiKes) E-8 kapısına takılır. Düğmelerin gizlenmesi YAPILMADI (sınır) |
+
+Yukarıdaki ekran sonuçları 1.744.942 paketiyle (943 değişiklikleri yazılmadan önce derlenmiş). 943 paketiyle yeniden koşu: SÜRÜYOR (sonuç ayrı commit'te).
+
+**a4de S grubu (H4E-14 "ortak cihaz: kullanıcı değişimi") — teşhis.** Çıkış → başka kullanıcıyla giriş adımında sayfa boş kalıyor (giriş
+formu yok, sayfa hatası yok; yeni model yoklaması 200 / D1). İkiye bölme (aynı düzenek, aynı birleşik taban, yalnız istemci paketi
+değişti): 922 ✓ (5/0), 925 ✓, **926 ✗**, 927 ✗, 928 ✗, 932 ✗, 942 ✗ → ilk farklı sürüm **1.744.926** (`64617765`, 7-0b-1 K1–K4: "çıkışta
+gönderilmemiş kayıt varsa sayfa yeniden açılır"). Aynı düzenekte çıkışsız DÜZ `reload()` da boş sayfa veriyor (gövde 557 → 0 karakter) →
+neden düzenek: `ekranAc` + müdahale düzeneği yeniden yüklemeden sonra uygulamayı çizmiyor (926 commit notu da "düzenek yenilemeden
+sonra çizmiyor" diyor; otomatik-çıkış senaryosu o turda uyarlanmıştı). Ürün davranışı (çıkış → yenileme → başka kullanıcı) bu düzenekte
+**ölçülmedi**; 14 Aralık A4-4E kabulündeki H4E-14 sonucu (922) 926 sonrası sürümlerde yeniden doğrulanmadı. Yenilemeyi destekleyen
+düzenek (yeni sayfa açarak) ayrı iş.
+
+#### 10.8.2 E-8 — D1 dışı istemci yolları, sıfırlama düğmesi, açılış stoğu, uçtan uca
+- **Sınıflama (yeniden):** 31 eski giriş noktası (Stok Girişi, Ürün Ekle başlangıç stoğu, ürün kartı "Farkı açılış hareketi", Bakım açılış
+  fişi, cari kart / sipariş kartı alış-satış fişi, Sevkiyat, üretim teslim al / işi ver / geri al, üretim silme, Numune, Planlama, hammadde
+  alış, sipariş kapatma, fiş silme, renk kodla, Veritabanını Sıfırla …). Hiçbirinde istemci D1 kapısı yoktu; hepsi `fisKesGonder` /
+  `fisIptalGonder` / `tabloYaz` üstünden yazar; sunucu D1 koruması (`stk2_eski_yol_koru`: stok fişi M2003, mal taşıyan cari M2080,
+  rezervasyon M2003, eski işçilik M2402) zaten reddediyordu — kullanıcı "kaydedildi sanıp" bekleyen deftere düşen bir ağ hatası değil,
+  sunucu reddi görüyordu.
+- **Uygulanan (943):** `fisKesGonder` tek kapı — D1 açıkken (`stk2_ayar.acik_donem` ≠ D0) `aile: 'stok'` yükü (ve bağlı stok fişi)
+  istek GÖNDERİLMEDEN açık iletiyle durur; düz hata olduğundan bekleyen deftere yazılmaz (Jut korunur, ağ hatası sayılmaz). Para fişi
+  (`aile: 'para'`) geçer. `fis_iptal` ve `tabloYaz` kapılanmadı (iptal eski kaydı geri alır — sunucu ailesine göre karar verir; tablo
+  yazmalarının stok etkisi sunucu tetikleyicisinde). Dönem bilgisi menü için zaten okunan `stk2KuruluMu` yanıtından alınır (ek istek yok).
+  **Veritabanını Sıfırla** D1'de sunulmaz (Tanımlar › Bakım'da açıklama; işlev de D1'de durur). §8.6'daki "yarım sıfırlama" riski kapandı.
+- **Ölçüm:** `test/birim-eski-yol-d1.js` temiz (null / D0 / D1 / para / bağlı / ailesiz / D2 / boş); birim takımı 943 ile **152/152**; ekran
+  `test/temiz-kurulum/e8-ekran.js` taze kur.sh tabanında **10/0** (menü + dönem kapıya ulaştı; stok ve bağlı stok yükü istek GİTMEDEN açık
+  iletiyle reddedildi, ağ hatası sayılmadı, bekleyen / belirsiz değişmedi, `stk_fis` aynı; para yükü geçti; Bakım'da Sıfırla yok, açıklama
+  var; sayfa hatası yok); uçtan uca satış
+  zinciri (Z-15) `test/temiz-kurulum/e8-zincir.js` taze kur.sh tabanında **13/0** — giriş 50 → sipariş 20 × 250 %10 → ihtiyaç + ayırma →
+  sevk → kesin satış faturası 5500 → tahsilat; geri: tahsilat iptali → kısmi düzeltme (E-1) + aynı depoya fiziksel iade → başlangıca
+  dönüş (depo 50, ayrılmış 0, cari bakiye 0); iz korunur; 50 denetim kuralı (stk2_denetim_v, a2, a5, m8, m9, s3) + mali denetim 0.
+  **Sınır:** üretim zinciri (A4-K1) bu tek tabanda değil — birleşik üretim + satış zinciri **ölçülmedi**.
+- **Açılış stoğu (Z-6):** sunucuda ACL / ACD (Yönetici) var ve a1'de sınanıyor; istemcide ACL ekranı YOK. Bugün yeni kurulumda ilk stok
+  yalnız GİR (giriş fişi) ile girilebilir. → **karar listesi K-E8-1.**
+
+#### 10.8.3 E-4 — 7b-2 kapanışı (görev 13)
+| Talep (§6) | Durum |
+|---|---|
+| Teslim sunucu fiyatıyla | D1'de eski teslim kapalı (M2003); yeni modelde fatura fiyatı sunucu kaynak kalemden (M8, Z-8) — f8 81/0 |
+| Park: eski bekleyen park edilsin, yeni fiziksel işlem kilitlenmesin | **ölçüldü** `test/inceleme/k18-siparis-park.js` **21/0**: ağ kesikken düzenleme (10→12) bekleyende; satış görme kaldırılınca bekleyen KULLANICI~GÖRME adına park edildi, canlı defterde sipariş bekleyeni yok, park gönderilmedi; YENİ düzenleme (→14) sunucuya gitti, fiyat aynen, KR168 yok — yeni işlemlerde **toplu kilit YOK**; eski bekleyen (fiziksel olsa da) parkta görme dönene kadar bekliyor (240 §29.7 seçimi aynen). **BULGU (gözlem, düzeltilmedi):** görme geri gelince park gönderildi ve sunucu **12** oldu — eski (park) yazma aradaki yeni (14) yazmanın ÜSTÜNE yazdı. Veri kaybı sayılmadı (her iki değer bir an sunucudaydı) ama son değer eskisi. → **karar listesi K-E4-1** |
+| Fiyatsız yeni kalem ekranı | **ölçülmedi.** Denendi: tabanda İnceleme Bot yalnız 40/41 varyantlı; kopyada üçüncü varyant eklenince form matris görünümüne geçiyor ve K17'nin satır bulucuları yanlış kutuya yazıyor (E, G ve yeni adım hiçbir değişikliği sunucuya ulaştırmadı; sayfa hatası / ret yok). Ürün hatası kanıtı yok; sınama kurgusu kurulamadı, adım geri alındı. Sunucu tarafı K16 A9'da ölçülü (fiyatsız yeni kalem kabul) |
+| Satın alma planlaması ekranı | **ölçülmedi** (sunucu planlama K16 P1'de ölçülü) |
+| Teklif → sipariş gizli fiyat | **943:** fiyatı gizli (işaretli) kalem içeren teklif siparişe DÖNÜŞTÜRÜLMEZ (fiyat sıfıra dönerdi); gerçekten boş fiyat eskisi gibi 0. `birim-teklif` 4 yeni denetim. Not: bugün teklif fiyatı maskelenmediği (7b-3 kodu yok) için bu koruma ancak 7b-3 maskelemesiyle devreye girer; bugünkü riskte sunucu M7b2 KR168 asıl korumadır (240 §29.2-5; ekranla **ölçülmedi**). 240 §29.2-5'in "kalem fiyatsız dönüştürülür" önerisinden ayrılan **SEÇİM**: dönüştürmeyi durdurmak (fiyatı gören kullanıcı dönüştürür) — karar listesi K-E4-2 |
+| KDV oranını açık bırakma gerekçesi | aşağıda |
+
+**KDV oranı gerekçesi (belge işi; SEÇİM, kod yok).** `kdvOrani` (ürün ve kalem) maskelenmez: oran bir fiyat ya da tutar değildir, tek başına
+alış / satış fiyatını vermez; ürünün vergi sınıfıdır (mevzuat bilgisi) ve fiziksel işlerde (sipariş girişi, sevk hazırlığı) gerekir.
+Gizlenen tutarlardır: fiş / fatura KDV TUTARI, matrah ve toplam (7b-1, K-6/7-5: `gor.cari` ∧ ilgili fiyat izni). Risk: oran + KDV tutarı
+birlikte görünürse matrah türetilir → bu yüzden KDV tutarı fiyatla aynı izne bağlıdır; oran açık kalması bu türetmeyi mümkün kılmaz.
+Açık nokta: teklif ekranındaki KDV tutarı ve toplam bugün maskesiz (7b-3, E-9).
+
+**Dar kabul sunumu (7b-2):** sipariş kalem fiyatının sunucu yazma / okuma koruması (M7b2, K16 234/0, K17 84/0) + park (K18 21/0) +
+teklif dönüşüm koruması (birim). Açık: K-E4-1 kararı, fiyatsız yeni kalem ve satın alma planlaması ekran ölçümü, 7b-3. "Sipariş fiyatı
+gizli" ya da "sipariş yazma koruması hazır" DENMEZ.
+
+#### 10.8.4 E-6 — o4 14/1, 7-0b-1
+o4 sınaması bu ortamda koşulamıyor: varsayılan şablonu `den210_m70a` artık yok → bu turda **ölçülmedi**. Kayıtlı kalan ✗ (D "Yönetici
+kopyası üstüne yazılmadı") bayrak KAPALI kipte; temiz kurulum üç bayrağı AÇIK kurar (kur.sh §5), yani bu kip yeni kurulumda oluşmaz.
+Bu bir kapanış iddiası DEĞİL: kip, bayrak sonradan kapatılırsa yine oluşur. "7-0b açılabilir" kararı kullanıcının (K-E6-1).
+
+#### 10.8.5 E-9 — 7b-3 teklif ve dilim 6 iz
+- **7b-3 (B-4):** kod YOK. Plan 240 §29.2 (teklif mali alanları `gor.satis`, serbest metin S-1, sunucu maskeli okuma `lst_belge` /
+  `lst_okuma`, `lst_yaz` görmeyen kullanıcıya kapalı, teklif → sipariş, yerel kopya 049 ailesi). Bugün teklif kalem fiyatı, KDV tutarı ve
+  toplam yetkisiz kullanıcıya AÇIK. Yerelde yapılabilir; uygulanmadı (bu turun kapsamı ölçüm + sınıflama).
+- **Dilim 6 iz (B-6):** başlanmadı. Ölçüt 238 satır 254 (A4-O4: belgeyi görmeyen izi alamaz; `gecmis.gor`'u olmayan alamaz; ikisi olan ADI
+  alır; e-posta hiçbir yanıtta yok). Yerelde yapılabilir; uygulanmadı.
+
+#### 10.8.6 E-5 — 7a ücret / maaş gizliliği
+- **943:** bölüm aylık dökümünde (`bolumAylikDokum`) gizli maaş hareketi 0 SAYILMAZ: o ayın maaşı, verimi, kârı, çift maliyeti NaN (ekranda
+  gizli); sezon maliyeti ve "dağıtılamayan maaş" da gizli kalır (`247-karzarar` ayrı açıklama satırı). Bozuk tutar 0 (gizli ≠ bozuk).
+  `birim-bolum-sezon-maliyet` 7 yeni denetim. Ekran ölçümü **ölçülmedi**.
+- Kalan 7a (maaş engeli, ücret tanımları) belgelenen durumda; "7a tamamlandı" denmez.
+
+#### 10.8.7 E-7 — S-3 kalanı
+§10.7'deki "S3a–d gerçek yazıcılarla (donanım)" ifadesi YANLIŞTI: S3a–d sunucudaki mali **yazıcı işlevlerin** sınıflaması ve atomikliğidir
+(237 §5-K), yazıcı donanımı değil; yerelde yapılabilir.
+- **S3a statik liste (bu tur, kur.sh tabanı):** `car_hareket` / `kas_hareket`'e satır ekleyen işlevler ve onları çağıranlar (geçişli):
+  oturum açık (authenticated) **12**: `car_yaz`, `kas_yaz`, `fis_yaz`, `fis_kes`, `fis_kes_rez` (eski para / cari / kasa yolları — D1
+  koruması mal taşıyan cariyi M2080, stok fişini M2003 ile reddeder), `stk2_satis_faturasi_yaz`, `stk2_alis_faturasi_yaz`,
+  `stk2_alis_faturasi_onayla`, `stk2_sevk_faturali_yaz` (M8), `stk2_fatura_duzeltme_onayla` (M9), `stk2_hakedis_onayla`,
+  `stk2_hakedis_duzeltme_kesinlestir` (M4); iç (kapalı) **13**: `car_yaz__m7b1c`, `kas_yaz__m7b1fk`, `fis_tek_kes`, `stk2_a4d_fis_yaz`,
+  `stk2_a4o_fis_yaz`, `stk2_m8_cari_yaz`, `stk2_m8_fatura_ic`, `stk2_m8_fatura_yaz`, `stk2_m9_cari_yaz`, göç / geçiş işlevleri (4).
+  `stk2_iade_al` (fiziksel iade) cari YAZMAZ (E-1 kararı). Güncelleyen / silen tek açık işlev `fis_bag_coz`.
+- **5-K eşlemesi:** 5-K1 liste çıkarıldı, A/B/C/D ataması yazıcı başına yapılmadı → **kısmen**; 5-K2 / K3 (atomiklik) M8 f8 + M9 e1-kapanis
+  (ret → mali yazılmaz) + a4s3 → gerçek yazıcılarda ölçülü; 5-K12 cari kart / ekstre / bakiye f8-ekran + e1-ekran; 5-K10 (denetim 0)
+  e8-zincir; 5-K13 regresyon E-10. `fis_kes_rez`, `kas_yaz` için ayrı S-3 sınaması yok → **ölçülmedi**. a4s3 başlığındaki "gerçek
+  satış / fatura yazıcısı yok" ifadesi M8 / M9'dan sonra eskidi (takımın kendi metni; değiştirilmedi).
+- "S-3 tamamlandı" denmez.
+
+#### 10.8.8 E-3 — sıfırlama / kurulum provası (yerel kopya)
+- **Yedek → geri yükleme:** `stok-v2/yedek/dokum-al.sh` yerel kaynakta (`den210y_m7g` kopyası) — 3 adım, anlık görüntü, sha256'lı özet;
+  `prova-geri-yukle.sh` taklitli boş hedefe — "public: 987 nesne, hatasız; **envanter AYNI** (64/64)". Silme yok.
+- **Salt okur envanter:** `8-yedek-envanter-salt-okur.sql` yerelde koştu (67 satır). `25-canli-tam-yapi-salt-okur.sql` yerelde
+  koşulamaz: `storage.buckets` yok (Supabase'e özgü) → **ölçülmedi** (deneme projesinde, 245 A).
+- **Kurulum sırası (245 Ö-3) — YAPILDI:** `kur.sh`'a `KUR_KIP=supabase`: veritabanı oluşturulmaz; eski canlı kimliği adlarda → bağlanmadan
+  DUR; hedef public'te tablo / görünüm varsa DUR; "KUR" onayı; §0 taklit ATLANIR, yerine yalnız okuyan rol / auth denetimi. Sınama
+  `test/temiz-kurulum/e3-kur-kip.sh` **16/0**: K0–K5 retleri (bilinmeyen kip, canlı kimliği, olmayan hedef, dolu hedef — satır korunur,
+  auth'suz hedef — eksikler adıyla, yanlış onay), K6 taklitli boş hedefe tam kurulum TAMAM, auth.jwt / uid tanımı ve işareti DEĞİŞMEDİ,
+  özet (D1, sürüm kapısı, üç bayrak, 136 tablo / 77 görünüm, 579 işlev, parmak izi, iş verisi 0) yerel kiple BİREBİR. Gerçek Supabase'de
+  **ölçülmedi** (245 A2).
+
+- **Eski projeyi yazmaya kapatma (O-4, 245 Ö-5) — YAPILDI (yerel):** `stok-v2/temiz-kurulum/eski-proje-yazma-kapat.sql` (+ geri al), sınama
+  `test/temiz-kurulum/o4-eski-kapat.sh` **11/0** (canlı yapısındaki kopyada: eski / yeni sürüm yazması AT001, okuma açık, ikinci çalıştırma
+  durur, geri al). Kapı dışında kalan yazılabilir tablo yerelde `urun_renk_gorselleri` — canlıda O-4 raporundan okunur.
+
+#### 10.8.9 E-2 — Realtime / eski istemci dışlama (yerel tekrar)
+`test/temiz-kurulum/sina.js` 943 ile iki taze kurulumda **45/0** (iki kurulumun şeması birebir; D1; sürüm kapısı 1.744.1'i ve sürüm başlığı
+olmayan yazmayı AT001 ile reddeder, 1.744.943 yazar; üç bayrak açık). Realtime yerelde yok (uygulama Realtime kullanmıyor — değişiklik
+sayacı yoklaması, K14 notu); gerçek ortam ölçümü deneme projesinde (245 A, kullanıcı onayı).
+
+#### 10.8.10 Karar listesi (tek liste; iş durmadı)
+| No | Karar | Seçenekler | Etki |
+|---|---|---|---|
+| K-E8-1 | Açılış stoğu (Z-6) | (a) GİR (giriş fişi) yeterli — ek iş yok; (b) istemciye ACL ekranı (sunucu ACL hazır, Yönetici) | (b) yerel iş + ekran sınaması |
+| K-E4-1 | Park dönüşünde eski yazma aradaki yeni yazmanın üstüne yazıyor (K18 P5: 14 → 12) | (a) bugünkü gibi (son gönderilen kazanır); (b) aynı alan aradan değiştiyse parktaki fark uygulanmaz, kullanıcıya gösterilir; (c) park dönüşü elle onay | (b)/(c) Jut / bekleyen defter katmanında iş — koruma gevşetilmez, sıkılaştırılır |
+| K-E4-2 | Gizli fiyatlı teklif → sipariş | (a) 943 seçimi: dönüştürme durur; (b) 240 §29.2-5: fiyatsız kalemle dönüştür | 7b-3 ile birlikte |
+| K-E6-1 | o4 kalan ✗ / 7-0b-1 | yerel kabul / kapsam dışı; "7-0b açılabilir" kullanıcının | o4 şablonu yeniden kurulmadan ölçülemez |
+| K-E9-1 | 7b-3 ve dilim 6 iz uygulaması | bu bitiş planında uygula / temiz kurulum kabulünden sonraya | genel kullanım iddiası bunlar olmadan yapılmaz |
 
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
