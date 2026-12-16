@@ -151,6 +151,9 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
   // dokununca kapanır. Önce ilk sekme (Tedarik Planlama) hep açık geliyordu ve 59 satırlık tablo kartı kaplıyordu.
   const [kartSekme, setKartSekme] = useState(null);
   const cari = cariler.find((c) => c.id === siparis.cariId);
+  // SİPARİŞ FİYATI GİZLİ (7b-2, 320 `siparisFiyatGizliMi`): sunucu bu kullanıcıya kalem fiyatını vermediyse başlık toplamı, satır
+  // fiyatı / tutarı, genel toplam ve ödeme özeti (kalan = toplam − ödenen) "gizli" — 0 sayılmaz, kısmi toplam gösterilmez.
+  const fiyatGizli = siparis.kalemler.some(siparisFiyatGizliMi);
   // Kalemlerin, para birimine göre gruplu toplamı — hem başlıktaki toplam hesaplaması hem de aşağıdaki
   // "Fiş toplamını çevir" paneli için ortak kullanılır.
   const pbToplamlariHam = {};
@@ -356,7 +359,7 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
           )
         )}
         <span className="mono" style={{ marginLeft: "auto", fontWeight: 700, fontSize: 14 }}>
-          {toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {toplamSembol}
+          {fiyatGizli ? GIZLI_HUCRE : `${toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${toplamSembol}`}
         </span>
         {open ? <ChevronDown size={18} color="var(--erp-text-3)" /> : <ChevronRight size={18} color="var(--erp-text-3)" />}
         </>)}
@@ -445,7 +448,8 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
             </span>
           )}
         </span>
-        {baslangicAcik && open && !saltOkunur && Object.keys(pbToplamlariHam).length > 0 && (
+        {/* 7b-2: fiyatı gizli siparişte "Fiş P.Birimi" paneli gösterilmez — toplamı gizli tutardan hesaplanırdı (NaN), çevrim seçimi mali ayardır. */}
+        {baslangicAcik && open && !saltOkunur && !fiyatGizli && Object.keys(pbToplamlariHam).length > 0 && (
           <span onClick={(e) => e.stopPropagation()} style={{ display: "contents" }}>
             <FisToplamCeviriPaneli
               gomulu
@@ -458,7 +462,7 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
         )}
         {baslangicAcik && open && !saltOkunur && duzenBaglami && duzenBaglami.yetkili && (
           <button type="button" className="btn-ikon" data-duzen-ac="siparisKarti" title="Ekran düzeni — blokları sırala, genişliğini ayarla, gizle"
-            onClick={(e) => { e.stopPropagation(); if (duzenAcRef.current) duzenAcRef.current(); }} style={{ marginLeft: Object.keys(pbToplamlariHam).length > 0 ? 0 : "auto" }}>
+            onClick={(e) => { e.stopPropagation(); if (duzenAcRef.current) duzenAcRef.current(); }} style={{ marginLeft: !fiyatGizli && Object.keys(pbToplamlariHam).length > 0 ? 0 : "auto" }}>
             <LayoutGrid size={14} />
           </button>
         )}
@@ -510,6 +514,7 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
         );
       })()}
       {islemMenu && (() => {
+        // 7b-2: gizli fiyatta toplam NaN — özet çalışır (kalan "gizli"), ödeme formunun tutarı boş gelir (tutar > 0 koşulu; 338 / 265).
         const oz = cari ? siparisOdemeOzeti(siparis, cari, toplam, toplamPB) : null;
         const hedef = oz && { cariId: siparis.cariId, tip: oz.beklenenTip, tutar: oz.odemeler.length > 0 ? oz.kalan : toplam,
           paraBirimi: toplamPB || "TRY", siparisId: siparis.id, siparisNo: siparis.siparisNo };
@@ -982,7 +987,7 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                                     Aynı renkte farklı bedenler farklı fiyatta olabiliyor; öyleyse
                                     aralık gösterilir, tek bir sayı uydurmak yanlış olurdu. */}
                                 <td className="mono" style={{ padding: "5px 10px", textAlign: "right", whiteSpace: "nowrap", fontSize: 13, fontWeight: 700, color: "var(--erp-text)" }}>
-                                  {(() => {
+                                  {rg.kalemler.some(siparisFiyatGizliMi) ? GIZLI_HUCRE : (() => {
                                     const fiyatlar = Array.from(new Set(rg.kalemler.map((k) => k.birimFiyat || 0)));
                                     const sembol = PARA_SEMBOLU[rg.kalemler[0].paraBirimi || "TRY"] || rg.kalemler[0].paraBirimi;
                                     const yaz = (x) => x.toLocaleString("tr-TR", { maximumFractionDigits: 2 });
@@ -994,10 +999,10 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                                 {/* SATIR TUTARI — bu rengin toplam bedeli. Sipariş toplamının
                                     hangi renkten geldiğini görmek, fiyat tartışmasında gerekli. */}
                                 <td className="mono" style={{ padding: "5px 10px", textAlign: "right", whiteSpace: "nowrap", fontSize: 13, fontWeight: 700, color: "var(--erp-text)" }}>
-                                  {rg.kalemler
+                                  {rg.kalemler.some(siparisFiyatGizliMi) ? GIZLI_HUCRE : <>{rg.kalemler
                                     .reduce((t, k) => t + (k.miktar || 0) * (k.birimFiyat || 0), 0)
                                     .toLocaleString("tr-TR", { maximumFractionDigits: 2 })}{" "}
-                                  {PARA_SEMBOLU[rg.kalemler[0].paraBirimi || "TRY"] || rg.kalemler[0].paraBirimi}
+                                  {PARA_SEMBOLU[rg.kalemler[0].paraBirimi || "TRY"] || rg.kalemler[0].paraBirimi}</>}
                                 </td>
                                 {/* SATIR DURUMU — bu renk için tedarik nerede.
                                     Kalemler aynı renkte farklı bedenler olsa da planlama renk
@@ -1079,7 +1084,7 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                     {Object.entries(adetler).map(([b, n]) => `${n.toLocaleString("tr-TR")} ${b}`).join(" + ")}
                   </span>
                   <span className="mono" data-siparis-genel-tutar="1" style={{ fontSize: 16, fontWeight: 800 }}>
-                    {Object.entries(tutarlar).map(([pb, t]) => `${t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`).join(" + ")}
+                    {fiyatGizli ? GIZLI_HUCRE : Object.entries(tutarlar).map(([pb, t]) => `${t.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb}`).join(" + ")}
                   </span>
                 </div>
               );
@@ -2659,8 +2664,8 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
                                                     className="mono" type="number" step="any" min="0"
                                                     data-teslim-fiyat={anahtar}
                                                     value={teslimFiyatlar[anahtar] !== undefined ? teslimFiyatlar[anahtar] : ""}
-                                                    placeholder={String(siparisFiyat)}
-                                                    title={`Boş bırakılırsa siparişteki fiyat kullanılır: ${siparisFiyat} ${siparisPB}`}
+                                                    placeholder={siparisFiyatGizliMi(ilkKalem) ? GIZLI_HUCRE : String(siparisFiyat)}
+                                                    title={siparisFiyatGizliMi(ilkKalem) ? "Siparişin fiyatını görme izniniz yok — teslim (mali kayıt) bu yetkiyle yapılamaz" : `Boş bırakılırsa siparişteki fiyat kullanılır: ${siparisFiyat} ${siparisPB}`}
                                                     onChange={(e) => setTeslimFiyatlar({ ...teslimFiyatlar, [anahtar]: e.target.value })}
                                                     style={{ width: 80, padding: "3px 5px", fontSize: 12, textAlign: "right", border: "1px solid var(--erp-line)", borderRadius: "var(--erp-r-sm)" }}
                                                   />

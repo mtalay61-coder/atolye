@@ -1,0 +1,102 @@
+# K17 — sipariş kalem fiyatı, gerçek istemci; kip ONCE; şablon den210y_m7f; paket yok
+
+── cg (fiyat izni yok) ──
+  ✓ [cg A açıldı] true
+  · [cg A maskeli okuma sayısı (ÖNCE: işlev yok)] 0
+  · [cg C sipariş listesi: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] ["1.444.444,4"]
+  ✓ [cg C sipariş listesi: NaN / undefined yok] false
+  ✓ [cg C sipariş listesi: "gizli" yazıyor] false
+  ✓ [cg C tam ekran kart açıldı] true
+  · [cg C sipariş kartı: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] ["71.717,17","72.727,27","1.444.444,4"]
+  ✓ [cg C sipariş kartı: NaN / undefined yok] false
+  ✓ [cg C sipariş kartı: "gizli" yazıyor] false
+  ✓ [cg C kartta fiyat görünür (maske fazla kapatmıyor)] true
+  ✓ [cg D PDF içeriği yakalandı (html2canvas'a verilen gövde)] true
+  · [cg D PDF içeriği: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] ["1.444.444,4"]
+  ✓ [cg D PDF içeriği: NaN / undefined yok] false
+  ✓ [cg D PDF içeriği: "gizli" yazıyor] false
+  ✓ [cg E düzenleme formu açıldı] true
+  ✓ [cg E form kapandı (kayıt kabul)] true
+  ✓ [cg E sunucuda miktar 12, fiyat aynen (önce 10|71717.17)] "12|71717.17"
+  ✓ [cg E öteki kalemin fiyatı aynen] "10|72727.27"
+  ✓ [cg F yazma kesildi] true
+  · [cg F kesinti sonrası bekleyen defter anahtarları] ["tanimlar:data","siparis:data"]
+  ✓ [cg F kesinti sırasında sunucu değişmedi] "12|71717.17"
+  ✓ [cg F yeniden gönderim sonrası miktar 13, fiyat aynen] "13|71717.17"
+  ✓ [cg F öteki kalemin fiyatı aynen] "10|72727.27"
+  · [cg F form kaydı] {"form":true,"kapandi":true}
+  ✓ [cg B yerel kopya okundu (K17 siparişleri var)] true
+  · [cg B yerel kopyada görmemesi gereken fiyat (ÖNCE, gözlem)] ["k17-ks1","k17-ks2","k17-ka1"]
+  ✓ [cg B yerel kopyada görmesi gereken fiyatlar var] []
+  ✓ [cg G birleşme: beden 41 tek kalem, miktar 12] true
+  · [cg G birleşmede kaleme yazılan fiyat (fiyatı gören rol: formdaki fiyat — bugünkü davranış)] "12|100"
+  ✓ [cg KR168 reddi yok (fiziksel işlem durmadı)] []
+  ✓ [cg sayfa hatası yok] []
+
+── s (s) ──
+  ✓ [s A açıldı] true
+  · [s A maskeli okuma sayısı (ÖNCE: işlev yok)] 0
+  · [s C sipariş listesi: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] []
+  ✓ [s C sipariş listesi: NaN / undefined yok] false
+  ✓ [s C sipariş listesi: "gizli" yazıyor] false
+  ✓ [s C tam ekran kart açıldı] true
+  · [s C sipariş kartı: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] []
+  ✓ [s C sipariş kartı: NaN / undefined yok] false
+  ✓ [s C sipariş kartı: "gizli" yazıyor] false
+  ✓ [s C kartta fiyat görünür (maske fazla kapatmıyor)] true
+  ✓ [s D PDF içeriği yakalandı (html2canvas'a verilen gövde)] true
+  · [s D PDF içeriği: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] []
+  ✓ [s D PDF içeriği: NaN / undefined yok] false
+  ✓ [s D PDF içeriği: "gizli" yazıyor] false
+  ✓ [s E düzenleme formu açıldı] true
+  ✓ [s E form kapandı (kayıt kabul)] true
+  ✓ [s E sunucuda miktar 12, fiyat aynen (önce 10|71717.17)] "12|71717.17"
+  ✓ [s E öteki kalemin fiyatı aynen] "10|72727.27"
+  ✓ [s F yazma kesildi] true
+  · [s F kesinti sonrası bekleyen defter anahtarları] ["tanimlar:data","siparis:data"]
+  ✓ [s F kesinti sırasında sunucu değişmedi] "12|71717.17"
+  ✓ [s F yeniden gönderim sonrası miktar 13, fiyat aynen] "13|71717.17"
+  ✓ [s F öteki kalemin fiyatı aynen] "10|72727.27"
+  · [s F form kaydı] {"form":true,"kapandi":true}
+  ✓ [s B yerel kopya okundu (K17 siparişleri var)] true
+  · [s B yerel kopyada görmemesi gereken fiyat (ÖNCE, gözlem)] ["k17-ka1"]
+  ✓ [s B yerel kopyada görmesi gereken fiyatlar var] []
+  ✓ [s G birleşme: beden 41 tek kalem, miktar 12] true
+  · [s G birleşmede kaleme yazılan fiyat (fiyatı gören rol: formdaki fiyat — bugünkü davranış)] "12|100"
+  ✓ [s KR168 reddi yok (fiziksel işlem durmadı)] []
+  ✓ [s sayfa hatası yok] []
+
+── yon (c+a+s) ──
+  ✓ [yon A açıldı] true
+  · [yon A maskeli okuma sayısı (ÖNCE: işlev yok)] 0
+  · [yon C sipariş listesi: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] []
+  ✓ [yon C sipariş listesi: NaN / undefined yok] false
+  ✓ [yon C sipariş listesi: "gizli" yazıyor] false
+  ✓ [yon C tam ekran kart açıldı] true
+  · [yon C sipariş kartı: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] []
+  ✓ [yon C sipariş kartı: NaN / undefined yok] false
+  ✓ [yon C sipariş kartı: "gizli" yazıyor] false
+  ✓ [yon C kartta fiyat görünür (maske fazla kapatmıyor)] true
+  ✓ [yon D PDF içeriği yakalandı (html2canvas'a verilen gövde)] true
+  · [yon D PDF içeriği: görmemesi gereken tohum (ÖNCE — paket yok, gözlem)] []
+  ✓ [yon D PDF içeriği: NaN / undefined yok] false
+  ✓ [yon D PDF içeriği: "gizli" yazıyor] false
+  ✓ [yon E düzenleme formu açıldı] true
+  ✓ [yon E form kapandı (kayıt kabul)] true
+  ✓ [yon E sunucuda miktar 12, fiyat aynen (önce 10|71717.17)] "12|71717.17"
+  ✓ [yon E öteki kalemin fiyatı aynen] "10|72727.27"
+  ✓ [yon F yazma kesildi] true
+  · [yon F kesinti sonrası bekleyen defter anahtarları] ["siparis:data"]
+  ✓ [yon F kesinti sırasında sunucu değişmedi] "12|71717.17"
+  ✓ [yon F yeniden gönderim sonrası miktar 13, fiyat aynen] "13|71717.17"
+  ✓ [yon F öteki kalemin fiyatı aynen] "10|72727.27"
+  · [yon F form kaydı] {"form":true,"kapandi":true}
+  ✓ [yon B yerel kopya okundu (K17 siparişleri var)] true
+  · [yon B yerel kopyada görmemesi gereken fiyat (ÖNCE, gözlem)] []
+  ✓ [yon B yerel kopyada görmesi gereken fiyatlar var] []
+  ✓ [yon G birleşme: beden 41 tek kalem, miktar 12] true
+  · [yon G birleşmede kaleme yazılan fiyat (fiyatı gören rol: formdaki fiyat — bugünkü davranış)] "12|100"
+  ✓ [yon KR168 reddi yok (fiziksel işlem durmadı)] []
+  ✓ [yon sayfa hatası yok] []
+
+# özet: geçen 69 · kalan 0

@@ -31,7 +31,10 @@ function maskeliOkumaKullaniliyorMu(tablo) { return _maskeliOkuma.has(tablo); }
 // `muhasebe` (kas_hareket / kas_cek veri), `fis_defteri` (eski defter, lst_kayit). Bayrak açıkken doğrudan okuma Yönetici dahil 42501
 // (fiş defteri satır kuralı: tam görmeyene 42501); okuma fis_listesi_oku / muhasebe_oku / fis_defteri_oku. Tam gören (cari ∧ alış ∧
 // satış ya da Yönetici) maskesiz tabanın AYNISINI alır → fiş defteri / kasa ekranları yetkiliye bugünkü gibi çalışır (K12F F2).
-const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri"]);
+// 7b-2 (17 Aralık, sunucu M7b2): `siparis_kalemleri` — 'siparis' bayrağı açıkken tablo hakkı `fiyat` sütunu HARİÇ sütunlara iner
+// (`select=*` 42501, Yönetici dahil); okuma `siparis_kalemleri_oku` (satır başına: Satış → satış, Alış → alış, öteki tür → ikisi birden;
+// gizli kalemde `fiyat` yok, `gizli_alanlar: ["fiyat"]`). Açık sütun listesiyle okuma (159 stk2 kabul / ihtiyaç) bayraktan etkilenmez.
+const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri"]);
 function sutunHakkiReddiMi(durum, metin) { return (durum === 401 || durum === 403) && /42501|permission denied/i.test(String(metin || "")); }
 // `select=a,b,c` → ["a","b","c"]; `*` ya da yok → null (bütün izinli alanlar). Öteki sorgu parçaları (order / süzgeç) maskeli
 // işlevde YOK: `urunler` ve `cop` 045'te süzgeçsiz okunur, sıra işlevde kimliğe göredir (sayfalama kararlı).
@@ -59,6 +62,20 @@ async function maskeliTumSatirlar(tablo, sorgu) {
       if (dizi.length < parcaBoyu) break;
     }
     return /order=tarih\.desc/.test(String(sorgu || "")) ? hepsi.sort(cariHareketSirasi) : hepsi;
+  }
+  // Sipariş kalemleri (7b-2): işlev istemcinin doğrudan okumasıyla AYNI sırayı verir (sira, id — 045 `order=sira.asc,id.asc`), 1000'lik
+  // sayfalarla. Süzgeç yok (045 bütün kalemleri okur; kalemler siparişe göre istemcide gruplanır).
+  if (tablo === "siparis_kalemleri") {
+    const parcaBoyu = 1000;
+    const hepsi = [];
+    for (let atla = 0; ; atla += parcaBoyu) {
+      const parca = await supabaseIstek("rpc/siparis_kalemleri_oku", { method: "POST",
+        body: JSON.stringify({ p_sinir: parcaBoyu, p_atla: atla, p_siparis_idler: null }) });
+      const dizi = Array.isArray(parca) ? parca : [];
+      hepsi.push(...dizi);
+      if (dizi.length < parcaBoyu) break;
+    }
+    return hepsi;
   }
   if (tablo === "cop") {
     const r = await supabaseIstek("rpc/cop_oku", { method: "POST", body: "{}" });

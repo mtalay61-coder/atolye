@@ -41,6 +41,11 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
   // uyarısız ezilmesin — referans değiştiyse sorulur.
   const duzenlemeKaynagiRef = useRef(null);
   const [tip, setTip] = useState("Satış");
+  // SİPARİŞ FİYATI GİZLİLİĞİ (7b-2, 320): bu türdeki siparişin fiyatını bu kullanıcı görmüyorsa yeni / birleştirilen kaleme fiyat
+  // YAZILMAZ (alan hiç oluşmaz, `gizliAlanlar` ["fiyat"] — 036 göndermez; sunucu fiyat anahtarını KR168 ile reddederdi ve kayıt —
+  // miktar dahil — hiç yazılmazdı). Fiziksel iş (miktar, renk, ölçü, not, planlama) aynen sürer. Koruma görülmediyse bugünkü davranış.
+  const fiyatGorurTip = (t) => siparisTipFiyatGorur(aktifKullanici, t);
+  const fiyatAlani = (deger, t = tip) => (fiyatGorurTip(t) ? { birimFiyat: deger } : { gizliAlanlar: ["fiyat"] });
   const [cariId, setCariId] = useState("");
   const [tarih, setTarih] = useState(bugunYerel());
   const [teslimTarihi, setTeslimTarihi] = useState("");
@@ -423,9 +428,15 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
       )}
       <Field label={<span title="Bu kalemin bütün ölçüleri için">Birim Fiyat</span>}>
         <div style={{ display: "flex", gap: 4 }}>
+          {fiyatGorurTip(tip) ? (
           <input type="number" step="0.01" min="0" value={kFiyat} onChange={(e) => { setKFiyat(e.target.value); setKFiyatElle(true); }}
             data-siparis-birim-fiyat="1" placeholder="0"
             style={{ ...inputStyle, width: 64, fontSize: 13, padding: "8px 5px" }} />
+          ) : (
+            // 7b-2: fiyat görme izni yok — kutu yerine "gizli" (yazılan değer zaten gönderilmezdi).
+            <span className="mono" data-siparis-birim-fiyat-gizli="1" title="Bu sipariş türünde fiyat görme izniniz yok"
+              style={{ ...inputStyle, width: 64, fontSize: 13, padding: "8px 5px", color: "var(--erp-text-3)" }}>{GIZLI_HUCRE}</span>
+          )}
           <select value={kParaBirimi} onChange={(e) => setKParaBirimi(e.target.value)}
             style={{ ...inputStyle, width: 60, fontSize: 12, padding: "8px 2px" }}>
             {MUHASEBE_PARA_BIRIMLERI.map((pb) => <option key={pb} value={pb}>{pb}</option>)}
@@ -628,7 +639,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
       else setKalemler([...kalemler, {
         id: uid("kalem"), urunId: cozum.urun.id, urunAd: cozum.urun.ad, renk: cozum.renk,
         beden: cozum.beden, miktar: 1, karsilanan: 0, birim: cozum.urun.birim || "çift",
-        birimFiyat: fiyat, paraBirimi: kParaBirimi,
+        ...fiyatAlani(fiyat), paraBirimi: kParaBirimi,
         // Barkodla eklenen satır ürünün oranını alır (okuturken oran sorulmaz).
         ...(kdvAktif ? { kdvOrani: urunKdvOrani(cozum.urun, firmaBilgileri) } : {}),
       }]);
@@ -647,7 +658,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
       else sonraki.push({
         id: uid("kalem"), urunId: cozum.urun.id, urunAd: cozum.urun.ad, renk: cozum.renk,
         beden: d.beden, miktar: d.adet, karsilanan: 0, birim: cozum.urun.birim || "çift",
-        birimFiyat: fiyat, paraBirimi: kParaBirimi,
+        ...fiyatAlani(fiyat), paraBirimi: kParaBirimi,
         ...(kdvAktif ? { kdvOrani: urunKdvOrani(cozum.urun, firmaBilgileri) } : {}),
       });
     });
@@ -719,7 +730,9 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           i === mevcutIndex
             // Notlar EKLENİR (eskiler korunur): ikinci "Ekle" miktar artırmak içindir, önce yazılan
             // notu sessizce silmesin.
-            ? { ...k, miktar: k.miktar + x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi, ambalaj: ambalajSecimdenTercih(kAmbalajRenk, kAmbalajSecenekleri) || k.ambalaj,
+            // GİZLİ FİYAT EZİLMEZ (7b-2): fiyatı görülmeyen kalemde (ya da bu türde fiyat görme yoksa) birim fiyat yazılmaz — yazılsaydı
+            // görmediği fiyatın üstüne kutudaki değer gider, sunucu KR168 ile bütün kaydı (eklenen miktar dahil) reddederdi.
+            ? { ...k, miktar: k.miktar + x.miktar, ...(fiyatGorurTip(tip) && !siparisFiyatGizliMi(k) ? { birimFiyat: olcuFiyati(x.beden) } : {}), paraBirimi: kParaBirimi, ambalaj: ambalajSecimdenTercih(kAmbalajRenk, kAmbalajSecenekleri) || k.ambalaj,
                 ...(kdvAktif ? { kdvOrani: kKdvDeger } : {}),
                 ...(notlar.length ? { notlar: notlariTekille([...kalemNotlari(k), ...notlar]), aciklama: undefined } : {}) }
             : k
@@ -730,7 +743,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           ...sonrakiKalemler,
           {
             id: uid("kalem"), urunId: seciliUrun.id, urunAd: seciliUrun.ad, birim: stk2 ? stk2.birimAd : seciliUrun.birim,
-            renk: kRenk, beden: x.beden, miktar: x.miktar, birimFiyat: olcuFiyati(x.beden), paraBirimi: kParaBirimi,
+            renk: kRenk, beden: x.beden, miktar: x.miktar, ...fiyatAlani(olcuFiyati(x.beden)), paraBirimi: kParaBirimi,
             // Yeni stok modeli (alış): varyant + birim KİMLİĞİ (ek.stk2). Yalnız kip açıkken; yoksa alan hiç oluşmaz.
             ...(kimlik ? { stk2: kimlik } : {}),
             // YENİ SEÇİMDE KİMLİK ESAS (v1.744.51): seçilen renk + ölçünün varyantından, sunucunun verdiği kimlikler kaleme yazılır
@@ -994,7 +1007,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
       const u = (stok || []).find((x) => x.id === k.urunId);
       if (!u || !(u.variants || []).some((v) => v.renk === k.renk && v.beden === k.beden)) { atlanan.push(`${k.urunAd} ${k.renk} ${k.beden}`); return []; }
       return [{ id: uid("kalem"), urunId: u.id, urunAd: u.ad, birim: u.birim || "çift", renk: k.renk, beden: k.beden,
-        miktar: Number(k.miktar) || 0, birimFiyat: Math.round((Number(k.birimFiyat) || 0) * (1 - indirim / 100) * 100) / 100, paraBirimi: k.paraBirimi || "TRY",
+        miktar: Number(k.miktar) || 0, ...fiyatAlani(Math.round((Number(k.birimFiyat) || 0) * (1 - indirim / 100) * 100) / 100, "Satış"), paraBirimi: k.paraBirimi || "TRY",
         ...(kdvAktif ? { kdvOrani: urunKdvOrani(u, firmaBilgileri) } : {}), ambalaj: null }];
     }).filter((k) => k.miktar > 0);
     if (!yeniKalemler.length) return showToast("Talepteki ürünler stokta bulunamadı");
@@ -2140,7 +2153,9 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                     {gruplar.map((g, gi) => {
                       const araBaslikVar = !ortakBaslik && (gi === 0 || grupRenkBasligi(gruplar[gi - 1]) !== grupRenkBasligi(g));
                       const birimFiyatlarFarkli = new Set(g.kalemler.map((k) => k.birimFiyat)).size > 1;
-                      const grupTutar = g.kalemler.reduce((s, k) => s + k.miktar * k.birimFiyat, 0);
+                      // 7b-2: gizli fiyatlı kalem tutarı 0 sayılmaz — grup tutarı "gizli" (200 `gizliToplamMetni`).
+                      const grupFiyatGizli = g.kalemler.some(siparisFiyatGizliMi) || !fiyatGorurTip(tip);
+                      const grupTutarT = siparisKalemToplami(g.kalemler);
                       const urun = urunUygun.find((p) => p.id === g.urunId) || urunUygun.find((p) => p.ad === g.urunAd);
                       const gorsel = urun ? ((urun.renkResimleri || {})[g.renk] || urun.kapakResmi) : null;
                       const idler = g.kalemler.map((k) => k.id);
@@ -2294,7 +2309,11 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                             );
                           })}
                           <td style={{ padding: "6px 8px", textAlign: "right", borderLeft: "1px dashed var(--erp-line)" }}>
-                            {g.kilit ? (
+                            {grupFiyatGizli ? (
+                              <span className="mono" data-siparis-kalem-fiyat-gizli="1" title="Bu sipariş türünde fiyat görme izniniz yok" style={{ fontSize: 12, color: "var(--erp-text-3)" }}>
+                                {GIZLI_HUCRE}
+                              </span>
+                            ) : g.kilit ? (
                               <span className="mono" title={g.kilit} style={{ fontSize: 12 }}>
                                 {birimFiyatlarFarkli ? "farklı" : `${g.kalemler[0].birimFiyat} ${g.kalemler[0].paraBirimi || "TRY"}`}
                               </span>
@@ -2374,7 +2393,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                             );
                           })()}
                           <td className="mono" style={{ padding: "6px 8px", textAlign: "right", fontWeight: 700, whiteSpace: "nowrap" }}>
-                            {grupTutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[g.kalemler[0].paraBirimi || "TRY"] || g.kalemler[0].paraBirimi}
+                            {gizliToplamMetni(grupTutarT, (x) => `${x.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[g.kalemler[0].paraBirimi || "TRY"] || g.kalemler[0].paraBirimi}`)}
                           </td>
                           {/* SATIRI SİL (v1.515.0 — kullanıcı: "sipariş formunda da satır silme olsun"; fiş formunda
                               v1.514.0). Satırın bütün bedenleri tek tıkla çıkar; kaydedilene kadar sipariş değişmez.
@@ -2404,6 +2423,12 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                   // Farklı para birimlerindeki kalemleri TOPLAMAK anlamsız olduğu için, kalem para
                   // birimleri farklıysa toplam da her para birimi için AYRI AYRI gösterilir.
                   const pbToplamlari = {};
+                  // 7b-2: gizli fiyatlı kalem varsa toplam, KDV dökümü ve çeviri paneli GÖSTERİLMEZ ("gizli") — kısmi toplam gizli tutarı
+                  // farkla ele verirdi (240 S-2); 0 saymak yanlış ama inandırıcı rakam olurdu.
+                  const toplamT = siparisKalemToplami(kalemler);
+                  if (toplamT.durum !== "tamam") {
+                    return <>Toplam: <span className="mono" data-siparis-toplam-gizli="1">{hesaplanamazMetni(toplamT.durum)}</span></>;
+                  }
                   gruplar.forEach((g) => {
                     const pb = g.kalemler[0].paraBirimi || "TRY";
                     pbToplamlari[pb] = (pbToplamlari[pb] || 0) + g.kalemler.reduce((s, k) => s + k.miktar * k.birimFiyat, 0);
@@ -2633,7 +2658,9 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           const oz = siparisOzetToplami(s, kurlar);
           if (oz.karisik) karisikSayisi++;
           if (!pbToplamlar[oz.paraBirimi]) pbToplamlar[oz.paraBirimi] = { tutar: 0, adet: 0 };
-          pbToplamlar[oz.paraBirimi].tutar += oz.toplam;
+          // 7b-2: gizli fiyatlı siparişin toplamı bilinmez — o para biriminin toplamı "gizli" (kısmi toplam gösterilmez).
+          if (oz.gizli) pbToplamlar[oz.paraBirimi].gizli = true;
+          else pbToplamlar[oz.paraBirimi].tutar += oz.toplam;
           pbToplamlar[oz.paraBirimi].adet += s.kalemler.reduce((t, k) => t + k.miktar, 0);
         });
 
@@ -2698,7 +2725,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                 </span>
                 {Object.entries(pbToplamlar).map(([pbx, v]) => (
                   <span key={pbx} className="mono" style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-text)" }}>
-                    {v.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {PARA_SEMBOLU[pbx] || pbx}
+                    {v.gizli ? GIZLI_HUCRE : `${v.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pbx] || pbx}`}
                     <span style={{ fontWeight: 400, color: "var(--erp-text-3)" }}> · {Math.round(v.adet * 100) / 100} adet</span>
                   </span>
                 ))}

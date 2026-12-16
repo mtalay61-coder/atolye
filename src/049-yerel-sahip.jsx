@@ -26,7 +26,10 @@ const YEREL_SAHIP_TABAN = "yerel:sahip";
 // ve açıklamalar göründü; daralmış oturumla yeniden gönderim değişmemiş satırları da KR168'e soktu; günlük cihaz yedeği (`yedek:<gün>`)
 // bütün tohumları taşıdı (görme özetinde cari yoktu). Bu üç anahtar aşağıdaki kurala bağlanır; bekleyen varken "maskele" DEĞİL "park"
 // (CARI_MALI_YEREL — yerelMaliKarar'daki not).
-const CARI_MALI_YEREL = { "cari:data": "cariler", "muhasebe:data": "muhasebe", "fisdefter:data": "fis_defteri" };
+// 7b-2 (17 Aralık, M7b2): `siparis:data` (siparişler + kalemleri, birimFiyat) aynı aileye — sipariş fiyatının gizli olup olmadığını
+// siparişin TÜRÜ belirler (Satış → satış, Alış → alış, öteki → ikisi); bekleyen değişiklik maskelenirse kullanıcının gönderilmemiş fiyat
+// değişikliği sessizce düşerdi (cari ailesindeki gerekçe). Bekleyen VARSA demet park, yoksa kopya silinir (buluttan maskeli okunur).
+const CARI_MALI_YEREL = { "cari:data": "cariler", "muhasebe:data": "muhasebe", "fisdefter:data": "fis_defteri", "siparis:data": "siparisler" };
 const MALI_YEREL_ANAHTARLAR = { "stok:items": "urunler", "cop:data": "cop", ...CARI_MALI_YEREL };
 // Sahip etiketinin cari görmeyi de izlediğini söyleyen işaret (937). İşaretsiz etiket (936 ve öncesi) cari görmeyi bilmez: o etikette
 // görme özeti "cari VARDI" sayılır (en geniş varsayım → daralma kaçmaz).
@@ -56,8 +59,9 @@ function _oturumTanimKullanicisi(tanimlar) {
 // 7b-1 (17 Aralık, 937): "C" = cari tutarlarını görme (`yetkiler.fiyat.cariGor`; sunucu `gorebilir('cari')` aynı kayıttan okur). Önce
 // yalnız "A" / "S" vardı: cariGor'u kaldırılan kullanıcıda daralma görülmüyor, günlük cihaz yedeği (093) ve mali önbellek tutuluyordu
 // (K13 ÖNCE). Harf sırası sabit (C, A, S); karşılaştırma harf kümesiyle (`_gormeDaraldiMi`), sıra önemsiz.
-function maliGormeOzeti(tanimlar) {
-  const k = _oturumTanimKullanicisi(tanimlar);
+function maliGormeOzeti(tanimlar) { return kullaniciMaliGormeOzeti(_oturumTanimKullanicisi(tanimlar)); }
+// Bir Tanımlar kullanıcı kaydının görme özeti (7b-2: 320 `siparisTipFiyatGorur` ekrandaki kullanıcı kaydıyla çağırır). Kayıt yoksa "?".
+function kullaniciMaliGormeOzeti(k) {
   if (!k) return "?";
   if (k.rol === "Yönetici") return "CAS";
   const f = (k.yetkiler && k.yetkiler.fiyat) || {};

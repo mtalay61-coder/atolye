@@ -1010,9 +1010,11 @@ function siparisRaporSatirlari(siparisler, cariler, tip, uretimler, stok) {
         urun: k.urunAd || "", renk: k.renk || "", beden: k.beden || "", birim: k.birim || "",
         planlamaTipi: planTip, referans: (k.planlama && k.planlama.referansNo) || "",
         miktar, karsilanan, kalan,
+        // 7b-2: gizli sipariş fiyatı → bütün tutar hücreleri RAPOR_GIZLI_SAYI ("gizli"; 0 sayılmaz, sayı süzgecinde bilinemez).
+        ...(siparisFiyatGizliMi(k) ? { birimFiyat: RAPOR_GIZLI_SAYI, tutar: RAPOR_GIZLI_SAYI, teslimTutar: RAPOR_GIZLI_SAYI, kalanTutar: RAPOR_GIZLI_SAYI } : {
         birimFiyat: rSayi(k.birimFiyat), tutar: Math.round(miktar * rSayi(k.birimFiyat) * 100) / 100,
         teslimTutar: Math.round(karsilanan * rSayi(k.birimFiyat) * 100) / 100,
-        kalanTutar: Math.round(kalan * rSayi(k.birimFiyat) * 100) / 100,
+        kalanTutar: Math.round(kalan * rSayi(k.birimFiyat) * 100) / 100 }),
         paraBirimi: k.paraBirimi || "TRY",
       };
       const asamalar = [];
@@ -1042,7 +1044,7 @@ function siparisRaporSatirlari(siparisler, cariler, tip, uretimler, stok) {
         if (dagilim.length === 0 && kalan > 0) asamalar.push({ asama: "Üretim bekliyor", miktar: kalan });
       }
       if (asamalar.length === 0) asamalar.push({ asama: "—", miktar: 0 });
-      return asamalar.map((a) => ({ ...temel, asama: a.asama, asamaMiktar: a.miktar, asamaTutar: Math.round(a.miktar * rSayi(k.birimFiyat) * 100) / 100, _proses: a.proses || "" }));
+      return asamalar.map((a) => ({ ...temel, asama: a.asama, asamaMiktar: a.miktar, asamaTutar: siparisFiyatGizliMi(k) ? RAPOR_GIZLI_SAYI : Math.round(a.miktar * rSayi(k.birimFiyat) * 100) / 100, _proses: a.proses || "" }));
     }));
 }
 

@@ -6,6 +6,40 @@ const SIPARIS_DURUM_RENK = {
 };
 
 
+// ================= SİPARİŞ KALEM FİYATI GİZLİLİĞİ (7b-2, 17 Aralık 2026; sunucu M7b2; yalnız yerel dal) =================
+// Sunucu 'siparis' bayrağı açıkken fiyatı göremeyen oturuma kalemi `fiyat`sız ve `gizli_alanlar: ["fiyat"]` ile verir (045 → kayıtta
+// `birimFiyat` YOK, `gizliAlanlar` ["fiyat"]); çöp kopyasında `gizliAlanlar: ["birimFiyat"]`. Kural (kullanıcı, 17 Aralık): Satış →
+// satış, Alış → alış fiyatı izni; tür belirsiz / başka → ikisi. Gizli fiyat 0 SAYILMAZ (240 §9.1 "gizli ≠ 0 ≠ boş"): toplam / KDV / tutar
+// "gizli" yazar, kısmi toplam gösterilmez (200 `gizliToplamEkle`). Yazma: gizli fiyat GÖNDERİLMEZ (036 `korunanAltSutun` — alan yok ya da
+// gizli işaretli); sunucu fiyat anahtarını izinsiz oturumdan değeri ne olursa olsun reddeder (KR168), eksik fiyatı aynen korur.
+function siparisFiyatGizliMi(k) {
+  if (!k || (k.birimFiyat !== undefined && k.birimFiyat !== null)) return false;
+  const g = gizliAlanKumesi(k);
+  return g.has("fiyat") || g.has("birimFiyat");
+}
+// Bu oturumda sipariş fiyatı koruması görüldü mü (maskeli okuma kullanıldı). Görülmediyse bugünkü davranış (her şey açık).
+function siparisFiyatKorumasiGoruldu() { return typeof maskeliOkumaKullaniliyorMu === "function" && maskeliOkumaKullaniliyorMu("siparis_kalemleri"); }
+// Bu türdeki siparişin fiyatını bu kullanıcı görür / yazar mı (sunucu `mg__siparis_tip_izin` ile aynı kural; görme özeti 049
+// `kullaniciMaliGormeOzeti` — sunucunun okuduğu Tanımlar kullanıcı kaydı). Koruma görülmediyse evet. Özet bilinmiyorsa ("?") hayır.
+// `kullanici`: ekrandaki oturum kullanıcısının Tanımlar kaydı (aktifKullanici).
+function siparisTipFiyatGorur(kullanici, tip) {
+  if (!siparisFiyatKorumasiGoruldu()) return true;
+  const g = typeof kullaniciMaliGormeOzeti === "function" ? kullaniciMaliGormeOzeti(kullanici) : "?";
+  if (g === "?") return false;
+  if (tip === "Satış") return g.includes("S");
+  if (tip === "Alış") return g.includes("A");
+  return g.includes("A") && g.includes("S");
+}
+// Kalem tutarının durumu: "gizli" | "bozuk" | "tamam" (200 `tutarDurumu` sözleşmesi).
+function siparisKalemFiyatDurumu(k) { return siparisFiyatGizliMi(k) ? "gizli" : tutarDurumu(k, "birimFiyat"); }
+// Kalemler toplamı taşıyıcısı { toplam, durum } (miktar × birim fiyat). Gizli / bozuk kalem toplamı bozar, kısmi toplam gösterilmez.
+function siparisKalemToplami(kalemler) {
+  return (kalemler || []).reduce((acc, k) => gizliToplamEkle(acc, siparisKalemFiyatDurumu(k), (Number(k.miktar) || 0) * (Number(k.birimFiyat) || 0)), null)
+    || { toplam: 0, durum: "tamam" };
+}
+// Birim fiyat hücresi: gizliyse "gizli", değilse `bicim(fiyat)`.
+function siparisFiyatMetni(k, bicim) { return siparisFiyatGizliMi(k) ? GIZLI_HUCRE : bicim(k ? k.birimFiyat : undefined); }
+
 // SESLİ SİPARİŞ KALDIRILDI (v1.639.0, denetim): düğme Anthropic API'ye anahtarsız istek atıyordu (her zaman 401,
 // hiç çalışmadı) ve bütün cari ünvanlarıyla ürün adlarını dışarı gönderiyordu — proje kuralı: dışarıya veri gönderen
 // AI/servis entegrasyonu yok. Klavyenin dikte tuşu metin kutularında zaten çalışıyor.

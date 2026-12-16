@@ -395,13 +395,18 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
     g.hucreler[k.beden || ""] = (g.hucreler[k.beden || ""] || 0) + (k.miktar || 0);
     g.notlar = [...(g.notlar || []), ...kalemNotlari(k)];      // renk bazlı notlar (v1.470.0 / v1.476.0)
     g.toplam += k.miktar || 0;
-    g.tutar += (k.miktar || 0) * (k.birimFiyat || 0);
+    // 7b-2 (17 Aralık): gizli sipariş fiyatı (320 `siparisFiyatGizliMi`) 0 sayılmaz — satırın birim fiyatı / tutarı, modelin, para
+    // biriminin ve ödeme özetinin toplamı "gizli" yazar (PDF / WhatsApp / e-posta aynı HTML'den). Kısmi toplam basılmaz.
+    if (siparisFiyatGizliMi(k)) g.fiyatGizli = true;
+    else g.tutar += (k.miktar || 0) * (k.birimFiyat || 0);
     if (g.birimFiyat !== k.birimFiyat) g.birimFiyat = null; // farklı fiyatlar → "çeşitli"
   });
   const para = (v, pb) => `${Number(v || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb || ""}`;
   const toplamAdet = gruplar.reduce((t, g) => t + g.toplam, 0);
   const pbToplam = {};
+  const pbGizli = new Set(gruplar.filter((g) => g.fiyatGizli).map((g) => g.paraBirimi));
   gruplar.forEach((g) => { pbToplam[g.paraBirimi] = (pbToplam[g.paraBirimi] || 0) + g.tutar; });
+  const pbPara = (pb, v) => (pbGizli.has(pb) ? GIZLI_HUCRE : para(v, pb));
   const resimBul = (g) => { const u = (stok || []).find((x) => x.ad === g.urunAd); return u ? (((u.renkResimleri || {})[g.renk]) || u.kapakResmi || "") : ""; };
   // MODEL MODEL GRUPLU (v1.510.0 — kullanıcı: "Siparişteki gibi model model gruplandırarak yazsın").
   // Renk satırları modele göre toplanıyor (ilk görünüş sırası korunur). Resim modelin kapağı (yoksa ilk
@@ -421,7 +426,7 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
     m.renkler.push(g);
   });
   const modelResmi = (m) => { const u = (stok || []).find((x) => x.ad === m.urunAd); return (u && u.kapakResmi) || resimBul(m.renkler[0]) || ""; };
-  const modelPbToplam = (m) => { const t = {}; m.renkler.forEach((g) => { t[g.paraBirimi] = (t[g.paraBirimi] || 0) + g.tutar; }); return Object.entries(t).map(([pb, v]) => para(v, pb)).join(" + "); };
+  const modelPbToplam = (m) => { if (m.renkler.some((g) => g.fiyatGizli)) return GIZLI_HUCRE; const t = {}; m.renkler.forEach((g) => { t[g.paraBirimi] = (t[g.paraBirimi] || 0) + g.tutar; }); return Object.entries(t).map(([pb, v]) => para(v, pb)).join(" + "); };
   // BAĞLI ÖDEMELER (v1.615.0 — kullanıcı: "Sipariş yazdırda siparişin altında bağlantılı ödeme görünsün"). Siparişe bağlı
   // tahsilatlar (satış) / ödemeler (alış): tarih · fiş no · kasa/banka · tutar; altta Ödenen ve (tek para birimli
   // siparişte) Kalan. Kaynak sipariş kartındakiyle aynı: `siparisOdemeOzeti` (320). Ödeme yoksa bölüm hiç çizilmez.
@@ -429,7 +434,7 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
     if (teklif) return "";   // teklifin bağlı tahsilatı olmaz
     const pbler = Object.keys(pbToplam);
     const siparisPB = pbler.length === 1 ? pbler[0] : null;
-    const genelToplam = siparisPB ? pbToplam[siparisPB] : 0;
+    const genelToplam = siparisPB ? (pbGizli.has(siparisPB) ? NaN : pbToplam[siparisPB]) : 0;
     const oz = siparisOdemeOzeti(siparis, cari, genelToplam, siparisPB);
     if (!oz.odemeler.length) return "";
     // TOPLAMDAN DÜŞÜLÜR, BELİRGİN (v1.617.0 — kullanıcı, SAT-1008 PDF'i: "Bu tahsilat sipariş toplamından düşmesi
@@ -455,7 +460,7 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
       <table style="width:100%;border-collapse:collapse"><tbody>
         <tr style="background:#F6F1E8">
           <td style="font-size:13px;font-weight:700;padding:7px 10px;border-bottom:1px solid #ccc">Sipariş toplamı</td>
-          <td class="mono" style="font-size:14px;font-weight:700;padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #ccc">${Object.entries(pbToplam).map(([pb, v]) => para(v, pb)).join(" + ")}</td>
+          <td class="mono" style="font-size:14px;font-weight:700;padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #ccc">${Object.entries(pbToplam).map(([pb, v]) => pbPara(pb, v)).join(" + ")}</td>
         </tr>
         ${satirlar}
         ${kalanVar ? `<tr data-cikti-kalan="${Number.isNaN(oz.kalan) ? GIZLI_HUCRE : oz.kalan}" style="background:#FFF1B8">
@@ -507,8 +512,8 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
           <td class="mono" style="font-weight:700">${esc(olcuGoster(g.renk))}${notlariTekille(g.notlar || []).map((n) => `<div style="font-family:-apple-system,'Segoe UI',sans-serif;font-size:10px;font-weight:400;color:#7A6A50">${n.proses ? `<b>${esc(n.proses)}:</b> ` : ""}${esc(n.metin)}</div>`).join("")}</td>
           ${mBedenler.map((b) => `<td class="mono" style="text-align:center">${g.hucreler[b] || "—"}</td>`).join("")}
           <td class="mono" style="text-align:right;font-weight:700;border-left:1px dashed #999;white-space:nowrap">${g.toplam} ${esc(g.birim)}</td>
-          <td class="mono" style="text-align:right;white-space:nowrap">${g.birimFiyat == null ? "çeşitli" : para(g.birimFiyat, g.paraBirimi)}</td>
-          <td class="mono" style="text-align:right;white-space:nowrap">${para(g.tutar, g.paraBirimi)}</td>
+          <td class="mono" style="text-align:right;white-space:nowrap">${g.fiyatGizli ? GIZLI_HUCRE : g.birimFiyat == null ? "çeşitli" : para(g.birimFiyat, g.paraBirimi)}</td>
+          <td class="mono" style="text-align:right;white-space:nowrap">${g.fiyatGizli ? GIZLI_HUCRE : para(g.tutar, g.paraBirimi)}</td>
         </tr>`).join("")}
         ${cok ? `<tr data-model-toplam="${esc(m.urunAd)}" style="border-top:2px solid #bbb;background:#F6F1E8;font-weight:700">
           <td style="font-size:11px">Toplam</td>
@@ -521,7 +526,7 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
     <table data-genel-toplam="1" style="width:100%;border-collapse:collapse;margin-top:4px"><tbody><tr style="border-top:2px solid #33281C;font-weight:700">
       <td style="text-align:right;font-size:13px">Genel toplam${modeller.length > 1 ? ` · ${modeller.length} model` : ""}</td>
       <td class="mono" style="text-align:right;width:110px;font-size:13px">${toplamAdet}${gruplar[0] && gruplar.every((g) => g.birim === gruplar[0].birim) ? ` ${esc(gruplar[0].birim)}` : ""}</td>
-      <td class="mono" style="text-align:right;width:160px;font-size:13px">${Object.entries(pbToplam).map(([pb, v]) => para(v, pb)).join(" + ")}</td>
+      <td class="mono" style="text-align:right;width:160px;font-size:13px">${Object.entries(pbToplam).map(([pb, v]) => pbPara(pb, v)).join(" + ")}</td>
     </tr></tbody></table>
     ${teklif && kdvAktifMi(f) ? (() => {
       // KDV DİPNOTU (teklif): kalem KDV oranlarından (326 `teklifToplami`) para birimi başına matrah · KDV · KDV dahil toplam.

@@ -213,6 +213,10 @@ function usePlanlama(d) {
     uretim, stok, tanimlar, siparisler, cariler, stokRezervasyonlari, showToast,
     setUretim, setSiparisler, setStokRezervasyonlari, setStok, cop,
   } = d;
+  // 7b-2 (17 Aralık): satın alma planlaması yeni ALIŞ kalemine ürünün alış fiyatını yazar. Bu kullanıcı alış siparişi fiyatını görmüyorsa
+  // (320 `siparisTipFiyatGorur`; görme özeti oturumun Tanımlar kaydından — sunucuyla aynı eşleşme) fiyat alanı hiç oluşmaz (`gizliAlanlar`);
+  // yazılsaydı sunucu KR168 ile bütün planlamayı reddederdi. Fiyatı yetkili kullanıcı sonra girer. Koruma görülmediyse bugünkü davranış.
+  const alisFiyatAlani = useCallback((deger) => (siparisTipFiyatGorur(_oturumTanimKullanicisi(tanimlar), "Alış") ? { birimFiyat: deger } : { gizliAlanlar: ["fiyat"] }), [tanimlar]);
 
 // ÜRETİM PLANLAMA — SUNUCU YOLU (v1.744.221, 174 `uretim_planla`). Plan bugünkü kurallarla yerelde hesaplanır (uretimPlaniKur), numara yerine
 // yer tutucuyla; sunucu emir + kalem bağı / bölme + rezervasyonu TEK işlemde yazar ve numarayı verir. Ancak "yazıldı" yanıtından sonra ekran,
@@ -372,7 +376,7 @@ const planlaSatinAlma = useCallback((satisSiparisId, girdiler, cariId, secenek) 
       const grup = ayriAyri ? `${k.urunId}|${k.renk}` : "tek";
       alisKalemleri.push({
         id: uid("kalem"), urunId: k.urunId, urunAd: k.urunAd, birim: k.birim,
-        renk: k.renk, beden: k.beden, miktar, birimFiyat: (urun && urun.alisFiyati) || 0, karsilanan: 0,
+        renk: k.renk, beden: k.beden, miktar, ...alisFiyatAlani((urun && urun.alisFiyati) || 0), karsilanan: 0,
         _grup: grup,
       });
       referanslar[k.id] = miktar;
@@ -440,7 +444,7 @@ const planlaSatinAlma = useCallback((satisSiparisId, girdiler, cariId, secenek) 
       : `${yeniAlislar.length} alış siparişi oluşturuldu (${yeniAlislar[0].siparisNo} – ${yeniAlislar[yeniAlislar.length - 1].siparisNo})`);
     return nextSiparisler;
   });
-}, [stok, showToast, cop]);
+}, [stok, showToast, cop, alisFiyatAlani]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)
 
 // HAMMADDE SATIN ALMA — Planlama > Sipariş İhtiyaç Planlama ekranından çağrılır.
 // planlaSatinAlma'dan (mamul satın alma) BİLİNÇLİ OLARAK ayrı tutulmuştur; ikisi farklı şeylerdir:
@@ -491,7 +495,7 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
         urunAd: t.hammaddeAd || (urun ? urun.ad : ""),
         birim: t.birim || (urun ? urun.birim : ""),
         renk: t.renk, beden: t.beden, miktar: t.miktar,
-        birimFiyat: (urun && urun.alisFiyati) || 0,
+        ...alisFiyatAlani((urun && urun.alisFiyati) || 0),
         karsilanan: 0,
         rezervasyonlar,
       };
@@ -533,7 +537,7 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
     );
     return next;
   });
-}, [stok, showToast, cop]);
+}, [stok, showToast, cop, alisFiyatAlani]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)
 
   return { planlaUretim, planlaSatinAlma, planlaHammaddeSatinAlma };
 }

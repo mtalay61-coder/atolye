@@ -1,0 +1,265 @@
+# K16 — sipariş kalem fiyatı, sunucu yolları; kip sonra; şablon den210y_m7g_boz; istemci 1.744.938
+# paket VAR (M7b2), bayrak AÇIK
+# aşama 1: yazma yolları — okuma AÇIK (bayrak açık, tablo hakkı geri verildi)
+{"grup":"D1","kim":"cg","ad":"PATCH fiyat","tamam":false,"kod":"42501","sonra":null}
+{"grup":"D2","kim":"cg","ad":"POST yeni kalem","tamam":false,"kod":"42501"}
+{"grup":"D1","kim":"s","ad":"PATCH fiyat","tamam":false,"kod":"42501","sonra":null}
+{"grup":"D2","kim":"s","ad":"POST yeni kalem","tamam":false,"kod":"42501"}
+{"grup":"D1","kim":"yon","ad":"PATCH fiyat","tamam":false,"kod":"42501","sonra":null}
+{"grup":"D2","kim":"yon","ad":"POST yeni kalem","tamam":false,"kod":"42501"}
+{"grup":"A1","kim":"cg","kalem":"k16-ks1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A2","kim":"cg","kalem":"k16-ks1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"cg","kalem":"k16-ks1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"cg","kalem":"k16-ks1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"cg","kalem":"k16-ks1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"cg","kalem":"k16-ks1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A7","kim":"cg","kalem":"k16-ks1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A1","kim":"cg","kalem":"k16-ka1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A2","kim":"cg","kalem":"k16-ka1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"cg","kalem":"k16-ka1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"cg","kalem":"k16-ka1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"cg","kalem":"k16-ka1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"cg","kalem":"k16-ka1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A7","kim":"cg","kalem":"k16-ka1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A1","kim":"cg","kalem":"k16-kx1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A2","kim":"cg","kalem":"k16-kx1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"cg","kalem":"k16-kx1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"cg","kalem":"k16-kx1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"cg","kalem":"k16-kx1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"cg","kalem":"k16-kx1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A7","kim":"cg","kalem":"k16-kx1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A1","kim":"cg","kalem":"k16-kn1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A2","kim":"cg","kalem":"k16-kn1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"cg","kalem":"k16-kn1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"cg","kalem":"k16-kn1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"cg","kalem":"k16-kn1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"cg","kalem":"k16-kn1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A7","kim":"cg","kalem":"k16-kn1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A1","kim":"c","kalem":"k16-ks1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A2","kim":"c","kalem":"k16-ks1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"c","kalem":"k16-ks1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"c","kalem":"k16-ks1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"c","kalem":"k16-ks1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"c","kalem":"k16-ks1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A7","kim":"c","kalem":"k16-ks1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A1","kim":"c","kalem":"k16-ka1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A2","kim":"c","kalem":"k16-ka1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"c","kalem":"k16-ka1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"c","kalem":"k16-ka1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"c","kalem":"k16-ka1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"c","kalem":"k16-ka1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A7","kim":"c","kalem":"k16-ka1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A1","kim":"c","kalem":"k16-kx1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A2","kim":"c","kalem":"k16-kx1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"c","kalem":"k16-kx1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"c","kalem":"k16-kx1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"c","kalem":"k16-kx1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"c","kalem":"k16-kx1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A7","kim":"c","kalem":"k16-kx1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A1","kim":"c","kalem":"k16-kn1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A2","kim":"c","kalem":"k16-kn1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"c","kalem":"k16-kn1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"c","kalem":"k16-kn1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"c","kalem":"k16-kn1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"c","kalem":"k16-kn1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A7","kim":"c","kalem":"k16-kn1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A1","kim":"s","kalem":"k16-ks1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A2","kim":"s","kalem":"k16-ks1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"s","kalem":"k16-ks1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"s","kalem":"k16-ks1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A5","kim":"s","kalem":"k16-ks1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"s","kalem":"k16-ks1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A7","kim":"s","kalem":"k16-ks1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A1","kim":"s","kalem":"k16-ka1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A2","kim":"s","kalem":"k16-ka1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"s","kalem":"k16-ka1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"s","kalem":"k16-ka1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"s","kalem":"k16-ka1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ka1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"s","kalem":"k16-ka1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A7","kim":"s","kalem":"k16-ka1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":false}
+{"grup":"A1","kim":"s","kalem":"k16-kx1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A2","kim":"s","kalem":"k16-kx1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"s","kalem":"k16-kx1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"s","kalem":"k16-kx1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"s","kalem":"k16-kx1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"s","kalem":"k16-kx1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A7","kim":"s","kalem":"k16-kx1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A1","kim":"s","kalem":"k16-kn1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A2","kim":"s","kalem":"k16-kn1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"s","kalem":"k16-kn1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"s","kalem":"k16-kn1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"s","kalem":"k16-kn1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"s","kalem":"k16-kn1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A7","kim":"s","kalem":"k16-kn1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A1","kim":"a","kalem":"k16-ks1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A2","kim":"a","kalem":"k16-ks1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"a","kalem":"k16-ks1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"a","kalem":"k16-ks1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"a","kalem":"k16-ks1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-ks1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"a","kalem":"k16-ks1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A7","kim":"a","kalem":"k16-ks1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":false}
+{"grup":"A1","kim":"a","kalem":"k16-ka1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A2","kim":"a","kalem":"k16-ka1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"a","kalem":"k16-ka1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"a","kalem":"k16-ka1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A5","kim":"a","kalem":"k16-ka1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"a","kalem":"k16-ka1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A7","kim":"a","kalem":"k16-ka1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A1","kim":"a","kalem":"k16-kx1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A2","kim":"a","kalem":"k16-kx1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"a","kalem":"k16-kx1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"a","kalem":"k16-kx1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"a","kalem":"k16-kx1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kx1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"a","kalem":"k16-kx1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A7","kim":"a","kalem":"k16-kx1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":false}
+{"grup":"A1","kim":"a","kalem":"k16-kn1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A2","kim":"a","kalem":"k16-kn1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A3","kim":"a","kalem":"k16-kn1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A4","kim":"a","kalem":"k16-kn1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A5","kim":"a","kalem":"k16-kn1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; kalem fiyatı gönderilemez (kalem k16-kn1). Hiçbir kayıt değişmedi.","sonraFiyat":null,"gorur":false}
+{"grup":"A6","kim":"a","kalem":"k16-kn1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A7","kim":"a","kalem":"k16-kn1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":false}
+{"grup":"A1","kim":"as","kalem":"k16-ks1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A2","kim":"as","kalem":"k16-ks1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"as","kalem":"k16-ks1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"as","kalem":"k16-ks1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A5","kim":"as","kalem":"k16-ks1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"as","kalem":"k16-ks1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A7","kim":"as","kalem":"k16-ks1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A1","kim":"as","kalem":"k16-ka1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A2","kim":"as","kalem":"k16-ka1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"as","kalem":"k16-ka1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"as","kalem":"k16-ka1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A5","kim":"as","kalem":"k16-ka1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"as","kalem":"k16-ka1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A7","kim":"as","kalem":"k16-ka1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A1","kim":"as","kalem":"k16-kx1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":true}
+{"grup":"A2","kim":"as","kalem":"k16-kx1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"as","kalem":"k16-kx1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"as","kalem":"k16-kx1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"84848.48","gorur":true}
+{"grup":"A5","kim":"as","kalem":"k16-kx1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"as","kalem":"k16-kx1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":true}
+{"grup":"A7","kim":"as","kalem":"k16-kx1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":true}
+{"grup":"A1","kim":"as","kalem":"k16-kn1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":true}
+{"grup":"A2","kim":"as","kalem":"k16-kn1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"as","kalem":"k16-kn1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"as","kalem":"k16-kn1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"85858.58","gorur":true}
+{"grup":"A5","kim":"as","kalem":"k16-kn1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"as","kalem":"k16-kn1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":true}
+{"grup":"A7","kim":"as","kalem":"k16-kn1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":true}
+{"grup":"A1","kim":"yon","kalem":"k16-ks1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A2","kim":"yon","kalem":"k16-ks1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"yon","kalem":"k16-ks1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"yon","kalem":"k16-ks1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A5","kim":"yon","kalem":"k16-ks1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"yon","kalem":"k16-ks1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A7","kim":"yon","kalem":"k16-ks1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"81818.18","gorur":true}
+{"grup":"A1","kim":"yon","kalem":"k16-ka1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A2","kim":"yon","kalem":"k16-ka1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"yon","kalem":"k16-ka1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"yon","kalem":"k16-ka1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A5","kim":"yon","kalem":"k16-ka1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"yon","kalem":"k16-ka1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A7","kim":"yon","kalem":"k16-ka1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"83838.38","gorur":true}
+{"grup":"A1","kim":"yon","kalem":"k16-kx1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":true}
+{"grup":"A2","kim":"yon","kalem":"k16-kx1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"yon","kalem":"k16-kx1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"yon","kalem":"k16-kx1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"84848.48","gorur":true}
+{"grup":"A5","kim":"yon","kalem":"k16-kx1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"yon","kalem":"k16-kx1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":true}
+{"grup":"A7","kim":"yon","kalem":"k16-kx1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"84848.48","gorur":true}
+{"grup":"A1","kim":"yon","kalem":"k16-kn1","ad":"eksik fiyat (yalnız miktar; fiyat anahtarı yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":true}
+{"grup":"A2","kim":"yon","kalem":"k16-kn1","ad":"açık null fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":null,"gorur":true}
+{"grup":"A3","kim":"yon","kalem":"k16-kn1","ad":"açık sıfır fiyat","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"0","gorur":true}
+{"grup":"A4","kim":"yon","kalem":"k16-kn1","ad":"kâhin: doğru tahmin (aynı değer)","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"85858.58","gorur":true}
+{"grup":"A5","kim":"yon","kalem":"k16-kn1","ad":"kâhin: yanlış tahmin","fiyatGonderildi":true,"tamam":true,"sonraFiyat":"1","gorur":true}
+{"grup":"A6","kim":"yon","kalem":"k16-kn1","ad":"istemci satırı: fiyatı okunmamış kalem (birimFiyat yok)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":true}
+{"grup":"A7","kim":"yon","kalem":"k16-kn1","ad":"istemci satırı: sunucu gizli dedi (gizliAlanlar)","fiyatGonderildi":false,"tamam":true,"sonraFiyat":"85858.58","gorur":true}
+{"grup":"A8","kim":"cg","ad":"bekleyen yeniden gönderim (aynı yük iki kez)","tamam":true,"sonra":{"fiyat":"82828.28","miktar":"13","para_birimi":"TRY"}}
+{"grup":"A8","kim":"s","ad":"bekleyen yeniden gönderim (aynı yük iki kez)","tamam":true,"sonra":{"fiyat":"82828.28","miktar":"13","para_birimi":"TRY"}}
+{"grup":"A11","kim":"cg","ad":"kâhin: gerçek 0, açık 0","tamam":false,"kod":"KR168","sonra":null}
+{"grup":"A11","kim":"cg","ad":"kâhin: gerçek boş, açık boş","tamam":false,"kod":"KR168","sonra":null}
+{"grup":"A11","kim":"s","ad":"kâhin: gerçek 0, açık 0","tamam":true,"sonra":{"fiyat":"0","miktar":"1","para_birimi":"TRY"}}
+{"grup":"A11","kim":"s","ad":"kâhin: gerçek boş, açık boş","tamam":true,"sonra":{"fiyat":null,"miktar":"1","para_birimi":"TRY"}}
+{"grup":"A9","kim":"cg","ad":"yeni kalem fiyat 0","tamam":true,"sonra":{"fiyat":"0","miktar":"1","para_birimi":"TRY"}}
+{"grup":"A9","kim":"cg","ad":"yeni kalem dolu fiyat","tamam":false,"kod":"KR168","sonra":null}
+{"grup":"A9","kim":"cg","ad":"yeni kalem fiyatsız","tamam":true,"sonra":{"fiyat":null,"miktar":"1","para_birimi":"TRY"}}
+{"grup":"A9","kim":"s","ad":"yeni kalem fiyat 0","tamam":true,"sonra":{"fiyat":"0","miktar":"1","para_birimi":"TRY"}}
+{"grup":"A9","kim":"s","ad":"yeni kalem dolu fiyat","tamam":true,"sonra":{"fiyat":"5000","miktar":"1","para_birimi":"TRY"}}
+{"grup":"A9","kim":"s","ad":"yeni kalem fiyatsız","tamam":true,"sonra":{"fiyat":null,"miktar":"1","para_birimi":"TRY"}}
+{"grup":"A10","kim":"cg","ad":"kalem silme (fiziksel)","tamam":true,"arsivde":1}
+{"grup":"G1","kim":"cg","ad":"çöpten geri alma: fiyatsız kopya geri yazıldı","tamam":true,"sonra":{"fiyat":"82828.28","miktar":"10","para_birimi":"TRY"}}
+{"grup":"G1","kim":"s","ad":"çöpten geri alma: fiyatsız kopya geri yazıldı","tamam":true,"sonra":{"fiyat":"82828.28","miktar":"10","para_birimi":"TRY"}}
+{"grup":"Y1","kim":"a","ad":"fiyatlı Satış siparişinin türünü Alış yapma (yazar: sunucu işlevi, oturum JWT'si)","tamam":false,"kod":"KR168"}
+{"grup":"Y2","kim":"a","ad":"Satış kalemini Alış siparişine taşıma (fiyat anahtarı yok)","tamam":false,"kod":"KR168"}
+{"grup":"Y1","kim":"as","ad":"fiyatlı Satış siparişinin türünü Alış yapma (yazar: sunucu işlevi, oturum JWT'si)","tamam":true}
+{"grup":"Y2","kim":"as","ad":"Satış kalemini Alış siparişine taşıma (fiyat anahtarı yok)","tamam":true}
+{"grup":"P1","kim":"cg","ad":"üretim planlama (kısmi, kalem bölünür)","tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; yeni kaleme fiyat yazılamaz (kalem k16-kl-yeni). Hiçbir kayıt değişmedi.","sonra":null,"SORUN":"beklenmeyen sonuç"}
+{"grup":"P1","kim":"s","ad":"üretim planlama (kısmi, kalem bölünür)","tamam":true,"sonra":[{"id":"k16-kl-yeni","fiyat":"100","miktar":"5"},{"id":"kl-inc-41","fiyat":"100","miktar":"1"}]}
+{"grup":"T1","kim":"cg","ad":"Satış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; siparişe bağlı mali kayıt (teslim / cari fişi tutarı) oluşturulamaz. Hiçbir kayıt değişmedi.","fiyatGorur":false}
+{"grup":"T1","kim":"cg","ad":"Alış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; siparişe bağlı mali kayıt (teslim / cari fişi tutarı) oluşturulamaz. Hiçbir kayıt değişmedi.","fiyatGorur":false}
+{"grup":"T1","kim":"c","ad":"Satış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; siparişe bağlı mali kayıt (teslim / cari fişi tutarı) oluşturulamaz. Hiçbir kayıt değişmedi.","fiyatGorur":false}
+{"grup":"T1","kim":"c","ad":"Alış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; siparişe bağlı mali kayıt (teslim / cari fişi tutarı) oluşturulamaz. Hiçbir kayıt değişmedi.","fiyatGorur":false}
+{"grup":"T1","kim":"s","ad":"Satış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":true,"fiyatGorur":true}
+{"grup":"T1","kim":"s","ad":"Alış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; siparişe bağlı mali kayıt (teslim / cari fişi tutarı) oluşturulamaz. Hiçbir kayıt değişmedi.","fiyatGorur":false}
+{"grup":"T1","kim":"cs","ad":"Satış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":true,"fiyatGorur":true}
+{"grup":"T1","kim":"cs","ad":"Alış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; siparişe bağlı mali kayıt (teslim / cari fişi tutarı) oluşturulamaz. Hiçbir kayıt değişmedi.","fiyatGorur":false}
+{"grup":"T1","kim":"a","ad":"Satış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":false,"kod":"KR168","ileti":"KR168: Bu siparişin fiyatını görme izniniz yok; siparişe bağlı mali kayıt (teslim / cari fişi tutarı) oluşturulamaz. Hiçbir kayıt değişmedi.","fiyatGorur":false}
+{"grup":"T1","kim":"a","ad":"Alış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":true,"fiyatGorur":true}
+{"grup":"T1","kim":"yon","ad":"Satış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":true,"fiyatGorur":true}
+{"grup":"T1","kim":"yon","ad":"Alış siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)","tamam":true,"fiyatGorur":true}
+# aşama 2: okuma yolları — okuma KAPALI (paketin bayrak hâli)
+{"grup":"R1","kim":"yon","ad":"doğrudan okuma select=* (PostgREST)","tamam":false,"kod":"42501","gorunen":[]}
+{"grup":"R2","kim":"yon","ad":"maskeli okuma siparis_kalemleri_oku","tamam":true,"gorunen":["k16-ks1","k16-ks2","k16-ka1","k16-kx1","k16-kn1"],"gizliIsaret":[]}
+{"grup":"R3","kim":"yon","ad":"fiyatsız sütun listesiyle doğrudan okuma","tamam":true,"satir":5}
+{"grup":"R1","kim":"cg","ad":"doğrudan okuma select=* (PostgREST)","tamam":false,"kod":"42501","gorunen":[]}
+{"grup":"R2","kim":"cg","ad":"maskeli okuma siparis_kalemleri_oku","tamam":true,"gorunen":[],"gizliIsaret":["k16-ka1","k16-kn1","k16-ks1","k16-ks2","k16-kx1"]}
+{"grup":"R3","kim":"cg","ad":"fiyatsız sütun listesiyle doğrudan okuma","tamam":true,"satir":5}
+{"grup":"R1","kim":"c","ad":"doğrudan okuma select=* (PostgREST)","tamam":false,"kod":"42501","gorunen":[]}
+{"grup":"R2","kim":"c","ad":"maskeli okuma siparis_kalemleri_oku","tamam":true,"gorunen":[],"gizliIsaret":["k16-ka1","k16-kn1","k16-ks1","k16-ks2","k16-kx1"]}
+{"grup":"R3","kim":"c","ad":"fiyatsız sütun listesiyle doğrudan okuma","tamam":true,"satir":5}
+{"grup":"R1","kim":"s","ad":"doğrudan okuma select=* (PostgREST)","tamam":false,"kod":"42501","gorunen":[]}
+{"grup":"R2","kim":"s","ad":"maskeli okuma siparis_kalemleri_oku","tamam":true,"gorunen":["k16-ks1","k16-ks2"],"gizliIsaret":["k16-ka1","k16-kn1","k16-kx1"]}
+{"grup":"R3","kim":"s","ad":"fiyatsız sütun listesiyle doğrudan okuma","tamam":true,"satir":5}
+{"grup":"R1","kim":"a","ad":"doğrudan okuma select=* (PostgREST)","tamam":false,"kod":"42501","gorunen":[]}
+{"grup":"R2","kim":"a","ad":"maskeli okuma siparis_kalemleri_oku","tamam":true,"gorunen":["k16-ka1"],"gizliIsaret":["k16-kn1","k16-ks1","k16-ks2","k16-kx1"]}
+{"grup":"R3","kim":"a","ad":"fiyatsız sütun listesiyle doğrudan okuma","tamam":true,"satir":5}
+{"grup":"R1","kim":"cs","ad":"doğrudan okuma select=* (PostgREST)","tamam":false,"kod":"42501","gorunen":[]}
+{"grup":"R2","kim":"cs","ad":"maskeli okuma siparis_kalemleri_oku","tamam":true,"gorunen":["k16-ks1","k16-ks2"],"gizliIsaret":["k16-ka1","k16-kn1","k16-kx1"]}
+{"grup":"R3","kim":"cs","ad":"fiyatsız sütun listesiyle doğrudan okuma","tamam":true,"satir":5}
+{"grup":"R1","kim":"as","ad":"doğrudan okuma select=* (PostgREST)","tamam":false,"kod":"42501","gorunen":[]}
+{"grup":"R2","kim":"as","ad":"maskeli okuma siparis_kalemleri_oku","tamam":true,"gorunen":["k16-ks1","k16-ks2","k16-ka1","k16-kx1","k16-kn1"],"gizliIsaret":[]}
+{"grup":"R3","kim":"as","ad":"fiyatsız sütun listesiyle doğrudan okuma","tamam":true,"satir":5}
+{"grup":"S1","kim":"cg","ad":"arsiv_oku: silinen sipariş kalemi","tamam":true,"fiyatGorundu":false}
+{"grup":"S1","kim":"s","ad":"arsiv_oku: silinen sipariş kalemi","tamam":true,"fiyatGorundu":true}
+{"grup":"S2","kim":"cg","ad":"cop_oku: çöpteki satış siparişi","tamam":true,"fiyatGorundu":false}
+{"grup":"S2","kim":"s","ad":"cop_oku: çöpteki satış siparişi","tamam":true,"fiyatGorundu":true}
+{"grup":"TF","kim":"cg","ad":"lst_belge(teklifler)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"cg","ad":"lst_belge(faturalar)","tamam":true,"gorunenIzler":["fkur","fnot"]}
+{"grup":"TF","kim":"cg","ad":"doğrudan lst_kayit select=*","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"cg","ad":"arsiv_oku (silinen teklif + fatura)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"cg","ad":"cop_oku (çöpteki teklif)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"c","ad":"lst_belge(teklifler)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"c","ad":"lst_belge(faturalar)","tamam":true,"gorunenIzler":["fkur","fnot"]}
+{"grup":"TF","kim":"c","ad":"doğrudan lst_kayit select=*","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"c","ad":"arsiv_oku (silinen teklif + fatura)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"c","ad":"cop_oku (çöpteki teklif)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"s","ad":"lst_belge(teklifler)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"s","ad":"lst_belge(faturalar)","tamam":true,"gorunenIzler":["fkur","fnot"]}
+{"grup":"TF","kim":"s","ad":"doğrudan lst_kayit select=*","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"s","ad":"arsiv_oku (silinen teklif + fatura)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"s","ad":"cop_oku (çöpteki teklif)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"cs","ad":"lst_belge(teklifler)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"cs","ad":"lst_belge(faturalar)","tamam":true,"gorunenIzler":["fkur","fnot"]}
+{"grup":"TF","kim":"cs","ad":"doğrudan lst_kayit select=*","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"cs","ad":"arsiv_oku (silinen teklif + fatura)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"cs","ad":"cop_oku (çöpteki teklif)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"yon","ad":"lst_belge(teklifler)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"TF","kim":"yon","ad":"lst_belge(faturalar)","tamam":true,"gorunenIzler":["fkur","fnot"]}
+{"grup":"TF","kim":"yon","ad":"doğrudan lst_kayit select=*","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"yon","ad":"arsiv_oku (silinen teklif + fatura)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red","fkur","fnot"]}
+{"grup":"TF","kim":"yon","ad":"cop_oku (çöpteki teklif)","tamam":true,"gorunenIzler":["kalemFiyati","kdv","tkur","tnot","red"]}
+{"grup":"B1","kim":"cg","ad":"bayrak kapalı: doğrudan okuma bugünkü gibi","tamam":true,"satir":5}
+{"grup":"B2","kim":"cg","ad":"bayrak kapalı: alt_yaz fiyat yazar (bugünkü kural)","tamam":true,"sonra":{"fiyat":"7","miktar":"10","para_birimi":"TRY"}}
+
+# özet: geçen 233 · kalan 1 · görmeyen rolün değiştirdiği fiyat (veri kaybı / yetkisiz değişiklik) 0

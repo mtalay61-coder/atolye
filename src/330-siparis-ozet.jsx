@@ -234,6 +234,11 @@ function FisToplamCeviriPaneli({ pbToplamlari, kurlar, deger, onDegistir, gomulu
 // Dönen `paraBirimi`, toplamın HANGİ birimde olduğunu söyler; dipnot bunu kullanarak birimleri
 // birbirine karıştırmadan ayrı ayrı toplar.
 function siparisOzetToplami(siparis, kurlar) {
+  // 7b-2: gizli fiyatlı kalem varsa toplam bilinmez — `gizli: true`, toplam NaN (çağıran "gizli" yazar; 0 sayılmaz, toplamlara katılmaz).
+  if ((siparis.kalemler || []).some(siparisFiyatGizliMi)) {
+    const pb = siparis.kayitParaBirimi || ((siparis.kalemler[0] || {}).paraBirimi) || "TRY";
+    return { toplam: NaN, paraBirimi: pb, sembol: PARA_SEMBOLU[pb] || pb, karisik: false, gizli: true };
+  }
   if (siparis.kayitParaBirimi) {
     const birlesikKurlar = { ...(kurlar || {}), ...(siparis.kayitKurlari || {}) };
     const pbToplamlariOzet = {};
@@ -509,7 +514,7 @@ function SiparisOzetSatiri({ siparis, cariler, onAc, onTamEkran, tumSiparisler, 
         {siparis.durum}
       </span>
       <span className="mono" style={{ marginLeft: "auto", fontWeight: 700, fontSize: 14 }}>
-        {toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} {toplamSembol2}
+        {ozetToplam.gizli ? GIZLI_HUCRE : `${toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${toplamSembol2}`}
       </span>
       {/* TEDARİK DURUMU satırın EN SAĞINDA — listeyi tararken en çok bakılan bilgi budur:
           "bu sipariş nerede?". Üretimdeyse hangi proseste olduğu ve kaçıncı adımda olduğu yazar

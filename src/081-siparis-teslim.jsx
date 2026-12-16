@@ -52,6 +52,18 @@ function useSiparisTeslim(d) {
 // Sunucu yazınca numara yerleşir, ekran güncellenir; yazamazsa hiçbir şey değişmez (çağıran false alır, koli listede kalır).
 const siparisTeslimSunucuyaKes = useCallback(async ({ hesap, defterKaydi, koliIdler }) => {
   const { sonuc, islenenler, fisGovdesi2, siparis, nextSiparisler, etkilenenIdler, yeniSayac, tumuTam, rezervasyonUyarisi, fazlaOnayi } = hesap;
+  // SİPARİŞ FİYATI GİZLİ (7b-2): teslim mali işlemdir — cari satırının tutarı kalem fiyatından hesaplanır; fiyatı görmeyen kullanıcının
+  // hesabı 0 / NaN olurdu. Sunucu (M7b2 `mg_siparis_mali_koru`) zaten KR168 ile bütün fişi reddeder (stok + cari + kalem tek işlemde, hiçbir
+  // şey yazılmaz); burada istek gönderilmeden aynı karar açık iletiyle verilir. Fiziksel adımlar (koli, rezervasyon) değişmez.
+  const gizliKalem = (islenenler || []).find((k) => {
+    const sp = (siparisler || []).find((x) => x.id === (k._siparisId || siparis.id));
+    const kl = sp && (sp.kalemler || []).find((x) => x.id === k.kalemId);
+    return kl && siparisFiyatGizliMi(kl);
+  });
+  if (gizliKalem) {
+    showToast("Teslim kaydedilmedi: bu siparişin fiyatını görme izniniz yok. Teslim cariye tutar yazan mali işlemdir — fiyat görme izni olan bir kullanıcı yapmalı. Hiçbir değişiklik yapılmadı.");
+    return false;
+  }
   const kullaniciAd = (aktifKullanici && aktifKullanici.ad) || null;
   const zaman = new Date().toISOString();
   const { yuk, kimlikler, cariHareketleri, etkSiparis } = siparisTeslimSunucuYuku({ siparis, fisGovdesi2, sonuc, islenenler, defterKaydi,

@@ -97,7 +97,8 @@ useEffect(() => {
           // 7b-1 (17 Aralık, 937): cari tutar gizliliğinin maskeli okumaları da (cari hareketleri, fiş listesi, muhasebe, fiş defteri) mali yol
           // sayılır — önce yalnız ürün okuması bakılıyordu; yalnız 'cari' bayrağı açık kurulumda etiket hiç yazılmıyor, eski tam cari kopyası
           // bekleyen varken belleğe giriyordu (K13 ÖNCE).
-          const maliYolGoruldu = ["urunler", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri"].some((t) => maskeliOkumaKullaniliyorMu(t));
+          // 7b-2 (17 Aralık, M7b2): sipariş kalem fiyatının maskeli okuması da (yalnız 'siparis' bayrağı açık kurulum) mali yol sayılır.
+          const maliYolGoruldu = ["urunler", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri"].some((t) => maskeliOkumaKullaniliyorMu(t));
           if (maliYolGoruldu || ((yerelSahipOku() || {}).maskeli === true)) {
             const simdikiMali = yerelSahipSimdiki(bulut.tanimlar, maliYolGoruldu);
             maliYerelGor = simdikiMali.gor;
