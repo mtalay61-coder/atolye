@@ -1,0 +1,25 @@
+# A1–A4 takımları birleşik kurulum şablonunda (17 Aralık; 241 A-3, görev 21) — YALNIZ YEREL
+# Şablon: test/temiz-kurulum/birlesik-sablon.sh → tk_birlesik_m70a = kur.sh §0–2 (zincirin kendi satırları) + den210y deneme verisi + M7-0a.
+# Karşılaştırma: aynı takım, aynı ortam değişkenleri, den210y_m70a şablonunda. Takımlar M1…M4'ü kendileri kurar; zincirin M1 sonrası adımları
+# (M7b1…M7b2, M5, sıkılaştırma eşleniği, 16, 6-fk, D1 açılışı) şablonda yok — bunlar a5.js / sina.js / dar-yetki.js / m7b1 sınamalarıyla ölçülü.
+# Paketler: M2 M2-ayirma · M3 M3-uretim · M4 = M4-mali M4-2 M4-3 M4-4 M4-5 M4-5b
+
+a1 (M2+M3+M4): birleşik 178 ✓ / 6 ✗ / 2 ⚠ · den210y_m70a 178 ✓ / 6 ✗ / 2 ⚠ · kalan listesi AYNI
+a1 (yalnız M2): birleşik 178 ✓ / 6 ✗ / 2 ⚠
+a1 (yalnız M1): birleşik 176 ✓ / 6 ✗ / 2 ⚠
+a2 (M3+M4, gruplar A,Y,T,G,R,K,I,V): birleşik 59 ✓ / 1 ✗ / 0 ⚠ · den210y_m70a 59 ✓ / 1 ✗ / 0 ⚠ · kalan listesi AYNI
+a3 (A3_M4 A3_M44 A3_M45 A3_M45B (bütün gruplar)): birleşik 260 ✓ / 0 ✗ / 0 ⚠ · den210y_m70a 260 ✓ / 0 ✗ / 0 ⚠ · kalan listesi AYNI
+a4 (A4_M44, K dışındaki gruplar): birleşik 119 ✓ / 0 ✗ · den210y_m70a 119 ✓ / 0 ✗ · kalan listesi AYNI
+
+KALANLAR (iki şablonda da birebir aynı — birleşik kurulumdan kaynaklanmıyor; takımın den210y deneme verisiyle uyumsuzluğu):
+  a1 ✗ B-8 eşleme önerisi her ürün için bir satır; eşleşmeyen 'eşleşmedi', tanımlanınca 'eşleşti' (ürüne yazmaz) — [{"urun_id":"ekr-bot","urun_birim_adi":"çift","durum":"eşleşmedi"},{"urun_id":"inc-bot","urun_birim_adi":"çift","durum":"eşle
+  a1 ✗ Ö-2a-2 açma sürerken eski yazma BEKLER, sonra reddedilir (hiçbir şey yazılmaz) — bekledi true · M2003
+  a1 ✗ S-3/0 D0 açıkken gerçek 089 alış grubu (stok fişi + mal taşıyan cari + bağlı peşin Ödeme) yazılır — Hareketin kasa/banka hesabı yok veya kapalı (K1) · önce stk_fis 1 · car_hareket 0 · kas_hareket 0 · stk_hareket 1 · siparis_kalemler
+  a1 ✗ S-3/2 D1 açıkken 089 grubu reddedilir (stok yarısı M2003) ve mali yarısı (cari + bağlı Ödeme + kasa) da YAZILMAZ — KR010 · stk_fis 1 · car_hareket 0 · kas_hareket 0 · stk_hareket 1 · siparis_kalemleri 2 → stk_fis 1 · car_hareket 0 · kas
+  a1 ✗ S-3/4 doğrudan yazma da: mal taşıyan cari satırı eklenemez / değiştirilemez / silinemez; ürünsüz satır mal satırına çevrilemez (M2080) — M2080,KABUL,KABUL,KABUL
+  a1 ✗ S-3/5 D1 açıkken bağımsız mali işlemler sürer: ürünsüz para fişi, kasa çıkışlı bağımsız Ödeme makbuzu ve onun iptali (fiş + cari + kasa iptal) — KABUL · KR010 · iptal P0002 Fiş bulunamadı: (yok)  · stk_fis 2 · car_hareket 1 · 
+  a2 ✗ BEKLENMEYEN HATA — error: D1'e geçilemez: 2 açık eski üretim var (eski modelde, D0'da kapatılmalı): SNM-R0 (aşama «Planlandı»), SNM-R1 (aşama «Planlandı») — tam liste: G2-eski-uretim-onkosul.sql (stk2_a4_acik_eski_uretim_v); dönem deği�
+  Neden (okundu): Ö-2a-2 boş stk_fis bekliyor, den210y fikstüründe 1 fiş var; S-3/0 fikstürde kasa hesabı yok (K1) → S-3/2, /4, /5 zincirleme;
+  B-8 fikstürde zc-deri baştan "eşleşti" görünüyor (sınamanın beklediği ilk durum ayrıntılı okunmadı). a2: M4-mali D1 önkoşulu (açık eski üretim SNM-R0/R1) — eski çıktı cikti/a2-m44-kurulu.txt'de de 59/1.
+  Düzeltilmedi (takım / fikstür işi; bu turun kapsamı dışı). 'A1 temiz' DENMEZ; denen: birleşik taban takımların sonucunu değiştirmiyor.
+ÖLÇÜLMEDİ: a4 K grubu (den_canli485 şablonu yok — kayıp); a1e / a2e / a3e* ekran takımları; a4d / a4o / a4h / a4s3 ayrı takımları.
