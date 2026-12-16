@@ -1124,3 +1124,86 @@ YAPILMADI (yazma kapısı/okuma kapsamı dışında; ayrı karar).
 ### 22.5 Durum
 Yazma tarafında ölçülen yollarda eksik/null tutar veya boş `ek` mevcut satırı değiştirmedi. Bu, 7b-1'in yalnız ön ölçümüdür: yazma
 bekçisi (madde 2) ve mali okuma kapanışı (madde 3–6) yapılmadı; cari/fiş mali gizliliği AÇIK iş olarak duruyor.
+
+## 23. Geri kazanım (16 Aralık) — 932 Tanımlar koşullu ilk oluşturma, M7b1 tablo ayrımı, K11 tutar yeniden gönderimi (istemci 1.744.932–934 ADAYLARI; YALNIZ YEREL)
+Çalışma ortamı yenilendi; işlenmemiş işler ve yerel PostgreSQL tabanları kayboldu. Kullanıcı: "yalnız yerel ortamı yeniden kurup
+zaten yetkilendirilmiş çalışmayı tamamlasın… Kaybolan sonuçlar tarihsel gözlem olarak kalsın; yeni kabul kanıtı yalnız yeniden
+üretilip kaydedilen çıktılar olsun." Bu bölümdeki her sayı yeniden üretilmiş ve depoya kaydedilmiş çıktıdandır (dal
+`claude/model2-yerel`, uygulama deposu). Kaybolan koşuların sayıları yalnız tarihsel gözlemdir; kabul kanıtı sayılmaz.
+
+### 23.1 Taban — depodan yeniden üretilmiş, farkları belgeli YEREL taban (canlıya bütünüyle hizalı SAYILMAZ)
+- `den210y` / `den210y_m70a`: `test/model2/den210y-kur.sh` depodaki SQL paketlerinden (paket başına kendi koruması, ilk hatada durur)
+  kurar; `den210y_m70a` = den210y + M7-0a. PostgreSQL erişimi yalnız bu geçici ortamın yerel bağlantısına açık (loopback), ağdan
+  parolasız erişim yok.
+- Parmak izi (`test/model2/cikti/den210y-parmak-izi.txt`): 209'un 20 işlevinin 19'u canlı envanterle aynı; `fis_satir_koru` eski
+  den210 tanımının birebiri (md5 `4cf33854…`); `surum_arttir` canlı envanterle aynı.
+- **Bilinen farklar (kullanıcı kuralı: sonuçlar bu farklarla okunur):** `uretim_sil` gövdesi canlıdan farklı (kaynağı depoda
+  bulunamadı, uydurulmadı); B3a tetikleyicisi 15 tablonun 12'sinde (eski / site tabloları yok); 207 yerelde çalışmadı (`gunluk.zaman`
+  metin); altı hizalama — `surum_arttir` + `*_surum` tetikleyicileri (gövde md5 doğrulandı), `tanimlar.surum` (seçim),
+  `uretim_atamalari.sonuc` jsonb (seçim), `uretim.ambalaj` jsonb (seçim), `uretim.olusturma` + `asama` varsayılanı (seçim; kanıt:
+  M3/A3 eski den210'da bu hâlle geçmişti), 197 kapı adımı `surum` tablosuz (seçim).
+
+### 23.2 932 — yeni cihazdan ilk Tanımlar oluşturma koşullu (uygulama commit `31e7d31d`)
+- Sorun: okuma satırsız dönünce ilk oluşturma `resolution=merge-duplicates` (upsert) ile gidiyor, sunucuda kayıt varsa onu bu cihazın
+  kopyasıyla değiştiriyordu. Düzeltme: ilk oluşturma `resolution=ignore-duplicates,return=representation`; boş dönüş = kayıt var →
+  `tanimSunucudaGoruldu`, uyarı, yazma durur (defterde kalır, başarı gösterilmez). Eski şema dalı değişmedi.
+- k10 (`test/inceleme/k10-tanim-otomatik-yazma-sonuc-931b-yeni.txt` / `-932.txt`): 931b 36/7 (yedisi de risk: merge-duplicates S1'i
+  değiştirdi, kullanıcı listesi boşaldı, T-YENI-BOS POST koşulsuz) → 932 43/0. 932 T-YENI: POST ignore-duplicates 201, sunucu md5 = S1,
+  değişiklik defterde, başarı iletisi yok. T-YENI-BOS: iki sürümde de 403 (b3a INSERT reddi), satır "0 yok".
+
+### 23.3 M7b1 — `fis_satir_koru` tablo ayrımı (commit `4ef9d30d`; §22.3'ün düzeltmesi)
+- `stok-v2/model2/M7b1-fis-satir-koru.sql`: varyant ve `bag_sil` istisnaları yalnız `tg_table_name = 'stk_hareket'` dalında, alanlar
+  `yeni_j ->>`'den; car / kas'a yeni istisna açılmadı; ortak `bag` istisnası, DELETE reddi, fiş kapısı, fişsiz INSERT, iptalin geri
+  açılmaması ve KR009 / 42501 aynen. Cari hareketlerin değişmezliği korunur; genel tutar düzenleme yolu açılmadı (düzeltme bağlı mali
+  belge yolundan, M4-4).
+- **Kurulum önkoşulu YALNIZ doğrulanmış eski gövdeyi kabul eder:** tam tanım md5 `4cf33854…` (eski den210) ya da M7b1 işareti; başka
+  hâlde hiçbir şey değiştirmez. **Geri alma** (`M7b1-fis-satir-koru-geri-al.sql`) eski gövdeyi md5 birebir `4cf33854…` olarak getirir;
+  M7b1 yokken durur (`test/model2/cikti/m7b1-fis-satir-koru-kurulum.txt`).
+- 27 dal (`test/model2/m7b1-satir-koru-sinama.sql`; `-once` / `-sonra-M7b1` / `-karsilastirma`): 12 car/kas denemesi 42703 → KR009
+  «Hareket değiştirilemez»; öbür 15 (11 stk dahil) önce = sonra; hiçbir satır değişmedi, üç tablonun md5'i önce = sonra. S8 / S9
+  `fis_bag_iz_koru` KR001 ile kapanır (fis_satir_koru'ya ulaşmadan); GEÇTİ satırları (car C8 ortak bag; stk varyant, bag, bag_sil)
+  korumanın izin verdiği istisnalar, deneme geri alındı.
+- Gerçek yol (`test/model2/m7b1-car-yazma-olcum.js`, `M7B1_SATIR=1`): önce / sonra tek fark "R1 fis_kes YENİ istek, AYNI satır kimliği,
+  tutar 0" 42703 → KR009; car_yaz yolları (KR010 / KR009 / M2080) ve doğrudan UPDATE (42501) değişmedi.
+
+### 23.4 K11 — eksik / gizli / boş tutarla yeniden gönderim (commit `d899d685` → 933, `02f9be8d` → 934)
+Düzenek `test/inceleme/k11-cari-eksik-alan-yeniden-gonderim.js`: gerçek istemci, gerçek PG köprüsü + IndexedDB köprüsü; değişiklik
+uygulamanın yazma yolundan; -Y fiş defteri kurulu (bugünkü ayar), -E eski yol, -K eski yol + ağ kesintisi → bekleyen defter → sayfa
+yenileme → şeritteki "Yeniden dene". SUNUCU-FIS: yeni mali kayıt, yük istemcinin `paraFisiYuku` işleviyle, `fis_kes` g7yon oturumu.
+
+| Sürüm | Sonuç | Ne gidiyordu |
+|---|---|---|
+| 932 (`-sonuc-932.txt`) | 119/10 | eksik ve gizli tutar şemada, ilk gönderimde ve bekleyen yeniden gönderimde **0** |
+| 933 (`-sonuc-933.txt`) | 129/0 (o turun çeşitleri) | eksik / gizli → yükte yok; ama **gizli olmayan boş tutar hâlâ 0** (seçimdi; kullanıcı reddetti) |
+| 933 yeni çeşitler (`-sonuc-933b.txt`) | E 49/11, K 52/11, SUNUCU-FIS 12/1 | boş (null / "") tutar 0; `kdvTutari` yokken null |
+| 934 (`-sonuc-934.txt`) | **328/0** | yok / gizli → yükte yok; null / "" → null; sayı (0 dahil) aynen; mali ek alanlarda aynı kural |
+
+- 934 kuralı (035 `cari_hareketleri.cikar`, `CARI_HAREKET_MALI_EK`, `cariHareketSemaDisi`; 036 `cariler::cari_hareketleri`): tutar ve
+  birimFiyat, hamBirimFiyat, matrah, kdvOrani, kdvTutari, hesapTutar için yok / gizli → gönderilmez, boş → null, sayı → aynen;
+  sunucunun gizli dediği şema dışı anahtar (resmiTutar) yazmaya girmez; REST toplu yazımı tutarı null'la tamamlamaz. SEÇİM (dar):
+  kur / kurHedef / miktar / beden / para birimi değişmedi. Birim `test/birim-cari-hareket-tutar.js` 9/9; bütün birim 149/149.
+- SUNUCU-FIS 934: eksik / null / "" tutar → KR010 «Cari hareket tutarı sonlu bir sayı olmalı», satır yok; açık 0 → kabul, tutar 0;
+  sayı → kabul; `ek.kdvTutari` yok / null / 0 sunucuda da ayrı saklanıyor. 933'te boş tutar bu yolda da yazılmadı, ama ret KR150
+  «satır 0 ≠ başlık boş» ile geldi (anlamlı tutar reddi değil).
+- **Hangi yol hangi korumayla kapandı:**
+
+| Yol | Koruma |
+|---|---|
+| Fiş defteri kurulu (bugünkü ayar), değişen / yeni hareket | istemci 038 yerel KR009, istek gitmez, kayıt incelemede |
+| Eski yol `car_yaz`, boş / eksik / gizli tutar | sunucu KR010 |
+| Eski yol `car_yaz`, açık 0 | sunucu KR009 «yalnız fiş kesilerek» |
+| `fis_kes` yeni kayıt, boş / eksik tutar | `fis_kes` → `car_yaz` KR010 |
+| Doğrudan UPDATE | 42501 tablo hakkı (§22) |
+| Mevcut kesin hareketin satır düzeyi değişikliği | `fis_satir_koru` KR009 (M7b1), geçmiş bağ `fis_bag_iz_koru` KR001 |
+
+  Bu tablo ölçülen yolları gösterir; bütün yazma yollarının güvenli olduğunu tek başına kanıtlamaz. Sunucunun KR010'u olmasaydı
+  `car_yaz` eksik tutara `coalesce(…, 0)` uygular — istemci düzeltmesi bu yüzden kaynakta.
+
+### 23.5 933 açılış sınamaları ve tam regresyon (commit `2a1d7817`)
+k8 24/0, k9 41/0, k10 43/0 (k9 / k10 şablon den210y_m70a); `KOSU_IS=3 ./test/kosu.sh` 285 senaryo AYNI, FARKLI 0, ✗ satırı 0, rc=0
+(`test/inceleme/kosu-sonuc-933.txt`). 934 için tam regresyon koşulmadı (kullanıcı: yalnız ilgili K11 ve birim sınamaları).
+
+### 23.6 Durum
+Açılış konusu bu ölçülen kapsamla kapandı; yeni açılış turu açılmadı. Cari / fiş mali okuması AÇIK: §19.3 madde 3–6 (maskeli okuma,
+açıklama, bakiye, yan kanallar) yapılmadı. Sıradaki: 7b-1 cari tutar maskeli okuması, yalnız yerel sınama kopyalarında bayrakla
+(§24). Canlı, main, yayın ve sürüm kapısı kapsam dışı.
