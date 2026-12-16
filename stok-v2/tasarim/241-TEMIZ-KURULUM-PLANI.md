@@ -406,7 +406,23 @@ P-5 (NOT VALID yok).
 
 - **A5:** yerelde kabul edildi — yalnız ölçülmüş dar kapsamıyla (242 §7.4). Temiz kurulumun bütünü için kabul değildir.
 - **D-7 (karar):** yalnız cari yazma yetkisi ürün kartını değiştirmeye yetmez; mevcut ürün / stok düzenleme yetkisi aranır. Yeni izin
-  ailesi açılmaz. Uygulaması açık (dar-yetki D-7 bu yapılınca yeniden ölçülür).
+  ailesi açılmaz. **Uygulandı (17 Aralık, 5. tur; yalnız yerel):** `stok-v2/temiz-kurulum/d7-urun-karti-yetkisi.sql` (+ geri-al), kur.sh §4b-3.
+  urunler'de satır tetikleyicisi `zz_d7_urun_kart_koru`: fiyat dışı kart alanı (ad, kategori, birim, tipler, sezon, tedarikçi, proses,
+  paketleme notu, görseller, özel kodlar, pasif, stok no, KDV oranı, harici barkod, renk / ölçü kullanımı, proses ücretleri, veri) DEĞİŞİRSE
+  `stok · düzenleme` ya da `tanımlar · düzenleme`; yeni ürün `stok · kaydetme / düzenleme` ya da `tanımlar · düzenleme` ister; ret KR040
+  (istemcinin bildiği kalıcı ret). Değişmeyen değerin yeniden gönderimi reddedilmez. Kapsam dışı: fiyat alanları (B3a-2 / fiyat gizliliği
+  aynen), reçete (kendi korumaları), reçete gerçekleşmesi (üretim teslimi), `ek`, silme (`silme_koruma`, stok · silme aynen). Tetikleyici
+  ad sırasıyla `hy_kart_koru`'dan SONRA çalışır (yok sayılan renk / ölçü değeri ret üretmesin). **Seçimler:** (1) `tanımlar · düzenleme`
+  de yeterli — Tanımlar'ın toplu kart işlemleri (renk / ölçü adı değiştirme, özel kod birleştirme, kod / stok no tamamlama) ürün kartlarına
+  yayılıyor; yalnız stok aranırsa bu işlemler Tanımlar yetkilisinde yarım kalırdı. (2) Yeni ürün için `stok · kaydetme` yeterli.
+  Ölçüm `dar-yetki.js` **16/0** (D-7a…i): cari kullanıcı korumali_yaz / hy_kart / doğrudan güncelleme / yeni ürün → dördü KR040, kart aynı;
+  stok · düzenleme ve tanımlar · düzenleme kabul; stok · kaydetme yeni ürün açar, var olan kartı değiştiremez; yalnız üretim yetkilisi
+  reçete gerçekleşmesini yazar, kategoriyi değiştiremez; fiyat hâlâ reddedilir; silme hâlâ reddedilir. Sınır: istemci Stok ekranı düzenleme
+  düğmelerini bu kurala göre GİZLEMİYOR (yetkisiz deneme sunucu iletisiyle reddedilir; ekran değişikliği yapılmadı).
+- **D-7 + 208 eşdeğeri sonrası yeniden ölçüm (17 Aralık, 5. tur; taze kur.sh, istemci 1.744.941 değişmedi):** dar-yetki 16/0, k208 7/0, f8 81/0,
+  f8-ekran 27/0, sina 45/0, a5 73/0, a5-ekran 17/0, m8-geri-al 3/0, a5-geri-al **4/0** (sınama düzeltildi: M8 zincire girdiğinden beri M5'siz
+  başvuru kopyası M8 adımında duruyordu — dilim 8 turunda bu sınama koşulmamıştı; artık M8 de çıkarılır, geri alma M8 → M5, yeni G-0: M8
+  kuruluyken M5 geri alma durur), a6-karsilastir 5/0. Bu sonuç temiz kurulumun bütününe kabul değildir; YÖ-2 ve YÖ-3 açık.
 - **Dilim 8:** kararlar 243 §6'da. Bu dilimdeki fatura iç mali kayıttır; resmî e-fatura entegrasyonu tamamlanmış sayılmaz.
   Sunucu paketi M8 yerelde ölçüldü (243 §9: `f8.js` 60/0, geri alma 3/0); A1 birlikte (F8-2) ve ekran (F8-9) yapılmadı.
   **Güncelleme (17 Aralık, 4. tur):** faturalı sevk (A1 birlikte), satış / alış ekranları, onay / iptal, yazdırma ve gerçek ekran zinciri
@@ -417,10 +433,10 @@ Yayın öncesi ZORUNLU (genel kurulum kabulünün dışında açık; hiçbiri ka
 
 | No | İş | Durum |
 |---|---|---|
-| YÖ-1 | 208'in gerekli eşdeğer koruması: para fişi ↔ üretim kilit sırasının D1'de tek yöne bağlanması (§10.3 A-2; `k208.js` R-5 ters çift) | açık — yapılmadı |
+| YÖ-1 | 208'in gerekli eşdeğer koruması: para fişi ↔ üretim kilit sırasının D1'de tek yöne bağlanması (§10.3 A-2; `k208.js` R-5 ters çift) | **yerelde kapandı (17 Aralık, 5. tur):** `temiz-kurulum/208-esdegeri.sql` (+ geri-al), kur.sh §4b-4 — 208'in beş gövdesi birebir (fis_iptal özgün gövdesi zincirdeki `fis_iptal__m7b1fk` adıyla; sarmalayıcı değişmedi); sonuç parmak izleri 208 sonrasıyla aynı. `k208.js` **7/0**: eşdeğer geri alınmışken iki gerçek oturumla sonda uretim_sil / fis_iptal / fis_iptal_toplu'da 40P01 üretir (R-6a; ters çift gerçek), kurulu hâlde üçü de üretimde sıraya girer, kilitlenme yok (R-6b), ters çift yok (R-5). uretim_plan_geri_al ve fis_bag_coz yalnız gövde sırasıyla ölçüldü (plan / sipariş fikstürü yok). Canlıdaki 208 ile aynı metin; canlıya bir şey kurulmadı |
 | YÖ-2 | Birleşik kurulumda A1/A2 uyumsuzlukları: a1 178/6 (B-8, Ö-2a-2, S-3/0, S-3/2, S-3/4, S-3/5), a2 59/1 (D1 önkoşulu, açık eski üretim) — fikstür mü davranış mı, tek tek sınıflanıp giderilecek | açık |
 | YÖ-3 | Kaynaksız 184 sütun: yalnız eski canlıya benzetilerek değil, yeni sistemin gereksinimleriyle (hangi ekran / işlev okuyor-yazıyor, tür ve boşluk kuralı) kesinleştirilecek; canlı salt okur çıktısı yalnız karşılaştırma girdisi. **Ek bulgu (17 Aralık, f8-ekran):** temiz şemada `siparisler.olusturma` YOK, Mal kabul ekranı onunla sıralıyordu (liste boş geliyordu) — istemci `tarih`'e çekildi (1.744.941); şemada eksik kalan sütun bu maddede kararlaştırılacak | açık |
-| YÖ-4 | D-7 uygulaması (yukarıda) | açık |
+| YÖ-4 | D-7 uygulaması (yukarıda) | **yerelde kapandı (17 Aralık, 5. tur):** `d7-urun-karti-yetkisi.sql`, dar-yetki 16/0 (yukarıda). İstemci düğme gizleme yapılmadı (sınır) |
 
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 

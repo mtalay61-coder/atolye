@@ -186,5 +186,9 @@ listesine bulgu olarak eklenmeli (canlıda var mı — ölçülmedi; depodaki `t
 | Tarayıcı senaryoları (287) | 285 AYNI; 2'sinin altın dosyası yok (`recete-kopya-sira-cari`, `yedek-fis-kilidi` — kendi denetimli, hata yok) | yerel koşu |
 | `yap.sh` (tüm denetimler) | temiz | 1.744.941 |
 
-Açık kalanlar: mali düzeltme / iade faturası (K-8-4); resmî e-fatura (kapsam dışı); D-7 ve 208 eşdeğeri (241 YÖ-4 / YÖ-1 — sıradaki iş);
+**Dilim 8 sonrası (17 Aralık, 5. tur):** D-7 ve 208 eşdeğeri yerelde kapandı (241 §10.5 YÖ-4 / YÖ-1; kur.sh §4b-3 / §4b-4; dar-yetki 16/0,
+k208 7/0). Bu iki paket zincire girdikten sonra dilim 8 sınamaları yeniden koşuldu (sonuç 241 §10.5 ve DEVAM-NOTU). **Kullanım sınırı
+görünür kalır: mali düzeltme / iade faturası YOK** — kesin fatura değişmez; hatalı kesin fatura için bugün yol yok (ekranda ve çıktıda yazılı).
+
+Açık kalanlar: mali düzeltme / iade faturası (K-8-4); resmî e-fatura (kapsam dışı);
 A1/A2 uyumsuzlukları (YÖ-2); 184 sütun + `siparisler.olusturma` (YÖ-3). Canlı, main, yayın ve veri silme kapsam dışı.
