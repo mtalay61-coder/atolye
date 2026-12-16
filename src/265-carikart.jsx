@@ -955,6 +955,7 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
                 />
               </label>
             )}
+            {(cari.tip === "Müşteri" || cari.tip === "Her İkisi") && <CariSubeleri cari={cari} onFieldChange={onFieldChange} />}
             {/* Fotoğraf yalnızca PERSONEL için sorulur — atölye ekranında kişinin kendini tanıması
                 buna bağlı. Müşteri/tedarikçi carilerinde böyle bir ihtiyaç yok, alanı göstermek
                 formu gereksiz kalabalıklaştırırdı. */}
@@ -2294,3 +2295,37 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
   );
 }
 
+
+// TESLİM YERLERİ / ŞUBELER (A5, 17 Aralık; 242 §4 seçim 1): müşterinin teslim şubeleri `ek.subeler: [{id, ad, adres}]`. Satış sevkinde
+// (159 sevk) şube seçilirse sunucu şubenin o müşteriye ait olduğunu denetler (M2522) ve ad / adresi irsaliyeye KOPYALAR — şube sonradan
+// değişse ya da silinse de kesilmiş irsaliye değişmez. Kimlik bir kez verilir, adla eşleme yapılmaz. Fiyat / tutar alanı yok.
+function CariSubeleri({ cari, onFieldChange }) {
+  const liste = Array.isArray(cari.subeler) ? cari.subeler : [];
+  const [yeni, setYeni] = useState({ ad: "", adres: "" });
+  const yaz = (l) => onFieldChange(cari.id, "subeler", l);
+  const ekle = () => {
+    const ad = yeni.ad.trim();
+    if (!ad) return;
+    yaz([...liste, { id: uid("sube"), ad, adres: yeni.adres.trim() }]);
+    setYeni({ ad: "", adres: "" });
+  };
+  return (
+    <div data-cari-subeler={cari.id} style={{ flexBasis: "100%", fontSize: 12, color: "var(--erp-text-2)" }}>
+      <div style={{ fontWeight: 600, marginBottom: 4 }}>Teslim yerleri (şubeler)</div>
+      {liste.map((s) => (
+        <div key={s.id} data-cari-sube={s.id} style={{ display: "flex", gap: 6, alignItems: "center", marginBottom: 4 }}>
+          <input defaultValue={s.ad || ""} aria-label="Şube adı" style={{ width: 140, padding: "4px 6px" }}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== s.ad) yaz(liste.map((x) => (x.id === s.id ? { ...x, ad: v } : x))); else e.target.value = s.ad || ""; }} />
+          <input defaultValue={s.adres || ""} aria-label="Şube adresi" style={{ width: 260, padding: "4px 6px" }}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v !== (s.adres || "")) yaz(liste.map((x) => (x.id === s.id ? { ...x, adres: v } : x))); }} />
+          <button type="button" data-cari-sube-sil={s.id} onClick={() => { if (window.confirm(`«${s.ad}» teslim yeri kaldırılsın mı? Kesilmiş irsaliyeler değişmez.`)) yaz(liste.filter((x) => x.id !== s.id)); }}>Kaldır</button>
+        </div>
+      ))}
+      <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+        <input data-cari-sube-yeni-ad="1" value={yeni.ad} placeholder="Şube adı" onChange={(e) => setYeni({ ...yeni, ad: e.target.value })} style={{ width: 140, padding: "4px 6px" }} />
+        <input data-cari-sube-yeni-adres="1" value={yeni.adres} placeholder="Adres" onChange={(e) => setYeni({ ...yeni, adres: e.target.value })} style={{ width: 260, padding: "4px 6px" }} />
+        <button type="button" data-cari-sube-ekle="1" disabled={!yeni.ad.trim()} onClick={ekle}>Ekle</button>
+      </div>
+    </div>
+  );
+}

@@ -19,7 +19,7 @@
 
 const STK2_BELIRSIZ_ANAHTAR = "stk2:belirsiz";
 const STK2_TUR_AD = { GIR: "Giriş", CIK: "Çıkış", TRF: "Transfer", SAY: "Sayım", ACL: "Açılış", ACD: "Açılış düzeltme",
-  ALG: "Alış kabulü", AYR: "Ayırma", COZ: "Ayırma çözme", DEV: "Devir", YOL: "Yolda bağı", YCZ: "Bayat kalem bağ çözme" };
+  ALG: "Alış kabulü", AYR: "Ayırma", COZ: "Ayırma çözme", DEV: "Devir", YOL: "Yolda bağı", YCZ: "Bayat kalem bağ çözme", SEV: "Satış sevki (irsaliye)" };
 // A2-E YAZMALARI (12 Aralık, yalnız yerel dal): hepsi istek kimlikli TEK RPC (sunucu kimlikle tekil: aynı istek ikinci kez gelirse saklı
 // sonucu döner). Belirsiz sonuç kalıbı fiş yazmasıyla AYNI kayıttan (`STK2_BELIRSIZ_ANAHTAR`) geçer; doğrulama `stk2_istek_sonuc` ile
 // (salt okur: bu istek kimliği sunucuda işlendi mi). Ayırma / devir / yolda bağı ekranları A3-E'de (kullanıcı, 12 Aralık).
@@ -62,10 +62,14 @@ const STK2_A2_ISLEM = {
   hurda_durum: { ad: "Hurda durumu tanımı", rpc: "stk2_hurda_durum_kaydet" },
   fason_esleme: { ad: "Fason ilk eşleme", rpc: "stk2_usta_fason_ilk_esleme" },
   fason_kaydet: { ad: "Fason usta kaydı", rpc: "stk2_usta_fason_kaydet" },
+  // A5 (159 sevk, 17 Aralık): satış kalemi eşlemesi, sevk (SEV fişi = irsaliye; sonuç no = irsaliye no), irsaliye bilgisi düzeltme.
+  satis_esleme: { ad: "Satış kalemi eşlemesi", rpc: "stk2_satis_kalem_esle" },
+  sevk: { ad: "Satış sevki", rpc: "stk2_sevk_yaz", noAd: "irsaliye" },
+  sevk_bilgi: { ad: "İrsaliye bilgisi düzeltme", rpc: "stk2_sevk_bilgi" },
 };
 // Fiş geri alma anahtarları (sunucu `stk2_geri_al` ile aynı): her türde stok·silme + türe özgü anahtar. Ayrılmış TRF'nin ek anahtarını
 // (ayirma) ekran fişten bilemez; sunucu reddi aynen gösterilir. Gizlemek güvenlik değildir — sunucu yine 42501 verir.
-const STK2_GERI_EK_YETKI = { ALG: "mal_kabul", YOL: "mal_kabul", YCZ: "mal_kabul", AYR: "ayirma", COZ: "ayirma", DEV: "devir" };
+const STK2_GERI_EK_YETKI = { ALG: "mal_kabul", YOL: "mal_kabul", YCZ: "mal_kabul", AYR: "ayirma", COZ: "ayirma", DEV: "devir", SEV: "sevk" };
 const STK2_TUR_ALAN = { GIR: "giris", CIK: "cikis", TRF: "transfer" };
 
 function stk2BelirsizOku() {
@@ -283,6 +287,8 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   // "kurulu" sayılır. Sekme ayrıca ucret.gor ister; sunucu da aynısını ister (42501).
   const [m4, setM4] = useState(false);
   const m4Bilinen = useRef(false);
+  // A5 (M5 satış sevki) kurulu mu? Görünüm okunabiliyorsa (okuma izni yoksa boş döner — yine "kurulu"). Kurulu değilse sekme görünmez.
+  const [a5, setA5] = useState(false);
 
   const tanimlariOku = useCallback(async () => {
     try {
@@ -298,6 +304,8 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       catch (e) { if (stk2KuruluDegilMi(e)) setA2(false); /* başka hata: önceki bilgi korunur */ }
       try { await stk2Oku("stk2_uretim_v?select=uretim_id&limit=1"); setA3(true); }
       catch (e) { if (stk2KuruluDegilMi(e)) setA3(false); }
+      try { await stk2Oku("stk2_sevk_v?select=fis_id&limit=1"); setA5(true); }
+      catch (e) { if (stk2KuruluDegilMi(e)) setA5(false); }
       // M4 yoklaması oturumda BİR KEZ: kesin yanıt (kurulu / kurulu değil) alınınca bir daha sorulmaz. Her sekme değişiminde / kesin işlemden
       // sonra yinelenen bir RPC, başka ekranların "tek işlem = tek stk2 çağrısı" ölçümünü bozuyordu (A3-E2 E8; M4'süz veritabanında "kurulu
       // değil" yanıtı da her seferinde yeniden soruluyordu). Oturum içinde M4 kurulursa sekme yeniden açılışta (sayfa yenileme) görünür.
@@ -487,9 +495,11 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   const iscBelge = yetki("uretim", "goruntuleme") && yetki("cari", "goruntuleme");
   // A4-4E (236 §2): düzeltme sekmesi hakedis.duzelt YA DA hakedis.onayla + ucret.gor + belge (sunucu stk2_a4d_okur_yetki). Talep açma ayrıca
   // A3 geri alma ekranında (stok.silme + uretim.teslim_al; tutar görmez) — bu sekmeyi gerektirmez.
+  // A5: sevk sekmesi sevk listesini okuyabilen kullanıcıya (sunucu stk2_a5_okur ile aynı: stok / sipariş görüntüleme ya da stok sevk).
+  const sevkSekme = a5 && (yetki("stok", "goruntuleme") || yetki("siparis", "goruntuleme") || yetki("stok", "sevk"));
   const hkzSekme = !!(a3 && m4 && iscBelge && yetki("ucret", "gor") && (yetki("hakedis", "duzelt") || yetki("hakedis", "onayla")));
   const sekmeler = a2
-    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") ? [["hhazirla", "Hakediş taslağı"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") ? [["hsinif", "Ücretlendirme sınıfları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "onayla") && yetki("ucret", "gor") ? [["honay", "Hakediş onayı"]] : []), ...(hkzSekme ? [["hduzelt", "Hakediş düzeltme"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
+    ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(sevkSekme ? [["sevk", "Satış sevki"]] : []), ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") ? [["hhazirla", "Hakediş taslağı"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") ? [["hsinif", "Ücretlendirme sınıfları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "onayla") && yetki("ucret", "gor") ? [["honay", "Hakediş onayı"]] : []), ...(hkzSekme ? [["hduzelt", "Hakediş düzeltme"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
@@ -543,6 +553,11 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
           yazilabilir={fisYazilabilir} formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {sekme === "ihtiyac" && a2 && <Stk2Ihtiyaclar {...ihtiyacEki} odak={ihtiyacOdak || undefined} />}
+      {sekme === "sevk" && a2 && sevkSekme && (
+        <Stk2SatisSevk depolar={depolar} birimler={birimler} sevkYetkili={yetki("stok", "sevk")} ayirmaYetkili={yetki("stok", "ayirma")} geriYetkili={geriYetkili}
+          yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} ihtiyacEki={ihtiyacEki}
+          firma={(tanimlar && tanimlar.firmaBilgileri) || null} />
+      )}
       {sekme === "uretim" && a2 && a3 && (
         <Stk2UretimBaslat urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} acikDonem={durum && durum.acik_donem}
           baslatYetkili={yetki("uretim", "uretim_baslat")} ayirmaYetkili={yetki("stok", "ayirma")} yazilabilir={fisYazilabilir}

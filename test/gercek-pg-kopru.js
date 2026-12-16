@@ -131,7 +131,16 @@ function kopruKur({ veritabani, port = Number(process.env.PGPORT || 5432), host 
     const s = params.get("select");
     if (!s || s === "*") return "*";
     if (/[()]/.test(s)) { const e = new Error("gömülü seçim desteklenmiyor"); e.code = "PGRST100"; throw e; }
-    return s.split(",").map((x) => kimlik(x.trim())).join(", ");
+    // A5 (17 Aralık): PostgREST'in `takma:sütun->anahtar` / `sütun->>anahtar` seçimi (cariler `subeler:ek->subeler`). Takma ad yoksa
+    // PostgREST'teki gibi son anahtar sütun adı olur. Başka biçim PGRST100 (sessizce yanlış sonuç yok).
+    return s.split(",").map((x) => {
+      const m = /^(?:([A-Za-z_][A-Za-z0-9_]*):)?([A-Za-z_][A-Za-z0-9_]*)((?:->>?[A-Za-z_][A-Za-z0-9_]*)*)$/.exec(x.trim());
+      if (!m) { const e = new Error(`seçim biçimi desteklenmiyor: ${x}`); e.code = "PGRST100"; throw e; }
+      if (!m[3]) return m[1] ? `${kimlik(m[2])} as ${kimlik(m[1])}` : kimlik(m[2]);
+      const adimlar = [...m[3].matchAll(/(->>?)([A-Za-z_][A-Za-z0-9_]*)/g)];
+      const ifade = kimlik(m[2]) + adimlar.map((y) => ` ${y[1]} '${y[2]}'`).join("");
+      return `${ifade} as ${kimlik(m[1] || adimlar[adimlar.length - 1][2])}`;
+    }).join(", ");
   };
   const sira = (params) => {
     const o = params.get("order");

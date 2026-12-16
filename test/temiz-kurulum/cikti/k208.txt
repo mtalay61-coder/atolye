@@ -1,0 +1,10 @@
+# 208 korumalarının D1 sınıflaması — uygulama sürümü 1.744.940; zincir stok-v2/temiz-kurulum/kur.sh
+GEÇTİ R-0 açık dönem D1
+GEÇTİ R-1 üretime bağlı eski STOK fişi D1'de doğamaz — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
+GEÇTİ R-2 rezervasyon satırı D1'de doğamaz (sunucu rolüyle de) — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stok_rezervasyonlari tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
+BİLGİ R-3 üretime bağlı PARA fişi (fis_kes para, uretimId) D1'de — kabul · stk_fis.uretim_id dolu fiş: SF-261216001
+BİLGİ R-4 üretime bağlı para fişiyle D1'de çağrı (geri alındı) — uretim_sil ret KR158 KR158: Bu üretimin geçerli teslimi var (fiş SF-261216001 · 1 cari hareketi) — geçerli teslimi olan üretim silinemez; silmek için önce "Teslimi geri al", sonra açık işleri · fis_iptal_rez kabul · fis_iptal_toplu kabul
+BİLGİ R-5 zincir gövdelerinde kilit sırası — uretim_sil: fiş → ÜRETİM · uretim_plan_geri_al: üretim kilidi yok · fis_iptal: üretim kilidi yok · fis_iptal_toplu: üretim kilidi yok · fis_bag_coz: fiş → ÜRETİM · fis_iptal_rez: ÜRETİM → fiş
+BİLGİ R-5 ters çift — VAR — üretimi fişten önce ve sonra kilitleyen yollar birlikte duruyor
+# SINIF: 208'in fiş ↔ üretim sırası D1'de GEREKLİ (para fişi üretime bağlanabiliyor ve ters çift zincirde duruyor); rezervasyon / stok fişi adımları D1'de boş (R-1, R-2).
+# SONUÇ: 3 geçti, 0 kaldı

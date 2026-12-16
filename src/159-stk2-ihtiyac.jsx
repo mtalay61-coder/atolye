@@ -28,7 +28,7 @@ const STK2_IHTIYAC_FIS_AD = { AYR: "Ayırma", COZ: "Ayırma çözme", DEV: "Devi
 const STK2_IHTIYAC_GERI_TUR = ["AYR", "COZ", "DEV", "TRF", "YOL", "YCZ"];   // A3 fişleri üretim işlemi olarak geri alınır (A3-E2..E5)
 
 function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaYetkili, geriYetkili, yazilabilir, gonder, setIleti, yenile, setYenile,
-  odak, gomulu }) {
+  odak, gomulu, baslik }) {
   const [liste, setListe] = useState(null);
   const [uretimNo, setUretimNo] = useState({});        // üretim kimliği → sipariş no (yalnız gösterim)
   const [secili, setSecili] = useState(null);           // ihtiyaç kimliği
@@ -46,6 +46,8 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
   const odakKalem = (odak && odak.kalem_id) || "", odakUretim = (odak && odak.uretim_id) || "";
   // A3 15. tur (M2243): malzeme kapanışından «İhtiyaçlar'da aç» — o ihtiyaç kimlikle seçili açılır (yolda bağları paneli).
   const odakIhtiyac = (odak && odak.ihtiyac_id) || "";
+  // A5 (159 sevk): satış kaleminin ayırma paneli YALNIZ o ihtiyacı gösterir (başka işlerin ihtiyaçları listelenmez).
+  const odakYalniz = !!(odak && odak.yalniz) && !!odakIhtiyac;
 
   const oku = useCallback(async () => {
     try {
@@ -56,6 +58,7 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
         l = l.filter((x) => ids.has(x.id));
       }
       if (odakUretim) l = l.filter((x) => x.sahip_tur === "uretim" && x.sahip_id === odakUretim);
+      if (odakYalniz) l = l.filter((x) => x.id === odakIhtiyac);
       setListe(l);
       const ur = [...new Set(l.filter((x) => x.sahip_tur === "uretim").map((x) => x.sahip_id))];
       if (ur.length) {
@@ -63,7 +66,7 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
         setUretimNo(Object.fromEntries(u.map((x) => [x.id, x.siparis_no])));
       }
     } catch (e) { setListe([]); setIleti({ tur: "ret", metin: `İhtiyaçlar okunamadı: ${String(e.message || e).slice(0, 160)}` }); }
-  }, [odakKalem, odakUretim]); // eslint-disable-line
+  }, [odakKalem, odakUretim, odakYalniz, odakIhtiyac]); // eslint-disable-line
   useEffect(() => { oku(); }, [oku, yenile]);
 
   useEffect(() => { if (odakIhtiyac && liste && liste.some((x) => x.id === odakIhtiyac)) setSecili(odakIhtiyac); }, [odakIhtiyac, liste]);
@@ -135,7 +138,7 @@ function Stk2Ihtiyaclar({ depolar, nedenler, ayirmaYetkili, devirYetkili, yoldaY
 
   return (
     <div data-stk2-ihtiyaclar={gomulu ? "gomulu" : "1"} style={gomulu ? { ...stk2Kutu, borderColor: "var(--erp-wait)" } : undefined}>
-      {gomulu && <div style={{ fontWeight: 700, marginBottom: 6 }}>Bu kalemin yolda bağları — önce bağları çözün, sonra aynı formda "Eşlemeyi kaydet" ile devam edin.</div>}
+      {gomulu && <div style={{ fontWeight: 700, marginBottom: 6 }}>{baslik || "Bu kalemin yolda bağları — önce bağları çözün, sonra aynı formda \"Eşlemeyi kaydet\" ile devam edin."}</div>}
       {liste && !liste.length && <div style={{ color: "var(--erp-idle)" }} data-stk2-ihtiyac-yok="1">{odakKalem ? "Bu kaleme bağlı açık yolda bağı yok." : "Açık ihtiyaç yok (ihtiyaçlar üretime başlatmayla açılır)."}</div>}
       {liste && liste.length > 0 && (
         <table style={{ borderCollapse: "collapse", width: "100%", marginBottom: 10 }}>

@@ -72,10 +72,11 @@ async function stk2UrunBilgiOku(urunId) {
   return { ayar: ayar[0] || null, ub, varyantlar, tartim: ta, dara: dr, ad };
 }
 // İzinli alış birimleri: ana birim (katsayı 1) + `alis` kullanımlı aktif ürün birimleri.
-function stk2AlisBirimleri(u, birimler) {
+// kullanim: "alis" (alış kalemi / kabul) ya da "satis" (A5: satış kalemi / sevk). Ana birim her ikisinde de izinli (sunucu kuralı aynı).
+function stk2AlisBirimleri(u, birimler, kullanim = "alis") {
   if (!u || !u.ayar) return [];
   const l = [{ birim_id: u.ayar.ana_birim_id, katsayi: "1" }];
-  u.ub.forEach((x) => { if ((x.kullanim || []).includes("alis") && x.birim_id !== u.ayar.ana_birim_id && (birimler.find((b) => b.id === x.birim_id) || {}).aktif) l.push({ birim_id: x.birim_id, katsayi: stk2Metin(x.katsayi) }); });
+  u.ub.forEach((x) => { if ((x.kullanim || []).includes(kullanim) && x.birim_id !== u.ayar.ana_birim_id && (birimler.find((b) => b.id === x.birim_id) || {}).aktif) l.push({ birim_id: x.birim_id, katsayi: stk2Metin(x.katsayi) }); });
   return l;
 }
 // Tartım kartı (kopya alınacak değerler, sunucuyla aynı sıra): net / sınır önce varyant satırından, eksikse ürün satırından; dara: ambalaj
@@ -659,6 +660,9 @@ const STK2_YETKI_ANAHTARLARI = [
   { key: "ayirma", ad: "Ayırma", aciklama: "Ayırma / çözme / ayrılmış mal transferi (İhtiyaçlar sekmesi). Bu fişleri geri almak için ayrıca Stok · Silme." },
   { key: "devir", ad: "Devir", aciklama: "Ayrılmış stoğun ihtiyaçlar arası devri, neden zorunlu (İhtiyaçlar sekmesi). Geri almak için ayrıca Stok · Silme." },
 ];
+// A5 (17 Aralık, K-T4 açık yetki): "sevk" anahtarı yalnız A5 kurulu veritabanında görünür. Fiyat görme izniyle ilgisi yok (sevk fiyatsız).
+const STK2_SEVK_YETKI_ANAHTARI = { key: "sevk", ad: "Satış sevki (irsaliye)", aciklama: "Satış siparişinden depo seçerek kısmi / tam sevk, irsaliye bilgisi düzeltme, satış kalemi eşlemesi. Fiyat görme izni gerekmez. Ayırma için ayrıca Stok · Ayırma; irsaliyeyi geri almak için ayrıca Stok · Silme." };
+let stk2A5KuruluBellek = false;
 // A3-R (yalnız yerel dal): "Reçete doğrulama" anahtarı `kullanicilar[].yetkiler.uretim.recete_dogrula` (sunucu stk2_yetki aynı yerden
 // okur). Yalnız A3 kurulu veritabanında (stk2_uretim_v okunabiliyorsa) görünür. A3-E3 (13 Aralık) "malzeme_ver" (İşi Ver)
 // anahtarını ekledi: "yalnız gerekli yetkiyi taşıyan kullanıcıyla sınansın" isteği için. A3-E4 (A3 13. tur) "teslim_al" (Teslim Al) anahtarını
@@ -735,6 +739,13 @@ function Stk2YetkiEki({ kullanici, degistir }) {
       .then((v) => { if (v) stk2M4KuruluBellek = true; if (!iptal) setM4(v); });
     return () => { iptal = true; };
   }, [kurulu]);
+  const [a5, setA5] = useState(stk2A5KuruluBellek);
+  useEffect(() => {
+    if (!kurulu || stk2A5KuruluBellek) return undefined;
+    let iptal = false;
+    stk2Oku("stk2_sevk_v?select=fis_id&limit=1").then(() => { stk2A5KuruluBellek = true; if (!iptal) setA5(true); }, () => {});
+    return () => { iptal = true; };
+  }, [kurulu]);
   if (!kurulu) return null;
   const y = (kullanici.yetkiler || {}).stok || {};
   const yu = (kullanici.yetkiler || {}).uretim || {};
@@ -743,7 +754,7 @@ function Stk2YetkiEki({ kullanici, degistir }) {
   return (
     <div data-stk2-yetki-eki={kullanici.kullaniciAdi} style={{ marginTop: 8, background: "var(--erp-panel)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 8 }}>
       <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 6 }}>Stok (yeni model) işlemleri</div>
-      {STK2_YETKI_ANAHTARLARI.map((a) => (
+      {[...STK2_YETKI_ANAHTARLARI, ...(a5 ? [STK2_SEVK_YETKI_ANAHTARI] : [])].map((a) => (
         <div key={a.key} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginBottom: 4 }}>
           <input type="checkbox" data-stk2-yetki={a.key} data-stk2-yetki-kullanici={kullanici.kullaniciAdi} checked={!!y[a.key]}
             onChange={(e) => degistir(kullanici.id, "stok", a.key, e.target.checked)} style={{ cursor: "pointer", marginTop: 2 }} />
@@ -823,17 +834,18 @@ async function stk2AlisKalemKipiOku() {
   }
 }
 // Ürünün kalemde kullanılacak bilgisi: aktif varyant kimlikleri + izinli alış birimleri (adlarıyla). Hata fırlatır (çağıran gösterir).
-async function stk2AlisKalemUrunOku(urunId) {
+async function stk2AlisKalemUrunOku(urunId, kullanim = "alis") {
   const [u, br] = await Promise.all([stk2UrunBilgiOku(urunId), stk2Oku("birim?select=id,ad,aktif&order=ad")]);
-  const birimler = stk2AlisBirimleri(u, br).map((x) => ({ ...x, ad: (br.find((b) => b.id === x.birim_id) || {}).ad || x.birim_id }));
-  return { urunId, ayarVar: !!u.ayar, varyantIdler: new Set(u.varyantlar.map((v) => v.varyant_id)), birimler };
+  const birimler = stk2AlisBirimleri(u, br, kullanim).map((x) => ({ ...x, ad: (br.find((b) => b.id === x.birim_id) || {}).ad || x.birim_id }));
+  return { urunId, kullanim, ayarVar: !!u.ayar, varyantIdler: new Set(u.varyantlar.map((v) => v.varyant_id)), birimler };
 }
 // Bir ekleme için kimlikler. bedenler: miktarı girilmiş ölçüler. Döner: { tamam, kimlikler: { [beden]: { varyant_id, birim_id } }, birimAd, hata }.
 function stk2AlisKalemKimlikleri(bilgi, urunId, renk, bedenler, birimId) {
   if (!bilgi || bilgi.urunId !== urunId) return { tamam: false, hata: "Yeni stok modeli: ürün bilgisi henüz okunmadı — bir an sonra yeniden deneyin." };
   if (!bilgi.ayarVar) return { tamam: false, hata: "Yeni stok modeli: bu ürünün ana birimi tanımlı değil (Stok (yeni model) › Tanımlar). Kalem eklenmedi." };
   const b = bilgi.birimler.find((x) => x.birim_id === birimId);
-  if (!b) return { tamam: false, hata: "Yeni stok modeli: alış birimini seçin (yalnız ürünün alışta izinli birimleri). Kalem eklenmedi." };
+  const satis = bilgi.kullanim === "satis";
+  if (!b) return { tamam: false, hata: `Yeni stok modeli: ${satis ? "satış" : "alış"} birimini seçin (yalnız ürünün ${satis ? "satışta" : "alışta"} izinli birimleri). Kalem eklenmedi.` };
   const kimlikler = {};
   for (const beden of bedenler) {
     const kb = kimlikVaryantBul(urunId, renk, beden);
@@ -845,14 +857,14 @@ function stk2AlisKalemKimlikleri(bilgi, urunId, renk, bedenler, birimId) {
   return { tamam: true, kimlikler, birimAd: b.ad };
 }
 // Formdaki birim seçicisi. Yalnız kip açıkken çizilir; kip "hata"da kalıcı uyarı.
-function Stk2AlisKalemBirimi({ kip, bilgi, okuHata, deger, onChange }) {
+function Stk2AlisKalemBirimi({ kip, bilgi, okuHata, deger, onChange, satis }) {
   if (!kip || kip.durum === "kapali") return null;
-  if (kip.durum === "hata") return <div data-stk2-alis-kip="hata" style={{ fontSize: 12, color: "var(--erp-danger)" }}>Yeni stok modeli durumu okunamadı — alış kalemi eklenemez ({kip.metin}). Bağlantıyı denetleyip formu yeniden açın.</div>;
+  if (kip.durum === "hata") return <div data-stk2-alis-kip="hata" style={{ fontSize: 12, color: "var(--erp-danger)" }}>Yeni stok modeli durumu okunamadı — {satis ? "satış" : "alış"} kalemi eklenemez ({kip.metin}). Bağlantıyı denetleyip formu yeniden açın.</div>;
   if (okuHata) return <div data-stk2-alis-kip="urun-hata" style={{ fontSize: 12, color: "var(--erp-danger)" }}>Ürünün stok bilgisi okunamadı: {okuHata}</div>;
   if (!bilgi) return null;
   return (
     <label data-stk2-alis-kip="acik" style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 2 }}>
-      <span title="Yeni stok modeli: kalem bu birimle ve renk/ölçünün kimliğiyle kaydedilir; kabulde ikinci kez doğrulanmaz.">Alış birimi (stok)</span>
+      <span title={`Yeni stok modeli: kalem bu birimle ve renk/ölçünün kimliğiyle kaydedilir; ${satis ? "sevkte" : "kabulde"} ikinci kez doğrulanmaz.`}>{satis ? "Satış" : "Alış"} birimi (stok)</span>
       <select data-stk2-alis-birim="1" value={deger} onChange={(e) => onChange(e.target.value)} style={{ padding: "8px 4px", fontSize: 12 }}>
         {bilgi.birimler.length !== 1 && <option value="">Seçin…</option>}
         {bilgi.birimler.map((b) => <option key={b.birim_id} value={b.birim_id}>{b.ad}{String(b.katsayi) !== "1" ? ` (= ${b.katsayi} ana)` : ""}</option>)}

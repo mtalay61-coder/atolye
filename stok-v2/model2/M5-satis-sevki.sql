@@ -734,7 +734,11 @@ create view public.stk2_sevk_satir_v with (security_barrier) as
     s.miktar, s.tahsisten, s.hareket_id, not h.iptal as gecerli,
     case when h.iptal then 0 else coalesce((select sum(x.miktar) from public.stk2_s3_bag x where x.stok_hareket_id = s.hareket_id and x.durum <> 'cozuldu'), 0) end as faturalanan,
     case when h.iptal then 0 else coalesce((select sum(x.miktar) from public.stk2_s3_iade_bag x where x.kaynak_hareket_id = s.hareket_id and not x.cozuldu), 0) end as iade,
-    case when h.iptal then 0 else public.stk2_s3_kalan(s.hareket_id) end as faturalanabilir
+    -- M4-5 stk2_s3_kalan ile AYNI ifade, satır içinde: görünümdeki işlev çağrısı OKUYANIN çalıştırma izniyle denetlenir ve iç yardımcılar
+    -- oturumlara kapalı (sıkılaştırma). Çağrı kalsaydı girişli kullanıcı bu görünümü okuyamazdı (42501 — ekran sınaması a5-ekran E-2'de görüldü).
+    case when h.iptal then 0 else abs(h.miktar)
+      - coalesce((select sum(x.miktar) from public.stk2_s3_bag x where x.stok_hareket_id = h.id and x.durum <> 'cozuldu'), 0)
+      - coalesce((select sum(x.miktar) from public.stk2_s3_iade_bag x where x.kaynak_hareket_id = h.id and not x.cozuldu), 0) end as faturalanabilir
   from public.stk2_sevk_satir s
     join public.stk2_fis f on f.id = s.fis_id
     join public.stk2_hareket h on h.id = s.hareket_id
@@ -762,7 +766,7 @@ create view public.stk2_sevk_v with (security_barrier) as
 -- Satış kalemi durumu (D1): eşleme, ayrılan, sevk edilen, kalan, faturalanan, faturalanabilir. Kaynak yalnız yeni model kayıtları.
 create view public.stk2_satis_kalem_v with (security_barrier) as
   select k.id as kalem_id, k.siparis_id, sp.siparis_no, sp.cari_id, k.urun_id, e.id as esleme_id, e.varyant_id, e.birim_id, e.katsayi,
-    e.kalem_miktar, e.ana_miktar, (e.id is not null and e.kalem_iz = public.stk2_a2_kalem_iz(k)) as esleme_guncel,
+    e.kalem_miktar, e.ana_miktar, (e.id is not null and e.kalem_iz = md5(jsonb_build_array(k.siparis_id, k.urun_id, k.miktar, k.karsilanan, k.birim, k.ek -> 'stk2', k.ek -> 'renkId', k.ek -> 'olcuId')::text)) as esleme_guncel,  -- stk2_a2_kalem_iz satır içinde (A2 stk2_kalem_esleme_v kalıbı; yukarıdaki not)
     i.id as ihtiyac_id, coalesce(t.ayrilan, 0) as ayrilan, coalesce(sv.sevk, 0) as sevk_edilen,
     greatest(coalesce(e.ana_miktar, 0) - coalesce(sv.sevk, 0), 0) as kalan,
     coalesce(sv.faturalanan, 0) as faturalanan, coalesce(sv.faturalanabilir, 0) as faturalanabilir

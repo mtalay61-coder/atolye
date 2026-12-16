@@ -255,8 +255,9 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
   const cariUygun = cariler.filter((c) => (c.tip === (tip === "Satış" ? "Müşteri" : "Tedarikçi") || c.tip === "Her İkisi") && (!c.pasif || c.id === cariId));
   const urunUygun = tip === "Satış" ? stok.filter((p) => p.kategori === "Mamul") : stok;
   const seciliUrun = urunUygun.find((p) => p.id === kUrunId);
-  // YENİ STOK MODELİ — ALIŞ KALEMİ KİMLİĞİ (A2-E, yalnız yerel dal; 159 `stk2AlisKalemKipiOku`). Yalnız Alış türünde, model kurulu ve
-  // D1 açıkken: kaleme `stk2 { varyant_id, birim_id }` yazılır, kabulde eski kalem doğrulamasına düşmez. Model yoksa kip "kapali" ve
+  // YENİ STOK MODELİ — ALIŞ / SATIŞ KALEMİ KİMLİĞİ (A2-E, A5; yalnız yerel dal; 159 `stk2AlisKalemKipiOku`). Alış ya da Satış türünde, model
+  // kurulu ve D1 açıkken: kaleme `stk2 { varyant_id, birim_id }` yazılır; alışta kabulde, satışta sevkte eski kalem doğrulamasına düşmez
+  // (sunucu kimlikli kalemi kendiliğinden eşler). Birim: alışta ürünün `alis`, satışta `satis` izinli birimleri (ana birim her ikisinde). Model yoksa kip "kapali" ve
   // form bugünkü gibidir (hiçbir alan / çizim eklenmez).
   const [stk2AlisKip, setStk2AlisKip] = useState(null);
   const [stk2AlisBilgi, setStk2AlisBilgi] = useState(null);
@@ -267,7 +268,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
   // kip yokken (Alış formunda) ekleme yapmaz.
   useEffect(() => {
     setStk2AlisKip(null);
-    if (tip !== "Alış" || !showForm) return undefined;
+    if ((tip !== "Alış" && tip !== "Satış") || !showForm) return undefined;
     let iptal = false;
     stk2AlisKalemKipiOku().then((k) => { if (!iptal) setStk2AlisKip(k); });
     return () => { iptal = true; };
@@ -276,15 +277,16 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     setStk2AlisBilgi(null); setStk2AlisOkuHata(""); setKStk2Birim("");
     if (!(stk2AlisKip && stk2AlisKip.durum === "acik") || !kUrunId) return undefined;
     let iptal = false;
-    stk2AlisKalemUrunOku(kUrunId).then((b) => {
+    stk2AlisKalemUrunOku(kUrunId, tip === "Satış" ? "satis" : "alis").then((b) => {
       if (iptal) return;
       setStk2AlisBilgi(b);
       if (b.birimler.length === 1) setKStk2Birim(b.birimler[0].birim_id);   // tek seçenek: tahmin değil
     }).catch((e) => { if (!iptal) setStk2AlisOkuHata(String((e && e.message) || e).slice(0, 160)); });
     return () => { iptal = true; };
-  }, [stk2AlisKip, kUrunId]);
-  const stk2AlisAcik = tip === "Alış" && !!stk2AlisKip && stk2AlisKip.durum !== "kapali";
-  const stk2AlisDurumBekleniyor = tip === "Alış" && !stk2AlisKip && typeof supabaseAcikMi === "function" && supabaseAcikMi();
+  }, [stk2AlisKip, kUrunId, tip]);
+  const stk2KimlikTip = tip === "Alış" || tip === "Satış";
+  const stk2AlisAcik = stk2KimlikTip && !!stk2AlisKip && stk2AlisKip.durum !== "kapali";
+  const stk2AlisDurumBekleniyor = stk2KimlikTip && !stk2AlisKip && typeof supabaseAcikMi === "function" && supabaseAcikMi();
   // KDV ORANI SATIR EKLENİRKEN (v1.502.0 — kullanıcı: "siparişte de satır eklerken KDV girilsin"; fişle aynı
   // kural, v1.501.0). Boş = ürünün oranı; ürün değişince boşa döner. Oran kaleme yazılır ve teslimde kesilen
   // fişe (081) aynen geçer — siparişten kesilen satış da KDV'li olur, faturası çıkar.
@@ -424,7 +426,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
         </label>
       )}
       {stk2AlisAcik && (
-        <Stk2AlisKalemBirimi kip={stk2AlisKip} bilgi={stk2AlisBilgi} okuHata={stk2AlisOkuHata} deger={kStk2Birim} onChange={setKStk2Birim} />
+        <Stk2AlisKalemBirimi kip={stk2AlisKip} bilgi={stk2AlisBilgi} okuHata={stk2AlisOkuHata} deger={kStk2Birim} onChange={setKStk2Birim} satis={tip === "Satış"} />
       )}
       <Field label={<span title="Bu kalemin bütün ölçüleri için">Birim Fiyat</span>}>
         <div style={{ display: "flex", gap: 4 }}>
@@ -610,8 +612,9 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     };
     // Yeni stok modeli (alış, D1): barkod yolu birim seçmez, kaleme kimlik yazamaz → kimliksiz kalem kabulde doğrulamaya düşerdi.
     // Bu kipte barkodla alış kalemi EKLENMEZ (kod çözülmeden, her okutmada aynı açık ileti); form (ürün + renk + ölçü + birim) kullanılır.
-    if (stk2AlisDurumBekleniyor) { bildir("Yeni stok modeli durumu okunuyor — bir an sonra yeniden okutun", false); setBarkodGirisi(""); return; }
-    if (stk2AlisAcik) { bildir("Yeni stok modeli açık: alış kalemi barkodla eklenmez — ürün, renk, ölçü ve alış birimini formdan seçin", false); setBarkodGirisi(""); return; }
+    if (stk2AlisDurumBekleniyor && tip === "Alış") { bildir("Yeni stok modeli durumu okunuyor — bir an sonra yeniden okutun", false); setBarkodGirisi(""); return; }
+    // Satışta barkodla ekleme açık kalır (seçim, A5): kalem kimliksiz yazılır, sevk ekranında kullanıcı doğrulamasıyla eşlenir.
+    if (stk2AlisAcik && tip === "Alış") { bildir("Yeni stok modeli açık: alış kalemi barkodla eklenmez — ürün, renk, ölçü ve alış birimini formdan seçin", false); setBarkodGirisi(""); return; }
     const cozum = urunBarkoduCoz(temiz, stok || [], barkodTanimlari);
     if (!cozum) { bildir(`Tanınmayan barkod: ${temiz} — ${barkodTaninmamaSebebi(temiz)}`, false); setBarkodGirisi(""); return; }
 
@@ -676,7 +679,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
   async function kalemEkle() {
     const u = seciliUrun, renk = kRenk, miktarlar = kMiktarlar;
     // Yeni stok modeli değerleri de bekleme ÖNCESİ alınır (ikiz seçimi sırasında kip / birim değişirse eski fotoğraf kullanılmaz).
-    const s2Acik = stk2AlisAcik, s2Kip = stk2AlisKip, s2Bilgi = stk2AlisBilgi, s2Birim = kStk2Birim;
+    const s2Acik = stk2AlisAcik, s2Kip = stk2AlisKip, s2Bilgi = stk2AlisBilgi, s2Birim = kStk2Birim, s2Satis = tip === "Satış";
     // Model durumu henüz okunmadıysa (form yeni açıldı) beklenir: okuma bitmeden kalem eski yolla (kimliksiz) yazılmasın.
     if (stk2AlisDurumBekleniyor) return showToast("Yeni stok modeli durumu okunuyor — bir an sonra Ekle'ye yeniden basın");
     if (u && renk) {
@@ -686,7 +689,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     // Yeni stok modeli (alış): kimlikler ikiz seçimden SONRA çözülür (seçim `kimlikVaryantBul`'a orada yazılır). Çözülemezse kalem eklenmez.
     let stk2 = null;
     if (s2Acik) {
-      if (s2Kip.durum !== "acik") return showToast("Yeni stok modeli durumu okunamadı — alış kalemi eklenmedi");
+      if (s2Kip.durum !== "acik") return showToast(`Yeni stok modeli durumu okunamadı — ${s2Satis ? "satış" : "alış"} kalemi eklenmedi`);
       if (u && renk !== undefined) {
         const bedenler = bedenSecenekleri.filter((b) => (parseFloat((miktarlar || {})[b]) || 0) > 0);
         const k = stk2AlisKalemKimlikleri(s2Bilgi, u.id, renk, bedenler, s2Birim);

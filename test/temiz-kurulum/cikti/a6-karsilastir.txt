@@ -1,0 +1,8 @@
+GEÇTİ A-1 zincirin son hâli A6 gövdeleriyle aynı — koruma 35c2916e7cc40fa07b98a87864f0436f / A6 35c2916e7cc40fa07b98a87864f0436f · yetki 148fc08c0e06e554b0f81478f8e26931 / A6 148fc08c0e06e554b0f81478f8e26931
+GEÇTİ A6 zincir üstüne hatasız kuruldu — A6 DÜZELTMESİ TAMAM
+GEÇTİ A-2 iki işlev: yorum / satır sonu dışında fark yok (yetki 0, koruma 0 satır; ham farkta yalnız yorum: yetki 3, koruma 0 satır); güvenlik tanımı / search_path / oynaklık / sahip / haklar aynı
+  zincir: tanimlar_kullanici_koruma() norm 35c2916e7cc40fa07b98a87864f0436f secdef true cfg search_path=public vol v sahip postgres hak {postgres=X/postgres};yetki_var_mi(text[],text) norm 148fc08c0e06e554b0f81478f8e26931 secdef true cfg search_path=public vol s sahip postgres hak {postgres=X/postgres,service_role=X/postgres};
+GEÇTİ A-2 tetikleyiciler aynı — 4e3e05d54511f767ded289219f8701b8 / 4e3e05d54511f767ded289219f8701b8
+GEÇTİ A-3 öteki public işlevler (tanım + haklar) aynı — 0ee64786142e2e01a49fd083994fd9da / 0ee64786142e2e01a49fd083994fd9da
+Kaynak (zincirin son yazanı): tanimlar_kullanici_koruma ← stok-v2/editor/15-duzeltme.sql; yetki_var_mi ← rls-yazma.sql (kur.sh, 12-uretim-sil-kur'dan sonra).
+# SONUÇ: 5 geçti, 0 kaldı

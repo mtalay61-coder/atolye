@@ -125,7 +125,13 @@ const siparisKapat = useCallback(async (siparisId) => {
   }
   const veri = { stok, cariler, siparisler, uretim, koliler, stokRezervasyonlari };
   const onizleme = siparisBaglariniCoz(veri, siparisId);
-  const sil = zatenIptal || !siparisIslemGormusMu(onizleme.ozet, siparis);
+  let sil = zatenIptal || !siparisIslemGormusMu(onizleme.ozet, siparis);
+  // D1 (A5): yeni modelde eşlenmiş kalemi olan sipariş silinmez, iptal edilir (088 `siparisYeniModelIziVarMi`). İz okunamazsa durur.
+  if (sil && !zatenIptal) {
+    const iz = await siparisYeniModelIziVarMi(siparisId);
+    if (iz && iz.hata) { showToast(`Sipariş kapatılamadı — yeni stok modeli kaydı okunamadı, hiçbir değişiklik yapılmadı (${iz.hata})`); return; }
+    if (iz === true) sil = false;
+  }
   const r = siparisBaglariniCoz(veri, siparisId, {
     sil, kullanici: (aktifKullanici && aktifKullanici.ad) || "",
   });

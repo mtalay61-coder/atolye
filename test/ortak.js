@@ -144,6 +144,12 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ silindi: true, zatenVar: false, uretimNo: p.uretimNo || null, rezSilinen: [], fisler: [],
       kalemler: (p.kalemSatirlari || []).map((k) => ({ id: k.id, karsilanan: Number(k.karsilanan) || 0 })) }) });
   });
+  // YENİ STOK MODELİ (stk2_*, Aralık — A5 satış sevki): sahte sunucu Model 2'yi bilmez; gerçek sunucuda kurulmamış model 404 döner.
+  // İstek düşerse istemci "okunamadı → DUR" kuralını uygular (sipariş kapatma durur, satış kalemi kip okuması "hata" olur) —
+  // bu doğru üretim davranışı, sahte ortamın yan etkisi değil; bu yüzden sahte ortam "kurulu değil" yanıtını verir.
+  // onceRota'dan ÖNCE kaydedilir: gerçek PG köprüsü (ekran/ortak-ekran.js) onceRota'da bağlanır ve Model 2'yi gerçekten yanıtlar.
+  await sayfa.route("**/rest/v1/stk2_**", (r) => r.fulfill({ status: 404, contentType: "application/json",
+    body: JSON.stringify({ code: "PGRST205", message: "Could not find the table in the schema cache" }) }));
   if (onceRota) await onceRota(sayfa);
   // v2 AYAR SATIRI (v1.730.1, 045 `v2AyarlariniOku`): gerçek Supabase'de `stk_ayar` ya vardır ya 404 döner (v2 kurulmamış). Sahte
   // sunucu bilmiyorsa "kurulmamış" yanıtı verilir — istek düşerse uygulama ayarı "bilinmiyor" sayıp bütün yazmaları bekletirdi.

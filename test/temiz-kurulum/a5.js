@@ -417,15 +417,19 @@ async function main() {
   // ── S5-13 okuma izni (kullanıcı, 17 Aralık): müşteri / adres / miktar iş verisi; yalnız oturum açmış olmak yetmez ──
   const oku = async (e) => {
     const say = {};
-    for (const v of ["stk2_sevk_v", "stk2_sevk_satir_v", "stk2_satis_kalem_v", "stk2_sevk", "stk2_sevk_satir"]) {
-      const x = await oturum(e, `select count(*)::int n from ${v}`); say[v] = x.ok ? x.d : sonuc(x);
+    // Her satır BÜTÜN sütunlarıyla (to_jsonb) okunur: yalnız count(*) görünümdeki işlev sütunlarını hiç hesaplamaz — girişli kullanıcının
+    // çalıştırma izni olmayan iç işlev (stk2_s3_kalan / stk2_a2_kalem_iz) bu yüzden gözden kaçmıştı (a5-ekran E-2'de 42501 göründü).
+    for (const v of ["stk2_sevk_v", "stk2_sevk_satir_v", "stk2_satis_kalem_v", "stk2_sevk", "stk2_sevk_satir", "stk2_ihtiyac_v"]) {
+      const x = await oturum(e, `select count(*)::int n from (select to_jsonb(v) j from ${v} v) x where j is not null`); say[v] = x.ok ? x.d : sonuc(x);
     }
     return say;
   };
   const okuSevk = await oku(KUL.sevk), okuDar = await oku(KUL.dar), okuMuh = await oku(KUL.muh);
   ok("S5-13a sevk izni olan kullanıcı sevk listesi ve satırlarını okur (görünümler oturumla çalışır)", Object.values(okuSevk).every((v) => typeof v === "number" && v > 0), JSON.stringify(okuSevk));
   ok("S5-13b stok görüntüleme izni olan kullanıcı okur", Object.values(okuDar).every((v) => typeof v === "number" && v > 0), JSON.stringify(okuDar));
-  ok("S5-13c stok / sipariş görüntüleme ve sevk izni olmayan oturumlu kullanıcı (yalnız cari) hiçbir sevk satırı görmez", Object.values(okuMuh).every((v) => v === 0), JSON.stringify(okuMuh));
+  const { stk2_ihtiyac_v: ihMuh, ...sevkMuh } = okuMuh;
+  ok("S5-13c stok / sipariş görüntüleme ve sevk izni olmayan oturumlu kullanıcı (yalnız cari) hiçbir sevk satırı görmez", Object.values(sevkMuh).every((v) => v === 0), JSON.stringify(sevkMuh));
+  ok("S5-13d A2 ihtiyaç görünümü (M5'in değiştirdiği) girişli kullanıcıya bütün sütunlarıyla okunur (A2 kuralı: oturumlara açık)", typeof ihMuh === "number", String(ihMuh));
 
   // ── S5-12 denetim ──
   const dv = (await c.query("select table_name from information_schema.columns where table_schema = 'public' and table_name like 'stk2%denetim_v' and column_name = 'sayi' order by 1")).rows.map((y) => y.table_name);

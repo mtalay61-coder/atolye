@@ -17,7 +17,7 @@
 #
 #  BİLİNEN SINIRLAR (241 §10'da):
 #   · Temel şema bir YENİDEN KURULUŞTUR: `stok-v2/test/eski-tablolar.sql` + `test/ekran/sema-tamamla.sql` (sütun türleri istemci şemasından
-#     tahmin) + dört hizalama dosyası. Canlının şemasıyla aynı olduğu iddia edilmez. Gerçek projede temel şemanın kaynağı ayrı karardır.
+#     tahmin; depoda kaynağı olan 3 tür + kısıtlar `sema-kaynak-hizala.sql` ile kaynağa çekilir, 184 sütun kaynaksız) + dört hizalama dosyası. Canlının şemasıyla aynı olduğu iddia edilmez. Gerçek projede temel şemanın kaynağı ayrı karardır.
 #   · `supabase-taklit.sql` yalnız yerel: Supabase'in hazır verdiği auth şeması / rolleri taklit eder (Supabase'de ÇALIŞTIRILMAZ).
 #
 #  KULLANIM:  YONETICI_EPOSTA=yonetici@ornek.local stok-v2/temiz-kurulum/kur.sh <yeni_veritabani>
@@ -93,6 +93,11 @@ ver lf "$IS/yetki.sql"
 for f in degisiklik-sayaci.sql silinen-arsiv.sql stok-v2/stok-v2.sql stok-v2/stok-v2-goc.sql stok-v2/cari-v2.sql stok-v2/cari-v2-goc.sql \
          stok-v2/alt-v2.sql stok-v2/kasa-v2.sql stok-v2/kasa-v2-goc.sql stok-v2/liste-v2.sql stok-v2/liste-v2-goc.sql rls-kimlik.sql \
          test/ekran/sema-tamamla.sql; do ver lf "$f"; done
+# KAYNAKLI TÜR HİZALAMASI (A-1, görev 19): sema-tamamla'nın tahmin ettiği türlerden depoda kaynağı olanlar kaynak türüne çevrilir; sonra
+# o kaynak dosyalar OLDUĞU GİBİ çalışır (sütunları artık var — `if not exists` geçer; tekil indeksleri kurulur). Ayrıntı dosya başında.
+ver lf stok-v2/temiz-kurulum/sema-kaynak-hizala.sql
+for f in cari-kodu.sql sezon-yili.sql barkod-semasi.sql satis-para-birimi.sql recete-gerceklesme.sql harici-barkod.sql kdv-orani.sql \
+         siparis-ek.sql tablo-ek.sql; do ver crlf "$f"; done
 # Geçiş işlevleri boş eski tablolarla çalışır: v2 tablolarına geçişi ve uygulamanın okuduğu uyum görünümlerini kurar (veri taşımaz — yok).
 sql "v2 geçişi (görünümler)" "select public.stk_gecis(); select public.car_gecis(); select public.alt_gecis(); select public.kas_gecis(); select public.lst_gecis();"
 ver lf stok-v2/fis-defteri.sql

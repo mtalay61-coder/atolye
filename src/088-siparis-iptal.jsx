@@ -50,6 +50,22 @@ function siparisIslemGormusMu(ozet, siparis) {
     || (ozet.fisNolar || []).length > 0 || karsilanan;
 }
 
+// YENİ STOK MODELİ İZİ (A5, 17 Aralık — kullanıcı: "D1'de sipariş iptalini gerçek kullanıcı yolundan ölç: sevk edilmiş kayıt sessizce
+// silinmesin"). D1'de sevk / kabul eski stok hareketi, fiş defteri ya da `karsilanan` üretmez; yukarıdaki karar sevkli siparişi "işlem
+// görmemiş" sayıp SİLMEYE gidiyordu. Sunucu silmeyi reddeder (eşlemeli kalem M2119, ayrılmış mal M2528) ama istemci iptal yoluna hiç
+// geçemezdi. Bu yüzden kalemlerinden biri yeni modelde eşlenmişse (sevk, kabul ve ayırma eşleme ister) sipariş İPTAL edilir, silinmez.
+// Dönüş: true (iz var) · false (yok ya da model kurulu değil) · { hata } (okunamadı — karar tahminle verilmez, işlem durur).
+async function siparisYeniModelIziVarMi(siparisId) {
+  if (typeof supabaseAcikMi === "function" && !supabaseAcikMi()) return false;
+  try {
+    const r = await supabaseIstek(`stk2_kalem_esleme_v?siparis_id=eq.${encodeURIComponent(siparisId)}&gecerli=is.true&select=kalem_id&limit=1`);
+    return Array.isArray(r) && r.length > 0;
+  } catch (e) {
+    if (/Supabase 404|PGRST20[25]|42P01|does not exist|Could not find/i.test(String((e && e.message) || e))) return false;
+    return { hata: String((e && e.message) || e).slice(0, 160) };
+  }
+}
+
 // Hareketin bu siparişe bağlı olup olmadığı. Kimliği olmayan ESKİ hareketlerde numara (bkz. 087'nin
 // eski `hareketAit`i); kimlikli harekette yalnız kimlik — numara yeniden kullanılmış olabilir.
 function siparisHareketiMi(h, siparis) {

@@ -144,6 +144,16 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
   const [koliMesaji, setKoliMesaji] = useState("");
   const [teslimDefter, setTeslimDefter] = useState(siparis.defterTercihi || "Genel");
   const [siparisSilOnayGoster, setSiparisSilOnayGoster] = useState(false);
+  // D1 (A5): yeni modelde eşlenmiş kalemi olan sipariş silinmez, iptal edilir — onay metni App'in kararıyla aynı olsun (088
+  // `siparisYeniModelIziVarMi`; 087 `siparisKapat` aynı okumayı yapar). null = okunuyor / okunamadı (metin eski hesapla, karar App'te).
+  const [yeniModelIzi, setYeniModelIzi] = useState(null);
+  useEffect(() => {
+    setYeniModelIzi(null);
+    if (!siparisSilOnayGoster) return undefined;
+    let iptal = false;
+    siparisYeniModelIziVarMi(siparis.id).then((x) => { if (!iptal) setYeniModelIzi(x === true); });
+    return () => { iptal = true; };
+  }, [siparisSilOnayGoster, siparis.id]);
   // Kart içi sekme: "kalemler" | "rezervasyon". Rezervasyon bilgisi kalemlerin arasına sıkışmak
   // yerine kendi sekmesinde durur — kalem listesi uzunken görünmez hale geliyordu.
   // AÇILIR (v1.547.0 — kullanıcı: "Tedarik planlamayı komple yap, satırlar değil; tedarik planlamaya tıklayınca
@@ -645,7 +655,7 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
             // Kullanıcının kuralı: fişler silinmez, bağımsız kalır; alış/üretim devam eder; ayrılan serbest kalır.
             const liste = [siparis, ...(tumSiparisler || []).filter((s) => s.id !== siparis.id)];
             const oz = siparisIptalOzeti({ stok, cariler, siparisler: liste, uretim: uretimSiparisleri, koliler, stokRezervasyonlari }, siparis.id);
-            const iptal = siparis.durum !== "İptal" && siparisIslemGormusMu(oz, siparis);
+            const iptal = siparis.durum !== "İptal" && (siparisIslemGormusMu(oz, siparis) || yeniModelIzi === true);
             // Bilgi bağları (v1.544.0): iptalde de silmede de çözülür; ikisinde de gösterilsin.
             const bilgiBaglari = (m) => (
               <>

@@ -1,4 +1,4 @@
-# Dar yetkili kullanıcı iç işlev ölçümü — uygulama sürümü 1.744.939; zincir stok-v2/temiz-kurulum/kur.sh (sıkılaştırma eşleniği dahil)
+# Dar yetkili kullanıcı iç işlev ölçümü — uygulama sürümü 1.744.940; zincir stok-v2/temiz-kurulum/kur.sh (sıkılaştırma eşleniği dahil)
 GEÇTİ D-0 dar kullanıcı (yalnız stok görüntüleme) tanımlandı
 GEÇTİ D-1 oturumlu kullanıcı hakkı olmayan 281 fonksiyonun hepsi dar kullanıcıya 42501 (fonksiyon hakkı yok) — 281 / 281
 GEÇTİ D-2 açık kalan 3 yardımcı gövdesinde yazma yok ve dar çağrı hiçbir tabloyu değiştirmedi — fis_kapi_acik:kabul (false) · fis_kural_aktif:kabul (true) · tanim_eksik_anahtar_koru:kabul ({})
