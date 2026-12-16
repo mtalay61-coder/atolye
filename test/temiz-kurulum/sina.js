@@ -84,7 +84,7 @@ async function main() {
   ok("K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5)", m1 === m2, `${m1} / ${m2}`);
   const isVerisi = psql(DB1, `select coalesce(sum(n), 0) from (select (xpath('/row/n/text()', query_to_xml(format('select count(*) n from public.%I', tablename), false, true, '')))[1]::text::int n
     from pg_tables where schemaname = 'public' and tablename not in ('degisiklik','kas_ayar','stk_ayar','stk2_ayar','stk2_donem','mali_gizlilik','tanimlar',
-      'stk2_a3_b3a_yedek','stk2_a4o_yedek','stk2_a4d_yedek','fis_sayac','stk2_neden','birim','silinen_arsiv','mali_gizlilik_gunluk')) x`);
+      'stk2_a3_b3a_yedek','stk2_a4o_yedek','stk2_a4d_yedek','stk2_m9_yedek','fis_sayac','stk2_neden','birim','silinen_arsiv','mali_gizlilik_gunluk')) x`);
   // İki günlük tablosu kurulumun KENDİ izini taşır; ne olduğu ayrıca doğrulanır (iş verisi sayılmaz, ama içerikleri sabit olmalı):
   // silinen_arsiv = ilk Yönetici yazılırken boş tanimlar satırının görüntüsü; mali_gizlilik_gunluk = üç bayrağın açılışı (değiştiren 'sunucu').
   const iz = psql(DB1, `select (select string_agg(tablo || ':' || islem || ':' || satir_id, ',') from silinen_arsiv) || ' | ' || (select string_agg(tablo || '=' || etkin || ':' || degistiren, ',' order by id) from mali_gizlilik_gunluk)`);

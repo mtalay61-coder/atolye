@@ -73,6 +73,12 @@ const STK2_A2_ISLEM = {
   alis_fatura_onay: { ad: "Alış faturası onayı", rpc: "stk2_alis_faturasi_onayla", noAd: "fatura", dogrulaRpc: "stk2_fatura_istek_sonuc" },
   alis_fatura_iptal: { ad: "Bekleyen alış faturası iptali", rpc: "stk2_alis_faturasi_iptal", noAd: "fatura", dogrulaRpc: "stk2_fatura_istek_sonuc" },
   sevk_fatura: { ad: "Faturalı sevk (sevk + satış faturası)", rpc: "stk2_sevk_faturali_yaz", noAd: "fatura", dogrulaRpc: "stk2_fatura_istek_sonuc" },
+  // E-1 (159 fatura2, 1.744.942): kesin faturanın düzeltmesi (hazırla → onay / bekleyen iptali) ve ayrı fiziksel iadesi. Doğrulama M9'un
+  // kendi ucundan (yalnız kendi isteği; tutarsız dar sonuç). Sonuç no: düzeltme no (SD- / AD-) ya da iade fiş no.
+  fatura_duzeltme: { ad: "Fatura düzeltmesi (hazırlama)", rpc: "stk2_fatura_duzeltme_hazirla", noAd: "düzeltme", dogrulaRpc: "stk2_fatura_duzeltme_istek_sonuc" },
+  fatura_duzeltme_onay: { ad: "Fatura düzeltmesi onayı", rpc: "stk2_fatura_duzeltme_onayla", noAd: "düzeltme", dogrulaRpc: "stk2_fatura_duzeltme_istek_sonuc" },
+  fatura_duzeltme_iptal: { ad: "Bekleyen fatura düzeltmesi iptali", rpc: "stk2_fatura_duzeltme_iptal", noAd: "düzeltme", dogrulaRpc: "stk2_fatura_duzeltme_istek_sonuc" },
+  fatura_iade: { ad: "Fatura satırından fiziksel iade", rpc: "stk2_fatura_iade_yaz", noAd: "iade fişi", dogrulaRpc: "stk2_fatura_duzeltme_istek_sonuc" },
 };
 // Fiş geri alma anahtarları (sunucu `stk2_geri_al` ile aynı): her türde stok·silme + türe özgü anahtar. Ayrılmış TRF'nin ek anahtarını
 // (ayirma) ekran fişten bilemez; sunucu reddi aynen gösterilir. Gizlemek güvenlik değildir — sunucu yine 42501 verir.
@@ -572,7 +578,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       )}
       {sekme === "fatura" && faturaSekme && (
         <Stk2Faturalar yetki={yetki} yazilabilir={fisYazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} birimler={birimler}
-          firma={(tanimlar && tanimlar.firmaBilgileri) || null} />
+          firma={(tanimlar && tanimlar.firmaBilgileri) || null} depolar={depolar} />
       )}
       {sekme === "uretim" && a2 && a3 && (
         <Stk2UretimBaslat urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} acikDonem={durum && durum.acik_donem}

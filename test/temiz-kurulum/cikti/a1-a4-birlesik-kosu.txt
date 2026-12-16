@@ -1,10 +1,10 @@
-# A1–A4 takımları birleşik şablonda — 1.744.941 · şablon tk_birlesik_m70a
+# A1–A4 takımları birleşik şablonda — 1.744.942 · şablon tk_birlesik_m70a
 ŞABLON HAZIR: tk_birlesik_m70a (zincir §0–2 + den210y deneme verisi + M7-0a; model 2: kurulu değil (D0))
-a1 (M2+M3+M4) rc=0 · SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 35 sn
-a1 (yalnız M2) rc=0 · SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 31 sn
-a1 (yalnız M1) rc=0 · SONUÇ 182 ✓ / 0 ✗ / 2 ⚠ · 26 sn
-a2 (M3+M4; A,Y,T,G,R,K,I,V) rc=0 · SONUÇ: 88 ✓ / 0 ✗ / 1 ⚠ (24 sn)
-a2 (Ş; paketsiz) rc=0 · SONUÇ: 20 ✓ / 0 ✗ / 0 ⚠ (7 sn)
-a3 (A3_M4 A3_M44 A3_M45 A3_M45B) rc=0 · SONUÇ: 260 ✓ / 0 ✗ / 0 ⚠ (52 sn)
-a4 (A4_M44; K dışındaki gruplar G,E,B,T,A,S,R,Y,O,N,P,D) rc=0 · SONUÇ: 119 ✓ / 0 ✗ (62 sn)
+a1 (M2+M3+M4) rc=0 · SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 38 sn
+a1 (yalnız M2) rc=0 · SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 36 sn
+a1 (yalnız M1) rc=0 · SONUÇ 182 ✓ / 0 ✗ / 2 ⚠ · 34 sn
+a2 (M3+M4; A,Y,T,G,R,K,I,V) rc=0 · SONUÇ: 88 ✓ / 0 ✗ / 1 ⚠ (27 sn)
+a2 (Ş; paketsiz) rc=0 · SONUÇ: 20 ✓ / 0 ✗ / 0 ⚠ (9 sn)
+a3 (A3_M4 A3_M44 A3_M45 A3_M45B) rc=0 · SONUÇ: 260 ✓ / 0 ✗ / 0 ⚠ (58 sn)
+a4 (A4_M44; K dışındaki gruplar G,E,B,T,A,S,R,Y,O,N,P,D) rc=0 · SONUÇ: 119 ✓ / 0 ✗ (73 sn)
 # GENEL: bütün takımlar rc=0

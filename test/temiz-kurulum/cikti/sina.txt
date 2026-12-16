@@ -1,26 +1,26 @@
-# Temiz kurulum zinciri sınaması — uygulama sürümü 1.744.941; betik stok-v2/temiz-kurulum/kur.sh
-# kurulum 1: 8 sn · kurulum 2: 8 sn (süre makineye bağlı; bilgi)
-#   ✓  88 lf   stok-v2/model2/M5-satis-sevki.sql
+# Temiz kurulum zinciri sınaması — uygulama sürümü 1.744.942; betik stok-v2/temiz-kurulum/kur.sh
+# kurulum 1: 9 sn · kurulum 2: 8 sn (süre makineye bağlı; bilgi)
 #   ✓  89 lf   stok-v2/model2/M8-fatura.sql
 #   ✓  90 lf   stok-v2/temiz-kurulum/d7-urun-karti-yetkisi.sql
 #   ✓  91 lf   stok-v2/temiz-kurulum/208-esdegeri.sql
+#   ✓  92 lf   stok-v2/model2/M9-fatura-duzeltme.sql
 #   · yeni model + gizlilik + A5: iş verisi satırı yok
-#   ✓  92 lf   stok-v2/temiz-kurulum/sikilastir-esdegeri.sql
-#   ✓  93 crlf stok-v2/guvenlik/16-varsayilan-yetki-kapat.sql
-#   ✓  94 crlf stok-v2/guvenlik/6-fk-dogrula.sql
-#   ✓  95 sql  anon yalnız yonetici_mi
-#   ✓  96 lf   stok-v2/temiz-kurulum/temel-sema.sql
-#   ✓  97 sql  ilk Yönetici + giriş açık
-#   ✓  98 sql  D1 açılışı
-#   ✓  99 sql  sürüm kapısı = 1.744.941
-#   ✓ 100 sql  gizlilik bayrakları (urunler, cari, siparis) AÇIK
+#   ✓  93 lf   stok-v2/temiz-kurulum/sikilastir-esdegeri.sql
+#   ✓  94 crlf stok-v2/guvenlik/16-varsayilan-yetki-kapat.sql
+#   ✓  95 crlf stok-v2/guvenlik/6-fk-dogrula.sql
+#   ✓  96 sql  anon yalnız yonetici_mi
+#   ✓  97 lf   stok-v2/temiz-kurulum/temel-sema.sql
+#   ✓  98 sql  ilk Yönetici + giriş açık
+#   ✓  99 sql  D1 açılışı
+#   ✓ 100 sql  sürüm kapısı = 1.744.942
+#   ✓ 101 sql  gizlilik bayrakları (urunler, cari, siparis) AÇIK
 GEÇTİ K-1 iki boş tabana kurulum hatasız biter — iki çalıştırma da çıkış kodu 0 (ON_ERROR_STOP)
-GEÇTİ K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5) — 53597bb0e81d0075e8e50c1296b73888 / 53597bb0e81d0075e8e50c1296b73888
+GEÇTİ K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5) — 1f53de40d9c5688709730ddbb3d0211f / 1f53de40d9c5688709730ddbb3d0211f
 GEÇTİ K-3 kurulum iş verisi taşımaz (ayar tabloları ve kurulum izi dışında satır yok) — satır 0 · iz tanimlar:GORUNTU:tekil | urunler=true:sunucu,cari=true:sunucu,siparis=true:sunucu
 GEÇTİ D-1 açık dönem D1 — açık dönem D1
-GEÇTİ D-2 sürüm kapısı eski uygulamayı reddeder (1.744.1) — ret AT001 AT001: Uygulama eski (1.744.1) — en az 1.744.941 gerekiyor; uygulamayı yenileyin
+GEÇTİ D-2 sürüm kapısı eski uygulamayı reddeder (1.744.1) — ret AT001 AT001: Uygulama eski (1.744.1) — en az 1.744.942 gerekiyor; uygulamayı yenileyin
 GEÇTİ D-3 sürüm başlığı olmayan yazma reddedilir — ret AT001 AT001: Uygulama sürümü doğrulanamadı — uygulamayı yenileyin; kayıt değiştirilmedi
-GEÇTİ D-4 güncel uygulama (1.744.941) yazabilir — kabul
+GEÇTİ D-4 güncel uygulama (1.744.942) yazabilir — kabul
 GEÇTİ D-5 üç gizlilik bayrağı açık — cari=true siparis=true urunler=true
 GEÇTİ Y-1 Yönetici olmayan kullanıcı listesine yazamaz — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo tanimlar, UPDATE). Hiçbir şey değişmedi.
 GEÇTİ Y-2 listede olmayan hesap kullanıcı listesine yazamaz — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo tanimlar, UPDATE). Hiçbir şey değişmedi.
@@ -46,7 +46,7 @@ GEÇTİ A-5 kalem görünümü: 30 çiftlik kalemin 20'si kabul edildi, 10'u bek
 GEÇTİ E-1 eski stok hareketi (stk_yaz satirlar) D1'de reddedilir — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
 GEÇTİ E-2 eski stok fişi (fis_kes stok ailesi) D1'de reddedilir — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
 GEÇTİ M-1 muhasebe kullanıcısı bağımsız mali fiş (fis_kes para) keser; cari satırı yazılır — kabul · cari satırı 1
-GEÇTİ M-2 dar kullanıcı mali fiş kesemez — ret KR168 Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (hrk-tk-p-22537-12). Hiçbir şey değişmedi.
+GEÇTİ M-2 dar kullanıcı mali fiş kesemez — ret KR168 Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (hrk-tk-p-24996-12). Hiçbir şey değişmedi.
 GEÇTİ G-1 Yönetici ürün alış / satış fiyatını görür — {"id":"u-mamul","alis_fiyati":100,"satis_fiyati":250}
 GEÇTİ G-2 dar kullanıcıya ürün fiyatları maskeli gelir — {"id":"u-mamul","gizli_alanlar":["alis_fiyati","satis_fiyati","fiyat_kurallari","ek.ekFiyatlar","ek.fiyatGecmisi"]}
 GEÇTİ G-3 yalnız alış görme izni olan kullanıcı alışı görür, satışı göremez — {"id":"u-mamul","alis_fiyati":100,"gizli_alanlar":["satis_fiyati"]}

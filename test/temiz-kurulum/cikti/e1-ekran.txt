@@ -1,0 +1,21 @@
+# E-1 ekran sınaması — uygulama sürümü 1.744.942; ekran src/159-stk2-fatura2-duzeltme.jsx (+ 159-stk2-fatura.jsx listesi); sunucu M9; taban: birleşik temiz kurulum (kur.sh)
+# Not: uygulama içi mali belge — resmî e-fatura / e-arşiv iade-iptal entegrasyonu değildir.
+# taban: taze kurulum (kur.sh)
+GEÇTİ H-0 hazırlık: 3 kullanıcı, ürün + varyant, 2 depo, giriş 100, cari, sipariş, kalem 40×250 (%10), sevk 20, KESİN satış faturası 20 çift = 5.500 ₺ — SF-2026-000001 kesin 5500 
+GEÇTİ H-1 başlangıç: cari bakiye 5.500 ₺ (sunucu cari_bakiye_oku), mamul depo 80, iade depo 0 — 5500 · 80 / 0
+GEÇTİ E-1 liste: kesin faturada «Düzelt / iade» düğmesi; kesin notu «ayrı belgeyle»; panel açılır, net satırı 1: 20 çift, net matrah 5.000 ₺; sınır notu (resmî e-fatura değil) görünür — Kesin: değiştirilemez / iptal edilemez — düzeltme ve iade ayrı belgeyle. · 1:20:5000 · 1 Sınama Ayakkabı 20 20 250 TRY 5.000,00 TRY 500,00 TRY 0 / 20 miktar (iade / eksik) yeni birim fiyat (indirim)
+GEÇTİ E-2 kısmi önizleme: cari kaydı Alacak, belge tarihi 2026-12-15, cari bakiye etkisi 5.500 → 4.125 ₺ (5 × 250 × 1,10 = 1.375); önizleme hiçbir şey yazmaz; gerekçesiz «hazırla» kapalı — Alacak 2026-12-15 5500→4125
+GEÇTİ E-3 hazırla: SD- düzeltme BEKLEYEN (belge tarihi 2026-12-15, gerekçe, hazırlayan izi); cari / stok yazılmadı; listede «bekleyen» — SD-2026-000001 bekleyen 2026-12-15 · SD-2026-000001:bekleyen · Düzeltme SD-2026-000001 hazırlandı: ONAY BEKLİYOR — cariye ve stoğa henüz yazılmadı.
+GEÇTİ E-4 onay: düzeltme onaylandı (onaylayan izi); TEK ters cari satırı Alacak 1.375 ₺, tarihi belge tarihi; ekranda net 15 çift / 3.750 ₺; bakiye 4.125 ₺ (sunucu) — kesin · Alacak 1375 2026-12-15 · 1:15:3750 · 4125 · Düzeltme SD-2026-000001 kesinleşti — cariye Alacak yazıldı.
+GEÇTİ E-5 kaynak fatura, satırları ve ilk cari kaydı DEĞİŞMEDİ (md5)
+GEÇTİ E-6 ayrı fiziksel iade: 3 çift GİRİŞ fişi iade deposuna (iade depo 0 → 3); cari satırı eklenmedi, bakiye 4.125 kaldı; ekranda iade satırı ve fiş no — GIR-261216000003 GIR · iade depo 3 · Satır 1: 3 · GIR-261216000003 (GIR) · ayrı iade · yazan satisiade@atolye.local · Fiziksel iade yazıldı: GIR-261216000003 (giriş); cari değişmedi.
+GEÇTİ E-7 tam önizleme: kalan net sıfırlanır işareti; bakiye 4.125 → 0 (önceki kesin düzeltme hesaba katıldı, aynı 5 çift iki kez ters yazılmadı) — 4125→0 true
+GEÇTİ E-8 bekleyen tam düzeltmenin iptali: durum iptal (neden + iptal eden izi), cari yazılmadı; net 15 aynı — SD-2026-000002 bekleyen→iptal · 1:15:3750 · Bekleyen düzeltme SD-2026-000002 iptal edildi (cari / stok yazılmamıştı).
+GEÇTİ E-9 tam düzeltme onayı: 4.125 ₺ Alacak (kalan net); net 0, panel «düzeltilecek net kalmadı»; cari bakiye 0; iki onaylı düzeltmenin toplamı = kaynak 5.500 — SD-2026-000003 kesin tam 4125 · 1:0:0 netYok=true · bakiye 0
+GEÇTİ E-10 iade sınırı ekranda: düzeltme miktarı yeniden faturalanabilir yapmadı (faturalanabilir 0); iade edilebilir 17 (20 − 3) — mali düzeltme iade hakkını tüketmez — faturalanabilir 0 · iade edilebilir 17
+GEÇTİ E-11 sayfa hatası yok (SatisIade)
+GEÇTİ E-12 fiyat görme izni olmayan faturacı: panel açılır, net miktar görünür, net matrah «gizli» (0 değil) — 1:0:gizli · 1 Sınama Ayakkabı 20 0 gizli gizli gizli 3 / 17
+GEÇTİ E-13 sayfa hatası yok (FatFiyatsiz)
+GEÇTİ E-14 M9 denetimleri D1–D8 = 0 ve kaynak fatura hâlâ değişmemiş — D1=0 D2=0 D3=0 D4=0 D5=0 D6=0 D7=0 D8=0
+# Ödeme: fikstürde ödeme / tahsilat satırı YOK; düzeltme ödeme kaydına dokunmaz (sunucu sınaması e1.js'te ölçülür), ödeme eşleştirmesi yok.
+# SONUÇ: 16 geçti, 0 kaldı

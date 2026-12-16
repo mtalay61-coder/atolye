@@ -66,7 +66,7 @@ sql() { ADIM=$((ADIM + 1)); printf '%s\n' "$2" > "$IS/adim.sql"
 
 # İŞ VERİSİ YOK DENETİMİ: bölüm sonlarında public şemasındaki her tablonun satır sayısı; kurulumun kendi ayar satırları dışında satır varsa
 # DUR. İzinli ayar / kayıt satırları (paketlerin kurduğu tekil satırlar ve geri alma hak yedekleri) adıyla listelidir.
-IZINLI="degisiklik kas_ayar stk_ayar stk2_ayar stk2_donem mali_gizlilik tanimlar stk2_a3_b3a_yedek stk2_a4o_yedek stk2_a4d_yedek fis_sayac stk2_neden birim"
+IZINLI="degisiklik kas_ayar stk_ayar stk2_ayar stk2_donem mali_gizlilik tanimlar stk2_a3_b3a_yedek stk2_a4o_yedek stk2_a4d_yedek stk2_m9_yedek fis_sayac stk2_neden birim"
 veri_yok() {
   local dolu
   dolu=$(psql -X -At -d "$DB" -c "select string_agg(format('%s=%s', relname, n), ' ' order by relname) from (select c.relname,
@@ -145,6 +145,8 @@ echo "── 4b-3. D-7 ürün kartı yetkisi (241 §10.5 YÖ-4) — yalnız cari
 ver lf stok-v2/temiz-kurulum/d7-urun-karti-yetkisi.sql
 echo "── 4b-4. 208 eşdeğeri (241 §10.5 YÖ-1) — fiş ↔ üretim kilit sırası tek yöne: ÜRETİM → fiş (208 gövdeleri; fis_iptal özgün gövdesi M7b1 adıyla)"
 ver lf stok-v2/temiz-kurulum/208-esdegeri.sql
+echo "── 4b-5. E-1 kesin fatura mali düzeltmesi + fiziksel iade (M9; kapsam 244) — M8'den SONRA, sıkılaştırmadan ÖNCE"
+ver lf $M/M9-fatura-duzeltme.sql
 veri_yok "yeni model + gizlilik + A5"
 
 echo "── 4c. Canlıdaki yetki sıkılaştırmalarının eşleniği (2-sikilastir ERP kısmı kilitsiz + 16 özgün) — 17 Aralık ölçümü: bu adım yokken anon 55 fonksiyon çalıştırıyordu"

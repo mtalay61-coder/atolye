@@ -1,6 +1,6 @@
 # M5 geri alma sınaması — paket stok-v2/model2/M5-satis-sevki.sql / -geri-al.sql
 GEÇTİ G-1 SEV kaydı varken geri alma durur, şema ve kayıt değişmez — çıkış 3 · SEV fişi var — geri alma yapılmadı (veri silinmez) · SEV 1
 GEÇTİ G-0 M8 kuruluyken M5 geri alma durur, şema değişmez — çıkış 3 · psql:stok-v2/model2/M5-satis-sevki-geri-al.sql:88: ERROR:  cannot drop table stk2_sevk_satir because other objects depend on it
-GEÇTİ G-2 kayıtsız tabanda geri alma (M8 → M5) biter; şema M5 / M8'siz zincirle birebir — çıkış 0 · 887b215f4d5dfc9d00223b43dc8bbec0 / 887b215f4d5dfc9d00223b43dc8bbec0 
-GEÇTİ G-3 geri alınmış tabana M5 + M8 yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · 53597bb0e81d0075e8e50c1296b73888 / 53597bb0e81d0075e8e50c1296b73888
+GEÇTİ G-2 kayıtsız tabanda geri alma (M9 → M8 → M5) biter; şema M5 / M8 / M9'suz zincirle birebir — çıkış 0 · 887b215f4d5dfc9d00223b43dc8bbec0 / 887b215f4d5dfc9d00223b43dc8bbec0 
+GEÇTİ G-3 geri alınmış tabana M5 + M8 + M9 yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · 1f53de40d9c5688709730ddbb3d0211f / 1f53de40d9c5688709730ddbb3d0211f
 # SONUÇ: 4 geçti, 0 kaldı

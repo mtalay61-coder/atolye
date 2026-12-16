@@ -1,4 +1,4 @@
 # Temel şema kaynak ölçümü — taban tk_son
-SÜTUN 1345: AYNI 1345
+SÜTUN 1416: AYNI 1416
 KISIT FARKI 0: 
 KAYNAKSIZ 0 sütun / 0 tablo (türü tahmin; canlı salt okur çıktısıyla kesinleşir):

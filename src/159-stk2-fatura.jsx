@@ -4,8 +4,9 @@
 // Stk2FaturaliSevk paneli) ve yetki düzenleyicisine üç fatura anahtarı.
 //
 // RESMÎ E-FATURA DEĞİLDİR: buradaki fatura uygulamanın İÇ mali kaydıdır (cari + stok bağı); numara iç belge numarasıdır; hiçbir dış servise
-// veri gönderilmez (eski 080-efatura / 277-fatura ekranlarıyla ilgisi yoktur). MALİ DÜZELTME / İADE FATURASI YOK: kesin fatura bu ekrandan
-// değiştirilemez, iptal edilemez (K-8-4) — kullanım sınırı ekranda görünür yazılır (STK2_FATURA_SINIR_NOTU).
+// veri gönderilmez (eski 080-efatura / 277-fatura ekranlarıyla ilgisi yoktur). Kesin fatura değiştirilemez, iptal edilemez (K-8-4).
+// E-1 (1.744.942): sunucuda M9 kuruluysa hata, kaynağa bağlı AYRI düzeltme belgesiyle ve gerekirse ayrı fiziksel iadeyle giderilir
+// (159-stk2-fatura2-duzeltme.jsx; listede "Düzelt / iade"). M9 yoksa ekran eski sınırı yazar (iade / düzeltme yapılamaz).
 //
 // KURALLAR:
 //  * Ekran HESAPLAMAZ, FİYAT GÖNDERMEZ: fiyat, KDV oranı + kaynağı, satır yuvarlaması, toplam ve TRY karşılığı sunucu önizlemesinden
@@ -17,7 +18,11 @@
 //  * Yazmalar Stk2Modulu `gonder` yolundan, istek kimlikli (belirsiz sonuç kaydı gönderimden ÖNCE; doğrulama stk2_fatura_istek_sonuc).
 
 const STK2_FATURA_SINIR_NOTU = "İç belge: bu fatura uygulamanın iç mali kaydıdır — resmî e-fatura / e-arşiv DEĞİLDİR, hiçbir dış servise gönderilmez. "
-  + "Mali düzeltme / iade faturası henüz YOK: kesin fatura bu ekrandan değiştirilemez ve iptal edilemez; iade ve fiyat düzeltmesi bu sürümde yapılamaz.";
+  + "Kesin fatura değiştirilemez ve iptal edilemez.";
+// Ekrandaki sınır notunun ikinci yarısı sunucunun gerçek durumuna göre (M9 kurulu mu): olmayan bir yolu varmış gibi yazmamak için.
+const stk2FaturaSinirNotu = (m9) => STK2_FATURA_SINIR_NOTU + (m9
+  ? " Hata, kaynağa bağlı AYRI düzeltme belgesiyle (ters cari kaydı) ve gerekirse ayrı fiziksel iade fişiyle giderilir: Faturalar › fatura › «Düzelt / iade»."
+  : " Mali düzeltme / iade faturası bu kurulumda YOK: iade ve fiyat düzeltmesi yapılamaz.");
 const STK2_DEFTERLER = ["Genel", "Resmi", "Muhasebe"];
 const STK2_FATURA_YETKI_ANAHTARLARI = [
   { key: "satis", ad: "Satış faturası kesme", aciklama: "İrsaliye satırlarından satış faturası keser (kesin; cariye borç yazar). Ayrıca Satış fiyatı görme ve cari yazma koşulu (Cari / Muhasebe / Fişler kaydetme) gerekir. Faturalı sevk için ayrıca Stok · Sevk." },
@@ -255,8 +260,9 @@ function Stk2FaturaHazirla({ tur, yetkili, yazilabilir, gonder, setIleti, yenile
 }
 
 // Fatura listesi + ayrıntı + yazdırma; bekleyen alış faturasında onay / iptal.
-function Stk2FaturaListesi({ yalnizBekleyen, onayYetkili, iptalYetkili, yazilabilir, gonder, setIleti, yenile, setYenile, birimAd, firma }) {
+function Stk2FaturaListesi({ yalnizBekleyen, onayYetkili, iptalYetkili, yazilabilir, gonder, setIleti, yenile, setYenile, birimAd, firma, yetki, depolar, m9 }) {
   const [liste, setListe] = useState(null);
+  const [duzelt, setDuzelt] = useState(null);           // düzeltme paneli açık fatura id
   const [tur, setTur] = useState("");
   const [acik, setAcik] = useState(null);               // { f, satirlar }
   const [iptalNeden, setIptalNeden] = useState({});     // fatura_id → metin
@@ -326,8 +332,11 @@ function Stk2FaturaListesi({ yalnizBekleyen, onayYetkili, iptalYetkili, yazilabi
               <span><input data-stk2="fl-iptal-neden" placeholder="iptal nedeni (zorunlu)" style={{ ...stk2Girdi, width: 200 }} disabled={kapali} value={iptalNeden[f.id] || ""}
                 onChange={(e) => setIptalNeden({ ...iptalNeden, [f.id]: e.target.value })} />{" "}
                 <button type="button" data-stk2="fl-iptal" disabled={kapali || !String(iptalNeden[f.id] || "").trim()} style={stk2Dugme(false, kapali || !String(iptalNeden[f.id] || "").trim())} onClick={() => iptalEt(f)}>Bekleyeni iptal et</button></span>)}
-            {f.durum === "kesin" && <span style={{ fontSize: 11, color: "var(--erp-text-2)" }} data-stk2-fl-kesin-not="1">Kesin: değiştirilemez / iptal edilemez (mali düzeltme / iade faturası henüz yok).</span>}
+            {f.durum === "kesin" && m9 && yetki && (yetki("fatura", f.tur === "satis" ? "satis" : "alis") || yetki("fatura", f.tur === "satis" ? "satis" : "alis_onay") || yetki("stok", f.tur === "satis" ? "sevk" : "mal_kabul")) && (
+              <button type="button" data-stk2="fl-duzelt" style={stk2Dugme(duzelt === f.id, false)} onClick={() => setDuzelt(duzelt === f.id ? null : f.id)}>{duzelt === f.id ? "Düzeltmeyi kapat" : "Düzelt / iade"}</button>)}
+            {f.durum === "kesin" && <span style={{ fontSize: 11, color: "var(--erp-text-2)" }} data-stk2-fl-kesin-not="1">{m9 ? "Kesin: değiştirilemez / iptal edilemez — düzeltme ve iade ayrı belgeyle." : "Kesin: değiştirilemez / iptal edilemez (mali düzeltme / iade faturası bu kurulumda yok)."}</span>}
           </div>
+          {duzelt === f.id && m9 && <Stk2FaturaDuzeltme f={f} yetki={yetki} depolar={depolar} yazilabilir={yazilabilir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />}
           {acik && acik.f.id === f.id && (
             <div style={{ overflowX: "auto", marginTop: 6 }} data-stk2-fl-satirlar={f.no}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
@@ -351,7 +360,8 @@ function Stk2FaturaListesi({ yalnizBekleyen, onayYetkili, iptalYetkili, yazilabi
 }
 
 // Stk2Modulu'nün "Faturalar" sekmesi: alt sekmeler yetkiye göre.
-function Stk2Faturalar({ yetki, yazilabilir, gonder, setIleti, yenile, setYenile, birimler, firma }) {
+function Stk2Faturalar({ yetki, yazilabilir, gonder, setIleti, yenile, setYenile, birimler, firma, depolar }) {
+  const m9 = stk2M9Kurulu();
   const satis = yetki("fatura", "satis"), alis = yetki("fatura", "alis"), onay = yetki("fatura", "alis_onay");
   const altlar = [...(satis ? [["satis", "Satış faturası"]] : []), ...(alis ? [["alis", "Alış faturası hazırla"]] : []),
     ...(alis || onay ? [["bekleyen", "Onay bekleyen alış faturaları"]] : []), ["liste", "Faturalar"]];
@@ -360,14 +370,14 @@ function Stk2Faturalar({ yetki, yazilabilir, gonder, setIleti, yenile, setYenile
   const ortak = { yazilabilir, gonder, setIleti, yenile, setYenile, birimAd };
   return (
     <div data-stk2-faturalar="1">
-      <div data-stk2-fatura-sinir="1" style={{ ...stk2Kutu, borderColor: "var(--erp-info)", fontSize: 12 }}>{STK2_FATURA_SINIR_NOTU}</div>
+      <div data-stk2-fatura-sinir="1" style={{ ...stk2Kutu, borderColor: "var(--erp-info)", fontSize: 12 }}>{stk2FaturaSinirNotu(m9)}</div>
       <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
         {altlar.map(([k, ad]) => <button key={k} type="button" data-stk2-fatura-alt={k} onClick={() => setAlt(k)} style={stk2Dugme(alt === k, false)}>{ad}</button>)}
       </div>
       {alt === "satis" && <Stk2FaturaHazirla tur="satis" yetkili={satis} {...ortak} />}
       {alt === "alis" && <Stk2FaturaHazirla tur="alis" yetkili={alis} {...ortak} />}
       {alt === "bekleyen" && <Stk2FaturaListesi yalnizBekleyen onayYetkili={onay} iptalYetkili={alis || onay} {...ortak} firma={firma} />}
-      {alt === "liste" && <Stk2FaturaListesi onayYetkili={onay} iptalYetkili={alis || onay} {...ortak} firma={firma} />}
+      {alt === "liste" && <Stk2FaturaListesi onayYetkili={onay} iptalYetkili={alis || onay} {...ortak} firma={firma} yetki={yetki} depolar={depolar} m9={m9} />}
     </div>
   );
 }
