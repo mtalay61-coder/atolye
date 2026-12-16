@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# =====================================================================================================================
+#  TEMİZ KURULUM ZİNCİRİ (17 Aralık 2026; plan: wplan stok-v2/tasarim/241-TEMIZ-KURULUM-PLANI.md, kararlar K-T1…K-T5)
+# =====================================================================================================================
+#  NE YAPAR: BOŞ bir PostgreSQL veritabanına uygulamanın bütün sunucu tarafını TEK SIRAYLA kurar ve sistemi yeni modelle (D1)
+#  başlatır: eski tablolar ve işlevler (uygulama hâlâ kullanıyor — Tanımlar, ürün, cari, para fişi, kasa, sipariş, liste, çöp …),
+#  yeni stok modeli (M1–M4-5b) ve mali gizlilik paketleri (M7-0a … M7b2). Kullanıcının kararı: "Yeni proje, uygulamanın hâlâ kullandığı
+#  eski tablo ve işlevlere olan bağımlılığını ortadan kaldırmaz. Tek kurulum zinciri bunları da içermeli."
+#
+#  YALNIZ YEREL. Canlıya / Supabase'e bu betikle bir şey kurulmaz (Supabase'de kurulum ayrı, onaylı uygulama planıyla).
+#
+#  NEDEN BU SIRA: depoda canlının ilk şema dosyaları YOK (kurulum-betigi.sql başlığı). Bilinen en iyi yeniden kuruluş iki yerel zincirdir:
+#    1) test/inceleme/codex-dort-taban.js — temel taban (eski tablolar + v2 + geçiş görünümleri + fiş defteri);
+#    2) test/model2/den210y-kur.sh — canlıya kurulduğu belgelenen paketler, belgelenen sırada, her biri kendi önkoşul denetimiyle.
+#  Bu betik ikisini birleştirir, ardından yeni model + gizlilik paketlerini sınamalarda kullanılan sırayla ekler (208 KURULAMIYOR: 241 §10 A-2). DENEME VERİSİ
+#  (tohum.sql, test/ekran/kurulum.sql, zincir-fikstur.sql) ZİNCİRE ALINMAZ — temiz kurulumda iş verisi yoktur.
+#
+#  BİLİNEN SINIRLAR (241 §10'da):
+#   · Temel şema bir YENİDEN KURULUŞTUR: `stok-v2/test/eski-tablolar.sql` + `test/ekran/sema-tamamla.sql` (sütun türleri istemci şemasından
+#     tahmin) + dört hizalama dosyası. Canlının şemasıyla aynı olduğu iddia edilmez. Gerçek projede temel şemanın kaynağı ayrı karardır.
+#   · `supabase-taklit.sql` yalnız yerel: Supabase'in hazır verdiği auth şeması / rolleri taklit eder (Supabase'de ÇALIŞTIRILMAZ).
+#
+#  KULLANIM:  YONETICI_EPOSTA=yonetici@ornek.local stok-v2/temiz-kurulum/kur.sh <yeni_veritabani>
+#    · veritabanı VARSA betik durur (üstüne kurulmaz; silme yapılmaz).
+#    · ilk hatada durur; hangi adımda durduğunu yazar.
+#    · TMPDIR verilirse ara dosyalar oraya yazılır.
+#  ÇIKTI: son satırlarda kurulum parmak izi (bütün public işlev tanımlarının md5'i, tablo / görünüm sayısı) — iki temiz kurulumun aynı
+#  sonucu verdiğini sınamak için.
+# =====================================================================================================================
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+DB=${1:?"kullanım: YONETICI_EPOSTA=… $0 <yeni_veritabani>"}
+: "${YONETICI_EPOSTA:?YONETICI_EPOSTA verilmeli (ilk Yönetici hesabı)}"
+case "$DB" in *[!a-z0-9_]*|"") echo "veritabanı adı yalnız küçük harf / rakam / _"; exit 2;; esac
+case "$YONETICI_EPOSTA" in *"'"*|*" "*) echo "e-posta geçersiz"; exit 2;; esac
+export PGUSER=${PGUSER:-postgres} PGHOST=${PGHOST:-localhost}
+IS=$(mktemp -d "${TMPDIR:-/tmp}/temiz-kurulum.XXXXXX"); trap 'rm -rf "$IS"' EXIT
+E=stok-v2/editor; G=stok-v2/guvenlik; H=test/model2/den210y; M=stok-v2/model2; X=stok-v2/temiz-kurulum/dis
+# Kurulum sürümü = istemcinin SURUM'u: sürüm kapısı (min_istemci_surum) bununla başlar → eski istemci yazamaz (241 Z-4).
+SURUM=$(sed -n 's/^const SURUM = "\([0-9.]*\)".*/\1/p' src/015-sabitler.jsx | head -1)
+[ -n "$SURUM" ] || { echo "SURUM okunamadı"; exit 2; }
+
+if [ "$(psql -X -At -d postgres -c "select count(*) from pg_database where datname = '$DB'")" != 0 ]; then
+  echo "DUR — '$DB' zaten var. Temiz kurulum yalnız yeni veritabanına yapılır (silme bu betiğin işi değil)."; exit 1
+fi
+psql -X -q -d postgres -c "create database $DB template template0 encoding 'UTF8' lc_collate 'C.UTF-8' lc_ctype 'C.UTF-8'" > /dev/null
+
+ADIM=0
+# ver: kip (crlf|lf) dosya — canlıya Editor'e yapıştırılarak kurulan dosyalar CRLF (den210y-kur.sh ile aynı kip: fis_satir_koru md5 önkoşulu).
+ver() {
+  ADIM=$((ADIM + 1))
+  if [ "$1" = crlf ]; then sed 's/\r$//; s/$/\r/' "$2" > "$IS/adim.sql"; else cp "$2" "$IS/adim.sql"; fi
+  # ON_ERROR_STOP: dosyadaki ilk hatada dur. Bilinen tek ihmal (den210y-kur.sh): Paket K'nin sonundaki salt okur doğrulama sorgusu
+  # yerel tabanda olmayan eski `hesaplar` tablosuna bakar — paketin do bloğu kurulmuştur; bu hata için dosya hatasız sayılır.
+  if ! psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$IS/adim.sql" > "$IS/cikti.txt" 2>&1; then
+    if grep -q 'relation "public.hesaplar" does not exist' "$IS/cikti.txt" && [ "$(grep -c ERROR "$IS/cikti.txt")" = 1 ]; then
+      printf '  ✓ %3d %-4s %s (bilinen ihmal: hesaplar)\n' "$ADIM" "$1" "$2"; return 0
+    fi
+    echo "DUR — adım $ADIM ($2): $(grep -m1 ERROR "$IS/cikti.txt" | cut -c1-300)"; exit 1
+  fi
+  printf '  ✓ %3d %-4s %s\n' "$ADIM" "$1" "$2"
+}
+sql() { ADIM=$((ADIM + 1)); printf '%s\n' "$2" > "$IS/adim.sql"
+  if ! psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f "$IS/adim.sql" > "$IS/cikti.txt" 2>&1; then echo "DUR — adım $ADIM ($1): $(grep -m1 ERROR "$IS/cikti.txt" | cut -c1-300)"; exit 1; fi
+  printf '  ✓ %3d sql  %s\n' "$ADIM" "$1"; }
+
+# İŞ VERİSİ YOK DENETİMİ: bölüm sonlarında public şemasındaki her tablonun satır sayısı; kurulumun kendi ayar satırları dışında satır varsa
+# DUR. İzinli ayar / kayıt satırları (paketlerin kurduğu tekil satırlar ve geri alma hak yedekleri) adıyla listelidir.
+IZINLI="degisiklik kas_ayar stk_ayar stk2_ayar stk2_donem mali_gizlilik tanimlar stk2_a3_b3a_yedek stk2_a4o_yedek stk2_a4d_yedek fis_sayac stk2_neden birim"
+veri_yok() {
+  local dolu
+  dolu=$(psql -X -At -d "$DB" -c "select string_agg(format('%s=%s', relname, n), ' ' order by relname) from (select c.relname,
+    (xpath('/row/n/text()', query_to_xml(format('select count(*) n from public.%I', c.relname), false, true, '')))[1]::text::int n
+    from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r') q
+    where n > 0 and not relname = any(string_to_array('$IZINLI', ' '))")
+  if [ -n "$dolu" ]; then echo "DUR — $1 sonrasında iş verisi var: $dolu"; exit 1; fi
+  echo "  · $1: iş verisi satırı yok"
+}
+
+echo "── 0. Supabase taklidi (YALNIZ YEREL)"
+ver lf stok-v2/test/supabase-taklit.sql
+
+echo "── 1. Temel taban (codex-dort-taban.js sırası; deneme verisi yok)"
+# eski-tablolar.sql deneme satırları taşır (ür. 10032, S-100, c-1 …); geçiş işlevleri bunları v2 tablolarına TAŞIRDI (eski zincir sonra
+# "clear" adımıyla kısmen siliyordu — lst_kayit, kas_cek, silinen_arsiv kalıyordu). Temiz zincirde yalnız YAPI alınır: satır başında
+# `insert` ile başlayan bloklar ayıklanır (blok = sütun 0'da harfle başlayan satırdan bir sonrakine kadar).
+awk '/^[A-Za-z]/ { tut = ($0 !~ /^insert/) } tut' stok-v2/test/eski-tablolar.sql > "$IS/eski-tablolar-yapi.sql"
+grep -qi '^insert' "$IS/eski-tablolar-yapi.sql" && { echo "DUR — eski tablo yapısında insert kaldı"; exit 1; }
+ver lf "$IS/eski-tablolar-yapi.sql"
+perl -0ne 'print $1 if /(create or replace function public\.yetki_var_mi[\s\S]*?end \$\$;)/' rls-yazma.sql > "$IS/yetki.sql"
+[ -s "$IS/yetki.sql" ] || { echo "DUR — rls-yazma.sql içinde yetki_var_mi bulunamadı"; exit 1; }
+ver lf "$IS/yetki.sql"
+for f in degisiklik-sayaci.sql silinen-arsiv.sql stok-v2/stok-v2.sql stok-v2/stok-v2-goc.sql stok-v2/cari-v2.sql stok-v2/cari-v2-goc.sql \
+         stok-v2/alt-v2.sql stok-v2/kasa-v2.sql stok-v2/kasa-v2-goc.sql stok-v2/liste-v2.sql stok-v2/liste-v2-goc.sql rls-kimlik.sql \
+         test/ekran/sema-tamamla.sql; do ver lf "$f"; done
+# Geçiş işlevleri boş eski tablolarla çalışır: v2 tablolarına geçişi ve uygulamanın okuduğu uyum görünümlerini kurar (veri taşımaz — yok).
+sql "v2 geçişi (görünümler)" "select public.stk_gecis(); select public.car_gecis(); select public.alt_gecis(); select public.kas_gecis(); select public.lst_gecis();"
+ver lf stok-v2/fis-defteri.sql
+ver lf stok-v2/fis-gece-denetimi.sql
+veri_yok "temel taban"
+
+echo "── 2. Canlıya kurulduğu belgelenen paketler (den210y-kur.sh sırası; zincir-fikstur.sql deneme verisi olduğu için YOK)"
+for f in 1-kurulum 4-cari-kurulum 7-siparis-uretim-kurulum 9-kasa-kurulum 12-liste-kurulum 15-duzeltme 16-sifirla-kurulum 18-fis-defteri \
+         19-fis-kural-ac 20-gece-denetimi 21-siparis-durum-kontrol; do ver crlf $E/$f.sql; done
+ver crlf $G/12-uretim-sil-kur.sql; ver lf rls-yazma.sql; ver lf $H/hiza-surum.sql
+ver crlf $G/27-b4-uygula.sql; ver crlf $G/28-b3a-uygula.sql; ver crlf $G/29-b3a2-uygula.sql; ver lf $G/31-yetki-ileti-uygula-satirsonu.sql
+for f in 52-k-uygula 59-v-uygula 62-o-uygula 71-s-uygula 73-y-uygula; do ver crlf $X/$f.sql; done
+ver lf $X/78-r-uygula.sql
+ver lf $G/156-hammadde-renk-olcu-uygula.sql; ver lf $H/kapi-186.sql; ver lf $G/163-tuketim-hassasiyet-r18-uygula.sql
+ver lf $G/174-plan-kaydi-uygula.sql; ver lf $H/kapi-283.sql; ver lf $X/178-rezervasyon-tuketim-uygula.sql; ver lf $G/180-cari-tutar-denetimi-uygula.sql
+ver lf $H/hiza-sonuc-jsonb.sql; ver lf $H/hiza-uretim-ambalaj-jsonb.sql; ver lf $H/hiza-uretim-olusturma-asama.sql
+ver lf $G/196-is-verme-iptal-uygula.sql; ver lf $H/kapi-293.sql; ver lf $G/186-b2-fis-tur-yetkisi-uygula.sql
+ver lf urun-renk-gorselleri.sql; ver lf $G/199-uretim-silme-koruma-uygula.sql
+ver lf $H/kapi-485.sql; ver lf $G/210-rez-sunucu-hesap-uygula.sql
+# 208 (üretim silme kilit sırası; canlıda kurulu — 229 §7) ZİNCİRDE YOK: önkoşulu canlıdaki `uretim_sil` gövdesini ister (e3fdacf8 değil); o gövdenin
+# kaynağı depoda bulunamadı (den210y parmak izi satır 6). Yerel sınama tabanları (den210y zinciri) da 208'sizdir. Açık madde: 241 §10 A-2.
+veri_yok "belgelenen paketler"
+
+echo "── 3. Yeni stok modeli (M1–M4-5b) — model 2 sınamalarındaki sıra: M7-0a önce (den210_m70a şablonu), sonra M1…"
+ver lf $M/M7-0a-yazma-korumasi.sql
+for f in M1-temel M2-ayirma M3-uretim M4-mali M4-2-hakedis-taslak M4-3-hakedis-onay M4-4-hakedis-duzeltme M4-5-s3-butunluk M4-5b-pasif-varyant; do
+  ver lf $M/$f.sql; done
+
+echo "── 4. Mali gizlilik paketleri (den210y_m7b … m7g sırası)"
+ver lf $M/M7b1-fis-satir-koru.sql
+ver lf $M/M7-0b1-fiyat-gizliligi.sql
+ver lf test/model2/taban-cop-olusturma.sql
+ver lf $M/M7b1-cari-tutar-gizliligi.sql
+ver lf $M/M7b1-cari-fis-kasa-gizliligi.sql
+ver lf $M/M7b2-siparis-fiyat-gizliligi.sql
+veri_yok "yeni model + gizlilik"
+
+echo "── 5. Başlangıç: ilk Yönetici, D1, sürüm kapısı, gizlilik bayrakları"
+# Tanımlar: yalnız ilk Yönetici + giriş açık (öteki tanımlar uygulamadan girilir — 241 Z-6). Hesap ve yetkiler açıkça atanır (K-T4).
+sql "ilk Yönetici + giriş açık" "insert into public.tanimlar (id, veri) values ('tekil', '{}'::jsonb) on conflict (id) do nothing;
+update public.tanimlar set veri = coalesce(veri, '{}'::jsonb)
+  || jsonb_build_object('girisAktifMi', true,
+       'kullanicilar', jsonb_build_array(jsonb_build_object('id', 'u-yonetici', 'kullaniciAdi', 'Yönetici', 'eposta', lower('$YONETICI_EPOSTA'), 'rol', 'Yönetici')))
+ where id = 'tekil';"
+# D1 (K-T1): kurulum D0 ile başlar; veri olmadığından G-1 / G-2 boş geçer. Açma Yönetici işlevi; SQL Editor (jwt boş) bunu çağırabilir.
+sql "D1 açılışı" "select public.stk2_donem_ac('D1');"
+sql "sürüm kapısı = $SURUM" "update public.stk_ayar set min_istemci_surum = '$SURUM' where id = 'tekil';"
+sql "gizlilik bayrakları (urunler, cari, siparis) AÇIK" "select public.mali_gizlilik_ayarla('urunler', true); select public.mali_gizlilik_ayarla('cari', true); select public.mali_gizlilik_ayarla('siparis', true);"
+
+echo "── 6. Kurulum özeti"
+psql -X -At -v ON_ERROR_STOP=1 -d "$DB" -c "select 'açık dönem: ' || acik_donem from public.stk2_ayar where id = 'tekil'" \
+  -c "select 'sürüm kapısı: ' || min_istemci_surum from public.stk_ayar where id = 'tekil'" \
+  -c "select 'gizlilik: ' || string_agg(tablo || '=' || case when etkin then 'açık' else 'kapalı' end, ', ' order by tablo) from public.mali_gizlilik" \
+  -c "select 'tablolar: ' || count(*) filter (where relkind = 'r') || ' · görünümler: ' || count(*) filter (where relkind = 'v') from pg_class where relnamespace = 'public'::regnamespace" \
+  -c "select 'işlevler: ' || count(*) || ' · parmak izi: ' || md5(string_agg(md5(pg_get_functiondef(oid)), '' order by oid::regprocedure::text)) from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'" \
+  -c "select 'iş verisi satırı: ' || (select count(*) from public.urunler) + (select count(*) from public.cariler) + (select count(*) from public.siparisler) + (select count(*) from public.stk2_fis) + (select count(*) from public.car_hareket) + (select count(*) from public.stk_fis)"
+echo "TEMİZ KURULUM TAMAM: $DB ($ADIM adım)"
