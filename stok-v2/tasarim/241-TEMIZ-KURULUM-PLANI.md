@@ -1,0 +1,282 @@
+# 241 — Temiz kurulum: sadeleştirilmiş plan, bitiş listesi ve sıfırlama planı (1. sürüm, 17 Aralık 2026)
+
+Kullanıcı (17 Aralık): "Hâlâ test aşamasındayız. Eski verilerin korunması ve taşınması gerekmiyor; temiz kurulum hedefle. Eski ücret
+taşıma, eski kayıt dönüştürme ve eski istemci uyumluluğunu zorunlu kapsamdan çıkar. Mevcut planı buna göre sadeleştir: yeni sistemin
+çalışması için zorunlu işleri, kaldırılan geçiş işlerinden ayır ve bitiş listesini çıkar. Eski modelin yalnız yeni sistemin hâlâ
+kullandığı yollarını güvenli tut. Şimdilik hiçbir veriyi silme. Sıfırlanacak veritabanı, dosya/depo alanları ve cihaz kayıtları için
+somut sıfırlama planı hazırla; silme ve canlı kurulum ayrıca onaylanacak."
+
+Bu belge YALNIZ PLANDIR. Kod, SQL çalıştırma, silme, canlı kurulum, main, `surum.json`, yayın ve sürüm kapısı değişikliği YOK.
+Dayanaklar: 220 (model), 221 (aşama planı), 229 (A4 dilimleri, §9 durum tablosu), 237 (S-3 ve yol sınıflaması), 238 (gizlilik planı),
+240 (7-0b … 7b-2 kayıtları), `stok-v2/veri-sifirla.sql` (v1.730.2 sıfırlaması), `test/model2/den210y-kur.sh` (depodan sıralı kurulum),
+`kurulum-betigi.sql` + `src/032-firma.jsx` + `depo-koprusu.js` (firma başına proje ve yerel depo), `stok-v2/GECE-YEDEK-KURULUM.md`.
+Durum bilgileri bu belgelerden ve kaynak koddan okundu; canlıya bakılmadı. Okunamayan / doğrulanmayan her şey "ölçülmedi" yazılıdır.
+
+## 0. Kısa sonuç
+
+1. **Veri olmayınca D0'a gerek kalmaz.** Temiz kurulumda sistem doğrudan yeni modelle (D1) başlayabilir (öneri, K-T1). Bunun sonucunda
+   geçişe ait işlerin çoğu düşer: eski kayıt dönüştürme, ücret taşıma, G-1 / G-2 önkoşulları, D0 arşivi, kesim provası, eski istemciyle
+   yan yana çalışma, "canlıya hizalı taban" eşitliği (yeni projede kurulursa, K-T2).
+2. **En büyük zorunlu açık iş akışındadır, gizlilikte değil.** D1'de eski stok yazan yollar kapalıdır (237 §1: Y1 ürünlü cari fişi,
+   Y2 sipariş teslimi, Y3/Y4 eski üretim teslimi → M2003 / M2080 / M2402). Yeni modelde bunların karşılığı kısmen var:
+   - alış siparişi → A2 mal kabulü (ALG) var (istemci `159-stk2-kabul.jsx`, yalnız Alış + D1);
+   - üretim → A3 + A4 hakediş zinciri var;
+   - **satış sevki YOK** (A5 başlanmadı) — satış siparişi D1'de teslim edilemez;
+   - **fatura YOK** (dilim 8 başlanmadı) — mal kabulü ve sevk cari yazmadığı için (K-5-2, 220 S2) ürünlü satış / alış cariye hiçbir
+     yoldan işlenemez. Eskiden dilim 8 kapı U / C dışındaydı çünkü D0'da eski yollar bu işi yapıyordu; temiz kurulumda D1 ile başlanırsa
+     **dilim 8 zorunlu olur** (bu belgenin yeniden sınıflaması; karar K-T1 ile birlikte).
+3. **Gizlilik işleri zorunlu kalır** çünkü yeni sistem eski modelin şu tablolarını kullanmaya devam eder: Tanımlar, ürünler, cariler,
+   cari / kasa hareketleri ve para fişleri, siparişler, teklif / fatura listesi, çöp / arşiv / günlük. 7-0a, 7-0b-1, 7b-1, 7b-2 bu
+   tabloları korur; 7b-3, 7a, dilim 6 kalır.
+4. **7b-2 teslim düzeltmesi yeniden değerlendirildi (§6):** D1'de eski teslim yolu (081 → `fis_kes`) zaten M2003 ile kapalı. Fiziksel
+   teslimin fiyat iznine bağlanmaması ilkesi yeni modelde yapıdan gelir (ALG ve sevk cari yazmaz). "Fiyatı sunucu kaynak kalemden alsın"
+   kuralı yeni fatura yazıcısının (dilim 8) zorunlu girdisi olur. Eski yola yeni sunucu fiyat doldurma yazmamayı öneriyorum; karar K-T3.
+5. **Sıfırlama planı §8'dedir.** Önerim (K-T2): aynı projeyi silmek yerine **yeni Supabase projesine temiz kurulum**. Mevcut proje hiç
+   silinmeden salt okur arşiv olarak kalır; cihazlardaki eski kopyalar firma başına ayrı depoda (`atolye-depo` ↔ `atolye-depo@<ref>`)
+   durduğu için yeni kurulumla karışmaz. Uygulamadaki "Veritabanını Sıfırla" düğmesi bu iş için KULLANILMAZ (§8.6).
+
+## 1. Temiz kurulumun temel kararları (kullanıcıda)
+
+| # | Karar | Seçenekler | Önerim ve gerekçe |
+|---|---|---|---|
+| K-T1 | Başlangıç kipi | (a) D1 — yalnız yeni model; (b) D0 — eski modelle başla, sonra D1'e geç | **(a).** Veri yokken D0 ile başlamak, sonradan aynı geçiş işlerini (G-1, G-2, kesim) geri getirir. Bedeli: satış sevki (A5 en küçük kapsam) ve fatura (dilim 8) kullanıma alınmadan önce bitmeli (§4 Z-B). |
+| K-T2 | Kurulum yeri | (a) yeni Supabase projesi; (b) mevcut projede veri sıfırlama + paket kurulumu | **(a).** Hiçbir şey silinmez; eski proje arşiv kalır. Şema depodaki sıralı kurulumdan gelir → yerel sınama tabanı ile üretim şeması aynı yöntemle kurulur, "canlıya hizalı taban" sorunu (den210y ≠ canlı: `uretim_sil` gövdesi, B3a 12/15, 208 durumu) kalıcı olarak kapanır. Bedeli: yeni adres + açık anahtar (`firmalar.json`), kullanıcıların yeniden tanımlanması, Edge Function ve gizli değerlerin, zamanlanmış işlerin, gece yedeği bağlantısının yeni projeye kurulması, web sitesinin (site_*) hangi projede kalacağı kararı. Ücretsiz planın proje sayısı sınırı **ölçülmedi** (kullanıcı panelde görür). |
+| K-T3 | Eski teslim yolu (081) | (a) D1'de kapalı kalır, yeni fiyat doldurma yazılmaz; (b) eski yolda sunucu fiyat doldurma yapılır | **(a)** — K-T1 (a) ise eski yol hiç çalışmaz; (b) yalnız K-T1 (b) seçilirse anlamlıdır. |
+| K-T4 | Auth kullanıcıları | (a) yeni projede yeniden davet; (b) mevcut projede korunur | K-T2'ye bağlı. (a)'da Tanımlar kullanıcı listesi ile auth e-postaları birlikte kurulur (`yeni-firma-kurulum.md` adım 4). |
+| K-T5 | Web sitesi (site_*, vitrin, site bildirimi) | (a) yeni projeye taşınır; (b) eski projede kalır; (c) temiz kurulumda kapalı | Bilgi eksik: sitenin bugünkü kullanımı **ölçülmedi**. Karar gelmeden site nesnelerine dokunulmaz. |
+
+## 2. Zorunlu kapsamdan ÇIKARILAN geçiş işleri
+
+Kural: kod ve belgeler SİLİNMEZ; yalnız bitiş listesinden ve kabul ölçütlerinden çıkar. Kurulumda kullanılmayacak olanlar §5'te ayrıca
+işaretlidir.
+
+| # | İş | Kaynağı | Neden artık zorunlu değil |
+|---|---|---|---|
+| X-1 | Eski ücretlerin kimliğe taşınması (51 aday, `stk2_ucret_tasima_onerileri` / `stk2_ucret_oneri_onayla`, taşıma doğrulama ekranı) | 229 §8 dilim 1, K-A4-3 | Taşınacak eski ücret yok; ücretler yeni kurulumda kimlikli tanımla girilir. |
+| X-2 | Eski kayıt dönüştürme ve sınıflama (217 / 218 / 219 salt okur sorguları, 228 alış kalan devri, 220 §9 geçiş adımları, sayım açılışı) | 217–219, 228, 220 §9 | Dönüştürülecek kayıt yok. |
+| X-3 | G-1 (rezervasyonlu eski alış siparişi), G-2 (açık eski üretim, `G2-eski-uretim-onkosul.sql`, M2410) önkoşulları | 221 §6 | D0'da kayıt yok; önkoşullar boş kümede kendiliğinden geçer. Sunucudaki engeller (M2410 vb.) kalabilir, zararsızdır. |
+| X-4 | D0 arşivi, kesim (D0 → D1 dönem değişimi canlıda), A7'nin "yerel kesim provası" kısmı | 221 §1 A7, §0 | Kurulum D1 ile başlar (K-T1 a). |
+| X-5 | Eski istemciyle (485 / yayındaki 1.744.467) yan yana çalışma ölçütleri: A1 Y1 "yan yana", 7b'de "eski istemci uyumu" açığı, bayrak açıkken eski istemcinin `select=*` 42501 alması | 221 §3 Y1, 240 §29.7 | Eski istemci yeni kuruluma bağlanmayacak; uyum yerine **dışlama** zorunludur (Z-4). |
+| X-6 | "Canlıya hizalı taban" eşitliği (den210 ↔ canlı 18/18, `den210y` parmak izi farkları, paketlerin canlı gövde md5 önkoşulları) | 229 §7 A4-0 sapma, 240 §23 | K-T2 (a) ile şema depodan kurulur; eşitlik sorusu ortadan kalkar. K-T2 (b) seçilirse bu iş geri gelir. |
+| X-7 | Eski cihaz kopyalarının sahipliğe bağlanması, sahipsiz kurtarma, eski mali yerel kopyaların taşınması (240 §15–§17, görev 1) | 240 §15–17 | Cihazlar temiz kurulumda boş başlar (§8.7). Kod çalışmaya devam eder (yeni sistemde de cihaz ↔ kullanıcı ayrımı gerekir); yalnız eski veriye yönelik kabul ölçütleri düşer. |
+| X-8 | 7a'nın "model 1 istemcisinin teslim / maaş yollarının ölçümü" kısmı | 229 §9 satır 7a | Model 1 üretim teslimi D1'de kapalı (M2402). Eski alanların (prosesUcretleri, bolumTahakkuklari, maas) okuma gizliliği ise zorunlu kalır (Z-12). |
+| X-9 | Geri al (`*-geri-al.sql`) çiftlerinin canlı geri dönüş aracı olarak kabul ölçütü | 221 §0 Y2 | Temiz kurulumda geri dönüş = önceki yedek / önceki proje. Geri al dosyaları yerel sınama aracı olarak kalır (şema gidiş-dönüş denetimi) ama canlı kurulum ölçütü değildir. **Seçim** — itiraz edilirse geri gelir. |
+| X-10 | Eski 081 teslim yolunda sunucu fiyat doldurma (7b-2 düzeltmesinin bir kısmı) | kullanıcı 17 Aralık 7b-2 mesajı | K-T3 (a) ile. İlke korunur, uygulandığı yer değişir (§6). |
+
+## 3. Eski modelden yeni sistemin HÂLÂ kullandığı yollar — güvenli tutulacaklar
+
+D1'de yeni sistem stok, ayırma, mal kabulü, üretim ve hakedişi `stk2_*` tablolarıyla yürütür; aşağıdakiler eski modelden gelir ve
+kullanılmaya devam eder. Bunların korumaları gevşetilmez (çevrimdışı kilit v1.557, Jut v1.556, b3a / b3a2, S-3 dahil).
+
+| Yol / tablo | Yeni sistemde kim kullanır | Bugünkü koruma | Durum |
+|---|---|---|---|
+| `tanimlar` (kullanıcılar, yetkiler, renk / ölçü / proses, firma) | bütün ekranlar | 7-0a `a0_tanim_gizli_anahtar_koru`, b3a2 | 7-0a yerel kabul (239 §6.11) |
+| `urunler` + `stk_varyant` / `stk_renk` / `stk_olcu` (ürün ve varyant kimlikleri) | ürün kartı, model 2 fişleri (varyant kimliği) | `korumali_yaz` (7-0a), fiyat gizliliği M7-0b1 | 7-0b-1 için 240 §14: "yerel kapanış VERİLMEDİ" kaydı var; sonraki durum bu belgede yeniden doğrulanmadı |
+| `cariler` (maaş dahil) | cari kartı, hakediş carisi | `korumali_yaz`, b3a2 | maaş okuma gizliliği 7a — başlanmadı |
+| `car_hareket`, `stk_fis` (para fişi ailesi: tahsilat, ödeme, virman, gider / gelir, çek; hakediş onayı / düzeltme cari satırı), `kas_*` | cari kartı, kasa, hakediş onayı (M4-3 / M4-4 `stk_fis` para + `car_hareket` yazar) | `fis_kes` (D1'de yalnız stoksuz satır, S-3), M7b1 okuma / iptal kuralları | 7b-1 dar yerel kabul (kullanıcı, 17 Aralık; sınırlar 240 §27) |
+| `siparisler`, `siparis_kalemleri` | sipariş girişi, alış siparişi → A2 mal kabulü (kalem eşleme), planlama | M7b2 (yazma + okuma) | 7b-2 yerel; kabul verilmedi (§6) |
+| `lst_kayit` (teklif, fatura listesi, fiş defteri, koli, görev, model, mesaj) | teklif, fiş defteri | fiş defteri maskesi (7b-1); teklif / fatura maskesi yok | 7b-3 zorunlu (Z-11) |
+| `cop`, `silinen_arsiv`, `gunluk`, `degisiklik` | çöp, geri alma, açılış eşitleme | M7-0b1 / M7b1 / M7b2 sarmalayıcıları | ilgili dilimlerle |
+| `uretim`, `uretim_atamalari`, `stok_rezervasyonlari` | model 2 üretimin üst kaydı **ölçülmedi** (A3'ün eski `uretim` satırını ne ölçüde kullandığı bu belgede doğrulanmadı) | M2201 / M2402, b3a | Z-1 kurulum ölçümünde netleşir |
+| `fis_kes` stok yolu, `stokFisiKes`, eski rezervasyon (`fis_kes_rez`), 081 / 089 / 079 / 080 ürünlü yollar | **kullanılmaz** (D1'de M2003 / M2080 / M2402) | kapalı kalmalı | Z-5: istemcide bu yolları D1'de göstermemek |
+
+## 4. Yeni sistemin çalışması için ZORUNLU işler
+
+### Z-A Kurulum altyapısı
+- **Z-1 Tek sıralı kurulum betiği + tam sınama.** `den210y-kur.sh` sırası + 208 + M1, M2, M3, M4-mali, M4-2, M4-3, M4-4, M4-5, M4-5b,
+  M7-0a, M7-0b1, M7b1 (cari, fiş-kasa, satır koru), M7b2 — boş, Supabase rollerini taklit eden tabanda TEK zincir. Bugün bu paketler
+  hiç tek zincirde kurulmadı: model 2 takımları (a1…a4s3) M7-0a / M7-0b1'e kadar olan şablonlarda koştu (239 §6.10 satır 10; M4 paketleri + M7-0b1 birlikte yalnız 240 §22 ölçüm düzeneğinde);
+  `den210y_m7*` zinciri (M7b1, M7b2) ise `stk2_*` içermiyor (yerel veritabanlarında sayıldı: 0 tablo). Ölçüt: kurulum ilk hatada durur,
+  sonra A1–A4 sunucu takımları + K12/K16 gizlilik ölçümleri + `kosu.sh` bu tabanda AYNI.
+- **Z-2 Supabase'e özgü nesnelerin envanteri ve kurulumu:** `auth` ile ilişkiler, storage kovası ve politikası (canlıda `storage.objects`
+  "gorsel_yonetici_yazar" → `yonetici_mi`; kova adı depoda yok — envanterden okunur), `pg_cron` işleri (`gun-sonu.sql`, `site-bildirim.sql`),
+  Edge Function'lar (`supabase-*-fonksiyonu.ts`) ve gizli değerleri, Realtime yayını. "Gerçek Supabase / Realtime önkoşulları" açığı
+  burada kapanır; yerel PG'de ölçülemeyenler ayrı yazılır.
+- **Z-3 D1 ile açılış:** kurulum sonunda `stk2_ayar.acik_donem` D1; D0 → D1 dönem açma işlevi kullanıcı ekranına konmaz (221 kuralı).
+  Boş D0 olduğundan G-1 / G-2 boş geçer — bu kurulumda ölçülür.
+- **Z-4 Eski istemciyi dışlama:** mevcut sürüm kapısı yöntemi (istek başlığı `x-atolye-surum`, sunucuda `min_istemci_surum` — 240 §22.1) yeni kurulumda
+  temiz kurulum sürümüyle başlar; eski istemci yazamaz ve okumada açık iletiyle durur. Ölçüt: 938 ve öncesi istemci → ret, yeni istemci → geçer.
+- **Z-5 İstemcide D1 dışı yolların kapatılması:** D1'de reddedilecek eski ürünlü yollar (081 satış teslimi, 089 ürünlü cari fişi, eski
+  stok kartı giriş / çıkış, açılış ACL, numune) ekranda sunulmamalı ya da yeni karşılığına yönlenmeli; kullanıcı her seferinde sunucu
+  reddiyle karşılaşmasın. Uygulamadaki "Veritabanını Sıfırla" düğmesinin kapsamı eski 7 tabloyla sınırlı (§8.6) — yeni sistemde kapatılır
+  ya da sunucu işlevine bağlanır.
+- **Z-6 İlk kurulum verisi:** Yönetici kaydı, Tanımlar (depolar, birimler, renk / ölçü, prosesler), ücret tanımları (dilim 1 ekranı) ve
+  **açılış stoğu**. Açılış stoğunun yeni modeldeki yolu (GİR fişi nedeniyle mi, ayrı açılış fişi mi) için karar YOK — sayım (SAY) 222 §10'da
+  açık karar. Veri yoksa açılış stoğu GİR ile girilebilir; bu bir öneri, karar kullanıcıda.
+
+### Z-B D1'de eksik iş akışları
+- **Z-7 Satış sevki (A5'in en küçük kapsamı):** sipariş bağlı satış çıkışı (irsaliye), ayırmadan (A2 AYR) düşme, faturasız sevk "faturalanmayı
+  bekliyor" (237 C). Koli dağılımı, satış birimi, ambalaj / çeki (A5'in geri kalanı) **zorunlu değil** önerisi — karar kullanıcıda.
+- **Z-8 Fatura (dilim 8):** satış faturası (sevkle birlikte A1 / sonradan D1) ve alış faturası (mal kabulüne D2), MB-8 (Σ faturalanan ≤
+  kaynak satır), cari tek kayıt. **Fiyat kuralı (kullanıcı, 17 Aralık 7b-2 mesajından taşınan):** fiyatı görmeyen kullanıcı fiziksel
+  işlemi yapabilir; fiyat gerektiren mali belgede fiyatı sunucu kaynak kalemden alır, istemci gizli fiyat göndermez ve yanıttan öğrenmez;
+  fiyat gerçekten yoksa belge fiyatsız kesinleşmez (239 K-11, 238 K-6/7-3: sessiz sıfır yok). Bugün kodda uygulanmış bir "fiyat eksikse
+  kesinleştirme" kuralı YOK: eski `fisYaz` eksik fiyatı 0 sayar (`078-fisyaz.jsx`, `birimFiyat || 0`) — yeni yazıcıda bu davranış
+  alınmaz.
+- **Z-9 Ürünlü cari fişinin karşılığı:** eski Y1 (089) D1'de kapalı; karşılığı Z-7 + Z-8 (birlikte yazım A1) ile gelir — ayrı yazıcı
+  gerekmez (öneri).
+- **Z-10 S-3 tam bütünlüğü (dilim 5'in kalanı):** A4-S3a gerçek yazıcı listesi, S3b–S3d, MB-7 — Z-7 / Z-8 yazıcılarıyla birlikte ölçülür
+  (237 §2a sırası).
+
+### Z-C Gizlilik ve yetki (eski tablolar yeni sistemde kullanıldığı için)
+- **Z-11 7b-2 kapanışı + 7b-3 teklif / fatura** (§6; 240 §29.2 somutlaştırması).
+- **Z-12 7a ücret / maaş okuma gizliliği** — gizli maaşın sıfır sayılması 7a'nın kabul engeli olarak kalır.
+- **Z-13 Dilim 6 iz sütunları ve işlem geçmişi yetkisi** (A4-O4).
+- **Z-14 Açık kalan ölçümler:** o4 kapalı kipteki 14/1; 7-0b-1 yerel kapanışı (240 §14 kaydı); bunlar geçiş işi değildir.
+
+### Z-D Uçtan uca
+- **Z-15** A4-K1 (reçete → teslim → hakediş → onay → cari → geri alma) ve Z-7 / Z-8 ile satış zinciri (sipariş → ayır → sevk → fatura →
+  tahsilat → geri alma); A7'nin yalnız yeni model kısmı (bölüm 7 örneği, yarış çiftleri, performans). Kesim provası çıkarıldı (X-4).
+
+## 5. Kurulumda kullanılmayacak eski nesneler (silme YOK — yalnız yeni kuruluma alınmaz; K-T2 (a) ise)
+
+- `eski_*` tabloları ve onlara bakan görünümler (`car_eski_hareketler_g`, `stk_eski_hareketler_g`, `stk_eski_varyantlar_g`,
+  `kas_muhasebe_g` — bağımlılığı Z-1'de ölçülür), göç / geçiş / geri dönüş işlevleri (`*_goc`, `*_gecis`, `*_geri_don`; editor 2-3, 5-6,
+  8, 10-11, 13-14, 17 numaralı dosyalar).
+- Ücret taşıma öneri işlevleri (X-1) — M4-mali içinde; paketten ayıklamak kod değişikliğidir, **seçim:** kurulur ama ekranı gösterilmez.
+- `veri_sifirla` (v1.730.2) — eski tablo listesiyle yazılmış; yeni kurulumda yerine §8.4'teki işlev gelir (onaydan sonra yazılır).
+
+## 6. 7b-2 düzeltme işinin yeni plana göre durumu (görev 13)
+
+Kullanıcının 17 Aralık 7b-2 talebi ve bu plandaki karşılığı:
+
+| Talep | Yeni plandaki yeri |
+|---|---|
+| Sipariş fiyatı korumasının ölçülen sonuçlarını koru | M7b2 yazma / okuma koruması aynen kalır (K16 SONRA 234/0, K17 SONRA 84/0). |
+| Teslimi fiyat iznine bağlama; fiyatı sunucu kaynak kalemden alsın | D1'de eski teslim kapalı (M2003); yeni modelde mal kabulü / sevk cari yazmaz → fiziksel işlem fiyattan bağımsız. Sunucu fiyatı kuralı Z-8'e zorunlu girdi. M7b2'deki teslim engeli (`mg_siparis_mali_koru`, `car_hareket` + `ek.kalemId`) yalnız eski yolu ve 255 / 239 / 089 sipariş bağlı cari satırlarını etkiler; D1'de bu yollar da kapalıdır. K-T3 (a) ise eski yola dokunulmaz; istemcideki 081 ön denetim iletisi Z-5 ile birlikte kalkar. |
+| Fiyat gerçekten eksikse mevcut mali kesinleştirme kuralı | Uygulanmış kural yok (Z-8 notu); karar 239 K-11 "fiyatsız kesinleşmesin" Z-8'de uygulanır. |
+| Yetki daralınca eski bekleyen kayıt park edilsin, yeni fiziksel işlemler topluca kilitlenmesin | **Zorunlu kalır** (yeni sistemde de yetki çalışırken değişebilir). Bugünkü seçim (240 §29.7): `siparis:data` parkında bekleyen fiziksel yazmalar da görme dönene kadar bekliyor; düzeltilecek. |
+| Fiyatsız yeni kalem, teslim, satın alma planlaması ekran ölçümü; farklı geçerli ürün / varyantla sınama verisi | Fiyatsız yeni kalem ve satın alma planlaması **zorunlu** (sipariş girişi yeni sistemde de var). Teslim ölçümü yeni yollarla (A2 mal kabulü; Z-7 sevk) yapılır. |
+| KDV oranını açık bırakma seçimi ↔ alan bazlı izin kararı; oran ≠ tutar gerekçesi | **Zorunlu** (belge işi, kod yok). |
+| Teklif → sipariş dönüşümünde gizli fiyatın sıfıra dönüşmesi riski, 7b-3'ün ilk yazma ölçümü | **Zorunlu** (Z-11). |
+
+Öneri: görev 13 bu kapsamla yeniden tanımlansın ve 7b-2'nin dar yerel kabulü bunlardan sonra sunulsun. Eski teslim yolunda kod
+değişikliği bu belgede yapılmadı.
+
+## 7. Bitiş listesi (yeni sistem "kullanıma hazır" iddiası için; her madde yerel ölçümle, ayrı kabul)
+
+Sıra bağımlılığa göredir. Hiçbir madde canlı onayı değildir; canlı kurulum ayrıca onaylanır.
+
+| # | Madde | Bugünkü durum (kaynak) | Bitti sayılır |
+|---|---|---|---|
+| B-1 | K-T1 … K-T5 kararları | yok | kullanıcı kararı kayıtta |
+| B-2 | Z-1 tek zincir kurulum + tam takım | paketler ayrı şablonlarda sınandı; birlikte kurulmadı | tek betik, ilk hatada durur; A1–A4 + gizlilik ölçümleri + `kosu.sh` AYNI |
+| B-3 | Z-11 7b-2 kapanışı (§6 kalanları) → 7b-2 dar yerel kabul | 7b-2 yerel, kabul verilmedi | kullanıcı kabulü |
+| B-4 | Z-11 7b-3 teklif / fatura | kod yok (240 §29.2 plan) | yerel kabul |
+| B-5 | Z-12 7a ücret / maaş | başlanmadı | yerel kabul; gizli maaş sıfır sayılmaz |
+| B-6 | Z-13 dilim 6 iz | başlanmadı | A4-O4 rol rol ölçüm |
+| B-7 | Z-7 satış sevki (en küçük kapsam) | A5 başlanmadı; kapsam belgesi yok | kapsam belgesi + yerel kabul |
+| B-8 | Z-8 fatura (dilim 8) | başlanmadı; kapsam belgesi yok | kapsam + MB-8 + fiyat kuralı ölçümü + yerel kabul |
+| B-9 | Z-10 S-3 kalanı | ortak altyapı yerel kabul (M4-5); S3a–d ölçülmedi | 5-K ölçütleri gerçek yazıcılarla |
+| B-10 | Z-5 istemcide D1 dışı yolların kapanması + sıfırlama düğmesi | yok | ekran senaryoları |
+| B-11 | Z-6 ilk kurulum verisi + açılış stoğu kararı | karar yok | kararlı yol + senaryo |
+| B-12 | Z-15 uçtan uca (A4-K1 + satış zinciri) | koşulmadı | tek zincir, başlangıca dönüş |
+| B-13 | Z-2 Supabase / Realtime önkoşulları + Z-4 eski istemci dışlama | açık | deneme projesinde ölçüm (ayrı onay) |
+| B-14 | Z-14 o4 14/1, 7-0b-1 kapanışı | açık | yerel kabul ya da kararla kapsam dışı |
+| B-15 | §8 sıfırlama / kurulum provası | plan (bu belge) | yerel provada adım adım, sonra ayrı onayla canlı |
+
+## 8. Sıfırlama planı (somut; ŞİMDİ HİÇBİR ŞEY SİLİNMEZ)
+
+### 8.1 İlkeler
+- Her silme ve canlı kurulum adımı ayrı, açık kullanıcı onayı ister (O-1 … O-6 aşağıda). Claude canlıya bağlanmaz, SQL çalıştırmaz;
+  betikleri kullanıcı çalıştırır.
+- Önce doğrulanmış yedek, sonra salt okur envanter, sonra işlem. Her işlem tek SQL işleminde (hata → hiçbir şey değişmez) ve sonunda
+  kalan satır sayılarını raporlar (v1.730.2 `veri_sifirla` deseni).
+- Bilinmeyen tablo / nesne sessizce silinmez (CASCADE yok; dış bağ varsa liste verip durur — v1.730.2 deseni).
+- Cihazlarda gönderilmemiş kayıt varken o cihaz sıfırlanmaz (Jut v1.556 kuralı; firma değiştirme kuralı 1 ile aynı).
+
+### 8.2 Adım 0 — yedek (O-1 öncesi, silme yok)
+1. Gece yedeği işinin son koşusu başarılı mı (GitHub Actions + OneDrive `AtolyeYedek/<tarih>` içinde `TAMAM.txt`)? Değilse elle koşturulur.
+2. **Saklama kuralı uyarısı:** gece yedeği 30 günden eski klasörleri siler (en yeni 7 hariç). Sıfırlama öncesi yedek bu kuralla
+   kendiliğinden silinirdi → klasör `AtolyeYedek` dışına ya da tarih biçimi taşımayan bir ada (ör. `AtolyeYedek-sifirlama-oncesi`) kopyalanır.
+   Betik "AtolyeYedek'teki başka dosyalara dokunulmaz" diyor; tarih biçimli olmayan ad yeterli mi **ölçülmedi** — klasör dışı kopya önerilir.
+3. Yedeğin geri yüklenebildiği `stok-v2/yedek/prova-geri-yukle.sh` ile sınanır (envanter eşitliği).
+4. Kapsam dışı kalanlar ayrıca kaydedilir: storage DOSYALARI (yedekte yok — dökümde yalnız kova kayıtları), Edge Function gizli değerleri,
+   proje ayarları, cron işleri (yedek betiğinin kendi "kapsam dışı" listesi).
+
+### 8.3 Adım 1 — salt okur envanter (kullanıcı çalıştırır, yazma yok)
+- `stok-v2/guvenlik/25-canli-tam-yapi-salt-okur.sql` ve `8-yedek-envanter-salt-okur.sql`: tablo başına satır sayısı, işlev özetleri,
+  auth kullanıcı sayısı, storage kova başına dosya sayısı / bayt, `pg_cron` işleri.
+- Çıktıdan sıfırlama listesinin (§8.4) canlıdaki karşılığı çıkarılır; listede olmayan ama veri taşıyan tablo varsa karar sorulur.
+
+### 8.4 Veritabanı
+
+**K-T2 (a) yeni proje — önerilen:**
+1. Yeni proje açılır (kullanıcı). Z-1 betiği + Z-2 nesneleri kurulur (O-3). Yönetici ve Tanımlar girilir (Z-6).
+2. Eski projede **hiçbir şey silinmez.** Eski istemci de yeni istemci de eski projeye yazmamalı: eski projenin sürüm kapısı yükseltilir
+   ya da yazma hakları kapatılır (O-4; yöntem seçimi o adımda, salt okur arşiv amacıyla).
+3. `firmalar.json` firma kodu yeni projeye çevrilir (`firma-ekle.js`); cihazlar yeni firmaya geçer (§8.7).
+4. Eski projenin silinmesi ayrı ve en son onaydır (O-6); en az bir doğrulanmış yedek klasör dışında durmadan önerilmez.
+
+**K-T2 (b) mevcut projede sıfırlama — yedek yol:**
+Yeni bir sıfırlama işlevi (v1.730.2 deseni: yalnız SQL Editor, `'SIFIRLA'` onayı, tek işlem, dış bağ ön denetimi, rapor) aşağıdaki
+listeyle yazılır ve önce yerel provada sınanır (O-2), sonra canlıda (O-5):
+
+| Grup | Tablolar (yerel taban + paketlerden okundu; canlı listesi §8.3'ten doğrulanır) | İşlem |
+|---|---|---|
+| Eski stok / iş verisi | `stk_hareket`, `stk_fis`, `stk_varyant`, `stk_renk`, `stk_olcu`, `urunler`, `urun_renk_gorselleri`, `cariler`, `car_hareket`, `kas_hareket`, `kas_cek`, `kas_hesap`, `cek_gorselleri`, `siparisler`, `siparis_kalemleri`, `uretim`, `uretim_atamalari`, `uretim_silinen`, `stok_rezervasyonlari`, `onaylar`, `lst_kayit`, `cop`, `silinen_arsiv`, `gunluk` | boşalt |
+| Eski yan defterler | `fis_cek_iz`, `fis_karsilanan_iz`, `fis_sayac` (numara sayacı — sıfırlanır mı **karar**), `pln_istek`, `rez_sunucu_fis`, `rez_tuketim_iz`, `stk_istemci_iz`, `uis_istek` | boşalt (sayaç kararı ayrı) |
+| Model 2 (M1–M4-5) | M1: `stk2_fis`, `stk2_hareket`, `stk2_istek`, `stk_bakiye`, `stk_kaynak_bag`, `urun_birim`, `urun_stok_ayar` · M2: `stk2_kabul`, `stk2_kabul_satir`, `stk2_kalem_esleme`, `stk2_ihtiyac`, `stk_tahsis`, `stk2_tahsis_bakiye`, `stk2_tahsis_kaynak_bag`, `stk_yolda_bag`, `stk2_yolda_bakiye`, `stk2_yolda_kaynak_bag`, `stk_tartim`, `stk2_tartim_gecmis` · M3: `stk2_uretim*`, `stk2_atama`, `stk2_usta_*`, `stk2_hurda_*`, `stk2_recete_dogrulama`, `stk2_yolda_coz_belge` · M4: `stk2_iscilik_kayit`, `stk2_iscilik_iz`, `stk2_ucret_istek`, `stk2_hakedis*`, `stk2_mali_fis`, `stk2_mali_fis_satir`, `stk2_hakedis_duzeltme*`, `stk2_mali_duzeltme_fis` · M4-5: `stk2_s3_bag`, `stk2_s3_grup_istek`, `stk2_s3_iade_bag` | boşalt |
+| Model 2 tanım / ayar | `stk_depo`, `birim`, `birim_donusum`, `stk2_neden`, `stk2_donem`, `stk2_ayar`, `stk2_ucret_tanim`, `stk2_bolum_proses`, `stk2_calisan_sinif`, `stk2_iscilik_sinif*`, `stk2_tartim_ayar`, `stk2_ambalaj_dara`, `stk2_a3_durum_izin` | **karar:** paket kurulumunun yazdığı başlangıç satırları (ör. D0 / D1 dönem, nedenler) korunmalı; boşaltma değil "kurulum değerine dönüş" gerekir — işlev bunu ayrı yapar |
+| Paket yedek tabloları | `stk2_a3_b3a_yedek`, `stk2_a4o_yedek`, `stk2_a4d_yedek` (geri al için hak yedekleri) | dokunulmaz (geri al bunlara bağlı) |
+| Gizlilik kayıtları | `mali_gizlilik` (bayraklar), `mali_gizlilik_gunluk` | bayraklar korunur; günlük boşaltılır mı **karar** |
+| Korunan | `tanimlar` (yalnız kullanıcılar + giriş ayarı kalır — v1.730.2 kararı), `kas_ayar` (kurlar boşalır), `degisiklik` (sayaçlar +1), `surum`, `site_*`, `gun_sonu_gonderim` | v1.730.2 ile aynı |
+| Eski geçiş artıkları | `eski_*` tabloları ve bağlı görünümler, göç / geçiş işlevleri | v1.730.2 bunları zaten siliyordu; yerel tabanda (`den210y`) hâlâ var → canlıda var mı §8.3 envanterinden okunur; silme ayrı onay (O-5) |
+| auth kullanıcıları | `auth.users` | dokunulmaz (Tanımlar kullanıcı listesiyle eşleşmesi korunur) |
+
+### 8.5 Dosya / depo alanları
+| Alan | Ne var | Plan |
+|---|---|---|
+| Supabase Storage | canlıda en az bir kova ve `gorsel_yonetici_yazar` politikası; kova adı ve içerik depoda yok | §8.3 envanteri; dosyalar gece yedeğinde YOK → silmeden önce ayrı indirme (O-1 kapsamı). (a)'da eski projede kalır. |
+| Görseller (veritabanında) | `urun_renk_gorselleri`, `cek_gorselleri`, `urunler.kapak_resmi / renk_resimleri` (base64) | veritabanı sıfırlamasıyla birlikte (§8.4) |
+| OneDrive `AtolyeYedek` | gece yedekleri | silinmez; sıfırlama öncesi yedek klasör dışına (§8.2) |
+| GitHub Actions gizli değerleri | `YEDEK_DB_HOST / KULLANICI / PAROLA`, OneDrive erişimi | (a)'da yeni projeye çevrilir (O-3 sonrası); eski proje yedeği ayrı karar |
+| GitHub Pages | `firmalar.json`, `surum.json`, `index.html`, son 3 HTML | `firmalar.json` (a)'da çevrilir; `surum.json` yayın onayı ayrı; eski HTML'ler `yap.sh` kuralıyla, ek silme yok |
+| Edge Function'lar, `pg_cron` | gün sonu, e-posta, kullanıcı, kur, site bildirimi | (a)'da yeni projeye kurulur; gün sonu dosyası yeniden üretilir (`gun-sonu-sunucu.js`) — yapıştırma ayrı onay |
+
+### 8.6 Uygulamadaki "Veritabanını Sıfırla" düğmesi neden kullanılmaz
+`src/100-app.jsx` `veritabaniSifirla` yalnız 7 eski tabloyu istemci yazmasıyla boşaltır (`urunler`, `siparisler`, `uretim`, `cariler`,
+`stok_rezervasyonlari`, `onaylar`, `cop`) ve Tanımlar'ı boşaltır; `car_hareket`, `stk_fis`, `kas_*`, `lst_kayit`, `stk2_*` ve hakediş
+tablolarına dokunmaz. Gizlilik etkinken KR165 ile zaten durur. Temiz kurulumda yarım sıfırlama üretirdi → Z-5'te kapatılır ya da sunucu
+işlevine bağlanır.
+
+### 8.7 Cihaz kayıtları
+Her cihazda uygulamanın tuttuğu yerel kayıtlar (koddan okundu):
+- IndexedDB `atolye-depo` (varsayılan firma) / `atolye-depo@<ref>` (diğer firmalar), depo `kv` — bütün yerel kopyalar, bekleyen kayıt
+  defteri dahil (`depo-koprusu.js`).
+- IndexedDB `stk2-hakedis-belirsiz` (anahtarlar firma / kullanıcı sahipli).
+- localStorage: `atolye:` / `atolye:@<ref>:` önekli anahtarlar, `UYGULAMA_DIS_ANAHTARLARI` (`060-depo.jsx`: oturum, bekleyen yazma,
+  bekleyen kayıtlar, cihaz kimliği, görünüm …), firma saklama kutuları `firma:sakli:<ref>`, `firma:secim`.
+- Servis çalışanı (`sw.js`) önbellek tutmaz — sıfırlanacak önbellek yok.
+
+Sıra (her cihaz için; O-4 sonrası):
+1. Cihaz çevrimiçi açılır; bekleyen kayıt defteri boş olmalı (Jut). Boş değilse eski projeye gönderilir ya da JSON yedeği alınır —
+   **sessiz atma yok**.
+2. (a) yolunda: firma kodu ile yeni projeye geçilir. Firma değiştirme kuralları (032) eski firmanın anahtarlarını saklama kutusuna kaldırır,
+   yerel depo zaten ayrı → eski kopya **silinmeden** ayrı kalır, yeni kurulumla karışmaz. (b) yolunda: aynı proje kaldığı için eski yerel
+   kopya yeni boş bulutla çakışır; bunu önleyecek "kurulum kimliği" denetimi bugün YOK → (b) seçilirse cihaz temizliği elle (tarayıcı site
+   verisini silme) ya da yeni bir istemci denetimiyle yapılmalı (ek iş, Z-5'e eklenir).
+3. Eski firma kopyalarının cihazlardan silinmesi en son, ayrı onay (O-6). Yöntem: tarayıcının site verisi silme ya da firma kutusunu
+   temizleyen bir ekran (yok — yazılırsa ayrı iş).
+
+### 8.8 Onay noktaları (sıra)
+| # | Onay | İçerik |
+|---|---|---|
+| O-1 | Yedek | Adım 0 yedeği + storage dosyalarının indirilmesi; klasör dışı kopya |
+| O-2 | Yerel prova | Z-1 kurulum + (b) seçildiyse sıfırlama işlevinin yerel kopyada sınanması (silme yalnız yerel kopyada) |
+| O-3 | Deneme / yeni proje kurulumu | (a): yeni projeye kurulum; ilk kullanıcı |
+| O-4 | Eski projeyi yazmaya kapatma | sürüm kapısı ya da hak kapatma; cihaz geçişi başlar |
+| O-5 | (b) yolunda canlı sıfırlama | yalnız (b) seçildiyse |
+| O-6 | Kalıcı silme | eski proje / eski cihaz kopyaları / eski yedekler — en son, ayrı ayrı |
+
+### 8.9 Geri dönüş
+- (a): yeni proje çalışmazsa firma kodu eski projeye geri çevrilir; eski proje yazmaya yeniden açılır (O-4'ün tersi). Veri kaybı yok
+  çünkü eski proje silinmedi.
+- (b): sıfırlama tek işlem olduğundan yarıda kalmaz; geri dönüş yalnız yedekten geri yüklemedir (8.2 adım 3'te sınanmış olmalı).
+
+## 9. Bu belge ne söylemez / ne ölçülmedi
+- Canlının tablo listesi, satır sayıları, storage kovaları, cron işleri ve auth kullanıcı sayısı okunmadı (§8.3 kullanıcı çalıştırır).
+- A2 / A3'ün kabul durumları bu belgede yeniden doğrulanmadı; raporlar `stok-v2/model2/A2-RAPOR.md`, `A2E-KAPANIS.md`, `A3-RAPOR.md`.
+- Model 2 üretiminin eski `uretim` satırına bağımlılığı ölçülmedi (Z-1'de netleşir).
+- Ücretsiz Supabase planında ikinci proje açılabilirliği, web sitesinin bugünkü kullanımı ölçülmedi.
+- "Kullanıma hazır", "canlıya hazır" iddiası yok; bitiş listesinin hiçbir maddesi bu belgeyle kapanmadı.
