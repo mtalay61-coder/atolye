@@ -31,6 +31,9 @@ const YAZMA_KORUNAN_ALANLAR = {
   // Alt tablolar: süzgeç 035 `cikar` içinde (`korunanAltSutun`); buradaki liste 040'ın REST paketlemesi (null'la tamamlanmasın) içindir.
   "siparisler::siparis_kalemleri": { kolon: { fiyat: "birimFiyat" }, ek: [] },
   "uretim::uretim_atamalari": { kolon: { tamir_ucret: "tamirUcret" }, ek: [] },
+  // Cari hareketi (934, k11): tutar yok / gizliyse 035 sütunu çıkarır; REST toplu yazımı (040 `supabasePostParcali`) onu null'la
+  // TAMAMLAMASIN (null = "açıkça boş" olurdu). Mali `ek` anahtarları 035 `CARI_HAREKET_MALI_EK`.
+  "cariler::cari_hareketleri": { kolon: { tutar: "tutar" }, ek: ["birimFiyat", "hamBirimFiyat", "matrah", "kdvOrani", "kdvTutari", "hesapTutar"] },
 };
 // Okumada sunucunun satır başına verdiği gizli alan listesi (sütun `gizli_alanlar` → 045 `alanAdi` → `gizliAlanlar`). Öğeler DB sütun
 // adı ("alis_fiyati"), uygulama alanı ("alisFiyati") ya da "ek.<anahtar>" olabilir — üçü de aynı alanı gösterir.

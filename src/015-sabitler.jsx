@@ -494,9 +494,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.933";
+const SURUM = "1.744.934";
 const SURUM_TARIHI = "2026-12-16";
-const SURUM_NOTU = "YALNIZ YEREL (cari hareket tutarı yeniden gönderimi): tutarı okunmamış ya da gizli olan bir cari hareketi artık yeniden gönderimde 0 olarak gönderilmez — alan yükten çıkar, sunucu satırı değiştirmeden reddeder; değişiklik bu cihazda bekler. Kullanıcının açıkça yazdığı 0 eskisi gibi 0 gider.";
+const SURUM_NOTU = "YALNIZ YEREL (cari hareketinde boş tutar): boş bırakılan cari tutarı artık 0 sayılmaz — kayıt sunucuda anlamlı bir uyarıyla reddedilir ve değişiklik bu cihazda bekler. Kullanıcının açıkça yazdığı 0 eskisi gibi 0 gider. KDV ve benzeri ek tutar alanlarında da okunmamış alan gönderilmez, açıkça boşaltılan alan boş gider.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -527,6 +527,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.934", tarih: "16.12.2026", eklenen: [], duzeltilen: ["Cari hareketi yükü (035): 933 tutarı yalnız yok / gizliyken yükten çıkarıyordu; gizli olmayan boş tutar (null / \"\") hâlâ 0 gidiyordu. Artık boş tutar null gider (sunucu car_yaz KR010 ile reddeder, satır değişmez); yalnız kullanıcının yazdığı sayı (0 dahil) aynen gider. Mali ek alanlar (birimFiyat, hamBirimFiyat, matrah, kdvOrani, kdvTutari, hesapTutar): yokken null ile tamamlanıyordu — artık yok / gizli → gönderilmez, null / \"\" → null; sunucunun gizli dediği şema dışı anahtar (ör. resmiTutar) da yazmaya girmez. 036: cari hareketi REST toplu yazımı tutarı null'la tamamlamaz."], degisen: [] },
   { surum: "1.744.933", tarih: "16.12.2026", eklenen: [], duzeltilen: ["Cari hareketi yükü (035 `cari_hareketleri.cikar`, 038 köprüsü ve 078 fiş kesme aynı satırı kullanır): `tutar` alanı okunmamış (undefined) ya da `gizliAlanlar` listesinde olduğunda `h.tutar || 0` ile AÇIK SIFIR gidiyordu (k11, 932: EKSIK yükü `tutar: 0`). Artık 036 `korunanAltSutun` kuralı: sütun yüke girmez; açık 0 → 0. Sunucu eksik tutarı KR010 ile durdurur, satır değişmez."], degisen: [] },
   { surum: "1.744.932", tarih: "16.12.2026", eklenen: [], duzeltilen: ["Yeni cihazdan ilk Tanımlar kaydı: okuma satırsız döndüğünde ilk oluşturma `resolution=merge-duplicates` (upsert) ile gidiyordu; sunucuda kayıt varsa onu bu cihazın kopyasıyla değiştiriyordu (k10 T-YENI, 931: kullanıcılar / yetkiler / ücret / marj kayboldu). Artık `resolution=ignore-duplicates`: kayıt varsa sunucu dokunmaz, cihaz yeniden okur; doğrulanamazsa değişiklik bekleyen defterde incelemede kalır."], degisen: [] },
   { surum: "1.744.931", tarih: "16.12.2026", eklenen: ["İnceleme şeridinde Tanımlar tabanı doğrulanamadı satırı: \"Sunucuyla yeniden karşılaştır\" / \"Sunucudakini al\"."], duzeltilen: ["Tanımlar okuması başarılı ama satırsız (`200 []`) dönünce yazma \"ilk kurulum\" sayılıp bu cihazın bütün yerel kopyası koşulsuz `POST merge-duplicates` ile gönderiliyordu: başka cihazda eklenen kullanıcı silindi, yetki / ara proses ücreti / fiyat grubu marjı geri döndü, yeni renk kayboldu (ölçüldü: test/inceleme/k10 T-BOS, T-BEK, 1.744.930, gerçek PG). 030 `tanimIlkYazmaSerbestMi`: satırsız yazma yalnız açılışta bulut boş + 090 kararı \"yeni\" + bilinen taban yok + satır bu cihazda hiç görülmemişse; aksi hâlde kalıcı ret `TABAN_DOGRULANAMADI` → bekleyen \"inceleme\", başarı bildirilmez."], degisen: [] },

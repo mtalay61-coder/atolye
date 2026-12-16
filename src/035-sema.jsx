@@ -52,6 +52,26 @@ const STOK_HAREKET_SUTUNLARI = new Set(["id", "urunId", "renk", "beden", "miktar
   "cariId", "uretimId", "siparisId", "kalemId", "rezervasyonSiparisId", "fazlaGonderim", "aciklama", "ek", "surum"]);
 const CARI_SUTUNLARI = new Set(["id", "unvan", "tip", "telefon", "vergiNo", "adres", "paraBirimi", "resim", "barkodKodu",
   "kod", "bagliProsesler", "fiyatGrubu", "pasif", "hareketler", "ek", "surum"]);
+// CARİ HAREKETİ MALİ EK ALANLARI (934, k11 devamı; kullanıcı: "KDV ve diğer ek mali alanlarda gönderilmeyen alanla açık null ayrımı").
+// Eskiden `h.x ?? null` idi: alan YOKKEN de null gidiyordu — "gönderilmedi" ile "açıkça boş" ayırt edilemiyordu. Artık 036
+// `korunanAltSutun` kuralı: yok / gizli → anahtar `ek`e girmez; null / "" → null; sayı (0 dahil) aynen. Okuma null'ı zaten atlıyor.
+// SEÇİM (dar kapsam): kur / kurHedef, miktar / beden ve para birimi alanları değişmedi (tutar değil; eski `?? null` kuralı).
+const CARI_HAREKET_MALI_EK = ["birimFiyat", "hamBirimFiyat", "matrah", "kdvOrani", "kdvTutari", "hesapTutar"];
+// Boş mali değer null'dır (0 DEĞİL): "" form alanından gelebilir.
+function bosMaliNull(v) { return v === "" ? null : v; }
+function cariHareketMaliEk(h) {
+  const o = {};
+  CARI_HAREKET_MALI_EK.forEach((a) => Object.assign(o, korunanAltSutun(h, a, a, bosMaliNull(h[a]))));
+  return o;
+}
+// Şema dışı alanlar (v1.546.0 genel kuralı) — sunucunun gizli dediği anahtar (ör. `resmiTutar`, gizli listesinde "resmiTutar" ya da
+// "ek.resmiTutar") yazmaya girmez (934): gizli değer yerelde null'dır; gönderilseydi sunucudaki değeri null'la değiştirmeye kalkardı.
+function cariHareketSemaDisi(h) {
+  const ek = semaDisiHam(h, CARI_HAREKET_SUTUNLARI);
+  const g = gizliAlanKumesi(h);
+  if (g.size) Object.keys(ek).forEach((k) => { if (g.has(k) || g.has(`ek.${k}`)) delete ek[k]; });
+  return ek;
+}
 const CARI_HAREKET_SUTUNLARI = new Set(["id", "cariId", "tarih", "zaman", "yon", "tutar", "paraBirimi", "odemeSekli", "vade",
   "defter", "fisNo", "siparisNo", "uretimId", "urunAd", "renk", "aciklama", "ek", "surum"]);
 const URETIM_SUTUNLARI = new Set(["id", "siparisNo", "takipKodu", "urunId", "model", "renk", "adet", "bedenMiktarlari",
@@ -180,13 +200,12 @@ const TABLO_SEMA = {
         // `tarih` GÜN olarak kalıyor (süzgeçler, vade, sıralama ona bağlı); saat ayrı sütunda.
         // Eski kayıtlarda null — saat hiç kaydedilmemişti, uydurmak yerine boş bırakılıyor.
         zaman: h.zaman || null,
-        // TUTAR (k11, 16 Aralık): eskiden `h.tutar || 0` idi — alanı okunmamış (undefined) ya da sunucunun gizli dediği (`gizliAlanlar`)
-        // bir hareket, yeniden gönderimde AÇIK SIFIR olarak gidiyordu (ölçüm: test/inceleme/k11 — 932'de EKSIK yükü `tutar: 0`). Artık
-        // 036 kuralı: yok / gizli → sütun yüke HİÇ girmez (sunucu car_yaz KR010 «sonlu bir sayı olmalı» ile durdurur, satırı değiştirmez);
-        // açık 0 → 0 gider. Böylece "gönderilmeyen alan" ile "kullanıcının yazdığı 0" ayrı kalır. Gizli olmayan null / "" eskisi gibi 0
-        // (seçim: kardeş satırlarla — kalem `fiyat`, atama `tamir_ucret` — aynı; 036'ya göre null yetkili kullanıcının açık temizlemesi).
-        // `fisKesCariSatiri` (078) ve fark tabanı da bu satırı kullandığından kural tek yerde.
-        yon: h.yon || "Borç", ...korunanAltSutun(h, "tutar", "tutar", h.tutar || 0), para_birimi: h.paraBirimi || "TRY",
+        // TUTAR (k11, 16 Aralık; 934 kullanıcı kararı: "boş mali tutar sessizce sıfıra dönüşmemeli"): eskiden `h.tutar || 0` idi —
+        // okunmamış (undefined), sunucunun gizli dediği (`gizliAlanlar`) ve BOŞ (null / "") tutar yükte AÇIK SIFIR oluyordu (ölçüm k11, 932).
+        // Artık: yok / gizli → sütun yüke HİÇ girmez; boş (null / "") → null gider; yalnız kullanıcının yazdığı sayı (0 dahil) aynen gider.
+        // Sunucu car_yaz boş ya da eksik tutarı KR010 «sonlu bir sayı olmalı» ile reddeder, satırı değiştirmez — yeni kayıtta anlamlı ret.
+        // `fisKesCariSatiri` (078), köprü (038) ve fark tabanı (025) aynı satırı kullandığından kural tek yerde.
+        yon: h.yon || "Borç", ...korunanAltSutun(h, "tutar", "tutar", bosMaliNull(h.tutar)), para_birimi: h.paraBirimi || "TRY",
         odeme_sekli: h.odemeSekli || null, vade: h.vade || null, defter: h.defter || "Genel",
         fis_no: h.fisNo || null, siparis_no: h.siparisNo || null, uretim_id: h.uretimId || null,
         urun_ad: h.urunAd || null, renk: h.renk || null, aciklama: h.aciklama || null,
@@ -200,12 +219,12 @@ const TABLO_SEMA = {
         ek: {
           // Elle sayılmayan HER alan (işlem tipi, çek kimliği, peşin bağı…) — v1.546.0. Aşağıdaki açık liste
           // aynı alanları null'la tamamlıyor; okuma null'ları zaten atlıyor.
-          ...semaDisiHam(h, CARI_HAREKET_SUTUNLARI),
+          ...cariHareketSemaDisi(h),
           beden: h.beden ?? null, miktar: h.miktar ?? null, birim: h.birim || null,
-          birimFiyat: h.birimFiyat ?? null, kalemParaBirimi: h.kalemParaBirimi || null,
-          hamBirimFiyat: h.hamBirimFiyat ?? null, kur: h.kur ?? null, kurHedef: h.kurHedef ?? null,
+          kalemParaBirimi: h.kalemParaBirimi || null, kur: h.kur ?? null, kurHedef: h.kurHedef ?? null,
           // KDV (v1.496.0): matrah + oran + KDV tutarı; `tutar` KDV dahil. Sütun değil `ek` — SQL göçü yok.
-          matrah: h.matrah ?? null, kdvOrani: h.kdvOrani ?? null, kdvTutari: h.kdvTutari ?? null,
+          // MALİ EK ALANLAR (934): birimFiyat, hamBirimFiyat, matrah, kdvOrani, kdvTutari, hesapTutar — `cariHareketMaliEk` (yukarıda).
+          ...cariHareketMaliEk(h),
           esId: h.esId || null, siparisId: h.siparisId || null, kalemId: h.kalemId || null,
           cariAd: h.cariAd || null,
           // KİMİN YAPTIĞI. Ana sayfadaki işlem akışı "kim ne yaptı" diye soruyor; kayıtta bu bilgi
@@ -222,7 +241,6 @@ const TABLO_SEMA = {
           muhasebeBagId: h.muhasebeBagId || null,
           hesapAd: h.hesapAd || null,
           hesapPB: h.hesapPB || null,
-          hesapTutar: h.hesapTutar ?? null,
         },
       })),
     }],
