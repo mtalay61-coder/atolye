@@ -4,6 +4,8 @@
 // Fikstür (ürün, giriş, sevk, KESİN satış faturası) sunucu uçlarıyla oturumlu yazılır (e1.js ile aynı yol); ölçülen ekran zinciri:
 //   kısmi düzeltme önizle (cari bakiye etkisi) → hazırla (bekleyen; cari / stok yazılmaz) → onay (tek ters cari) → ayrı fiziksel iade (GIR; cari değişmez)
 //   → tam düzeltme hazırla → iptal → yeniden tam hazırla → onay (net 0; panel "net kalmadı") · fiyat görme izni olmayan faturacıda tutarlar "gizli".
+// Kapanış ölçümü 3 (17 Aralık, kullanıcı): döviz satış düzeltmesi (USD, kaynak kuru, USD bakış) ve alış düzeltmesi (hazırlayan fatura.alis,
+//   onaylayan fatura.alis_onay; iz ayrı) EKRANDAN — E-15 … E-21.
 // Kullanım: cd test && node derle.js && node paket-test.js && cd .. && node test/temiz-kurulum/e1-ekran.js
 //   (TK_E1E_SABLON=<taban>: kur.sh yerine hazır taze kurulum kopyası — geliştirme koşusu; çıktıda yazılır)
 // Uygulama içi mali belge — resmî e-fatura / e-arşiv iade ya da iptal entegrasyonu DEĞİLDİR ve burada sınanmaz.
@@ -29,7 +31,7 @@ let gecen = 0, kalan = 0;
 const ok = (ad, kosul, ayrinti = "") => { if (kosul) gecen++; else kalan++; yaz(`${kosul ? "GEÇTİ" : "KALDI"} ${ad}${ayrinti ? " — " + ayrinti : ""}`); };
 const kisa = (s, n = 220) => String(s == null ? "" : s).replace(/\s+/g, " ").slice(0, n);
 const ep = (ad) => `${ad.toLowerCase()}@atolye.local`;
-const KUL = { yon: "tk-yonetici@atolye.local", fs: ep("SatisIade"), fsf: ep("FatFiyatsiz"), sevk: ep("Sevkci") };
+const KUL = { yon: "tk-yonetici@atolye.local", fs: ep("SatisIade"), fsf: ep("FatFiyatsiz"), sevk: ep("Sevkci"), ah: ep("AlisHaz"), ao: ep("AlisOnay") };
 const sub = (e) => `00000000-0000-4000-8000-${crypto.createHash("md5").update(e).digest("hex").slice(0, 12)}`;
 let c;
 async function oturum(eposta, sql, p = []) {
@@ -47,6 +49,7 @@ const sonuc = (r) => (r.ok ? "kabul" : `ret ${r.kod} ${kisa(r.ileti, 160)}`);
 const deger = async (sql, p) => { const r = (await c.query(sql, p)).rows[0]; return r ? Object.values(r)[0] : null; };
 const satir = async (sql, p) => (await c.query(sql, p)).rows[0] || {};
 const bekle = (s, ms) => s.waitForTimeout(ms);
+const n = (x) => (x == null ? null : String(Number(x)));
 const ileti = async (s) => { const l = s.locator("[data-stk2-ileti-metin]"); return (await l.count()) ? kisa(await l.first().innerText(), 400) : ""; };
 let no = 0;
 const ist = (on) => `e1e-${on}-${process.pid}-${++no}`;
@@ -94,7 +97,12 @@ async function main() {
   const adim = async (ad, e, sql, p) => { const x = await oturum(e, sql, p); hz.push(`${ad}:${x.ok ? "ok" : sonuc(x)}`); return x; };
   const cari = { goruntuleme: true, kaydetme: true };
   await adim("kullanıcılar", KUL.yon, "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'", [JSON.stringify([
-    { id: "u-sevkci", kullaniciAdi: "Sevkci", eposta: KUL.sevk, rol: "Personel", yetkiler: { stok: { goruntuleme: true, kaydetme: true, sevk: true } } },
+    { id: "u-sevkci", kullaniciAdi: "Sevkci", eposta: KUL.sevk, rol: "Personel", yetkiler: { stok: { goruntuleme: true, kaydetme: true, sevk: true, mal_kabul: true } } },
+    // Alış: hazırlayan (fatura.alis) ile onaylayan (fatura.alis_onay) AYRI kişi — ekranda iz ayrı ölçülür (kapanış ölçümü 3).
+    { id: "u-alishaz", kullaniciAdi: "AlisHaz", eposta: KUL.ah, rol: "Personel",
+      yetkiler: { stok: { goruntuleme: true }, fatura: { alis: true }, fiyat: { alisGor: true, cariGor: true }, cari: { goruntuleme: true } } },
+    { id: "u-alisonay", kullaniciAdi: "AlisOnay", eposta: KUL.ao, rol: "Personel",
+      yetkiler: { stok: { goruntuleme: true }, fatura: { alis_onay: true }, fiyat: { alisGor: true, cariGor: true }, cari } },
     // Satış faturacısı + fiziksel iade (stok.sevk): hazırlar, onaylar (fatura.satis), iade yazar.
     { id: "u-satisiade", kullaniciAdi: "SatisIade", eposta: KUL.fs, rol: "Personel",
       yetkiler: { stok: { goruntuleme: true, sevk: true }, fatura: { satis: true }, fiyat: { satisGor: true, cariGor: true }, cari } },
@@ -222,6 +230,98 @@ async function main() {
       && (await s.locator(`[data-stk2-fd-panel="${F1.no}"] [data-stk2-fd-iade-edilebilir]`).first().getAttribute("data-stk2-fd-iade-edilebilir")) === "17",
     `faturalanabilir ${await deger("select coalesce(sum(faturalanabilir), 0)::int from stk2_sevk_faturalanacak_v where kalem_id = 'sk-1'")} · iade edilebilir ${await s.locator(`[data-stk2-fd-panel="${F1.no}"] [data-stk2-fd-iade-edilebilir]`).first().getAttribute("data-stk2-fd-iade-edilebilir")}`);
   ok("E-11 sayfa hatası yok (SatisIade)", !e.hatalar.length, e.hatalar.slice(0, 3).join(" | "));
+  await e.tarayici.close();
+
+  // ══ KAPANIŞ ÖLÇÜMÜ 3 (17 Aralık): döviz satış düzeltmesi ve alış düzeltmesi EKRANDAN ══
+  // Ek fikstür bu noktada (yukarıdaki stok / bakiye ölçümlerini bozmasın): USD satış faturası (4 çift × 10 $, %20, kur 32,5) ve kesin alış faturası
+  // (20 çift × 100 ₺, ürün KDV %20; hazırlayan AlisHaz, onaylayan AlisOnay — fatura onayı da iki kişi).
+  const hz2 = [];
+  const adim2 = async (ad, e2, sql, pr) => { const x = await oturum(e2, sql, pr); hz2.push(`${ad}:${x.ok ? "ok" : sonuc(x)}`); return x; };
+  await adim2("cari ted", KUL.yon, "insert into cariler (id, unvan, tip, ek) values ('c-ted', 'Sınama Tedarikçi', 'Tedarikçi', '{}'::jsonb)");
+  await adim2("siparişler", KUL.yon, "insert into siparisler (id, siparis_no, tip, cari_id, durum) values ('ss-u', 'SS-U', 'Satış', 'c-mus', 'Onaylandı'), ('as-1', 'AS-1', 'Alış', 'c-ted', 'Onaylandı')");
+  await adim2("kalemler", KUL.yon, "select alt_yaz($1::jsonb) r", [JSON.stringify({ siparis_kalemleri: { satirlar: [
+    { id: "sk-u", siparis_id: "ss-u", urun_id: "u-mamul", urun_ad: "Sınama Ayakkabı", renk: "Siyah", beden: "40", miktar: 10, birim: "Çift", fiyat: 10, para_birimi: "$",
+      ek: { kdvOrani: 20, stk2: { varyant_id: V40, birim_id: BCF } } },
+    { id: "ak-1", siparis_id: "as-1", urun_id: "u-mamul", urun_ad: "Sınama Ayakkabı", renk: "Siyah", beden: "40", miktar: 30, birim: "Çift", fiyat: 100, para_birimi: "TRY",
+      ek: { stk2: { varyant_id: V40, birim_id: BCF } } }] } })]);
+  const SU = await adim2("sevk usd", KUL.sevk, "select stk2_sevk_yaz($1::jsonb) r", [JSON.stringify({ istek: ist("s"), siparis_id: "ss-u", satirlar: [{ kalem_id: "sk-u", depo_id: DB_, girilen_miktar: 4 }] })]);
+  const hU = (((SU.d || {}).satirlar || [])[0] || {}).hareket_id;
+  const bU = { defter: "Genel", tarih: "2026-12-12", kur: 32.5, kur_tarihi: "2026-12-12" };
+  const onU = await oturum(KUL.fs, "select stk2_fatura_onizle($1::jsonb) r", [JSON.stringify({ tur: "satis", satirlar: [{ stok_hareket_id: hU, miktar: 4 }], ...bU })]);
+  const F6r = onU.ok ? await oturum(KUL.fs, "select stk2_satis_faturasi_yaz($1::jsonb) r", [JSON.stringify({ istek: ist("f"), satirlar: [{ stok_hareket_id: hU, miktar: 4 }], onizleme_iz: onU.d.iz, ...bU })]) : onU;
+  const F6 = F6r.d || {};
+  await adim2("eşle", KUL.yon, "select stk2_kalem_esle($1::jsonb) r", [JSON.stringify({ istek: ist("esle"), kalem_id: "ak-1", varyant_id: V40, birim_id: BCF, kalem_miktar: 30 })]);
+  await adim2("kabul", KUL.sevk, "select stk2_kabul_yaz($1::jsonb) r", [JSON.stringify({ istek: ist("kbl"), tur: "siparisli", siparis_id: "as-1", cari_id: "c-ted", depo_id: DB_,
+    satirlar: [{ alis_kalem_id: "ak-1", varyant_id: V40, kaynak: "sayim", kabul: { girilen_miktar: 20, birim_id: BCF } }] })]);
+  const hA = await deger("select alg_hareket_id from stk2_kabul_satir where alis_kalem_id = 'ak-1' order by id desc limit 1");
+  const bA = { defter: "Genel", tarih: "2026-12-11" };
+  const onA = await oturum(KUL.ah, "select stk2_fatura_onizle($1::jsonb) r", [JSON.stringify({ tur: "alis", satirlar: [{ stok_hareket_id: hA, miktar: 20 }], ...bA })]);
+  const FAr = onA.ok ? await oturum(KUL.ah, "select stk2_alis_faturasi_yaz($1::jsonb) r", [JSON.stringify({ istek: ist("f"), satirlar: [{ stok_hareket_id: hA, miktar: 20 }], onizleme_iz: onA.d.iz, ...bA, tedarikci_belge_no: "T-1" })]) : onA;
+  const FA = FAr.d || {};
+  const FAon = FA.fatura_id ? await oturum(KUL.ao, "select stk2_alis_faturasi_onayla($1::jsonb) r", [JSON.stringify({ istek: ist("on"), fatura_id: FA.fatura_id })]) : FAr;
+  const fx2 = await deger("select string_agg(no || ':' || durum || ':' || para_birimi || ':' || trim_scale(toplam)::text || ':' || coalesce(trim_scale(kur)::text, '-'), ' ' order by no) from stk2_fatura where id in ($1, $2)", [F6.fatura_id || "", FA.fatura_id || ""]);
+  ok("X-0 ek fikstür: USD satış faturası 4 × 10 $ + %20 = 48 $ (kur 32,5) KESİN; alış faturası 20 × 100 + %20 = 2.400 ₺ hazırlayan AlisHaz, onaylayan AlisOnay → KESİN",
+    !hz2.filter((y) => !y.endsWith(":ok")).length && F6r.ok && FAr.ok && FAon.ok && /:kesin:USD:48:32\.5/.test(fx2 || "") && /:kesin:TRY:2400:/.test(fx2 || ""),
+    `${hz2.filter((y) => !y.endsWith(":ok")).join(" · ")} ${fx2} ${F6r.ok ? "" : sonuc(F6r)} ${FAr.ok ? "" : sonuc(FAr)} ${FAon.ok ? "" : sonuc(FAon)}`);
+
+  // Döviz: SatisIade, F6'da 1 çift kısmi düzeltme.
+  e = await ekranAc(DB, { kullanici: "SatisIade", adres: O.TEST_KOK + "test.html" }); s = e.sayfa;
+  s.on("dialog", (d) => d.accept());
+  await modul(s); await sekme(s, "fatura"); await alt(s, "liste");
+  await tikla(s, `[data-stk2-fatura="${F6.no}"] [data-stk2="fl-duzelt"]`, 2500);
+  await s.locator(`[data-stk2-fd-panel="${F6.no}"] [data-stk2="fd-satir-deger"][data-satir="1"]`).fill("1");
+  await tikla(s, `[data-stk2-fd-panel="${F6.no}"] [data-stk2="fd-onizle"]`, 2500);
+  p = await panel(s, F6.no);
+  ok("E-15 döviz önizlemesi ekranda: para birimi USD, kaynak kuru 32,5 gösterilir; bakiye etkisi USD bakışında 48 → 36 (1 × 10 + %20 = 12 $; TRY'ye çevrilmez)",
+    p && p.onz && /USD/.test(p.onz.metin) && /kur 32,5/.test(p.onz.metin) && Number(p.onz.once) === 48 && Number(p.onz.sonra) === 36,
+    p && p.onz ? `${p.onz.once}→${p.onz.sonra} · ${p.onz.metin.slice(0, 220)}` : `önizleme yok · ${await ileti(s)}`);
+  await s.locator(`[data-stk2-fd-panel="${F6.no}"] [data-stk2="fd-gerekce"]`).fill("1 çift fiyat hatası — iade");
+  await tikla(s, `[data-stk2-fd-panel="${F6.no}"] [data-stk2="fd-hazirla"]`, 3000);
+  const DU = await satir("select id, no from stk2_fatura_duzeltme where kaynak_fatura_id = $1 order by no desc limit 1", [F6.fatura_id]);
+  await tikla(s, `[data-stk2-fd="${DU.no}"] [data-stk2="fd-onayla"]`, 3500);
+  p = await panel(s, F6.no);
+  const DUb = await satir(`select d.durum, d.para_birimi pb, trim_scale(d.kur)::text kur, trim_scale(d.toplam)::text t, trim_scale(d.toplam_try)::text ttry,
+    (select row_to_json(h) from car_hareket h where h.id = d.car_hareket_id) ch from stk2_fatura_duzeltme d where id = $1`, [DU.id]);
+  ok("E-16 döviz düzeltmesi ekrandan kesinleşti: USD, kur 32,5 (kaynak), 12 $ (TRY karşılığı 390); TEK cari satırı Alacak 12 USD; ekranda net 3 çift / 30 $",
+    DUb.durum === "kesin" && DUb.pb === "USD" && DUb.kur === "32.5" && DUb.t === "12" && DUb.ttry === "390" && DUb.ch && DUb.ch.yon === "Alacak"
+      && n(DUb.ch.tutar) === "12" && DUb.ch.para_birimi === "USD" && p.net.join() === "1:3:30",
+    `${DU.no} ${DUb.durum} ${DUb.pb} ${DUb.kur} ${DUb.t} / TRY ${DUb.ttry} · cari ${DUb.ch && DUb.ch.yon} ${DUb.ch && n(DUb.ch.tutar)} ${DUb.ch && DUb.ch.para_birimi} · ${p.net.join()}`);
+  ok("E-17 sayfa hatası yok (SatisIade, döviz)", !e.hatalar.length, e.hatalar.slice(0, 3).join(" | "));
+  await e.tarayici.close();
+
+  // Alış: AlisHaz hazırlar (onay düğmesi yok), AlisOnay onaylar.
+  e = await ekranAc(DB, { kullanici: "AlisHaz", adres: O.TEST_KOK + "test.html" }); s = e.sayfa;
+  s.on("dialog", (d) => d.accept());
+  await modul(s); await sekme(s, "fatura"); await alt(s, "liste");
+  await tikla(s, `[data-stk2-fatura="${FA.no}"] [data-stk2="fl-duzelt"]`, 2500);
+  await s.locator(`[data-stk2-fd-panel="${FA.no}"] [data-stk2="fd-satir-deger"][data-satir="1"]`).fill("4");
+  await s.locator(`[data-stk2-fd-panel="${FA.no}"] [data-stk2="fd-gerekce"]`).fill("4 çift kusurlu — tedarikçi bedeli düşecek");
+  await tikla(s, `[data-stk2-fd-panel="${FA.no}"] [data-stk2="fd-onizle"]`, 2500);
+  p = await panel(s, FA.no);
+  const onzA = p && p.onz;
+  await tikla(s, `[data-stk2-fd-panel="${FA.no}"] [data-stk2="fd-hazirla"]`, 3000);
+  const DAl = await satir("select id, no, durum, olusturan_eposta oe from stk2_fatura_duzeltme where kaynak_fatura_id = $1 order by no desc limit 1", [FA.fatura_id]);
+  const onayDugmesi = await s.locator(`[data-stk2-fd="${DAl.no}"] [data-stk2="fd-onayla"]`).count();
+  ok("E-18 alış düzeltmesi ekrandan hazırlandı (AlisHaz, yalnız fatura.alis): cari kaydı Borç, bakiye −2.400 → −1.920 (4 × 100 + %20 = 480); AD- BEKLEYEN; onay düğmesi YOK; cari yazılmadı",
+    onzA && onzA.yon === "Borç" && Number(onzA.once) === -2400 && Number(onzA.sonra) === -1920 && /^AD-2026-\d{6}$/.test(DAl.no || "") && DAl.durum === "bekleyen" && DAl.oe === KUL.ah
+      && onayDugmesi === 0 && (await deger("select count(*)::int from car_hareket where ek ->> 'faturaDuzeltmeId' = $1", [DAl.id])) === 0,
+    `${onzA ? `${onzA.yon} ${onzA.once}→${onzA.sonra}` : "önizleme yok"} · ${DAl.no} ${DAl.durum} · onay düğmesi ${onayDugmesi}`);
+  ok("E-19 sayfa hatası yok (AlisHaz)", !e.hatalar.length, e.hatalar.slice(0, 3).join(" | "));
+  await e.tarayici.close();
+  e = await ekranAc(DB, { kullanici: "AlisOnay", adres: O.TEST_KOK + "test.html" }); s = e.sayfa;
+  s.on("dialog", (d) => d.accept());
+  await modul(s); await sekme(s, "fatura"); await alt(s, "liste");
+  await tikla(s, `[data-stk2-fatura="${FA.no}"] [data-stk2="fl-duzelt"]`, 2500);
+  const hazirlaGorunur = await s.locator(`[data-stk2-fd-panel="${FA.no}"] [data-stk2="fd-hazirla"]`).count();
+  await tikla(s, `[data-stk2-fd="${DAl.no}"] [data-stk2="fd-onayla"]`, 3500);
+  p = await panel(s, FA.no);
+  const DAb = await satir(`select d.durum, d.olusturan_eposta oe, d.onaylayan_eposta oy, (select row_to_json(h) from car_hareket h where h.id = d.car_hareket_id) ch
+    from stk2_fatura_duzeltme d where id = $1`, [DAl.id]);
+  const izSatiri = await s.locator(`[data-stk2-fd="${DAl.no}"]`).innerText().catch(() => "");
+  ok("E-20 alış düzeltmesi ekrandan onaylandı (AlisOnay, yalnız fatura.alis_onay; hazırlama formu yok): KESİN, hazırlayan ≠ onaylayan izi; TEK cari satırı Borç 480 ₺; ekranda net 16 çift / 1.600 ₺",
+    hazirlaGorunur === 0 && DAb.durum === "kesin" && DAb.oe === KUL.ah && DAb.oy === KUL.ao && DAb.ch && DAb.ch.yon === "Borç" && n(DAb.ch.tutar) === "480" && p.net.join() === "1:16:1600",
+    `hazırla ${hazirlaGorunur} · ${DAb.durum} · ${DAb.oe} → ${DAb.oy} · cari ${DAb.ch && DAb.ch.yon} ${DAb.ch && n(DAb.ch.tutar)} · ${p.net.join()} · ${kisa(izSatiri, 160)}`);
+  ok("E-21 sayfa hatası yok (AlisOnay)", !e.hatalar.length, e.hatalar.slice(0, 3).join(" | "));
   await e.tarayici.close();
 
   // ══ FatFiyatsiz: panel açılır, tutar gizli (0 değil) ══

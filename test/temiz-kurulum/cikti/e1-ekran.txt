@@ -14,8 +14,16 @@ GEÇTİ E-8 bekleyen tam düzeltmenin iptali: durum iptal (neden + iptal eden iz
 GEÇTİ E-9 tam düzeltme onayı: 4.125 ₺ Alacak (kalan net); net 0, panel «düzeltilecek net kalmadı»; cari bakiye 0; iki onaylı düzeltmenin toplamı = kaynak 5.500 — SD-2026-000003 kesin tam 4125 · 1:0:0 netYok=true · bakiye 0
 GEÇTİ E-10 iade sınırı ekranda: düzeltme miktarı yeniden faturalanabilir yapmadı (faturalanabilir 0); iade edilebilir 17 (20 − 3) — mali düzeltme iade hakkını tüketmez — faturalanabilir 0 · iade edilebilir 17
 GEÇTİ E-11 sayfa hatası yok (SatisIade)
+GEÇTİ X-0 ek fikstür: USD satış faturası 4 × 10 $ + %20 = 48 $ (kur 32,5) KESİN; alış faturası 20 × 100 + %20 = 2.400 ₺ hazırlayan AlisHaz, onaylayan AlisOnay → KESİN —  AF-2026-000001:kesin:TRY:2400:1 SF-2026-000002:kesin:USD:48:32.5   
+GEÇTİ E-15 döviz önizlemesi ekranda: para birimi USD, kaynak kuru 32,5 gösterilir; bakiye etkisi USD bakışında 48 → 36 (1 × 10 + %20 = 12 $; TRY'ye çevrilmez) — 48→36 · Düzeltme önizlemesi (sunucu hesabı; kaynak faturanın sabit fiyat / KDV / kur değerleri) Kaynak SF-2026-000002 · belge tarihi 2026-12-17 · para birimi USD · kur 32,5 (kaynak) · cari kaydı Alacak KAYNAK SATIR TÜR MİKTAR (A
+GEÇTİ E-16 döviz düzeltmesi ekrandan kesinleşti: USD, kur 32,5 (kaynak), 12 $ (TRY karşılığı 390); TEK cari satırı Alacak 12 USD; ekranda net 3 çift / 30 $ — SD-2026-000004 kesin USD 32.5 12 / TRY 390 · cari Alacak 12 USD · 1:3:30
+GEÇTİ E-17 sayfa hatası yok (SatisIade, döviz)
+GEÇTİ E-18 alış düzeltmesi ekrandan hazırlandı (AlisHaz, yalnız fatura.alis): cari kaydı Borç, bakiye −2.400 → −1.920 (4 × 100 + %20 = 480); AD- BEKLEYEN; onay düğmesi YOK; cari yazılmadı — Borç -2400→-1920 · AD-2026-000001 bekleyen · onay düğmesi 0
+GEÇTİ E-19 sayfa hatası yok (AlisHaz)
+GEÇTİ E-20 alış düzeltmesi ekrandan onaylandı (AlisOnay, yalnız fatura.alis_onay; hazırlama formu yok): KESİN, hazırlayan ≠ onaylayan izi; TEK cari satırı Borç 480 ₺; ekranda net 16 çift / 1.600 ₺ — hazırla 0 · kesin · alishaz@atolye.local → alisonay@atolye.local · cari Borç 480 · 1:16:1600 · AD-2026-000001 · kısmi · kesin · belge tarihi 2026-12-17 · cari Borç · toplam 480,00 TRY gerekçe: 4 çift kusurlu — tedarikçi bedeli düşecek · hazırlayan alishaz
+GEÇTİ E-21 sayfa hatası yok (AlisOnay)
 GEÇTİ E-12 fiyat görme izni olmayan faturacı: panel açılır, net miktar görünür, net matrah «gizli» (0 değil) — 1:0:gizli · 1 Sınama Ayakkabı 20 0 gizli gizli gizli 3 / 17
 GEÇTİ E-13 sayfa hatası yok (FatFiyatsiz)
 GEÇTİ E-14 M9 denetimleri D1–D8 = 0 ve kaynak fatura hâlâ değişmemiş — D1=0 D2=0 D3=0 D4=0 D5=0 D6=0 D7=0 D8=0
 # Ödeme: fikstürde ödeme / tahsilat satırı YOK; düzeltme ödeme kaydına dokunmaz (sunucu sınaması e1.js'te ölçülür), ödeme eşleştirmesi yok.
-# SONUÇ: 16 geçti, 0 kaldı
+# SONUÇ: 24 geçti, 0 kaldı
