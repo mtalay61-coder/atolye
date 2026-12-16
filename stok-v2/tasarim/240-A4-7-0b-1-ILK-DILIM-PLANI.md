@@ -1482,3 +1482,91 @@ Birim tümü geçti; `./yap.sh` tüm denetimler TEMİZ; K12 333 · 0 · 0 · 0; 
 ### 26.8 Tek tam regresyon (son kodla, bir kez)
 `KOSU_IS=3 ./test/kosu.sh` — birim dosyaları tümü geçti; tarayıcı senaryoları **285 AYNI, 0 FARKLI**, rc=0
 (uygulama dalı `test/inceleme/kosu-sonuc-937.txt`). Regresyonun temiz olması 7b-1 kabulü DEĞİLDİR; §26.7 açık listesi duruyor.
+
+## 27. 7b-1 iptal kuralı (b) + çıktı kanıtları (17 Aralık; istemci 1.744.938 ADAYI + M7b1-fk `fis_iptal` görme kapısı; YALNIZ YEREL) — DAR YEREL KABUL KAPSAMI ÖNERİSİ, GENEL KABUL DEĞİL
+Kullanıcı kararı (b): "tutarını göremeyen kullanıcı mali fişi iptal edemesin." 937'nin ölçülen sonuçları (§26.6, §26.8) korunur; bu tur
+dar değişiklik olduğu için tam regresyon YENİDEN KOŞULMADI (kullanıcı). Sonuçlar depodan yeniden üretilmiş, farkları belgeli yerel tabanda
+(`den210y_m7f` = m7e + bu turun M7b1-fk'sı); canlıya hizalı SAYILMAZ. Canlı, main, yayın, sürüm kapısı kapsam dışı.
+
+### 27.1 İptal kuralı (sunucu, M7b1-fk `fis_iptal` sarmalayıcısı)
+- Sıra: önce bugünkü işlem yetkisi (`stk_yetki(…, 'silme')`, DEĞİŞMEDİ) → bayrak açık + kimlikli oturum + service_role değil + c ∧ a ∧ s yok
+  ise: fişin kendisi ve bağlı fişi (`bagli_fis`) için, MALİ ETKİLİ olup oturumun satır kuralına (`mg_cari_satir_gorur`, S-3: satış fişi s,
+  alış fişi a, para fişi c ister) göre görünmeyen ilk fiş → KR168 "Bu fişin tutarını görme yetkiniz yok; mali etkili fiş iptal edilemez".
+  Ret özgün gövdeden ÖNCE: hiçbir tablo değişmez.
+- MALİ ETKİLİ tanımı (SEÇİM): fişe bağlı `car_hareket`, `kas_hareket` ya da `fis_cek_iz` satırı var (`mg_fis_mali_etkili`; security definer,
+  herkesten geri alınmış). Yalnız stok hareketi olan fiş mali etkisiz → işlem yetkisi DEĞİŞMEDİ (kullanıcı).
+- Tekil, toplu (`fis_iptal_toplu`), rezervasyonlu (`fis_iptal_rez` → toplu) aynı `public.fis_iptal` yolundan; toplu işlemde bir ret tüm
+  işlemi geri alır. `uretim_sil` da toplu üzerinden geçer — AYRICA ÖLÇÜLMEDİ.
+- 937'nin yanıt maskesi (çek `veri`'si) aynen duruyor. Geri alma: `mg_fis_mali_etkili` düşer, sarmalayıcı kalkar, özgün gövde geri gelir.
+- DÜZELTME (937 kaydı): 937'de commit'lenen geri alma dosyası satır sonlarını (CRLF) kaybetmişti (Python metin kipi) — geri alındıktan sonra
+  `lst_belge` gövdesi m7c'den farklı dönüyordu. İkili kipte yeniden üretildi; şimdi geri alma = m7c (işlev md5, politika, hak, tetikleyici
+  aynı; iki kez çalıştırılabilir). m7f kurulumu iki kez → aynı karma.
+
+### 27.2 Ölçüm — K12F (`test/inceleme/k12f-fis-kasa-gizliligi-sonuc-938.txt`): 488 satır · sızıntı 0 · sorun 0, rc=0
+- Yetkisiz (silme var, görme yok) — hepsi KR168 ve `degisenTablolar: []` (public şemasındaki TÜM tabloların içerik md5'i önce/sonra):
+  cg tekil TH1; cg SY2 (stok fişi, bağlı para fişi TH2); cg toplu [SY3, TH1] (mali etkisiz SY3 de iptal EDİLMEDİ — tek işlem); cg rez [TH1];
+  as (alış + satış, cari yok) TH2; c (yalnız cari) AF1 ve SF1; ca toplu SF1; cs rez AF1. F8 (937'de "iptal eder") → KR168, satır değişmez.
+- Başka yollar (`stk_fis_iptal`, `car_yaz` iptal, `kas_yaz` hareketIptal fişli / fişsiz) → KR009 (937'den beri kapalı), tablo değişmez.
+- Silmesiz cg: TH1 / SY3 / SY2 → 403 / 42501, değişiklik yok (işlem yetkisi önce).
+- Mali etkisiz: cg SY3'ü iptal eder (yetki değişmedi).
+- Yetkili: ca AF1 tekil; cs SF1 toplu; c TH1 (çek "Önceki" konuma döndü); c rez SY2 + TH2 — çalışır, yanıtta gizli tutar yok.
+- Sınıflandırma: SF1 / AF1 / TH1 / TH2 mali etkili; SY1 / SY2 / SY3 değil. K12 (m7f) 333 · 0 · 0 · 0 (`k12-cari-tutar-gizliligi-sonuc-sunucu-m7f.txt`).
+
+### 27.3 Gün sonu — alıcıya göre süzme (gerçek PostgreSQL; K15 YENİ)
+`test/inceleme/k15-gun-sonu-alici.js`: üretilen `supabase-gun-sonu-fonksiyonu.ts` çalıştırılır; okumaları service_role ile gerçek
+PostgreSQL'e gider (bayrak açık kopya); SMTP taklit; her e-postanın konu / metin / HTML / eki (base64 çözülerek) grubun görmesine göre
+tohum için taranır, görmesi gereken tutarların görünmesi de ölçülür.
+- **ÖNCE (937 sunucu dosyası, `k15-gun-sonu-alici-sonuc-ONCE-937.txt`): 20 geçen · 9 kalan.** Üç 937 açığı:
+  1. **Satır kuralı gün sonunda hiç uygulanmıyordu.** İşlev cari satırlarını eski uyumluluk görünümü `cari_hareketleri`'nden okur; bu
+     görünümde `fis_id` YOK → her satır "fişsiz" sayıldı, yalnız cari izni olan grup satış / alış fişi satırlarını ve bakiyeyi gördü.
+     937 birim testi sahte görünüme `fis_id` koyduğu için yakalamadı. **937'deki "gün sonu alıcının yetkisiyle süzülür" iddiası bu
+     yönüyle YANLIŞTI.**
+  2. **Gece denetimi bölümü süzülmüyordu.** 937 notu "tutar taşımaz" diyordu — YANLIŞ: `tutarFarki` başlık / satır tutarı ve iptal
+     `sebep`i (serbest metin) her gruba gitti.
+  3. **Bayrak okunamazsa maskesiz** (fail-open): `mali_gizlilik` okuma hatası yutulup bayrak kapalı sayılıyordu (yerel tabanda service_role
+     hakkı eksikken görüldü).
+- DÜZELTME (938): (1) bayrak açıkken `car_hareket`'ten `id → fis_id` bağı okunur, okunamazsa rapor durur; (2) 264 `gunSonuDenetimSuz`:
+  c ∧ a ∧ s olmayan gruba tutar farkı tutarları, fişsiz örnek tutarları (bugün HTML'e basılmıyor; savunma derinliği) ve iptal sebebi
+  çıkarılır, sorun SAYISI kalır ("tutar gizli" yazar; SEÇİM: sunucu sarmalayıcısıyla aynı eşik — sunucudaki anahtar süzgeci kullanılmadı,
+  `kuralAcik` / `iptalTutarsiz` sayısını silerdi); (3) yalnız "tablo yok" (42P01 / PGRST205) maskesiz sayılır, başka hata raporu durdurur
+  (kayıt HATA, kimseye gitmez).
+- **SONRA (`k15-gun-sonu-alici-sonuc-938.txt`): 29 geçen · 0 kalan, rc=0** — 6 alıcı (Yönetici, cas, c, ca, cg, kullanıcı olmayan dış
+  adres) → 4 grup, her alıcı tek e-postada; her grupta gizli tohum yok, NaN yok, görmesi gerekenler görünür, denetimde sorun sayısı düşmedi;
+  bayrak okunamayınca 0 e-posta + HATA kaydı. Birim (`test/birim-gun-sonu-sunucu.js`) 938 eklemeleri; 937 birim fikstürü gerçekteki gibi
+  bağı `car_hareket`'e taşıdı.
+- YEREL TABAN FARKI (K15): şablonda service_role'ün bazı eski tablolarda (tanimlar, cariler, urunler, uretim, uretim_atamalari,
+  mali_gizlilik) SELECT hakkı yok; Supabase canlıda varsayılan olarak verir — yalnız K15 kopyasında verildi. `gun_sonu_gonderim` tablosu
+  şablonda yok; K15 kopyasında yalnız tablo kısmı kuruldu (pg_cron kurulmadı).
+- ÖLÇÜLMEDİ: özet "Satış / Alış" satırı bu fikstürde tohumlanmadı (birim testinde ölçülü); ürün fiyatı bayrağı (urunler) bu şablonda yok.
+- **Sunucu işlevi Supabase'e YAPIŞTIRILMADI** (kullanıcı kararı): yerel hazırlık; ayrı canlı kurulum onayı ister. Canlıdaki işlevin
+  hâli ÖLÇÜLMEDİ; bu dosya kurulmadıkça 937 / 938 süzmesi canlıda yoktur.
+
+### 27.4 PDF içeriği (K14, `test/inceleme/k14-cikti-yoklama-sonuc-938.txt`: 98 geçen · 0 kalan, rc=0 (son 938 koduyla; 937 K14 51/0 korunur))
+Menü görünmemesi kanıt SAYILMADI: cg ve c'ye Finans raporları görünürlüğü verildi (menü açık), içerik tarandı. jsPDF / html2canvas
+(esm.sh) sınama sayfasında taklit edilir; `html2canvas`'a verilen gövdenin metni + HTML'i yakalanıp tohum için taranır.
+Gün sonu PDF'i ve cari ekstre PDF'i (sağ tık › Ekstre › Paylaş şeridi › PDF) üç rolde (yon, cg, c): içerik yakalandı, gizli tohum yok,
+NaN / undefined yok, görmesi gereken tutarlar var. Gerçek PDF ikili dosyası (jsPDF çıktısı) açılıp okunmadı — ölçülen, PDF'e GİREN içerik.
+
+### 27.5 7b-1 DAR YEREL KABUL KAPSAMI (öneri — kullanıcı kararı; genel mali gizlilik kabulü DEĞİL)
+Kapsam: bayrak açık yerel tabanda (`den210y_m7f`) cari / kasa / fiş defteri tutarlarının satır kuralıyla (S-3) maskelenmesi —
+okuma yolları (M7b1-cari, M7b1-fk RPC'leri; doğrudan okuma 42501), yazma kapısı (KR009 yolları), mali fiş iptali (KR168, §27.1), yanıt
+maskeleri, istemcide gizli ≠ 0 ≠ bozuk, cihaz kopyası sahipliği, yetki düzenleyici, gün sonu e-postası (alıcı grubu, gece denetimi dahil,
+yerel işlev), Excel / PDF / WhatsApp çıktıları (ölçülen ekranlar). Kanıt: K12, K12F, K12E, K13, K14, K15, birim, 937 tam regresyonu.
+
+### 27.6 Kalan önkoşullar ve açıklıklar — TEK LİSTE (§26.7'nin yerine; hiçbiri "tamamlandı" değildir)
+1. Fatura / teklif bağlantısı — 7b / 7c açık maddesi. Kapanmadan genel mali gizlilik iddiası YOK.
+2. Sipariş kalem fiyatı × miktar — 7b / 7c açık maddesi.
+3. Serbest metin — her serbest metni tarayan özellik AÇILMADI (kullanıcı kararı); iptal sebebi yalnız gün sonu denetiminde süzülür.
+4. `stk_hareket.ek` / `aciklama` eski satırlar — ölçülmedi.
+5. Gün sonu sunucu işlevinin canlı kurulumu — ayrı canlı onayı; kurulana kadar süzme canlıda yok (canlı hâli ölçülmedi). Mali olmayan
+   içerik süzülmez.
+6. Canlı Realtime yayını ölçülmedi (uygulama Realtime kullanmıyor; 047 yoklaması ölçülü). Gerçek PDF ikili dosyası açılmadı (§27.4).
+7. o4 kapalı kip 14/1 — AÇIK (936 / 937 ile aynı; kök neden araştırılmadı).
+8. KR040: Yönetici olmayanın Tanımlar yazması bekler kalıyor (önceden var).
+9. **7a KABUL ENGELİ:** 015 `bolumAylikDokum` / `bolumSezonDokumu` gizli maaşı 0 sayar (yalnız 247 ekranında maskeli). 7a kabulünden
+   önce düzeltilmeli. Diğer dokunulmayan hesap yerleri: 273 `urunDemirbasPayi`; 340 `oz.kalan` NaN önerisi; `fiyatKurallari`; 080 `kurus`.
+10. 247 / 248 / 264'te gizli / bozuk nedeni rapor başına (hücre başına değil).
+11. `uretim_sil` mali etkili fiş iptali ayrıca ölçülmedi (aynı `fis_iptal` yolundan geçer).
+12. §25.5'in 6–9 maddeleri değişmedi.
+13. Sürüm kapısı / eski istemciler: bayrak açıkken 1.744.938 öncesi istemcilerin davranışı bu turda ÖLÇÜLMEDİ — kapı ve yayın ayrı onay.
+14. Ölçülmeyen her yol "ölçülmedi"dir. Genel mali gizlilik kabulü ve canlı hazırlık iddiası YOK.
