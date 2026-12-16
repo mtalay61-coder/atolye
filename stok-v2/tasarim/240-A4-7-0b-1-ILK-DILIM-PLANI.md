@@ -1570,3 +1570,90 @@ yerel işlev), Excel / PDF / WhatsApp çıktıları (ölçülen ekranlar). Kanı
 12. §25.5'in 6–9 maddeleri değişmedi.
 13. Sürüm kapısı / eski istemciler: bayrak açıkken 1.744.938 öncesi istemcilerin davranışı bu turda ÖLÇÜLMEDİ — kapı ve yayın ayrı onay.
 14. Ölçülmeyen her yol "ölçülmedi"dir. Genel mali gizlilik kabulü ve canlı hazırlık iddiası YOK.
+
+### 27.7 KABUL KAYDI (kullanıcı, 17 Aralık)
+Kullanıcı: "7b-1'i §27'de tarif edilen ölçülmüş kapsamıyla yerelde kabul edildi olarak kaydet."
+- **7b-1, §27.5'te tarif edilen ölçülmüş kapsamıyla YERELDE KABUL EDİLDİ** (taban `den210y_m7f`; istemci 1.744.938 adayı; M7b1-cari +
+  M7b1-fk). Bu kabul canlıya hazırlık DEĞİLDİR; genel mali gizlilik kabulü DEĞİLDİR.
+- **Kabul sınırları (aynen korunur):**
+  - PDF için kabul kanıtı "PDF'e verilen içerik"tir (html2canvas'a verilen gövde); oluşmuş PDF dosyasının doğrulanması DEĞİLDİR.
+  - Gün sonu kabulü yalnız yerelde ölçülen işleve (`supabase-gun-sonu-fonksiyonu.ts`, 938) aittir; canlıdaki işleve DEĞİL (kurulmadı).
+- **Kapatılmış SAYILMAYAN açıklar** (§27.6 listesi aynen sürer): fatura / teklif ve sipariş fiyatı bağlantıları; gizli maaşın sıfır
+  sayılması (7a kabul engeli); o4 kapalı kipteki 14/1; eski istemci uyumu; gerçek Supabase / Realtime önkoşulları (gün sonu canlı
+  kurulumu dahil).
+- Yeni tekrar koşusu açılmadı; K14 bekleme bildirimi yeni iş gerektirmedi.
+
+
+## 28. Sıradaki: sipariş fiyatı ve teklif / fatura bağlantılarının KALAN KAPANIŞ KAPSAMI (17 Aralık; yalnız kapsam — KOD YOK)
+Kullanıcı: "mevcut plandaki sıraya göre fatura/teklif ve sipariş fiyatı bağlantılarının kalan kapanış kapsamını çıkar. Önceki envanteri
+kullan; yeni özellik ekleme, karara bağlanmış konuları yeniden sorma." Kaynak: §8 Y7, §9.4, §17.6 satır 3–4, §19.3–19.4 (S-1/S-2/S-3),
+§25.5-1/-2, 238 §3 (satır 69, 141), 229 §9. Ek bilgi yalnız salt okur: yerel şablon `den210y_m7f` şeması + `src/` (canlıya bakılmadı).
+Canlı, main, yayın, sürüm kapısı kapsam dışı.
+
+### 28.1 Sıra (§17.6'dan; değiştirilmedi)
+- **Satır 3 (7c + 7b) — işlem belgelerindeki fiyat.** 7b-1'de kapanan kısmı: `stk_fis` tutar / KDV / kur / kalem fiyatı (fiş listesi,
+  fiş bilgisi, fiş defteri maskeli okuma), `car_hareket.ek.birimFiyat` (M7b1-cari `ek` süzgeci, S-3 satır kuralı). Bundan türeyen
+  `sonAlisFiyatlari` (075:1043, cari satırı `birimFiyat`'ından) kaynağı maskeli; ayrı ekran ölçümü YOK → ölçülmedi.
+  **Kalan:** `siparis_kalemleri.fiyat` ve ondan türeyenler (28.2).
+- **Satır 4 (7c / 7b) — `teklifler` / `faturalar`.** 238 §3 satır 141: "içerik yapısı incelenmedi — dilimin ilk işi" (28.3).
+- Satır 5 (`tanimlar` ayrıştırması: fiyat grupları vb.) bu kapsamın DIŞINDA ve sonra; fakat teklif / sipariş fiyat ÖNERİSİ
+  (`fiyatBul`: cariye özel → grup → genel) Tanımlar'daki fiyat gruplarından da okunabildiği için 28.2 / 28.3 kapanınca bile "satış fiyatı
+  gizli" denemez — satır 5 kapanana kadar (bu bir bağımlılık, yeni kapsam değil).
+
+### 28.2 Satır 3 kalanı — sipariş kalem fiyatı
+Bugün (yerel şablon): `siparis_kalemleri` tablo, ilke `giris_yapmis_hersey using(true)`, authenticated SELECT var (UPDATE yok; yazma
+`alt_yaz` / `fis_kes` yolları); istemci 045:667 `select=*` ile okur; yazma koruması 7-0a'da var (036 `siparisler::siparis_kalemleri`
+`fiyat ↔ birimFiyat`, `korunanAltSutun` — fiyatı okumayan oturum sütunu göndermez). Okuma KAPALI DEĞİL.
+**Uygulanacak karar (yeniden sorulmaz):** 238 satır 69 — satış fiyatı `gor.satis`; alış fiyatı `gor.alis`. Siparişin türüne göre:
+Satış → s, Alış → a; Üretim / Her İkisi / bilinmeyen → a ∧ s (SEÇİM: 7b-1'deki "tür bulunamadı → a ∧ s" ile aynı ilke, fazla gizleme
+yönünde). Sipariş cari hareketi değildir; cari izni yalnız ödemeler (cari satırları, zaten 7b-1'de maskeli) için gerekir.
+Kapanış kalemleri (7-0b-1 / 7b-1 desenleriyle):
+1. Sunucu okuma: bayrakla taban `siparis_kalemleri` SELECT'i kapanır; maskeli okuma işlevi (fiyat yerine `gizli_alanlar`); `miktar`,
+   `karsilanan`, rezervasyon açık kalır (SEÇİM 25.5-2 aynen: stok buna dayanır).
+2. Sunucu yazma: görünmeyen fiyatlı mevcut kaleme fiyat yazma reddi (KR168 deseni); 7-0a istemci koruması zaten var — sunucu tarafı ölçülür.
+3. Türetilmiş tutar (25.5-2): fiyat × miktar → sipariş toplamı, ödeme özeti "kalan" (320 `siparisOdemeOzeti`), sipariş çıktısı
+   (075:427-454), 262 cari raporu, satış fişine aktarılan kalem fiyatı. Gizli → "gizli", 0 sayılmaz (937 deseni).
+4. Kopyalar / yan kanallar: `siparis:data` yerel kopyası (049 sahiplik + mali park), `cop` (sipariş / sipariş kalemi), `silinen_arsiv`
+   (`to_jsonb(OLD)`), `gunluk` değişim özeti, yedek (093), 047 yoklaması, Excel / PDF / WhatsApp sipariş çıktıları, `stk2_ihtiyac`
+   (159:85, okunan sütunlar ölçülür), teklif → sipariş dönüşümü (fiyat kopyalanır).
+5. Portal (Y5 / S-7, karara bağlı): müşteri kendi fiyat grubunun satış fiyatını görür — bilinçli istisna aynen; portal yolunun sipariş
+   kalem fiyatını anon'a döndürmediği ölçülür.
+6. `siparisler_okuma.ek` içeriği (Y11) — ölçülmedi; fiyat çıkarsa aynı maskeye girer.
+
+### 28.3 Satır 4 — teklifler / faturalar
+Bugün (yerel şablon): ikisi de görünüm — `select 'tekil' id, lst_belge('teklifler' | 'faturalar') veri`; satırlar `lst_kayit`
+(tablo='teklifler' / 'faturalar'); `lst_okuma` kuralı yalnız 'fis_defteri'yi kısar (M7b1-fk), bu iki liste her authenticated'a AÇIK;
+yazma `lst_yaz` (M7b1-fk sarmalayıcısı yalnız fiş defteri kayıtlarını denetler). İstemci: `tekilOku/tekilYaz` (`teklif:data` /
+`fatura:data`), 326 teklif ekranı (kalem `birimFiyat`, `kdvOrani`, matrah / KDV / toplam, PDF / WhatsApp çıktısı, siparişe dönüştürme,
+çöp), 277 fatura taslağı + 080 e-fatura (UBL XML), 250 / 079 fiş ↔ fatura kilidi (`faturaNo`, yalnız numara), 397 genel gider.
+**Uygulanacak karar (yeniden sorulmaz):** 238 satır 141 — "belge açılır, tutar alanları gizli". Teklif: satış fiyatı → `gor.satis`
+(238 satır 69). Fatura: satış fişinden türer → S-3 birleşik koşul (`gor.cari` ∧ türüne göre `gor.satis` / `gor.alis`); fiş türü
+ayırt edilemiyorsa mali alanlar herkese kapalı (S-3 "eksik izinle açılmasın"). Serbest metin (not, açıklama) S-1 gereği yetkisize
+tümden gizli; tür / numara / tarih güvenli alan (S-1 seçimi aynen).
+Kapanış kalemleri:
+1. **İlk iş ölçüm** (229 §9, 238 satır 141): yerel kopyada `teklifler.veri` / `faturalar.veri` alan envanteri — hangi anahtarlar tutar,
+   hangileri güvenli (no, tarih, cari, durum, fiş bağı); eski kayıt biçimleri. Bu ölçüm olmadan maske yazılmaz.
+2. Sunucu okuma: `lst_okuma` / `lst_belge` bu iki tablo için kayıt başına maskeli okuma (fiş defterindeki `fis_defteri_oku` deseni);
+   taban görünüm tam görmeyene 42501 (sessiz boş liste değil — 7b-1 kararı deseni).
+3. Sunucu yazma: `lst_yaz` görünmeyen mevcut teklif / fatura kaydını yazamaz (veri bütünüyle değiştiği için maskeli kopya değer
+   kaybettirirdi — fiş defterindeki gerekçe aynen); numaralı faturanın silinmezliği değişmez.
+4. Bağ: 25.5-1 — cari satırı güvenli `ek`'teki `faturaId` / `faturaNo` fatura tutarına bağlar; fatura okuması kapanınca bu bağ değer
+   taşımaz (yalnız numara). Ölçülür.
+5. Türetilmiş / kopyalar: teklif toplamı (326 `teklifToplami`), teklif PDF / WhatsApp, teklif → sipariş (28.2-4), fatura taslağı
+   ekranı, e-fatura XML (dış gönderim Aşama 3, ayrı onay — yalnız içerik maskesi ölçülür), `teklif:data` / `fatura:data` yerel kopyası
+   (049'a eklenir), `cop` (teklif), `silinen_arsiv` (faturalar günlük görüntüsü, silinen-arsiv.sql), yedek (093), 047 yoklaması,
+   gün sonu (fatura içeriği kullanıyorsa — ölçülür).
+
+### 28.4 Kabul ölçütleri (7b-1 desenleri; rol rol, yerel)
+Roller: Yönetici, cg (yetkisiz), c, a, s, ca, cs, as, cas. Her yol için yetkisizde gizli değer görünmez ve 0 sayılmaz; yetkilide değer
+aynı; yetkisiz okuyup geri yazınca değer değişmez, farklı değer → açık ret, bekleyen defter tekrarında ezilmez; yan kanallar (28.2-4,
+28.3-5) tek tek — biri ölçülmezse "ölçülmedi"; geri alma birebir; portal istisnası sınanır.
+
+### 28.5 Bu kapsamın sonunda bile söylenemeyecekler
+"Ürün / satış fiyatı gizli" ve genel mali gizlilik iddiası — satır 5 (`tanimlar` fiyat grupları), satır 6 (`cariler.fiyat_grubu`),
+satır 10 (indirim / maliyet / kâr), serbest metin, 7a açıkları (gizli maaşın 0 sayılması) ve canlı önkoşulları (gün sonu kurulumu,
+Realtime, eski istemci / sürüm kapısı) açıkken verilmez.
+
+### 28.6 Önerilen dilim sınırı (SEÇİM; kullanıcı onayı ile başlar)
+7b-2 = 28.3-1 ölçümü + 28.2 (sipariş kalem fiyatı); 7b-3 = 28.3-2…5 (teklif / fatura). Gerekçe: sipariş kalemi ayrı tablo ve 7-0a yazma
+koruması hazır; teklif / fatura maskesi içerik ölçümü olmadan yazılamaz — ölçüm 7b-2'nin başında yapılır, sonucu 7b-3'ü belirler.
