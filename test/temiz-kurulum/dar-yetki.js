@@ -7,6 +7,7 @@
 //       çağrılır (jsonb tek parametreliye {}, ötekine null): sonuç sınıflanır. 42501 / yetki iletisi = işlem yetkisi denetimi ÖLÇÜLDÜ;
 //       başka hata = denetime varmadan durdu (yetki o çağrıda ölçülmedi, ama yazma da olmadı); kabul = ayrıca incelenir.
 //   D-4 bütün çağrılardan sonra public şemasındaki hiçbir tabloda satır sayısı değişmedi.
+//   D-7 ürün kartı yetkisi (d7-urun-karti-yetkisi.sql): yalnız cari yazma yetkilisi kartı değiştiremez; stok / tanımlar düzenleme değiştirir.
 // Çıktı: cikti/dar-yetki.txt. Kendi tabanı: TK_DAR_DB (varsayılan tk_dar), her koşuda silinip kurulur.
 "use strict";
 const { execFileSync } = require("child_process");
@@ -143,14 +144,57 @@ async function main() {
   const CAR = "tk-cari@atolye.local";
   await oturum(YON, "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
     [JSON.stringify([{ id: "u-cari", kullaniciAdi: "Cari", eposta: CAR, rol: "Personel", yetkiler: { cari: { goruntuleme: true, kaydetme: true } } }])]);
-  const k7 = await oturum(CAR, "select korumali_yaz('urunler', $1::jsonb) r", [JSON.stringify([{ alanlar: { id: "u-ham", ad: "Cari kullanıcının adı" } }])]);
-  const h7 = await oturum(CAR, "select hy_kart_kullanim_degistir('u-ham', 'renkli', null, 'renkli', 'beden') r");
-  const ad7 = (await c.query("select ad, olcu_kullanimi from urunler where id = 'u-ham'")).rows[0];
+  // D-7 KARARI (17 Aralık, 241 §10.5 YÖ-4): yalnız cari yazma yetkisi ürün kartını değiştirmeye yetmez; stok · düzenleme aranır (Tanımlar'ın
+  // toplu kart işlemleri için tanımlar · düzenleme de — seçim, d7-urun-karti-yetkisi.sql başlığı). Yeni izin ailesi yok. Öncesi: iki uç KABUL.
+  const EK = [["u-stk", "tk-stk@atolye.local", { stok: { goruntuleme: true, duzenleme: true } }],
+    ["u-tan", "tk-tan@atolye.local", { tanimlar: { goruntuleme: true, duzenleme: true } }],
+    ["u-kay", "tk-kay@atolye.local", { stok: { goruntuleme: true, kaydetme: true } }],
+    ["u-urt", "tk-urt@atolye.local", { uretim: { goruntuleme: true, kaydetme: true, duzenleme: true } }]];
+  await oturum(YON, "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
+    [JSON.stringify(EK.map(([id, eposta, yetkiler]) => ({ id, kullaniciAdi: id, eposta, rol: "Personel", yetkiler })))]);
+  const [STK, TAN, KAY, URT] = EK.map((x) => x[1]);
+  const kart = async () => (await c.query("select ad, kategori, olcu_kullanimi, ozel_kodlar, satis_fiyati, recete_gerceklesme from urunler where id = 'u-ham'")).rows[0];
+  const ky = (e, alanlar) => oturum(e, "select korumali_yaz('urunler', $1::jsonb) r", [JSON.stringify([{ alanlar }])]);
   const s7 = (x) => (x.ok ? "KABUL" : `${x.kod} ${kisa(x.ileti)}`);
-  // BİLİNEN AÇIK (geçti / kaldı sayılmaz; karar kullanıcıda): B3a (canlıda kurulu) doğrudan yazmada "listede + herhangi bir modülde yazma"
-  // ister; B3a-2 ürün kartında YALNIZ fiyat alanlarını modüle bağlar (29-b3a2-PAKET.md "Ürün — yalnız fiyat alanları"). Ad / kategori /
-  // renk-ölçü kullanımı başka modülde yazma yetkisi olana açık — doğrudan REST yazması da aynı (ölçüldü). Bu turun değişikliği DEĞİL.
-  yaz(`AÇIK D-7 yalnız cari yazma yetkisi olan kullanıcı ürün kartının fiyat dışı alanlarını değiştirebiliyor (B3a / B3a-2 tasarımı; karar gerekli) — korumali_yaz ${s7(k7)} · hy_kart ${s7(h7)} · kart ${JSON.stringify(ad7)}`);
+  const red = (x) => !x.ok && x.kod === "KR040";
+  const kart0 = await kart();
+  const c1 = await ky(CAR, { id: "u-ham", ad: "Cari kullanıcının adı" });
+  const c2 = await oturum(CAR, "select hy_kart_kullanim_degistir('u-ham', 'renkli', null, 'renkli', 'beden') r");
+  const c3 = await oturum(CAR, "update urunler set kategori = 'Cari kategorisi' where id = 'u-ham'");
+  const c4 = await ky(CAR, { id: "u-car-yeni", ad: "Cari ürünü", kategori: "Hammadde", birim: "Adet" });
+  const c4v = (await c.query("select count(*)::int n from urunler where id = 'u-car-yeni'")).rows[0].n;
+  const kart1 = await kart();
+  ok("D-7a yalnız cari yazma yetkili kullanıcı ürün kartını değiştiremez: korumali_yaz ad, hy_kart_kullanim_degistir, doğrudan güncelleme, yeni ürün — dördü KR040, kart aynı, yeni satır yok",
+    red(c1) && red(c2) && red(c3) && red(c4) && c4v === 0 && JSON.stringify(kart1) === JSON.stringify(kart0),
+    `korumali_yaz ${s7(c1)} · hy_kart ${s7(c2)} · update ${s7(c3)} · yeni ${s7(c4)} (satır ${c4v})`);
+  const c5 = await ky(CAR, { id: "u-ham", ad: kart0.ad });
+  ok("D-7b değişmeyen değerin yeniden gönderimi (aynı ad) reddedilmez — kural yalnız DEĞİŞEN kart alanına bakar", c5.ok, s7(c5));
+  const p1 = await ky(STK, { id: "u-ham", ad: "Stok düzenleyenin adı" });
+  const p2 = await oturum(STK, "select hy_kart_kullanim_degistir('u-ham', 'renkli', null, 'renkli', 'beden') r");
+  const kartS = await kart();
+  ok("D-7c stok · düzenleme yetkili kullanıcı adı ve renk / ölçü kullanımını değiştirir", p1.ok && p2.ok && kartS.ad === "Stok düzenleyenin adı",
+    `korumali_yaz ${s7(p1)} · hy_kart ${s7(p2)} · kart ${JSON.stringify({ ad: kartS.ad, olcu: kartS.olcu_kullanimi })}`);
+  const p3 = await ky(STK, { id: "u-ham", satis_fiyati: 99 });
+  ok("D-7d fiyat alanı D-7'den etkilenmez: stok · düzenleme yetkilisi satış fiyatını yine değiştiremez (B3a-2 / fiyat gizliliği reddi)",
+    !p3.ok && (await kart()).satis_fiyati === kart0.satis_fiyati, s7(p3));
+  const t1 = await ky(TAN, { id: "u-ham", ozel_kodlar: { "sezon": "Kış" } });
+  ok("D-7e tanımlar · düzenleme yetkilisi (Tanımlar'ın toplu kart işlemleri — seçim) kart alanını değiştirir", t1.ok, s7(t1));
+  const y1 = await ky(KAY, { id: "u-kay-yeni", ad: "Kaydedenin ürünü", kategori: "Hammadde", birim: "Adet" });
+  const y2 = await ky(KAY, { id: "u-ham", ad: "Kaydedenin adı" });
+  ok("D-7f stok · kaydetme yetkilisi yeni ürün açar, var olan kartın adını değiştiremez (düzenleme ister)", y1.ok && red(y2), `yeni ${s7(y1)} · var olan ${s7(y2)}`);
+  const u1 = await ky(URT, { id: "u-ham", recete_gerceklesme: { "sinama": 1 } });
+  const u2 = await ky(URT, { id: "u-ham", kategori: "Üretimin kategorisi" });
+  ok("D-7g yalnız üretim yetkilisi: reçete gerçekleşmesi (üretim teslimi alanı, kart dışı) yazılır; kart alanı (kategori) KR040",
+    u1.ok && red(u2), `recete_gerceklesme ${s7(u1)} · kategori ${s7(u2)}`);
+  // D-7i tetikleyici sırası: hy_kart_koru var olan kartta gönderilen renk / ölçü kullanımını eskiye döndürür; D-7 ondan SONRA çalıştığı için
+  // bayat cihazın (cari kullanıcı) zaten yok sayılan farklı değeri ret üretmez — yazma kabul, kart aynı.
+  const once7 = (await kart()).olcu_kullanimi;
+  const i7 = await oturum(CAR, "update urunler set olcu_kullanimi = 'renkli' where id = 'u-ham'");
+  const sira7 = (await c.query("select string_agg(tgname, ',' order by tgname) s from pg_trigger where tgrelid = 'public.urunler'::regclass and tgname in ('hy_kart_koru', 'zz_d7_urun_kart_koru')")).rows[0].s;
+  ok("D-7i yok sayılan renk / ölçü kullanımı (hy_kart_koru eskiye döndürür) ret üretmez; D-7 hy_kart_koru'dan sonra çalışır",
+    i7.ok && (await kart()).olcu_kullanimi === once7 && sira7 === "hy_kart_koru,zz_d7_urun_kart_koru", `${s7(i7)} · ölçü ${once7} · sıra ${sira7}`);
+  const v7 = await oturum(CAR, "delete from urunler where id = 'u-mam'");
+  ok("D-7h silme mevcut silme_koruma'da (stok · silme) — cari kullanıcı silemez", !v7.ok && (await c.query("select count(*)::int n from urunler where id = 'u-mam'")).rows[0].n === 1, s7(v7));
   const ilk = [["is_verme_iptal", { istek: "dar-iv", uretimId: "uy-yok", proses: "Kesim", atamaId: "at-yok" }],
     ["uretim_planla", { istek: "dar-up", siparisId: "s-yok" }], ["uretim_plan_geri_al", { istek: "dar-upg", id: "uy-yok" }],
     ["stk2_tahsis_yaz", { istek: "dar-th", tur: "AYR", satirlar: [{ ihtiyac_id: "ihy-yok", depo_id: "dep-yok", girilen_miktar: 1 }] }]];

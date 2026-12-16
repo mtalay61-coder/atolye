@@ -9,6 +9,7 @@
 //   R-3 üretime bağlı PARA fişi (fis_kes para ailesi, uretimId) D1'de doğabilir mi.
 //   R-4 bu fişle uretim_sil, fis_bag_coz yolu ve fis_iptal_rez D1'de çağrılabilir mi (her biri geri alınan işlemde; kayıt kalmaz).
 //   R-5 zincirdeki gövdelerde kilit sırası: hangisi üretimi fişten ÖNCE, hangisi SONRA kilitliyor (gövde metninden, ilk geçiş sırası).
+//   R-6 (17 Aralık, 208 eşdeğeri — 241 YÖ-1): iki gerçek oturumla eşzamanlılık sondası; önce eşdeğer geri alınmış, sonra kurulu hâlde.
 // Fikstür (sunucu rolüyle, BİLİNÇLİ): bir eski üretim satırı + bir cari. D1'de uygulama eski üretimi uretim_planla ile açar; bu ölçüm
 // planlama yolunu değil, üretime bağlı fişin doğup doğamadığını ölçer.
 // Kendi tabanı: TK_208_DB (varsayılan tk_208), her koşuda silinip kurulur. Çıktı: cikti/k208.txt.
@@ -95,13 +96,76 @@ async function main() {
     const fis = gs.search(/from public\.stk_fis[^;]*for update|kas_hesap_kilitle|fis_iptal_toplu\(/i);
     return { ad, uret, fis, once: uret < 0 ? "üretim kilidi yok" : fis < 0 ? "fiş kilidi yok" : uret < fis ? "ÜRETİM → fiş" : "fiş → ÜRETİM" };
   };
-  const s = [];
-  for (const ad of ["uretim_sil", "uretim_plan_geri_al", "fis_iptal", "fis_iptal_toplu", "fis_bag_coz", "fis_iptal_rez"]) s.push(await sira(ad));
-  bilgi("R-5 zincir gövdelerinde kilit sırası", s.map((x) => `${x.ad}: ${x.yok ? "YOK" : x.once}`).join(" · "));
-  const ters = s.some((x) => x.once === "ÜRETİM → fiş") && s.some((x) => x.once === "fiş → ÜRETİM");
-  bilgi("R-5 ters çift", ters ? "VAR — üretimi fişten önce ve sonra kilitleyen yollar birlikte duruyor" : "yok");
-  yaz(`# SINIF: ${paraVar && ters ? "208'in fiş ↔ üretim sırası D1'de GEREKLİ (para fişi üretime bağlanabiliyor ve ters çift zincirde duruyor)" : "D1'de erişilemez görünüyor (ayrıntı yukarıda)"}`
-    + "; rezervasyon / stok fişi adımları D1'de boş (R-1, R-2).");
+  // fis_iptal zincirde M7b1 sarmalayıcısı; özgün gövde fis_iptal__m7b1fk (208 eşdeğeri onu değiştirir).
+  const ADLAR = ["uretim_sil", "uretim_plan_geri_al", "fis_iptal__m7b1fk", "fis_iptal_toplu", "fis_bag_coz", "fis_iptal_rez"];
+  const siraOlc = async () => { const s = []; for (const ad of ADLAR) s.push(await sira(ad)); return s; };
+  const tersMi = (s) => s.some((x) => x.once === "ÜRETİM → fiş") && s.some((x) => x.once === "fiş → ÜRETİM");
+  const siraYaz = (s) => s.map((x) => `${x.ad}: ${x.yok ? "YOK" : x.once}`).join(" · ");
+  const PSQL = (dosya) => execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f", path.join(KOK, dosya)], { stdio: ["ignore", "pipe", "pipe"] });
+  // R-6 EŞZAMANLILIK SONDASI (gerçek iki oturum; pencere genişletme yok, gövde değişmez): H oturumu üretim satırını tutar (fis_iptal_rez'in
+  // ilk adımı: ÜRETİM), P oturumu yolu çağırır ve bir kilitte bekler; sonra H aynı işlemde fişi ister (fis_iptal_rez'in ikinci adımı: fiş).
+  // P fişi üretimden ÖNCE kilitlediyse bu ters çifttir → Postgres 40P01 ile birini geri alır. ÜRETİM → fiş sırasında H fişi hemen alır,
+  // H bitince P sürer. P'nin sonucu kayıt bırakmaz (geri alınır); yalnız kilitlenme olup olmadığı ölçülür.
+  const sonda = async (ad, yuk) => {
+    const H = new Client({ host: "127.0.0.1", database: DB, user: "postgres" }), P = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
+    await H.connect(); await P.connect();
+    const pPid = (await P.query("select pg_backend_pid() p")).rows[0].p;
+    const out = { ad };
+    try {
+      await H.query("begin"); await H.query("set local statement_timeout = '15s'");
+      await H.query("select 1 from public.uretim where id = 'u-208' for update");
+      await P.query("begin"); await P.query("set local statement_timeout = '20s'");
+      await P.query("select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)",
+        [JSON.stringify({ role: "authenticated", email: YON, sub: sub(YON) }), JSON.stringify({ "x-atolye-surum": SURUM })]);
+      await P.query("set local role authenticated");
+      const pSoz = P.query(`select ${ad}($1::jsonb) r`, [JSON.stringify(yuk)]).then(() => ({ ok: true }), (e) => ({ ok: false, kod: e.code, ileti: e.message }));
+      let bekliyor = false;
+      for (let i = 0; i < 100 && !bekliyor; i++) {
+        bekliyor = (await c.query("select wait_event_type = 'Lock' b from pg_stat_activity where pid = $1", [pPid])).rows[0]?.b === true;
+        if (!bekliyor) await new Promise((r) => setTimeout(r, 50));
+      }
+      out.bekledi = bekliyor;
+      const t0 = Date.now();
+      try { await H.query("select 1 from public.stk_fis where id = $1 for update", [paraFis]); out.h = { ok: true }; }
+      catch (e) { out.h = { ok: false, kod: e.code }; }
+      out.hMs = Date.now() - t0;
+      await H.query("rollback").catch(() => {});
+      out.p = await pSoz;
+      await P.query("rollback").catch(() => {});
+    } finally { await H.end().catch(() => {}); await P.end().catch(() => {}); }
+    out.kilitlenme = (out.h && out.h.kod === "40P01") || (out.p && out.p.kod === "40P01");
+    out.yazi = `${ad}: P kilit bekledi ${out.bekledi ? "evet" : "HAYIR"} · H fişi ${out.h.ok ? `aldı (${out.hMs} ms)` : out.h.kod} · P ${out.p.ok ? "kabul (geri alındı)" : out.p.kod + " " + kisa(out.p.ileti).slice(0, 90)}`;
+    return out;
+  };
+  const yukler = paraVar ? [
+    ["uretim_sil", { id: "u-208", istek: "us-208s", sebep: "k208", istemci: { surum: SURUM } }],
+    ["fis_iptal", { no: paraFis, sebep: "k208", istemci: { surum: SURUM } }],
+    ["fis_iptal_toplu", { fisler: [paraFis], sebep: "k208", istek: "it-208s", istemci: { surum: SURUM } }]] : [];
+  // ÖNCE: 208 eşdeğeri geri alınmış zincir (kur.sh §4b-4 öncesi hâl). Sondanın ters çifti gerçekten yakaladığını gösterir.
+  PSQL("stok-v2/temiz-kurulum/208-esdegeri-geri-al.sql");
+  const sOnce = await siraOlc();
+  bilgi("R-5 ÖNCE (eşdeğer geri alınmış) kilit sırası", siraYaz(sOnce) + ` · ters çift ${tersMi(sOnce) ? "VAR" : "yok"}`);
+  const r6once = [];
+  for (const [ad, y] of yukler) r6once.push(await sonda(ad, y));
+  bilgi("R-6 ÖNCE eşzamanlı sonda", r6once.map((x) => x.yazi).join(" | "));
+  ok("R-6a eşdeğer yokken sonda ters çifti yakalar: uretim_sil fişi üretimden önce tutar → 40P01 (kilitlenme)", paraVar && tersMi(sOnce) && r6once[0] && r6once[0].kilitlenme,
+    r6once[0] ? r6once[0].yazi : "para fişi yok");
+  // SONRA: 208 eşdeğeri yeniden kurulur (zincirdeki son hâl).
+  PSQL("stok-v2/temiz-kurulum/208-esdegeri.sql");
+  const s = await siraOlc();
+  bilgi("R-5 zincir gövdelerinde kilit sırası (208 eşdeğeri kurulu)", siraYaz(s));
+  const ters = tersMi(s);
+  // uretim_plan_geri_al gövdesinde fiş kilidi yok: üretimi kilitledikten SONRA uretim_sil'i çağırır, fişler orada (üretim → fiş) kilitlenir.
+  ok("R-5 208 eşdeğeriyle ters çift YOK — her yol üretimi kilitler; fişi kilitleyenlerin hepsi ÜRETİM → fiş (plan geri alma fişi uretim_sil içinde)",
+    !ters && s.every((x) => !x.yok && (x.once === "ÜRETİM → fiş" || (x.ad === "uretim_plan_geri_al" && x.once === "fiş kilidi yok"))), siraYaz(s));
+  const r6 = [];
+  for (const [ad, y] of yukler) r6.push(await sonda(ad, y));
+  ok("R-6b 208 eşdeğeriyle üç yol (uretim_sil, fis_iptal, fis_iptal_toplu) kilitlenmez: P üretimde bekler, H fişi hemen alır, 40P01 yok",
+    paraVar && r6.length === 3 && r6.every((x) => x.bekledi && x.h.ok && !x.kilitlenme && x.hMs < 900), r6.map((x) => x.yazi).join(" | "));
+  const kalanFis = await deger("select count(*)::int from public.stk_fis where uretim_id = 'u-208' and not iptal");
+  ok("R-6c sondalar kayıt bırakmadı — para fişi geçerli, üretim yerinde", kalanFis === 1 && (await deger("select count(*)::int from public.uretim where id = 'u-208'")) === 1, `geçerli fiş ${kalanFis}`);
+  yaz(`# SINIF: ${paraVar ? "208'in fiş ↔ üretim sırası D1'de GEREKLİ (para fişi üretime bağlanabiliyor); temiz zincirde 208-esdegeri.sql ile KURULU (R-5, R-6)" : "D1'de erişilemez görünüyor (ayrıntı yukarıda)"}`
+    + "; rezervasyon / stok fişi adımları D1'de boş (R-1, R-2). uretim_plan_geri_al ve fis_bag_coz yalnız gövde sırasıyla ölçüldü (sipariş / plan fikstürü yok).");
   yaz(`# SONUÇ: ${gecen} geçti, ${kalan} kaldı`);
   await c.end();
   execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-d", "postgres", "-c", `drop database if exists ${DB}`]);

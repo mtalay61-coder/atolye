@@ -1,5 +1,5 @@
 # M8 geri alma sınaması — paket stok-v2/model2/M8-fatura.sql / -geri-al.sql
 GEÇTİ G-1 fatura kaydı varken geri alma durur, şema ve kayıt değişmez — çıkış 3 · Fatura kaydı / numara sayacı var — geri alma yapılmadı (veri silinmez) · sayaç 1
-GEÇTİ G-2 kayıtsız tabanda geri alma biter; şema M8'siz zincirle birebir — çıkış 0 · d1cf870ae88e6170b4ca4980eab810bb / d1cf870ae88e6170b4ca4980eab810bb 
-GEÇTİ G-3 geri alınmış tabana M8 yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · 221bc3757a1639eef8aaf38cd6d2093f / 221bc3757a1639eef8aaf38cd6d2093f
+GEÇTİ G-2 kayıtsız tabanda geri alma biter; şema M8'siz zincirle birebir — çıkış 0 · ed3d54e57f3cc204b498912a5bc0cd81 / ed3d54e57f3cc204b498912a5bc0cd81 
+GEÇTİ G-3 geri alınmış tabana M8 yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · 8d934d542aa00eac4342c3f6d7838ba0 / 8d934d542aa00eac4342c3f6d7838ba0
 # SONUÇ: 3 geçti, 0 kaldı

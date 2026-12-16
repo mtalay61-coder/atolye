@@ -12,7 +12,7 @@
 #  NEDEN BU SIRA: depoda canlının ilk şema dosyaları YOK (kurulum-betigi.sql başlığı). Bilinen en iyi yeniden kuruluş iki yerel zincirdir:
 #    1) test/inceleme/codex-dort-taban.js — temel taban (eski tablolar + v2 + geçiş görünümleri + fiş defteri);
 #    2) test/model2/den210y-kur.sh — canlıya kurulduğu belgelenen paketler, belgelenen sırada, her biri kendi önkoşul denetimiyle.
-#  Bu betik ikisini birleştirir, ardından yeni model + gizlilik paketlerini sınamalarda kullanılan sırayla ekler (208 KURULAMIYOR: 241 §10 A-2). DENEME VERİSİ
+#  Bu betik ikisini birleştirir, ardından yeni model + gizlilik paketlerini sınamalarda kullanılan sırayla ekler (208 olduğu gibi kurulamıyor; eşdeğeri §4b-4 — 241 YÖ-1). DENEME VERİSİ
 #  (tohum.sql, test/ekran/kurulum.sql, zincir-fikstur.sql) ZİNCİRE ALINMAZ — temiz kurulumda iş verisi yoktur.
 #
 #  BİLİNEN SINIRLAR (241 §10'da):
@@ -120,8 +120,8 @@ ver lf $H/hiza-sonuc-jsonb.sql; ver lf $H/hiza-uretim-ambalaj-jsonb.sql; ver lf 
 ver lf $G/196-is-verme-iptal-uygula.sql; ver lf $H/kapi-293.sql; ver lf $G/186-b2-fis-tur-yetkisi-uygula.sql
 ver lf urun-renk-gorselleri.sql; ver lf $G/199-uretim-silme-koruma-uygula.sql
 ver lf $H/kapi-485.sql; ver lf $G/210-rez-sunucu-hesap-uygula.sql
-# 208 (üretim silme kilit sırası; canlıda kurulu — 229 §7) ZİNCİRDE YOK: önkoşulu canlıdaki `uretim_sil` gövdesini ister (e3fdacf8 değil); o gövdenin
-# kaynağı depoda bulunamadı (den210y parmak izi satır 6). Yerel sınama tabanları (den210y zinciri) da 208'sizdir. Açık madde: 241 §10 A-2.
+# 208 (üretim silme kilit sırası; canlıda kurulu — 229 §7) OLDUĞU GİBİ ZİNCİRE GİREMEZ: önkoşulu canlıya hizalı gövdeleri ister (zincirde uretim_sil
+# yalnız yorumlarla farklı, fis_iptal M7b1 sarmalayıcısı). Eşdeğeri §4b-4'te: temiz-kurulum/208-esdegeri.sql (17 Aralık; 241 YÖ-1, k208.js R-5 / R-6).
 veri_yok "belgelenen paketler"
 
 echo "── 3. Yeni stok modeli (M1–M4-5b) — model 2 sınamalarındaki sıra: M7-0a önce (den210_m70a şablonu), sonra M1…"
@@ -141,6 +141,10 @@ echo "── 4b. A5 satış sevki (M5; kapsam 242) — gizlilik paketlerinden SO
 ver lf $M/M5-satis-sevki.sql
 echo "── 4b-2. Dilim 8 fatura (M8; kapsam 243) — M5'ten SONRA (bagla SEV koşulu), sıkılaştırmadan ÖNCE"
 ver lf $M/M8-fatura.sql
+echo "── 4b-3. D-7 ürün kartı yetkisi (241 §10.5 YÖ-4) — yalnız cari yazma yetkisi ürün kartını değiştiremez; stok / tanımlar düzenleme aranır"
+ver lf stok-v2/temiz-kurulum/d7-urun-karti-yetkisi.sql
+echo "── 4b-4. 208 eşdeğeri (241 §10.5 YÖ-1) — fiş ↔ üretim kilit sırası tek yöne: ÜRETİM → fiş (208 gövdeleri; fis_iptal özgün gövdesi M7b1 adıyla)"
+ver lf stok-v2/temiz-kurulum/208-esdegeri.sql
 veri_yok "yeni model + gizlilik + A5"
 
 echo "── 4c. Canlıdaki yetki sıkılaştırmalarının eşleniği (2-sikilastir ERP kısmı kilitsiz + 16 özgün) — 17 Aralık ölçümü: bu adım yokken anon 55 fonksiyon çalıştırıyordu"
