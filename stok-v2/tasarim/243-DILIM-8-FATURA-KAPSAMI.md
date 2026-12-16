@@ -1,4 +1,4 @@
-# 243 — Dilim 8: alış / satış faturası kapsamı (17 Aralık 2026; YALNIZ YEREL, belge — kod yok)
+# 243 — Dilim 8: alış / satış faturası kapsamı (17 Aralık 2026; YALNIZ YEREL)
 
 Bağlam: temiz kurulum D1 ile başlar (K-T1). D1'de mal kabulü ve satış sevki cari yazmaz (K-5-2, 220 S2); eski `fis_kes` stok yolu M2003 ile
 kapalıdır. Bu yüzden ürünlü alış / satış bugün **cariye hiçbir yoldan işlenemiyor** (241 Z-8, P-3: `sina.js` "fatura işlevi yok"). Dilim 8
@@ -63,17 +63,20 @@ Hepsi istek kimlikli (`stk2_istek` / `stk2_s3_grup_istek` kalıbı), belirsiz so
 - Eski `faturalar` listesi (lst_kayit; 7b-3) — yeni faturayla karıştırılmaz; eski liste salt okur kalır.
 - İskonto / satır dışı masraf (§6 K-8-7'ye göre).
 
-## 6. Yeni karar gereken noktalar (mevcut kararlarla belirlenmemiş)
+## 6. Kararlar (kullanıcı, 17 Aralık — öneriler aşağıdaki netleştirmelerle kabul edildi)
 
-| Kod | Soru | Öneri (seçim) |
+| Kod | Karar | Uygulamadaki kural |
 |---|---|---|
-| K-8-1 | Kaynak kalemde fiyat yoksa ne olur? | Fatura yazılmaz; fiyat görme + sipariş düzenleme yetkili kullanıcı önce kalem fiyatını girer (fatura ekranında fiyat GİRİLMEZ — tek kaynak kalem) |
-| K-8-2 | KDV oranı kaynağı | Kalem `ek.kdvOrani` (sipariş formunun yazdığı) → yoksa ürün `kdv_orani` → yoksa ret (firma varsayılanı tahmin sayılır) |
-| K-8-3 | Döviz | Fatura para birimi = kalem para birimi; tek faturada tek para birimi; kur fatura anında kullanıcı girer, cari TRY karşılığı sunucu hesaplar |
-| K-8-4 | Kesin satış faturası iptali | Bu dilimde yok (K-5-4: mali düzeltme belgesi sonraki adım); yalnız bekleyen alış faturası iptal edilir |
-| K-8-5 | Fatura numarası | Sunucu sırası (`SF-` / `AF-` + yıl + sıra); alışta karşı tarafın numarası ayrı alan ve aynı cari için tekil |
-| K-8-6 | Yetki adları | `fatura.satis`, `fatura.alis` (kesme), `fatura.alis_onay` (S1 onayı; `hakedis.onayla`'dan ayrı — hakediş onaylayan alış faturası onaylamasın diye); rol şablonlarında açık (K-T4) |
-| K-8-7 | İskonto / satır dışı masraf | Bu dilimde yok; kalem fiyatı net kabul edilir |
+| K-8-1 | Fatura ekranında fiyat girilmez; sunucu kaynak kalemden alır. Eksik fiyat faturayı durdurur. Kısmen faturalanmış kalemin fiyatı sonradan değişirse eski kesin fatura değişmez; her faturada kullanılan fiyat sabitlenir. Açık 0 fiyatı eksik fiyatla karıştırılmaz. | Yükte `fiyat` → açık ret. Kalem fiyatı `null` → ret; `0` → geçerli, faturaya 0 olarak sabitlenir. Fatura satırı `birim_fiyat`'ı yazım anında kopyalar (kalem fiyatına bakan türetilmiş alan değil). |
+| K-8-2 | Kalemdeki KDV, yoksa ürünün KDV'si; ikisi de yoksa ret. %0 geçerli orandır. Önizlemede oran ve kaynağı gösterilir; kesinleştirmede bayatlık denetlenir. | Satırda `kdv_orani` + `kdv_kaynak` (`kalem` / `urun`). Önizleme her satır için oran, kaynak ve kaynak izini (kalem fiyatı, oran) döndürür; yazım bu izi yükte geri ister, değiştiyse ret (bayat önizleme). |
+| K-8-3 | Tek para birimi. TRY'de kur 1; dövizde pozitif kur zorunlu. Kurun tarihi ve kullanılan değer faturaya sabitlenir. Hesap ve yuvarlama sunucuda. | Faturada `para_birimi`, `kur`, `kur_tarihi`; TRY'de yükteki kur 1 dışıysa ret; dövizde kur > 0 ve tarih zorunlu. Satır tutarları ve cari TRY karşılığı sunucuda 2 haneye yuvarlanır. |
+| K-8-4 | Kesin faturayı sıradan iptal/silme değiştirmez; mali düzeltme yolu açık iş olarak kalır. | Kesin fatura için iptal işlevi yok (M2509 kalıbı); yalnız bekleyen alış faturası iptal edilir. Mali düzeltme belgesi açık iş. |
+| K-8-5 | Numaralar uygulamanın İÇ belge numarasıdır; alışta tedarikçinin belge numarası ayrıca tutulur. Resmî e-fatura numarasıyla karıştırılmaz. | `no` = `SF-`/`AF-` + yıl + sıra (iç). Alışta `tedarikci_belge_no` zorunlu, aynı cari için tekil (iptal edilmiş hariç). Ekranda ve yazdırmada "iç belge no" diye adlandırılır. |
+| K-8-6 | Ayrı yetki adları uygun; mevcut belge ve tutar görme koşulları korunur. | `fatura.satis`, `fatura.alis`, `fatura.alis_onay`. Ek olarak kalemin fiyatını görme izni (M7b2: satış/alış fiyat görme) aranır; tutar sütunları M7 maskesiyle okunur. |
+| K-8-7 | Bu dilimde ayrı iskonto ve masraf yok. Böyle alanlar yükte gelirse sessizce yok sayılmaz, açıkça reddedilir. | Yük anahtarları kapalı listeyle denetlenir; bilinmeyen her anahtar (iskonto, masraf, fiyat, tutar …) adıyla ret. |
+
+**Resmî e-fatura ayrımı (kullanıcı):** bu dilimdeki fatura, uygulamanın iç mali kaydıdır (cari + stok bağı). Resmî e-fatura / e-arşiv
+entegrasyonunun yapıldığı ya da tamamlandığı anlamına GELMEZ; o entegrasyon kapsam dışıdır (§5) ve hiçbir kabul kaydı bunu iddia etmez.
 
 ## 7. Sınama ölçütleri (yerel; taze zincir üstünde, oturumlu)
 
@@ -91,5 +94,5 @@ Hepsi istek kimlikli (`stk2_istek` / `stk2_s3_grup_istek` kalıbı), belirsiz so
 
 ## 8. Sıra
 
-1. §6 kararları (kullanıcı). 2. Sunucu paketi `M8-fatura.sql` + geri alma + sınama (F8-1…F8-8). 3. Ekran + F8-9. 4. Zincire ekleme
+1. §6 kararları — verildi (17 Aralık). 2. Sunucu paketi `M8-fatura.sql` + geri alma + sınama (F8-1…F8-8). 3. Ekran + F8-9. 4. Zincire ekleme
 (kur.sh §4b'den sonra), sina / dar-yetki yeniden. 208 eşdeğeri (241 A-2) dilim 8'den bağımsız açık iştir.

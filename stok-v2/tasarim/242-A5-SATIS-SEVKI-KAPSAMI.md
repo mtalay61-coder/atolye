@@ -93,7 +93,7 @@ Koruma tetikleyicileri:
 
 ## 7. Uygulama sonucu (17 Aralık; YALNIZ YEREL — app dalı `claude/model2-yerel`)
 
-Durum: **sunucu ara kabul kanıtı + ekran turu + birleşik kurulum maddeleri tamam; A5 YEREL KABULE SUNULDU (§7.3) — kabul kullanıcının.**
+Durum: **A5 YERELDE KABUL EDİLDİ — ölçülmüş dar kapsamıyla (§7.4, kullanıcı 17 Aralık). Temiz kurulumun bütünü için kabul DEĞİLDİR.**
 Canlı, main ve yayın yok.
 
 ### 7.1 Sunucu (ara kabul kanıtı)
@@ -165,3 +165,15 @@ kendi denetimiyle geçti; `recete-kopya-sira-cari` kosu.sh dışında, altını 
 Kabulün DIŞINDA kalan / açık: 208 eşdeğeri (zincire girmeden canlıya eşdeğer bir kurulum yapılamaz); D-7 (ürün kartı fiyat dışı alanlar,
 karar gerekli); 184 kaynaksız sütun (canlı salt okur çıktısı); `stk2_a5_denetim_v` oturumlu okunamaz; §7.2 bulguları (çöp kopyası
 sırası, M2119 metni, geri almada neden yok); a4 K grubu ve ekran takımları ölçülmedi.
+
+### 7.4 Kabul kaydı (kullanıcı, 17 Aralık)
+
+Kullanıcı: "A5'in ölçülen sevk akışını dar kapsamıyla kabul edebiliriz; 208 ve başarısız regresyonlar genel kurulum kabulünün dışında
+açık kalsın." · "A5'i sunulan ölçülmüş kapsamıyla yerelde kabul edildi olarak kaydet. Bu, temiz kurulumun bütünü için kabul değildir."
+
+- **Kabul edilen:** yalnız §7.1–§7.3'te ölçülen satış sevki akışı (ayırma → kısmi sevk → şube teslimi → fiyatsız irsaliye → geri alma;
+  D1 sipariş iptali; sevk görüntüleme / işlem yetkisi ayrımı), yerel zincir ve yerel tarayıcı turu üstünde. Canlıda ölçülmedi.
+- **Kabul edilmeyen, açık kalan:** 208 eşdeğer koruması; a1 (178/6) ve a2 (59/1) başarısız regresyonları; 184 kaynaksız sütun; D-7;
+  §7.2 bulguları; a4 K grubu ve ekran takımları. Bunlar genel kurulum kabulünün dışında açık iş olarak 241 §10.5'te tutulur.
+- Temiz kurulum, yayın ve canlı hazırlık için hiçbir iddia doğurmaz.
+

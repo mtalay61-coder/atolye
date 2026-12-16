@@ -402,6 +402,22 @@ tetikleyiciler ve öteki bütün işlevler değişmiyor. Kök şema dosyaları (
 Zincir şimdi 86 adım; `sina.js` **44 geçti / 0 kaldı / 1 eksik** (P-3 fatura → dilim 8); yeni denetimler P-4 (anon yalnız `yonetici_mi`),
 P-5 (NOT VALID yok).
 
+### 10.5 Kullanıcı kararları ve yayın öncesi zorunlu işler (17 Aralık, 3. tur)
+
+- **A5:** yerelde kabul edildi — yalnız ölçülmüş dar kapsamıyla (242 §7.4). Temiz kurulumun bütünü için kabul değildir.
+- **D-7 (karar):** yalnız cari yazma yetkisi ürün kartını değiştirmeye yetmez; mevcut ürün / stok düzenleme yetkisi aranır. Yeni izin
+  ailesi açılmaz. Uygulaması açık (dar-yetki D-7 bu yapılınca yeniden ölçülür).
+- **Dilim 8:** kararlar 243 §6'da. Bu dilimdeki fatura iç mali kayıttır; resmî e-fatura entegrasyonu tamamlanmış sayılmaz.
+
+Yayın öncesi ZORUNLU (genel kurulum kabulünün dışında açık; hiçbiri kapanmadan "kurulum kabul edildi" denmez):
+
+| No | İş | Durum |
+|---|---|---|
+| YÖ-1 | 208'in gerekli eşdeğer koruması: para fişi ↔ üretim kilit sırasının D1'de tek yöne bağlanması (§10.3 A-2; `k208.js` R-5 ters çift) | açık — yapılmadı |
+| YÖ-2 | Birleşik kurulumda A1/A2 uyumsuzlukları: a1 178/6 (B-8, Ö-2a-2, S-3/0, S-3/2, S-3/4, S-3/5), a2 59/1 (D1 önkoşulu, açık eski üretim) — fikstür mü davranış mı, tek tek sınıflanıp giderilecek | açık |
+| YÖ-3 | Kaynaksız 184 sütun: yalnız eski canlıya benzetilerek değil, yeni sistemin gereksinimleriyle (hangi ekran / işlev okuyor-yazıyor, tür ve boşluk kuralı) kesinleştirilecek; canlı salt okur çıktısı yalnız karşılaştırma girdisi | açık |
+| YÖ-4 | D-7 uygulaması (yukarıda) | açık |
+
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
 Önceki "2–4 hafta" bu ölçümden önceydi; satış sevki ve fatura eksikleri o zaman net değildi. Şimdiki tahmin, oturum başına bir iş
