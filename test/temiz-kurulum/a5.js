@@ -343,14 +343,13 @@ async function main() {
   ok("S5-11c alış siparişine sevk yapılmaz", ret(r, "M2520"), sonuc(r));
   r = await sevk(KUL.sevk, { istek: ist("s"), siparis_id: "ss-1", satirlar: [{ kalem_id: "sk-4", depo_id: D.B, girilen_miktar: 1 }] });
   ok("S5-11d başka siparişin kalemi bu siparişin irsaliyesine yazılmaz", ret(r, "M2520"), sonuc(r));
-  // Kullanıcı yolu (durum = İptal) KR006 ile kapalı: iptal eski fiş iptali işleminden geçer (fis_iptal_toplu). D1'de o yolun kullanıcıyla
-  // çalışması A5 kapsamı dışında ve burada ÖLÇÜLMEDİ; sınama yalnız "iptal edilmiş siparişe sevk yok" kuralını, durumu sunucu rolüyle yazarak sınar.
+  // Kullanıcının doğrudan durum güncellemesi KR006 ile kapalı (istemci iptali fis_bag_coz'dan geçer — S5-14'te gerçek yolla ölçülür).
+  // ss-2'de 25 ayrılmış mal var: sunucu rolüyle yazılan iptal de M5 sipariş tetiğine (M2528) takılır. İptal edilmiş siparişe sevk: S5-14d.
   const iptK = await oturum(KUL.yon, "update siparisler set durum = 'İptal' where id = 'ss-2'");
   let ipt;
   try { await c.query("update siparisler set durum = 'İptal' where id = 'ss-2'"); ipt = { ok: true }; } catch (e) { ipt = { ok: false, kod: e.code, ileti: e.message }; }
-  yaz(`BİLGİ kullanıcının doğrudan iptal güncellemesi: ${sonuc(iptK)} · sunucu rolüyle iptal: ${sonuc(ipt)}`);
-  r = await sevk(KUL.sevk, { istek: ist("s"), siparis_id: "ss-2", satirlar: [{ kalem_id: "sk-4", depo_id: D.B, girilen_miktar: 1 }] });
-  ok("S5-11e iptal edilmiş siparişe sevk yapılmaz", ipt.ok && ret(r, "M2520"), `${sonuc(ipt)} · ${sonuc(r)}`);
+  yaz(`BİLGİ kullanıcının doğrudan iptal güncellemesi: ${sonuc(iptK)}`);
+  ok("S5-11e ayrılmış malı olan sipariş sunucu rolüyle de İptal'e geçmez (M2528)", ret(ipt, "M2528") && ret(iptK, "KR006"), `${sonuc(iptK).slice(0, 60)} · ${sonuc(ipt)}`);
   let d0;
   try {
     await c.query("begin"); await c.query("update stk2_ayar set acik_donem = 'D0' where id = 'tekil'");
@@ -359,6 +358,61 @@ async function main() {
   } catch (e) { d0 = { ok: false, kod: e.code, ileti: e.message }; }
   await c.query("rollback");
   ok("S5-11f D0'da sevk kapalı (dönem kapısı; ayar değişikliği geri alındı)", ret(d0, "M2001") || (!d0.ok && /dönem|D0/i.test(d0.ileti || "")), sonuc(d0));
+
+  // ── S5-14 D1'de sipariş iptali GERÇEK kullanıcı yolu (istemci 087 siparisKapat → rpc/fis_bag_coz {siparisId, siparisNo, sil}) ──
+  // İstemci "sil"i eski kayıtlara bakarak seçer (088 siparisIslemGormusMu: eski stok / cari hareketi, fiş defteri, karsilanan); model 2
+  // sevki bunların hiçbirini üretmez → sevkli sipariş için istemci sil=true da gönderebilir. İki biçim de ölçülür.
+  await oturum(KUL.yon, `insert into siparisler (id, siparis_no, tip, cari_id, durum) values
+    ('ss-3', 'SS-3', 'Satış', 'c-mus', 'Onaylandı'), ('ss-4', 'SS-4', 'Satış', 'c-mus', 'Onaylandı'), ('ss-5', 'SS-5', 'Satış', 'c-mus', 'Onaylandı')`);
+  await oturum(KUL.yon, "select alt_yaz($1::jsonb) r", [JSON.stringify({ siparis_kalemleri: { satirlar: [
+    kal("sk-5", "ss-3", 10, "Çift", 250, { varyant_id: V40, birim_id: B.cf }), kal("sk-6", "ss-4", 10, "Çift", 250, { varyant_id: V40, birim_id: B.cf }),
+    kal("sk-7", "ss-5", 10, "Çift", 250, { varyant_id: V40, birim_id: B.cf })] } })]);
+  const i5 = await ihtiyac(KUL.ayir, "sk-5"), i6 = await ihtiyac(KUL.ayir, "sk-6");
+  await tahsis(KUL.ayir, { istek: ist("ayr"), tur: "AYR", satirlar: [{ ihtiyac_id: i5.d && i5.d.ihtiyac_id, depo_id: D.A, girilen_miktar: 4 }, { ihtiyac_id: i6.d && i6.d.ihtiyac_id, depo_id: D.A, girilen_miktar: 3 }] });
+  const s5 = await sevk(KUL.sevk, { istek: ist("s"), siparis_id: "ss-3", satirlar: [{ kalem_id: "sk-5", depo_id: D.A, girilen_miktar: 2 }] });
+  await esle(KUL.sevk, { istek: ist("e"), kalem_id: "sk-7", varyant_id: V40, birim_id: B.cf, kalem_miktar: 10 });
+  const durumSp = async (sp) => satir(`select (select durum from siparisler where id = $1) durum, (select count(*)::int from siparis_kalemleri where siparis_id = $1) kalem,
+    (select count(*)::int from stk2_sevk_satir s join stk2_hareket h on h.id = s.hareket_id where s.siparis_id = $1 and not h.iptal) sevk,
+    (select coalesce(trim_scale(sum(b.miktar)), 0)::text from stk2_tahsis_bakiye b join stk2_ihtiyac i on i.id = b.ihtiyac_id join siparis_kalemleri k on k.id = i.sahip_id
+       where i.sahip_tur = 'satis_kalem' and k.siparis_id = $1) ayrilan,
+    (select count(*)::int from stk2_ihtiyac i join siparis_kalemleri k on k.id = i.sahip_id where i.sahip_tur = 'satis_kalem' and k.siparis_id = $1 and not i.iptal) acik_ihtiyac`, [sp]);
+  const kapatRpc = (sp, sil) => oturum(KUL.yon, "select fis_bag_coz($1::jsonb) r", [JSON.stringify({ siparisId: sp, siparisNo: sp.toUpperCase(), sil })]);
+  // a) Silme yolu (sil=true): üç siparişte de eşlemeli kalem silinemez → işlem bütünüyle durur; sipariş, kalem, sevk, ayırma aynen kalır.
+  //    İstemci (087) rpc hatasında hiçbir yerel değişiklik yapmadan durur ("silinemedi — hiçbir değişiklik yapılmadı").
+  for (const sp of ["ss-3", "ss-4", "ss-5"]) {
+    const once = await durumSp(sp);
+    const r = await kapatRpc(sp, true);
+    const son = await durumSp(sp);
+    yaz(`BİLGİ S5-14a ${sp}: önce ${JSON.stringify(once)} · sil=true ${sonuc(r).slice(0, 120)}`);
+    ok(`S5-14a ${sp}: silme yolu reddedilir (M2119 eşlemeli kalem / M2528 ayrılmış mal), hiçbir şey değişmez`, /^ret M(2119|2528)/.test(sonuc(r)) && JSON.stringify(once) === JSON.stringify(son), sonuc(r).slice(0, 120));
+  }
+  // b) İptal yolu (sil=false): ayrılmış mal varken iptal durur (M2528); ss-3'te sevk edilmiş 2 + ayrılmış 2 var.
+  const r14b = await kapatRpc("ss-3", false);
+  ok("S5-14b ayrılmış malı olan sipariş iptal edilemez (M2528) — sipariş ve ayırma aynen", sonuc(r14b).startsWith("ret M2528")
+    && (await durumSp("ss-3")).durum === "Onaylandı" && (await durumSp("ss-3")).ayrilan === "2", sonuc(r14b).slice(0, 160));
+  // Doğrudan güncelleme yolu (sunucu rolü — kullanıcıya KR006 kapalı; tetik yine çalışır).
+  const r14b2 = await c.query("update siparisler set durum = 'İptal' where id = 'ss-4'").then(() => "kabul", (e) => `ret ${e.code}`);
+  ok("S5-14b2 doğrudan durum güncellemesi de M2528'e takılır", r14b2 === "ret M2528", r14b2);
+  // c) ÇÖZ ile bırakınca iptal geçer: açık ihtiyaç kapanır, sevk satırı ve faturalanabilir miktar yerinde kalır.
+  const cz = await tahsis(KUL.ayir, { istek: ist("coz"), tur: "COZ", satirlar: [{ ihtiyac_id: i5.d && i5.d.ihtiyac_id, depo_id: D.A, girilen_miktar: 2 }] });
+  const r14c = await kapatRpc("ss-3", false);
+  const d14c = await durumSp("ss-3");
+  const fb14c = await satir("select count(*)::int n, coalesce(trim_scale(sum(faturalanabilir)), 0)::text fb from stk2_sevk_satir_v where siparis_id = 'ss-3' and gecerli");
+  ok("S5-14c ÇÖZ sonrası iptal geçer: durum İptal, ihtiyaç kapalı, ayrılan 0, sevk satırı 1 (faturalanabilir 2)", sonuc(cz) === "kabul" && sonuc(r14c) === "kabul"
+    && d14c.durum === "İptal" && d14c.acik_ihtiyac === 0 && d14c.ayrilan === "0" && d14c.sevk === 1 && fb14c.n === 1 && fb14c.fb === "2",
+    `${sonuc(cz)} · ${sonuc(r14c)} · ${JSON.stringify(d14c)} · ${JSON.stringify(fb14c)}`);
+  // d) İptal edilmiş siparişte yeni ihtiyaç / eşleme / sevk açılmaz.
+  const d1 = await ihtiyac(KUL.ayir, "sk-5");
+  const d2 = await esle(KUL.sevk, { istek: ist("e"), kalem_id: "sk-5", varyant_id: V40, birim_id: B.cf, kalem_miktar: 10 });
+  const d3 = await sevk(KUL.sevk, { istek: ist("s"), siparis_id: "ss-3", satirlar: [{ kalem_id: "sk-5", depo_id: D.A, girilen_miktar: 1 }] });
+  ok("S5-14d iptal edilmiş siparişte ihtiyaç / eşleme / sevk reddedilir (M2520)", [d1, d2, d3].every((x) => sonuc(x).startsWith("ret M2520")),
+    [d1, d2, d3].map((x) => sonuc(x).slice(0, 60)).join(" | "));
+  // e) Ayrılmıştan düşmüş sevk, sipariş iptalinden sonra geri alınamaz (M2529) — ayırma kapalı ihtiyaca dönmesin.
+  const g14 = await geri(KUL.sevkyon, s5.d && s5.d.fis_id);
+  ok("S5-14e ayrılmıştan düşen sevk, iptal edilmiş siparişte geri alınamaz (M2529)", sonuc(g14).startsWith("ret M2529"), sonuc(g14).slice(0, 160));
+  // f) Ayırması olmayan, yalnız eşlemeli sipariş (ss-5) iptal edilir; eşleme kalır (kalem silinmez), ihtiyaç yoktu.
+  const r14f = await kapatRpc("ss-5", false);
+  ok("S5-14f ayırmasız sipariş iptal edilir", sonuc(r14f) === "kabul" && (await durumSp("ss-5")).durum === "İptal", sonuc(r14f));
 
   // ── S5-13 okuma izni (kullanıcı, 17 Aralık): müşteri / adres / miktar iş verisi; yalnız oturum açmış olmak yetmez ──
   const oku = async (e) => {

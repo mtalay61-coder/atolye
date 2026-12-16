@@ -199,6 +199,9 @@ begin
     raise exception 'Kalem % bir satış siparişi kalemi değil (sipariş türü %) — sevk / satış ayırması yapılamaz', public.stk2_a2_kalem_ad(k.id), coalesce(s.tip, 'yok')
       using errcode = 'M2520';
   end if;
+  if s.durum = 'İptal' then
+    raise exception 'Kalem %: sipariş iptal edilmiş — eşleme / satış ayırması yapılamaz', public.stk2_a2_kalem_ad(k.id) using errcode = 'M2520';
+  end if;
   select * into v from public.stk_varyant where id = p_varyant;
   if not found then raise exception 'Varyant yok: %', p_varyant using errcode = 'M2040'; end if;
   if v.urun_id is distinct from k.urun_id then
@@ -404,6 +407,9 @@ begin
   v_kalem := nullif(p ->> 'kalem_id', '');
   if v_kalem is null then raise exception 'Kalem zorunlu' using errcode = 'M2012'; end if;
   perform public.stk2_a2_kalem_kilitle(array[v_kalem]);
+  if exists (select 1 from public.siparis_kalemleri k join public.siparisler s on s.id = k.siparis_id where k.id = v_kalem and s.durum = 'İptal') then
+    raise exception 'Kalem %: sipariş iptal edilmiş — ihtiyaç açılmaz', public.stk2_a2_kalem_ad(v_kalem) using errcode = 'M2520';
+  end if;
   e := public.stk2_a5_esleme_al(v_kalem, v_donem);
   select * into i from public.stk2_ihtiyac where sahip_tur = 'satis_kalem' and sahip_id = v_kalem and not iptal;
   if found then
@@ -660,11 +666,51 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if not old.iptal and new.iptal and old.tur = 'SEV' then
     perform public.stk2_yetki(array['stok'], 'sevk');
+    -- Sipariş iptal edilince ihtiyacı da kapanır (aşağıdaki sipariş tetiği). Ayrılmıştan düşen bir sevk o sırada geri alınırsa düşülen
+    -- miktar kapalı ihtiyaca "ayrılmış" olarak dönerdi — iptal edilmiş siparişe yeniden ayırma doğardı. Bu durumda geri alma durur.
+    if exists (select 1 from public.stk2_sevk_satir s join public.stk2_ihtiyac i on i.id = s.ihtiyac_id where s.fis_id = old.id and s.tahsisten > 0 and i.iptal) then
+      raise exception 'Sevk % geri alınamaz: siparişi iptal edilmiş ve sevkin bir kısmı ayrılmış maldan düşmüştü — geri alma iptal edilmiş siparişe yeniden ayırma doğurur (iade yolu dilim 8)',
+        old.no using errcode = 'M2529';
+    end if;
   end if;
   return new;
 end $$;
 create trigger stk2_a5_fis_koru before update on public.stk2_fis
   for each row execute function public.stk2_a5_fis_koru();
+
+-- SİPARİŞ İPTALİ (D1; kullanıcı, 17 Aralık: "sevk edilmiş kayıt sessizce silinmesin, açık ayırmalar tutarlı kalsın"). Ölçüm (a5.js S5-14):
+-- istemcinin silme yolu (fis_bag_coz sil=true) eşlemeli kalemde A2 korumasına (M2119) takılır, sipariş ve sevk yerinde kalır; iptal yolu
+-- (sil=false) durumu İptal yapar ama satış ihtiyacı ve ayrılmış mal AÇIK kalıyordu (iptal edilmiş sipariş için depoda mal kilitli). Kural:
+--   * Satış kaleminde ayrılmış mal varken sipariş İptal'e geçmez (M2528): önce ÇÖZ ile bırakılır. Kendiliğinden ÇÖZ yapılmaz (242 §5:
+--     ayırmayı bırakmak ayrı bir işlem ve fiş; iptal onu sessizce üretmesin). Seçim.
+--   * Ayrılmış mal yoksa iptal geçer ve satış kalemlerinin açık ihtiyacı kapanır (iptal = true; M3 üretim geri almasındaki gibi). Sevk
+--     satırları ve hareketleri DOKUNULMAZ: fiziksel çıkış belgesi olarak kalır, faturalanabilir miktarı da sürer.
+-- Kapsam: tetik her güncelleme yolunda çalışır (fis_bag_coz, doğrudan güncelleme, SQL Editor). D0'da / model 2 kapalıyken işlem yapmaz.
+create function public.stk2_a5_siparis_iptal_koru() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_donem text;
+  v_ayrili text;
+begin
+  if new.durum is distinct from 'İptal' or old.durum is not distinct from 'İptal' then return new; end if;
+  select acik_donem into v_donem from public.stk2_ayar where id = 'tekil' for share;
+  if v_donem is null or v_donem = 'D0' then return new; end if;
+  select string_agg(public.stk2_a2_kalem_ad(k.id) || ' ' || trim_scale(b.top), ', ' order by k.id) into v_ayrili
+    from public.siparis_kalemleri k
+    join public.stk2_ihtiyac i on i.sahip_tur = 'satis_kalem' and i.sahip_id = k.id and not i.iptal
+    join lateral (select sum(t.miktar) top from public.stk2_tahsis_bakiye t where t.donem_id = v_donem and t.ihtiyac_id = i.id) b on b.top > 0
+    where k.siparis_id = new.id;
+  if v_ayrili is not null then
+    raise exception 'Sipariş % iptal edilemez: kalemlerinde ayrılmış mal var (%) — önce ayırmayı ÇÖZ ile bırakın', coalesce(new.siparis_no, new.id), v_ayrili
+      using errcode = 'M2528';
+  end if;
+  perform set_config('stk2.yaz', '1', true);
+  update public.stk2_ihtiyac i set iptal = true, iptal_zamani = now()
+    from public.siparis_kalemleri k where k.siparis_id = new.id and i.sahip_tur = 'satis_kalem' and i.sahip_id = k.id and not i.iptal;
+  return new;
+end $$;
+create trigger stk2_a5_siparis_iptal_koru before update of durum on public.siparisler
+  for each row execute function public.stk2_a5_siparis_iptal_koru();
 
 -- Sevk ya da ayırması olan satış kalemi silinemez (eşlemeli kalem zaten A2 korumasıyla silinemez; ihtiyacı / sevki olan eşlemesiz kalem
 -- olamaz — sevk ve ihtiyaç eşleme ister). Ürün değişikliği: eşleme bayatlar, yeniden eşleme varyant korumasına (M2524) takılır.

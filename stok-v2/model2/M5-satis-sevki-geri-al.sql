@@ -22,7 +22,9 @@ drop view public.stk2_sevk_v;
 drop view public.stk2_sevk_satir_v;
 
 drop trigger stk2_a5_fis_koru on public.stk2_fis;
+drop trigger stk2_a5_siparis_iptal_koru on public.siparisler;
 drop function public.stk2_a5_fis_koru();
+drop function public.stk2_a5_siparis_iptal_koru();
 drop function public.stk2_sevk_bilgi(jsonb);
 drop function public.stk2_sevk_yaz(jsonb);
 drop function public.stk2_satis_ihtiyac_ac(jsonb);
