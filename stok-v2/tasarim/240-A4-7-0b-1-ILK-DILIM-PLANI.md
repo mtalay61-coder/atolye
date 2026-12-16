@@ -1381,3 +1381,104 @@ Sunucu / veri yolu:
     210 / 211 gizli olmayan bozuk NaN da "gizli" yazar.
 15. Gerçek ekranda ölçülmeyenler: kâr-zarar, gün sonu, mutabakat, e-fatura, ürün kartı, Excel / PDF içerikleri, sipariş kartı ödemeleri.
 16. 049 / 090 / Realtime / gün sonu dışında, ölçülmeyen her yol "ölçülmedi"dir.
+
+## 26. 7b-1 tamamlama turu (17 Aralık; istemci 1.744.937 ADAYI + M7b1-fk iptal yanıtı maskesi; YALNIZ YEREL) — ARA AŞAMA, KABUL DEĞİL
+
+**Durum: ARA AŞAMA. 7b-1 kabulü VERİLMEDİ; 935 ve 936 ara aşama kanıtıdır, 937 de öyle sunulur.** Kullanıcı (17 Aralık): "936'yı henüz
+kabul etmeyelim … eski cihaz kopyalarının yetki kaldırıldıktan sonra kalması, gizli toplamın bazı yerlerde sıfır sayılması ve maskesiz gün
+sonu çıktısı kapanışa engel … Yeni kapsam açmadan mevcut 7b-1'i tamamla." Bütün sonuçlar **depodan yeniden üretilmiş, farkları belgeli yerel
+tabanda**; canlıya hizalı SAYILMAZ. Canlı SQL, main, yayın, `surum.json`, sürüm kapısı YOK; bayrak yalnız sınama kopyalarında açıldı.
+Şablon zinciri: `den210y_m7e` = `den210y_m7d` + güncel `M7b1-cari-fis-kasa-gizliligi.sql` (yalnız `fis_iptal` sarmalayıcısı eklendi).
+
+### 26.1 Madde 1 — cihazdaki eski mali kopyalar (049 / 090)
+- `cari:data`, `muhasebe:data`, `fisdefter:data` mevcut sahiplik mekanizmasına bağlandı (`CARI_MALI_YEREL`, `MALI_YEREL_ANAHTARLAR`).
+  Sahip etiketi `{firma, kullanici, gor, maskeli, cari:1}`; `maliGormeOzeti` artık C / A / S. Kullanıcı, firma ya da görme yetkisi
+  değişince yeniden okunabilir kopya silinir; 090 tetikleyicisi cari_hareketleri / fis_listesi / muhasebe / fis_defteri'ne de bakar.
+- Bekleyen yazma ya da belirsiz işlem varsa cari ailesi (üç anahtar) TEK birim olarak "mali park"a alınır (sahip `<kullanici>~<gor>`);
+  SEÇİM: aile bölünmez (cari, kasa ve defter kopyaları aynı fişlerin parçaları). Park içeriği ekranda gösterilmez, yetkisiz oturumdan
+  gönderilmez. Aynı sahip aynı görmeyle dönünce park geri konur; canlı demet doluysa `maliParkBirlestir` ile birleşir (tek tarafta olan
+  alınır, eşit olan korunur; `tanimlar:data` ve bekleyen-taban kayıtlarında canlı kazanır); başka her fark ÇAKIŞMA → hiçbir şey yazılmaz,
+  park silinmez, kullanıcıya "Yönetici ile ele alınmalıdır" bildirimi.
+- **K13 (`test/inceleme/k13-cari-yerel-kopya-sonuc-937.txt`) 27/0**; ÖNCE 936 aynı senaryo 21/4 (`-sonuc-ONCE-936.txt`). B: yetki
+  daralınca cihazda, localStorage'da ve ekranda tohum yok; bekleyen mali park'ta; daralmış oturum göndermedi. C: başka kullanıcı (hic)
+  tam'ın hiçbir şeyini göndermedi. D: tam geri gelince park geri kondu ve bekleyen kayıt tam'ın oturumunda işlendi (istemci kuralı
+  "Fiş defterinde hareketler bu yoldan değiştirilemez" onu incelemeye aldı — yetkisiz oturuma gitmedi).
+
+### 26.2 Madde 2 — gizli değer sıfır sayılmaz; bozuk ≠ gizli
+- 200: `BOZUK_HUCRE = "hatalı veri"`, `tutarDurumu`, `durumBirlestir`, `gizliToplamEkle` / `gizliToplamMetni`, `hesaplanamazMetni`,
+  `kapsamTutarDurumu`, `tumFisleriTopla.toplamDurumu`. Bağlanan dosyalar: 075, 156, 160, 210, 211, 239, 245 (SEÇİM: `RAPOR_GIZLI_SAYI`
+  süzgeci gizliyi süzgeçten geçirmez, sayısı söylenir), 246, 247, 248, 250, 260 `FisKalemMatrisi`, 262, 264, 265, 273, 275, 277, 320, 390,
+  396, 397. Yetki nedeniyle gizli → "gizli"; gerçek bozuk değer → "hatalı veri"; ikisi birlikte → ikisi de söylenir.
+- Sınırlar (AÇIK, §26.7): 247 / 248 / 264'te neden hücre başına değil rapor başına izlenir.
+
+### 26.3 Madde 3 — yetki düzenleyici
+- Tanımlar › Kullanıcılar: cari kutusunun içinde "Alış fiyatlarını görebilir" / "Satış fiyatlarını görebilir" (`yetkiler.fiyat.alisGor /
+  satisGor`), Yönetici satırında yok.
+- Rol şablonu: `rolSablonuIzinBirlestir` — modül dışı anahtarlar (fiyat, ücret, hakediş…) ve dört standart kutu dışındaki modül alt
+  anahtarları (Stk2 ekleri) korunur; korunan açık izinler bildirimde sayılır ("açıkça atanmış N izin korundu (cari tutarı görme, …);
+  gerekmiyorsa ayrıca kaldırın"). SEÇİM: koru + bildir (sessiz silme de sessiz koruma da yok).
+- **K12E (`test/inceleme/k12e-cari-gizli-ekran-sonuc-937.txt`) 130/0** — Tanımlar bölümü: kutular sunucuyla aynı, işaretleyince sunucuda
+  true, Muhasebe şablonu sonrası cariGor / alisGor / satisGor korundu, bildirim "3 izin korundu … cari tutarı görme", şablonun modül
+  kutuları uygulandı, ölçüm sonrası kayıt eski hâline döndü. (İlk koşuda tek hata test kalıbındandı: psql JSON'u `"muhasebe": {` boşluklu
+  yazıyor.)
+
+### 26.4 Madde 4 — kalan okuma yolu ve çıktılar
+- 078 `uretimAdimiSunucudaGecerliMi`: `car_hareket?select=ek,iptal` 42501 / permission denied alınca `maskeliTumSatirlar("cari_hareketleri")`
+  ile `fis_no ∈ fiş kimlikleri ∧ ek.uretimFisAdi ∈ küme` (`fis_no = fiş kimliği`, fis-defteri.sql 532 / 557). SEÇİM: tam sayfalı okuma,
+  yalnız bu yolda. `uretimFisAdi` güvenli ek listesinde → maskeli satırda da var.
+- **Gün sonu alıcının yetkisiyle süzülür** (264 + `gun-sonu-sablon.ts`): sunucu işlevi `mali_gizlilik` bayrağını ve fiş türlerini okur;
+  alıcılar `gunSonuAliciGormesi` (gorebilir'in aynası; kullanıcı listesinde olmayan adres mali görmez — SEÇİM) ile yetki gruplarına ayrılır;
+  her gruba ayrı e-posta, görmeyen gruba tutar gitmez. service_role yalnız okuma aracıdır, maskesiz çıktı gerekçesi değildir. Fişli satır
+  e-postada a∧s ister (SEÇİM; sunucu işlevinde fiş türü haritası var, istemci ekranında `fisTur` yok). Bayrak tablosu yoksa tek grup,
+  bugünkü davranış. Birim `birim-gun-sonu-sunucu`: 3 grup, görmeyen grupta içerik / html'de tutar yok, özet "Satış: gizli", NaN yok.
+  **Kullanıcı eylemi: `supabase-gun-sonu-fonksiyonu.ts` yeniden üretildi (70 tanım); Supabase'e yeniden yapıştırılması gerekir** (canlıya
+  dokunmak kapsam dışı — yapıştırma kullanıcı kararı).
+- **K14 (`test/inceleme/k14-cikti-yoklama-sonuc-937.txt`) 51/0**, gerçek istemci, roller yon / cg / c: gün sonu ekranı ve Excel'i (yon;
+  cg ve c rollerinde "Finans Raporu" menüsü yok), Excel özeti (üç rol), Cari Mutabakat WhatsApp paylaşımı (üç rol; gizli bakiye
+  paylaşılmadı), "anında görme" yoklaması (üç rol; yeni satır cg ekranında ve yerel kopyasında tutar / açıklama taşımıyor).
+- **Realtime:** uygulama Supabase Realtime KULLANMAZ; başka cihazın değişikliği 047 değişiklik sayacı yoklamasıyla (8 sn) ve aynı maskeli
+  okuma yoluyla gelir (K14'te ölçüldü). Depodaki SQL'de `supabase_realtime` yayını yok; canlıda bir Realtime yayını olup olmadığı
+  **ölçülmedi**. Yoklama yerel kopyayı yazmaz (yalnız ekran hâli).
+- **PDF içeriği ölçülmedi:** PDF kütüphanesi bu ortamda yüklenemiyor (CDN kapalı); PDF ekrandaki aynı HTML / veriden üretilir — bu bir
+  çıkarım, ölçüm değil.
+
+### 26.5 Madde 5 — gizli fişin iptali
+- ÖLÇÜM (K12F F8, ÖNCE): silme yetkisi olmayan cg gizli fişi iptal edemez (403 / 42501; görünen fişte de aynı kod — kâhin yok). Silme
+  yetkisi olan, cari görmeyen cg gizli fişi iptal EDER: fiş, cari ve kasa satırları iptal, `iptal_eden` yazılır. **Sızıntı:** `fis_iptal`
+  yanıtının `cekler` alanı çekin önceki `veri`'sini (tutar, not) döndürüyordu — 4 sızıntı; `fis_iptal_toplu` / `fis_iptal_rez` aynı yoldan.
+- KARAR (kullanıcı): "Önceden kararlaştırılmış işlem yetkileri korunmalı." → iptal kapısı DEĞİŞMEDİ (yalnız `stk_yetki(…, 'silme')`).
+- YAPILAN: M7b1-fk'ya `fis_iptal` sarmalayıcısı (özgün gövde `fis_iptal__m7b1fk`, authenticated hakkı kaldırıldı); bayrak açık + kimlikli
+  oturum + service_role değil + cari görmüyor → yanıttaki çek `veri`'si `mg__nesne_suz(…, mg__cek_guvenli())`. toplu / rez `public.fis_iptal`
+  çağırdığı için aynı maske. İstemci (100-app:4533) maskeli çek veri'sini yerel kopyaya koyar — muhasebe_oku'nun verdiğiyle aynı biçim.
+  Geri alma birebir (md5 aynı, hak aynı — kopyada ölçüldü).
+- **SONRA K12F (`test/inceleme/k12f-fis-kasa-gizliligi-sonuc-937.txt`): 453 satır · sızıntı 0 · sorun 0.** K12 m7e 333 · 0 · 0 · açık 0.
+- **AÇIK KARAR (kullanıcıya):** iptal tutar taşımasa da mali sonucu değiştirir (bakiye, kasa). Bugünkü kural: silme yetkisi olan, tutarı
+  göremediği fişi iptal edebilir. Seçenekler: (a) böyle kalsın (önceden kararlaştırılmış yetki); (b) gizli fişin iptali ek olarak cari
+  görme ister; (c) istemcide iptalden önce "bu fişin tutarını göremiyorsunuz; iptal bakiyeyi değiştirir" uyarısı. Bu turda (a) uygulandı;
+  (b) / (c) yeni davranış olduğu için açılmadı.
+
+### 26.6 Ölçümler (son kod; şablon den210y_m7e)
+Birim tümü geçti; `./yap.sh` tüm denetimler TEMİZ; K12 333 · 0 · 0 · 0; K12F 453 · 0 · 0; K12E 130/0; K13 27/0; K14 51/0; o4 açık 24/0
+(`test/inceleme/o4-yerel-kopya-sonuc-937-acik.txt`; etiket beklentisi AS → CAS, 937 değişikliği); k1 34/0 (m7d); tek tam regresyon: §26.8.
+
+### 26.7 Kalan açıklıklar — TEK LİSTE (kabul engeli; hiçbiri "tamamlandı" değildir)
+1. Fatura / teklif bağlantısı (§25.5-1) — 7b / 7c açık maddesi. Kapanmadan genel mali gizlilik iddiası YOK.
+2. Sipariş kalem fiyatı × miktar (§25.5-2) — 7b / 7c açık maddesi.
+3. Serbest metin (§25.5-3) — her serbest metni tarayan özellik AÇILMADI (kullanıcı kararı).
+4. `stk_hareket.ek` / `aciklama` eski satırlar (§25.5-4) — ölçülmedi.
+5. Gün sonu: mali olmayan içerik süzülmez (yalnız cari / kasa / fiyat); sunucu işlevi kullanıcı yapıştırana kadar eski (maskesiz) hâlde.
+6. Realtime yayını canlıda ölçülmedi; PDF içeriği ölçülmedi.
+7. o4 kapalı kip D adımı "Yönetici kopyası üstüne yazılmadı" — 936 HTML ile aynı şablonda aynı sonuç (14/1;
+   `o4-yerel-kopya-sonuc-936-kapali.txt` / `-937-kapali.txt`); 937'den kaynaklanmıyor; şablon özgün `den210_m70a`'dan farklı, kök neden
+   ARAŞTIRILMADI.
+8. Yönetici olmayan oturumun Tanımlar yazması KR040 ile reddedilip `tanimlar:data` bekler kalıyor (önceden var; 936'da da aynı).
+9. Dokunulmayan hesap yerleri: 015 `bolumAylikDokum` / `bolumSezonDokumu` gizli maaşı 0 sayar (yalnız 247 ekranında maskeli); 273
+   `urunDemirbasPayi`; 340 `oz.kalan` NaN önerisi; `fiyatKurallari` gizliliği; 080 `kurus`.
+10. 247 / 248 / 264'te gizli / bozuk nedeni rapor başına (hücre başına değil).
+11. Gizli fiş iptali kuralı — §26.5 açık karar.
+12. §25.5'in 6–9 maddeleri (kas_hesap / kas_ayar açık, günlük izin listesi, aşırı maskeleme, fis_bilgi irsaliye / lst_yaz iptali) değişmedi.
+13. Ölçülmeyen her yol "ölçülmedi"dir. Genel mali gizlilik iddiası verilmez.
+
+### 26.8 Tek tam regresyon (son kodla, bir kez)
+`KOSU_IS=3 ./test/kosu.sh` — birim dosyaları tümü geçti; tarayıcı senaryoları **285 AYNI, 0 FARKLI**, rc=0
+(uygulama dalı `test/inceleme/kosu-sonuc-937.txt`). Regresyonun temiz olması 7b-1 kabulü DEĞİLDİR; §26.7 açık listesi duruyor.
