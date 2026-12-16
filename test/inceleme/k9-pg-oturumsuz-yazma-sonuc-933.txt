@@ -1,0 +1,78 @@
+# k9-pg-oturumsuz-yazma — istemci 1.744.933 (K11 düzeltmesi sonrası açılış sınaması) · şablon den210y_m70a · yerel, canlı değil · 2026-12-16
+k9 · istemci 1.744.933 · şablon den210y_m70a
+
+■ P-ANON
+  ✓ [P-ANON köprü adresi ve gömülü anahtar yakalandı] [true,true]
+     P-ANON · yanıtlar {"korumali_yaz":[403,"42501"],"urunler_post":[403,"42501"],"urunler_patch":[403,"42501"],"tanimlar_post":[403,"42501"],"cariler_post":[403,"42501"],"gunluk_post":[403,"42501"]}
+  ✓ [P-ANON korumali_yaz oturumsuz REDDEDİLDİ] true
+  ✓ [P-ANON urunler_post oturumsuz REDDEDİLDİ] true
+  ✓ [P-ANON urunler_patch oturumsuz REDDEDİLDİ] true
+  ✓ [P-ANON tanimlar_post oturumsuz REDDEDİLDİ] true
+  ✓ [P-ANON cariler_post oturumsuz REDDEDİLDİ] true
+  ✓ [P-ANON gunluk_post oturumsuz REDDEDİLDİ] true
+  ✓ [P-ANON veritabanı: ürün adı değişmedi] "K9 Model"
+  ✓ [P-ANON veritabanı: tanımlar değişmedi] "6beca457ebc2a9d613c0b0d63fd8e3ab"
+  ✓ [P-ANON veritabanı: cari / günlük satırı eklenmedi] ["3","0"]
+
+■ P-BOS
+  ✓ [HAZIRLIK g7yon girdi (gerçek PG okumaları)] "hazir"
+     hazırlık: ad kutusu bulundu true, defter ["stok:items"]
+  ✓ [HAZIRLIK bekleyen defterde ürün yazması (yazma düştü)] true
+     P-BOS · açılış {"sure":171,"giris":true,"menu":false,"ekran":"Atölye ERP Kullanıcı Adı Şifre Giriş Yap Firma: nds Değiştir"}
+     P-BOS · GET dışı istekler (durum, jeton) []
+     P-BOS · defter {"yazma":["stok:items","tanimlar:data"],"park":[]} · sayfa hataları []
+     P-BOS · özet: veri yazması denemesi 0, sunucunun KABUL ettiği (2xx) GET dışı istek []
+  ✓ [P-BOS giriş ekranı (yetkili oturum varmış gibi açılmadı)] [true,false]
+  ✓ [P-BOS sunucu hiçbir oturumsuz GET dışı isteği KABUL etmedi (2xx yok)] []
+  ✓ [P-BOS veritabanında ürün adı değişmedi] "K9 Model"
+  ✓ [P-BOS bekleyen kayıt cihazda duruyor] true
+
+■ P-BOS-O
+  ✓ [HAZIRLIK g7yon girdi (gerçek PG okumaları)] "hazir"
+     hazırlık: ad kutusu bulundu true, defter ["stok:items"]
+  ✓ [HAZIRLIK bekleyen defterde ürün yazması (yazma düştü)] true
+     P-BOS-O · hazırlık sonrası yenileme (gerçek okumalar) {"giris":true,"menu":false}
+  ✓ [P-BOS-O kayıtlı oturum kuruldu (yerel giriş ekranından girildi)] "hazir"
+     P-BOS-O · oturum kaydı {"oturum":{"kullaniciId":"k9-y","bulut":true},"yerelTanim":{"girisAktifMi":true,"kimlikler":["k9-y","k9-h"]},"anahtarlar":["atolye:oturum","oturum:aktif"]}
+  ✓ [P-BOS-O ölçüm öncesi: oturum kaydı g7yon (k9-y)] "k9-y"
+  ✓ [P-BOS-O ölçüm öncesi: bekleyen ürün yazması defterde] true
+     P-BOS-O · açılış {"sure":236,"giris":false,"menu":true,"ekran":"Atölye ERP Anasayfa Depo Üretim Planlama Siparişler Finans KY İnceleme gerekiyor — sunucu bu değişiklikleri ku"}
+     P-BOS-O · GET dışı istekler (durum, jeton) [{"yol":"rpc/site_kayit_listesi","yontem":"POST","durum":404,"kod":"PGRST202","jeton":"g7yon","bekleyenAd":false},{"yol":"rpc/site_kayit_listesi","yontem":"POST","durum":404,"kod":"PGRST202","jeton":"g7yon","bekleyenAd":false},{"yol":"rpc/korumali_yaz","yontem":"POST","durum":200,"kod":null,"jeton":"g7yon","bekleyenAd":true},{"yol":"gunluk","yontem":"POST","durum":201,"kod":null,"jeton":"g7yon","bekleyenAd":true}]
+     P-BOS-O · defter {"yazma":["tanimlar:data"],"park":[]} · sayfa hataları []
+  ✓ [P-BOS-O bekleyen ürün yazması yalnız sahibinin (g7yon) jetonuyla gitti] ["g7yon"]
+  ✓ [P-BOS-O oturumsuz (jetonsuz) GET dışı istek yok] []
+  ✓ [P-BOS-O veritabanında ürün adı = bekleyen değişiklik (sahibin oturumuyla yazıldı)] "K9 bekleyen ad değişikliği"
+  ✓ [P-BOS-O tanımlar girişi kapatılmadı (veritabanında girisAktifMi=true)] "true"
+
+■ P-BOS-J
+  ✓ [HAZIRLIK g7yon girdi (gerçek PG okumaları)] "hazir"
+     hazırlık: ad kutusu bulundu true, defter ["stok:items"]
+  ✓ [HAZIRLIK bekleyen defterde ürün yazması (yazma düştü)] true
+     P-BOS-J · açılış {"sure":168,"giris":true,"menu":false,"ekran":"Atölye ERP Kullanıcı Adı Şifre Giriş Yap Firma: nds Değiştir"}
+     P-BOS-J · GET dışı istekler (durum, jeton) []
+     P-BOS-J · defter {"yazma":["stok:items","tanimlar:data"],"park":[]} · sayfa hataları []
+  ✓ [P-BOS-J giriş ekranı (kayıtlı oturum yokken girişsiz açılmadı)] [true,false]
+  ✓ [P-BOS-J bekleyen ürün yazması GÖNDERİLMEDİ (giriş yapılmadan)] []
+  ✓ [P-BOS-J GET dışı istek yok] []
+  ✓ [P-BOS-J veritabanında ürün adı değişmedi] "K9 Model"
+  ✓ [P-BOS-J bekleyen kayıt cihazda duruyor] true
+
+■ P-BASKA
+  ✓ [HAZIRLIK g7yon girdi (gerçek PG okumaları)] "hazir"
+     hazırlık: ad kutusu bulundu true, defter ["stok:items"]
+  ✓ [HAZIRLIK bekleyen defterde ürün yazması (yazma düştü)] true
+  ✓ [P-BASKA g7hic girdi (gerçek okumalar)] "hazir"
+     P-BASKA · GET dışı istekler [{"yol":"gunluk","yontem":"POST","durum":201,"kod":null,"jeton":"g7hic","bekleyenAd":false},{"yol":"rpc/site_kayit_listesi","yontem":"POST","durum":404,"kod":"PGRST202","jeton":"g7hic","bekleyenAd":false},{"yol":"rpc/site_kayit_listesi","yontem":"POST","durum":404,"kod":"PGRST202","jeton":"g7hic","bekleyenAd":false}] · defter {"yazma":[],"park":["park:g7yon@atolye.local"]}
+  ✓ [P-BASKA g7yon'un bekleyeni başka oturumla GÖNDERİLMEDİ] 0
+  ✓ [P-BASKA veritabanında ürün adı değişmedi] "K9 Model"
+  ✓ [P-BASKA bekleyen g7yon adına park edildi] true
+
+■ P-YENI
+     P-YENI · açılış {"sure":2,"giris":true,"menu":false,"ekran":"Atölye ERP Bulut kimliğiyle giriş — veriler yalnız giriş yapmış kullanıcıya açık. Kullanıcı Adı Şifre Giriş Ya"}
+  ✓ [P-YENI boş cihaz: anon okuma reddi → giriş ekranı] [true,false]
+  ✓ [P-YENI g7yon girer, uygulama açılır] "hazir"
+  ✓ [P-YENI oturumsuz (jetonsuz) kabul edilen GET dışı istek yok] []
+
+ÖZET {"P-ANON":"bitti","P-BOS":{"veriDenemesi":[]},"P-BOS-O":"bitti","P-BOS-J":"bitti","P-BASKA":"bitti","P-YENI":"bitti"}
+SONUÇ: 41 geçti, 0 kaldı
+rc=0

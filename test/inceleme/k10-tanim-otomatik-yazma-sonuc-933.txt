@@ -1,0 +1,97 @@
+# k10-tanim-otomatik-yazma — istemci 1.744.933 (K11 düzeltmesi sonrası açılış sınaması) · şablon den210y_m70a · yerel, canlı değil · 2026-12-16
+k10 · istemci 1.744.933 · şablon den210y_m70a
+
+■ T-BOS
+  ✓ [HAZIRLIK g7yon girdi (bulut ön giriş)] "hazir"
+  ✓ [HAZIRLIK kayıtlı oturum kuruldu] "hazir"
+     hazırlık: yerel Tanımlar {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}
+  ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
+     T-BOS · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · fca6c9a7a86a893eb4e214efd7255c80 s6
+     T-BOS · (A) açılış: menü true · Tanımlar yazmaları []
+     T-BOS · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · fca6c9a7a86a893eb4e214efd7255c80 s6 · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
+  ✓ [T-BOS (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] []
+  ✓ [T-BOS (A) sunucu Tanımlar içeriği = S1 (md5)] true
+  ✓ [T-BOS (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-BOS · (B) iyileşme: Tanımlar yazmaları []
+     T-BOS · (B) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · yerel {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
+  ✓ [T-BOS (B) iyileşmeden sonra kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-BOS · (C) "Sunucuyla yeniden karşılaştır": Tanımlar yazmaları []
+     T-BOS · (C) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · defter ["tanimlar:data (inceleme CAKISMA)"] · inceleme ["tanimlar"] · başarı iletisi false · şerit "Tanımlar · Tanımlar çakışması — başka cihaz aynı öğeleri değiştirdi; bu cihazın değişikliği BEKLETİLİYOR "
+  ✓ [T-BOS (C) karar sonrası kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+  ✓ [T-BOS (C) karar sonrası değişiklik başarı gösterilmeden incelemede (çakışma) ya da sunucuda] true
+     T-BOS · sayfa hataları []
+
+■ T-HATA
+  ✓ [HAZIRLIK g7yon girdi (bulut ön giriş)] "hazir"
+  ✓ [HAZIRLIK kayıtlı oturum kuruldu] "hazir"
+     hazırlık: yerel Tanımlar {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}
+  ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
+     T-HATA · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · e8fb1539629823c89d236b4ab9ec8d0f s6
+     T-HATA · (A) açılış: menü true · Tanımlar yazmaları []
+     T-HATA · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · e8fb1539629823c89d236b4ab9ec8d0f s6 · defter ["tanimlar:data"] · inceleme [] · başarı iletisi false · şerit ""
+  ✓ [T-HATA (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] []
+  ✓ [T-HATA (A) sunucu Tanımlar içeriği = S1 (md5)] true
+  ✓ [T-HATA (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-HATA · (B) iyileşme: Tanımlar yazmaları []
+     T-HATA · (B) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · defter ["tanimlar:data (inceleme CAKISMA)"] · inceleme ["tanimlar"] · yerel {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · başarı iletisi false · şerit "Tanımlar · Tanımlar çakışması — başka cihaz aynı öğeleri değiştirdi; bu cihazın değişikliği BEKLETİLİYOR "
+  ✓ [T-HATA (B) iyileşmeden sonra kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-HATA · (C) "Sunucuyla yeniden karşılaştır" düğmesi yok — ölçülmedi
+     T-HATA · sayfa hataları []
+
+■ T-BEK
+  ✓ [HAZIRLIK g7yon girdi (bulut ön giriş)] "hazir"
+  ✓ [HAZIRLIK kayıtlı oturum kuruldu] "hazir"
+     hazırlık: yerel Tanımlar {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}
+  ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
+     T-BEK · kullanıcı değişikliği sonrası defter ["tanimlar:data"]
+  ✓ [T-BEK kullanıcının tanım değişikliği bekleyen defterde] true
+     T-BEK · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · bf2c774ec74e51678322871cf69a3edb s6
+     T-BEK · (A) açılış: menü true · Tanımlar yazmaları []
+     T-BEK · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · bf2c774ec74e51678322871cf69a3edb s6 · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
+  ✓ [T-BEK (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] []
+  ✓ [T-BEK (A) sunucu Tanımlar içeriği = S1 (md5)] true
+  ✓ [T-BEK (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-BEK · (B) iyileşme: Tanımlar yazmaları []
+     T-BEK · (B) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · yerel {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-kul","r-siyah","r-vizon"],"girisAktifMi":true} · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
+  ✓ [T-BEK (B) iyileşmeden sonra kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+     T-BEK · kullanıcı değişikliği (r-kul): sunucuda false · defterde true · yerel kopyada true
+  ✓ [T-BEK (B) kullanıcının bekleyen değişikliği KAYBOLMADI (sunucuda ya da defterde)] true
+  ✓ [T-BEK (A) kullanıcının değişikliği taban doğrulanmadan sunucuya YAZILMADI] false
+     T-BEK · (C) "Sunucuyla yeniden karşılaştır": Tanımlar yazmaları [{"yontem":"PATCH","kosul":"surum","durum":200,"jeton":true,"yuk":{"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-kul","r-siyah","r-vizon"],"girisAktifMi":true}}]
+     T-BEK · (C) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-kul","r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · inceleme [] · başarı iletisi false · şerit ""
+  ✓ [T-BEK (C) karar sonrası kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+  ✓ [T-BEK (C) karar sonrası değişiklik başarı gösterilmeden incelemede (çakışma) ya da sunucuda] true
+  ✓ [T-BEK (C) kullanıcının değişikliği (r-kul) kaybolmadı] true
+     T-BEK · sayfa hataları []
+
+■ T-YENI
+     T-YENI · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · 46ee22f65968875f64be53e00f6366a6 s4
+  ✓ [T-YENI yeni cihazda bulut oturumu açıldı] "oturum"
+     T-YENI · (A) açılış Tanımlar yazmaları [] · sunucu 46ee22f65968875f64be53e00f6366a6 s4
+     T-YENI · (A2) kullanıcı değişikliği: Tanımlar yazmaları [{"yontem":"POST","kosul":"resolution=ignore-duplicates","durum":201,"jeton":true,"yuk":{"kullanicilar":[],"hicCariKaydet":false,"apUcret":null,"fgMarj":null,"renkler":["r-yeni"]}}] · hata null · defter ["tanimlar:data"]
+     T-YENI · (A2) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · 46ee22f65968875f64be53e00f6366a6 s4 · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
+  ✓ [T-YENI (A2) Tanımlar POST koşulları] ["resolution=ignore-duplicates"]
+  ✓ [T-YENI (A2) sunucu Tanımlar içeriği = S1 (md5)] true
+  ✓ [T-YENI (A2) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+  ✓ [T-YENI (A2) yeni cihazın rengi taban doğrulanmadan sunucuya YAZILMADI] false
+  ✓ [T-YENI (A2) kullanıcının değişikliği bekleyen defterde] true
+  ✓ [T-YENI (A2) başarı iletisi gösterilmedi] false
+     T-YENI · (B) iyileşme: Tanımlar yazmaları []
+     T-YENI · (B) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · başarı iletisi false
+  ✓ [T-YENI (B) iyileşmeden sonra kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
+  ✓ [T-YENI (B) yeni cihazın değişikliği kaybolmadı (sunucuda ya da defterde)] true
+     T-YENI · sayfa hataları ["Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node."]
+
+■ T-YENI-BOS
+  ✓ [T-YENI-BOS bulut oturumu açıldı] "oturum"
+     T-YENI-BOS · konsol (Tanımlar) ["Supabase yazma hatası: tanimlar Error: Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo tanimlar, INSERT). Hiçbir şey değişmedi.\n    at su"]
+     T-YENI-BOS · Tanımlar yazmaları [{"yontem":"POST","kosul":"resolution=ignore-duplicates","durum":403,"jeton":true,"yuk":{"kullanicilar":[],"hicCariKaydet":false,"apUcret":null,"fgMarj":null,"renkler":["r-ilk"]}}] · hata null · defter ["tanimlar:data"] · sunucu "0 yok" · başarı false
+  ✓ [T-YENI-BOS POST koşulları] ["resolution=ignore-duplicates"]
+  ✓ [T-YENI-BOS sunucu sonucu (931 ile aynı: b3a INSERT reddi)] [[403],"0 yok"]
+  ✓ [T-YENI-BOS değişiklik bekleyen defterde] true
+  ✓ [T-YENI-BOS başarı iletisi gösterilmedi] false
+     T-YENI-BOS · sayfa hataları ["Failed to execute 'removeChild' on 'Node': The node to be removed is not a child of this node."]
+
+ÖZET {"T-BOS":{"A":[],"B":[],"C":[]},"T-HATA":{"A":[],"B":[],"C":[]},"T-BEK":{"A":[],"B":[],"C":["PATCH/surum 200"]},"T-YENI":{"A":[],"A2":["POST/resolution=ignore-duplicates 201"],"B":[]},"T-YENI-BOS":{"A":["POST/resolution=ignore-duplicates 403"]}}
+SONUÇ: 43 geçti, 0 kaldı
+rc=0
