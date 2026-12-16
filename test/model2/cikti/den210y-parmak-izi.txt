@@ -1,4 +1,4 @@
-# den210y parmak izi (16 Aralık) — test/model2/den210y-kur.sh çıktısı üzerinde; yerel PG 16. 'canlının aynısı' DEĞİL; ölçülen yakınlık.
+# den210y parmak izi (16 Aralık) — test/model2/den210y-kur.sh (altı hizalamalı son hâl) çıktısı üzerinde; yerel PG 16. 'canlının aynısı' DEĞİL; ölçülen yakınlık.
 ## fis_satir_koru md5(prosrc) | md5(pg_get_functiondef) — eski den210: 2c49eb4b… | 4cf33854…
 2c49eb4bf03967bd9e3eaf4851831f93 | 4cf338541a76c4626ef96801ba29f347
 ## surum_arttir md5(prosrc) — canlı envanter b390a9be…
@@ -40,4 +40,4 @@ psql:stok-v2/guvenlik/207-427-canli-on-kontrol-salt-okur.sql:186: ERROR:  operat
 LINE 28:     from public.gunluk k, ayar a where k.zaman > now() - a.p...
 ## stk_ayar
 min 1.744.485 · fis_aktif true · rez_tuketim_kurulum dolu (kurulum anı)
-## BİLİNEN FARKLAR: uretim_sil gövdesi (canlı f4944ad2… kaynağı depoda bulunamadı: 12'nin 16 sürümü, editor/18 ve fis-defteri.sql tarandı); B3a 15 değil 12 tabloda (canlıdaki eski / site tabloları yerel tabanda yok, uydurulmadı); public işlev sayısı 172 (site işlevleri yok).
+## BİLİNEN FARKLAR: uretim_sil gövdesi (canlı f4944ad2… kaynağı depoda bulunamadı: 12'nin 16 sürümü, editor/18 ve fis-defteri.sql tarandı); B3a 15 değil 12 tabloda (canlıdaki eski / site tabloları yerel tabanda yok, uydurulmadı); public işlev sayısı 172 (site işlevleri yok). Şema hizalamaları (betik başlığı): surum_arttir (doğrulandı), tanimlar.surum türü, uretim_atamalari.sonuc / uretim.ambalaj jsonb, uretim.olusturma, uretim.asama varsayılanı, 197 kapı adımı (seçimler).

@@ -1,0 +1,13 @@
+# M7b1 kurulum / tekrar / geri alma / ikinci geri alma / yeniden kurulum (den210y_m70a kopyası) ve yabancı gövdede önkoşul (den210y kopyası, fis_satir_koru elle değiştirilmiş). Satırlar: işlev | md5(prosrc) | md5(pg_get_functiondef).
+== M7b1-fis-satir-koru
+fis_satir_koru|fdab3b670d47054e5431f2accf30fd58|ffaa1cc9ab515fc0965f5b4230a0dcc5
+== M7b1-fis-satir-koru
+NOTICE:  M7b1 zaten kurulu — yeniden kuruluyor (aynı gövde)
+fis_satir_koru|fdab3b670d47054e5431f2accf30fd58|ffaa1cc9ab515fc0965f5b4230a0dcc5
+== M7b1-fis-satir-koru-geri-al
+fis_satir_koru|2c49eb4bf03967bd9e3eaf4851831f93|4cf338541a76c4626ef96801ba29f347
+== M7b1-fis-satir-koru-geri-al
+ERROR:  M7b1 kurulu değil — geri alınacak bir şey yok, hiçbir şey değişmedi
+fis_satir_koru|2c49eb4bf03967bd9e3eaf4851831f93|4cf338541a76c4626ef96801ba29f347
+== M7b1-fis-satir-koru
+fis_satir_koru|fdab3b670d47054e5431f2accf30fd58|ffaa1cc9ab515fc0965f5b4230a0dcc5

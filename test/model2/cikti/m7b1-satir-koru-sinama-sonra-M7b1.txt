@@ -1,0 +1,29 @@
+fis_satir_koru: M7b1
+car_hareket · C1 tutar 100→0, düzen yok · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c1) · satır aynı
+car_hareket · C2 tutar 100→0, düzen bag · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c1) · satır aynı
+car_hareket · C3 tutar 100→0, düzen varyant · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c1) · satır aynı
+car_hareket · C4 tutar 100→0, düzen bag_sil · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c1) · satır aynı
+car_hareket · C5 açıklama, düzen bag_sil · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c1) · satır aynı
+car_hareket · C6 ek.resmiTutar 100→0, düzen bag · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c1) · satır aynı
+car_hareket · C7 tarih, düzen varyant · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c1) · satır aynı
+car_hareket · C8 sipariş bağı kaldır (siparis_no + ek.siparisId), düzen bag · GEÇTİ (işlem içinde satır değişti; geri alındı) · satır aynı
+car_hareket · C9 sipariş bağı + tutar, düzen bag · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c1) · satır aynı
+car_hareket · C10 iptal satırı, ek.silinenSiparis, düzen bag_sil · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket m7b1-c2) · satır aynı
+car_hareket · C11 iptal geri açma, düzen yok · KR009 İptal edilmiş hareket geri açılamaz — yeni fiş kesin (car_hareket m7b1-c2) · satır aynı
+car_hareket · C12 DELETE · KR009 Hareket silinmez — fişi iptal edin (car_hareket m7b1-c1) · satır aynı
+kas_hareket · K1 veri.tutar 100→0, düzen yok · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (kas_hareket m7b1-k1) · satır aynı
+kas_hareket · K2 veri.tutar 100→0, düzen bag_sil · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (kas_hareket m7b1-k1) · satır aynı
+kas_hareket · K3 iptal satırı veri, düzen varyant · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (kas_hareket m7b1-k2) · satır aynı
+kas_hareket · K4 DELETE · KR009 Hareket silinmez — fişi iptal edin (kas_hareket m7b1-k1) · satır aynı
+stk_hareket · S1 miktar, düzen yok · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (stk_hareket m7b1-s1) · satır aynı
+stk_hareket · S2 yalnız varyant_id, düzen varyant · GEÇTİ (işlem içinde satır değişti; geri alındı) · satır aynı
+stk_hareket · S3 varyant_id + miktar, düzen varyant · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (stk_hareket m7b1-s1) · satır aynı
+stk_hareket · S4 sipariş bağı kaldır, düzen bag · GEÇTİ (işlem içinde satır değişti; geri alındı) · satır aynı
+stk_hareket · S5 miktar, düzen bag · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (stk_hareket m7b1-s1) · satır aynı
+stk_hareket · S6 iptal satırı geçmiş bağ sil + ek.silinenSiparis, düzen bag_sil · GEÇTİ (işlem içinde satır değişti; geri alındı) · satır aynı
+stk_hareket · S7 iptal satırı geçmiş bağ sil + miktar, düzen bag_sil · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin (stk_hareket m7b1-s2) · satır aynı
+stk_hareket · S8 iptal OLMAYAN satırda geçmiş bağ sil, düzen bag_sil · KR001 Geçmiş sipariş bağı değiştirilemez (stk_hareket m7b1-s3) · satır aynı
+stk_hareket · S9 yalnız gecmis_siparis_id sil (kalem kalır), düzen bag_sil · KR001 Geçmiş sipariş bağı değiştirilemez (stk_hareket m7b1-s2) · satır aynı
+stk_hareket · S10 iptal geri açma, düzen yok · KR009 İptal edilmiş hareket geri açılamaz — yeni fiş kesin (stk_hareket m7b1-s2) · satır aynı
+stk_hareket · S11 DELETE · KR009 Hareket silinmez — fişi iptal edin (stk_hareket m7b1-s1) · satır aynı
+üç tablo md5 (denemelerden önce = sonra): AYNI

@@ -93,6 +93,8 @@ if (require.main === module) (async () => {
     for (const f of [D.M42, D.M43, D.M44, path.join(KOK, "stok-v2/model2/M4-5-s3-butunluk.sql"), path.join(KOK, "stok-v2/model2/M4-5b-pasif-varyant.sql")]) psql(A3.FIKS, ["-f", f]);
     process.env.M7_EK = "1";
     { const n = O.m7Kur(A3.FIKS); yaz(`#${n}`); }
+    // M7B1_SATIR=1: fis_satir_koru tablo ayrımı (M7b1) fikstüre kurulur — aynı ölçüm "sonra" hâliyle (önkoşul: den210 gövdesi).
+    if (process.env.M7B1_SATIR) { psql(A3.FIKS, ["-f", path.join(KOK, "stok-v2/model2/M7b1-fis-satir-koru.sql")]); yaz("# [M7b1 fis_satir_koru tablo ayrımı KURULU]"); }
     X = await D.kopyaH("m7b1");
     const c = X.c;
     await kullaniciEkle(c);

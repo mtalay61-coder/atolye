@@ -1,0 +1,31 @@
+# M7b1 27 dal — önce (den210y_m70a, fis_satir_koru den210) / sonra (+ M7b1). Şablon test/model2/den210y-kur.sh; 16 Aralık.
+DEĞİŞTİ  car_hareket · C1 tutar 100→0, düzen yok · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  car_hareket · C2 tutar 100→0, düzen bag · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  car_hareket · C3 tutar 100→0, düzen varyant · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  car_hareket · C4 tutar 100→0, düzen bag_sil · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  car_hareket · C5 açıklama, düzen bag_sil · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  car_hareket · C6 ek.resmiTutar 100→0, düzen bag · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  car_hareket · C7 tarih, düzen varyant · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+AYNI     car_hareket · C8 sipariş bağı kaldır (siparis_no + ek.siparisId), düzen bag · GEÇTİ (işlem içinde satır değişti; geri alındı)
+DEĞİŞTİ  car_hareket · C9 sipariş bağı + tutar, düzen bag · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  car_hareket · C10 iptal satırı, ek.silinenSiparis, düzen bag_sil · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+AYNI     car_hareket · C11 iptal geri açma, düzen yok · KR009 İptal edilmiş hareket geri açılamaz — yeni fiş kesin (
+AYNI     car_hareket · C12 DELETE · KR009 Hareket silinmez — fişi iptal edin (car_hareket m7b1-c
+DEĞİŞTİ  kas_hareket · K1 veri.tutar 100→0, düzen yok · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  kas_hareket · K2 veri.tutar 100→0, düzen bag_sil · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+DEĞİŞTİ  kas_hareket · K3 iptal satırı veri, düzen varyant · 42703 record "new" has no field "gecmis_ → KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+AYNI     kas_hareket · K4 DELETE · KR009 Hareket silinmez — fişi iptal edin (kas_hareket m7b1-k
+AYNI     stk_hareket · S1 miktar, düzen yok · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+AYNI     stk_hareket · S2 yalnız varyant_id, düzen varyant · GEÇTİ (işlem içinde satır değişti; geri alındı)
+AYNI     stk_hareket · S3 varyant_id + miktar, düzen varyant · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+AYNI     stk_hareket · S4 sipariş bağı kaldır, düzen bag · GEÇTİ (işlem içinde satır değişti; geri alındı)
+AYNI     stk_hareket · S5 miktar, düzen bag · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+AYNI     stk_hareket · S6 iptal satırı geçmiş bağ sil + ek.silinenSiparis, düzen bag_sil · GEÇTİ (işlem içinde satır değişti; geri alındı)
+AYNI     stk_hareket · S7 iptal satırı geçmiş bağ sil + miktar, düzen bag_sil · KR009 Hareket değiştirilemez — fişi iptal edip yeniden kesin
+AYNI     stk_hareket · S8 iptal OLMAYAN satırda geçmiş bağ sil, düzen bag_sil · KR001 Geçmiş sipariş bağı değiştirilemez (stk_hareket m7b1-s
+AYNI     stk_hareket · S9 yalnız gecmis_siparis_id sil (kalem kalır), düzen bag_sil · KR001 Geçmiş sipariş bağı değiştirilemez (stk_hareket m7b1-s
+AYNI     stk_hareket · S10 iptal geri açma, düzen yok · KR009 İptal edilmiş hareket geri açılamaz — yeni fiş kesin (
+AYNI     stk_hareket · S11 DELETE · KR009 Hareket silinmez — fişi iptal edin (stk_hareket m7b1-s
+
+ÖZET: 27 deneme · değişen {'car_hareket': 9, 'kas_hareket': 3} · aynı {'car_hareket': 3, 'kas_hareket': 1, 'stk_hareket': 11} · satır değişen: önce 0, sonra 0
+Hangi koruma kapattı (sonra): fis_satir_koru — KR009 'değiştirilemez / silinmez / geri açılamaz' satırları; fis_bag_iz_koru — KR001 'Geçmiş sipariş bağı değiştirilemez' (S8, S9; fis_satir_koru'ya ulaşmadan). GEÇTİ = korumanın izin verdiği istisna (ortak bag, stok varyant / bag_sil); deneme geri alındı.

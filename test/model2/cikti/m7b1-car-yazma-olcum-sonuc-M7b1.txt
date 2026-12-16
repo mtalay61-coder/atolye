@@ -1,0 +1,184 @@
+# m7b1 ölçümü — SONRA (M7B1_SATIR=1: + M7b1-fis-satir-koru.sql), şablon den210y_m70a, 16 Aralık.
+7b-1 ilk yazma ölçümü — car_hareket tutar / ek (şablon den210y_m70a; A3 fikstürü + M4 + M4-2 + M4-3 + M4-4 + M4-5 + M4-5b + M7-0b1)
+# [M7-0b1 kurulu, bayrak kapalı]
+# [M7b1 fis_satir_koru tablo ayrımı KURULU]
+# stk_ayar: fis_aktif true · min_istemci_surum 1.744.485 · fis_kural_aktif true
+# authenticated rolünün car_hareket tablo hakları: ["SELECT"]
+# R1 eski fiş: fis_kes kabul · satır {"j":{"ek":{"cek":null,"kur":null,"esId":null,"beden":null,"birim":null,"cariAd":null,"matrah":10,"miktar":null,"hesapAd":null,"hesapPB":null,"kalemId":null,"kdvOrani":0,"kurHedef":null,"kdvTutari":0,"kullanici":"x","siparisId":null,"birimFiyat":null,"hesapTutar":null,"resmiTutar":10,"hamBirimFiyat"
+# R2 hakediş: car-mf-8e60ec8fafa6434893b2552cd64a3754 · {"ek":{"donemBas":"2026-12-16","donemSon":"2026-12-16","hakedisId":"hkd-5dca21453d7144b2ad9fd13ef7eae4e9","islemTipi":"İşçilik","kdvDurumu":"hesaplanmadi","maliFisId":"mf-8e60ec8fafa6434893b2552cd64a3754"},"yon":"Alacak","iptal":false,"tutar":"25","defter":"Genel","fis_id":"İŞ-261216001","aciklama":
+# R3 düzeltme: car-mdf-7dbfa3926659407ebe16503332f9103e · {"ek":{"islemTipi":"İşçilik","kdvDurumu":"hesaplanmadi","duzeltmeId":"hkz-7f01291c172c4c7c9298a313c6c3937f","duzeltmeTuru":"miktar_eksi","kaynakHakedisId":"hkd-6e8fbec375a147d099d60b5df6fad699","kaynakMaliFisId":"mf-dafdc6f570ce4ecdae5651dcd25ae4f1","maliDuzeltmeFisId":"mdf-7dbfa3926659407ebe1650333
+# R0 fişsiz eski satır: car-m7b1-eski-r0-11512-27 · {"ek":{"miktar":2,"kdvTutari":0,"birimFiyat":5,"resmiTutar":10},"yon":"Borç","iptal":false,"tutar":"10","defter":"Genel","fis_id":null,"aciklama":"m7b1 eski satır"}
+
+■ R0 FİŞSİZ ESKİ SATIR
+  · R0 W1 car_yaz tutar anahtarı yok [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R0 W2 car_yaz tutar null [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R0 W3 car_yaz ek {} (tutar aynı) [Yönetici]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-m7b1-eski-r0-11512-27) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · R0 W4 car_yaz farklı tutar [Yönetici]: ret M2080 «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı » · satır AYNI · tablolar aynı
+  · R0 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [Yönetici]: ret M2080 «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı » · satır AYNI · tablolar aynı
+  · R0 W6a doğrudan UPDATE tutar = null [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R0 W6b doğrudan UPDATE ek = '{}' [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R0 W1 car_yaz tutar anahtarı yok [cari kaydetme]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R0 W2 car_yaz tutar null [cari kaydetme]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R0 W3 car_yaz ek {} (tutar aynı) [cari kaydetme]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-m7b1-eski-r0-11512-27) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · R0 W4 car_yaz farklı tutar [cari kaydetme]: ret M2080 «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı » · satır AYNI · tablolar aynı
+  · R0 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [cari kaydetme]: ret M2080 «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı » · satır AYNI · tablolar aynı
+  · R0 W6a doğrudan UPDATE tutar = null [cari kaydetme]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R0 W6b doğrudan UPDATE ek = '{}' [cari kaydetme]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+
+■ R1 ESKİ FİŞ
+  · R1 W1 car_yaz tutar anahtarı yok [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R1 W2 car_yaz tutar null [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R1 W3 car_yaz ek {} (tutar aynı) [Yönetici]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · R1 W4 car_yaz farklı tutar [Yönetici]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · R1 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [Yönetici]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · R1 W6a doğrudan UPDATE tutar = null [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R1 W6b doğrudan UPDATE ek = '{}' [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R1 W1 car_yaz tutar anahtarı yok [cari kaydetme]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R1 W2 car_yaz tutar null [cari kaydetme]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R1 W3 car_yaz ek {} (tutar aynı) [cari kaydetme]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · R1 W4 car_yaz farklı tutar [cari kaydetme]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · R1 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [cari kaydetme]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · R1 W6a doğrudan UPDATE tutar = null [cari kaydetme]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R1 W6b doğrudan UPDATE ek = '{}' [cari kaydetme]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+
+■ R2 HAKEDİŞ
+  · R2 W1 car_yaz tutar anahtarı yok [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R2 W2 car_yaz tutar null [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R2 W3 car_yaz ek {} (tutar aynı) [Yönetici]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mf-8e60ec8fafa6434893b2552cd64a3754) — eski yazma yolu k» · satır AYNI · tablolar aynı
+  · R2 W4 car_yaz farklı tutar [Yönetici]: ret M2447 «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · R2 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [Yönetici]: ret M2447 «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · R2 W6a doğrudan UPDATE tutar = null [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R2 W6b doğrudan UPDATE ek = '{}' [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R2 W1 car_yaz tutar anahtarı yok [cari kaydetme]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R2 W2 car_yaz tutar null [cari kaydetme]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R2 W3 car_yaz ek {} (tutar aynı) [cari kaydetme]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mf-8e60ec8fafa6434893b2552cd64a3754) — eski yazma yolu k» · satır AYNI · tablolar aynı
+  · R2 W4 car_yaz farklı tutar [cari kaydetme]: ret M2447 «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · R2 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [cari kaydetme]: ret M2447 «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · R2 W6a doğrudan UPDATE tutar = null [cari kaydetme]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R2 W6b doğrudan UPDATE ek = '{}' [cari kaydetme]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+
+■ R3 DÜZELTME
+  · R3 W1 car_yaz tutar anahtarı yok [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R3 W2 car_yaz tutar null [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R3 W3 car_yaz ek {} (tutar aynı) [Yönetici]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mdf-7dbfa3926659407ebe16503332f9103e) — eski yazma yolu » · satır AYNI · tablolar aynı
+  · R3 W4 car_yaz farklı tutar [Yönetici]: ret M2457 «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · R3 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [Yönetici]: ret M2457 «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · R3 W6a doğrudan UPDATE tutar = null [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R3 W6b doğrudan UPDATE ek = '{}' [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R3 W1 car_yaz tutar anahtarı yok [cari kaydetme]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R3 W2 car_yaz tutar null [cari kaydetme]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R3 W3 car_yaz ek {} (tutar aynı) [cari kaydetme]: ret KR009 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mdf-7dbfa3926659407ebe16503332f9103e) — eski yazma yolu » · satır AYNI · tablolar aynı
+  · R3 W4 car_yaz farklı tutar [cari kaydetme]: ret M2457 «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · R3 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [cari kaydetme]: ret M2457 «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · R3 W6a doğrudan UPDATE tutar = null [cari kaydetme]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · R3 W6b doğrudan UPDATE ek = '{}' [cari kaydetme]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+
+■ Yol tekrarları (bekleyen defter / yanıt kaybı tekrarı)
+  · R1 fis_kes AYNI istek tekrarı, satır + fiş tutarı anahtarı silinmiş [Yönetici]: kabul · satır AYNI · tablolar aynı
+  · R1 fis_kes AYNI istek tekrarı, satır tutarı null [Yönetici]: kabul · satır AYNI · tablolar aynı
+  · R1 fis_kes YENİ istek, AYNI satır kimliği, tutar anahtarı yok + ek {} [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · R1 fis_kes YENİ istek, AYNI satır kimliği, tutar 0 [cari kaydetme]: ret KR009 «Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket hrk-m7b1-r1-11512-8)» · satır AYNI · tablolar aynı
+  · R2 stk2_hakedis_onayla (onaylanmış hakediş) yeniden, yükte tutar 0 [cari kaydetme]: ret M2420 «Tanınmayan alan: tutar — istek reddedildi (sessizce yok sayılmaz)» · satır AYNI · tablolar aynı
+  · R3 stk2_hakedis_duzeltme_kesinlestir AYNI istek tekrarı, yükte tutar 0 [cari kaydetme]: ret M2420 «Tanınmayan alan: tutar — istek reddedildi (sessizce yok sayılmaz)» · satır AYNI · tablolar aynı
+
+■ KURAL KAPALI (min_istemci_surum boş; fis_kural_aktif true) — R0 / R1 / R2 / R3, Yönetici
+  · KK-R0 W1 car_yaz tutar anahtarı yok [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · KK-R0 W2 car_yaz tutar null [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · KK-R0 W3 car_yaz ek {} (tutar aynı) [Yönetici]: ret 42501 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-m7b1-eski-r0-11512-27) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · KK-R0 W4 car_yaz farklı tutar [Yönetici]: ret M2080 «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı » · satır AYNI · tablolar aynı
+  · KK-R0 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [Yönetici]: ret M2080 «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı » · satır AYNI · tablolar aynı
+  · KK-R0 W6a doğrudan UPDATE tutar = null [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · KK-R0 W6b doğrudan UPDATE ek = '{}' [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · KK-R1 W1 car_yaz tutar anahtarı yok [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · KK-R1 W2 car_yaz tutar null [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · KK-R1 W3 car_yaz ek {} (tutar aynı) [Yönetici]: ret 42501 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · KK-R1 W4 car_yaz farklı tutar [Yönetici]: ret 42501 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · KK-R1 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [Yönetici]: ret 42501 «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı» · satır AYNI · tablolar aynı
+  · KK-R1 W6a doğrudan UPDATE tutar = null [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · KK-R1 W6b doğrudan UPDATE ek = '{}' [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · KK-R2 W1 car_yaz tutar anahtarı yok [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · KK-R2 W2 car_yaz tutar null [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · KK-R2 W3 car_yaz ek {} (tutar aynı) [Yönetici]: ret 42501 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mf-8e60ec8fafa6434893b2552cd64a3754) — eski yazma yolu k» · satır AYNI · tablolar aynı
+  · KK-R2 W4 car_yaz farklı tutar [Yönetici]: ret M2447 «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · KK-R2 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [Yönetici]: ret M2447 «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · KK-R2 W6a doğrudan UPDATE tutar = null [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · KK-R2 W6b doğrudan UPDATE ek = '{}' [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · KK-R3 W1 car_yaz tutar anahtarı yok [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · KK-R3 W2 car_yaz tutar null [Yönetici]: ret KR010 «Cari hareket tutarı sonlu bir sayı olmalı» · satır AYNI · tablolar aynı
+  · KK-R3 W3 car_yaz ek {} (tutar aynı) [Yönetici]: ret 42501 «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mdf-7dbfa3926659407ebe16503332f9103e) — eski yazma yolu » · satır AYNI · tablolar aynı
+  · KK-R3 W4 car_yaz farklı tutar [Yönetici]: ret M2457 «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · KK-R3 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) [Yönetici]: ret M2457 «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı» · satır AYNI · tablolar aynı
+  · KK-R3 W6a doğrudan UPDATE tutar = null [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+  · KK-R3 W6b doğrudan UPDATE ek = '{}' [Yönetici]: ret 42501 «permission denied for table car_hareket» · satır AYNI · tablolar aynı
+
+✓ Ö-K1 hiçbir denemede car_hareket tutarı / ek tutar anahtarı / iptal durumu DEĞİŞMEDİ (veri kaybı = 0)
+✓ Ö-K2 reddedilen her denemede car_hareket + stk_fis + kas_hareket aynı (yarım kayıt yok)
+# kabul edilip kaynak satırı DEĞİŞTİREN denemeler: yok
+# kabul edilen denemeler (satır aynı): R1 fis_kes AYNI istek tekrarı, satır + fiş tutarı anahtarı silinmiş [Yönetici] | R1 fis_kes AYNI istek tekrarı, satır tutarı null [Yönetici]
+# KURAL KAPALI evresi: 28 deneme; satırı DEĞİŞTİREN: yok
+
+ÖZET TABLO (etiket · kullanıcı · sonuç · satır · tablolar)
+  R0 W1 car_yaz tutar anahtarı yok · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R0 W2 car_yaz tutar null · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R0 W3 car_yaz ek {} (tutar aynı) · Yönetici · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket car-m7b1-eski-r0-11512-27) — eski yazma yolu kapalı»
+  R0 W4 car_yaz farklı tutar · Yönetici · ret M2080 · satır aynı · tablolar aynı · «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı »
+  R0 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) · Yönetici · ret M2080 · satır aynı · tablolar aynı · «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı »
+  R0 W6a doğrudan UPDATE tutar = null · Yönetici · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R0 W6b doğrudan UPDATE ek = '{}' · Yönetici · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R0 W1 car_yaz tutar anahtarı yok · cari kaydetme · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R0 W2 car_yaz tutar null · cari kaydetme · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R0 W3 car_yaz ek {} (tutar aynı) · cari kaydetme · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket car-m7b1-eski-r0-11512-27) — eski yazma yolu kapalı»
+  R0 W4 car_yaz farklı tutar · cari kaydetme · ret M2080 · satır aynı · tablolar aynı · «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı »
+  R0 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) · cari kaydetme · ret M2080 · satır aynı · tablolar aynı · «Eski yol kapalı: açık dönem D1 (yeni model). Mal taşıyan cari satırı (stoklu işlemin mali yarısı) stok yarısı »
+  R0 W6a doğrudan UPDATE tutar = null · cari kaydetme · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R0 W6b doğrudan UPDATE ek = '{}' · cari kaydetme · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R1 W1 car_yaz tutar anahtarı yok · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R1 W2 car_yaz tutar null · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R1 W3 car_yaz ek {} (tutar aynı) · Yönetici · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı»
+  R1 W4 car_yaz farklı tutar · Yönetici · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı»
+  R1 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) · Yönetici · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı»
+  R1 W6a doğrudan UPDATE tutar = null · Yönetici · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R1 W6b doğrudan UPDATE ek = '{}' · Yönetici · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R1 W1 car_yaz tutar anahtarı yok · cari kaydetme · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R1 W2 car_yaz tutar null · cari kaydetme · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R1 W3 car_yaz ek {} (tutar aynı) · cari kaydetme · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı»
+  R1 W4 car_yaz farklı tutar · cari kaydetme · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı»
+  R1 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) · cari kaydetme · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-m7b1-r1-11512-8) — eski yazma yolu kapalı»
+  R1 W6a doğrudan UPDATE tutar = null · cari kaydetme · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R1 W6b doğrudan UPDATE ek = '{}' · cari kaydetme · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R2 W1 car_yaz tutar anahtarı yok · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R2 W2 car_yaz tutar null · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R2 W3 car_yaz ek {} (tutar aynı) · Yönetici · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mf-8e60ec8fafa6434893b2552cd64a3754) — eski yazma yolu k»
+  R2 W4 car_yaz farklı tutar · Yönetici · ret M2447 · satır aynı · tablolar aynı · «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı»
+  R2 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) · Yönetici · ret M2447 · satır aynı · tablolar aynı · «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı»
+  R2 W6a doğrudan UPDATE tutar = null · Yönetici · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R2 W6b doğrudan UPDATE ek = '{}' · Yönetici · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R2 W1 car_yaz tutar anahtarı yok · cari kaydetme · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R2 W2 car_yaz tutar null · cari kaydetme · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R2 W3 car_yaz ek {} (tutar aynı) · cari kaydetme · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mf-8e60ec8fafa6434893b2552cd64a3754) — eski yazma yolu k»
+  R2 W4 car_yaz farklı tutar · cari kaydetme · ret M2447 · satır aynı · tablolar aynı · «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı»
+  R2 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) · cari kaydetme · ret M2447 · satır aynı · tablolar aynı · «Hakediş cari satırı yalnız hakediş onayıyla yazılır — kayıt yapılmadı»
+  R2 W6a doğrudan UPDATE tutar = null · cari kaydetme · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R2 W6b doğrudan UPDATE ek = '{}' · cari kaydetme · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R3 W1 car_yaz tutar anahtarı yok · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R3 W2 car_yaz tutar null · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R3 W3 car_yaz ek {} (tutar aynı) · Yönetici · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mdf-7dbfa3926659407ebe16503332f9103e) — eski yazma yolu »
+  R3 W4 car_yaz farklı tutar · Yönetici · ret M2457 · satır aynı · tablolar aynı · «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı»
+  R3 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) · Yönetici · ret M2457 · satır aynı · tablolar aynı · «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı»
+  R3 W6a doğrudan UPDATE tutar = null · Yönetici · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R3 W6b doğrudan UPDATE ek = '{}' · Yönetici · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R3 W1 car_yaz tutar anahtarı yok · cari kaydetme · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R3 W2 car_yaz tutar null · cari kaydetme · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R3 W3 car_yaz ek {} (tutar aynı) · cari kaydetme · ret KR009 · satır aynı · tablolar aynı · «Hareket yalnız fiş kesilerek yazılır (car_hareket car-mdf-7dbfa3926659407ebe16503332f9103e) — eski yazma yolu »
+  R3 W4 car_yaz farklı tutar · cari kaydetme · ret M2457 · satır aynı · tablolar aynı · «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı»
+  R3 W5 car_yaz aynı satır (bekleyen tekrar, değişiklik yok) · cari kaydetme · ret M2457 · satır aynı · tablolar aynı · «Hakediş düzeltme cari satırı yalnız düzeltme kesinleştirmesiyle yazılır — kayıt yapılmadı»
+  R3 W6a doğrudan UPDATE tutar = null · cari kaydetme · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R3 W6b doğrudan UPDATE ek = '{}' · cari kaydetme · ret 42501 · satır aynı · tablolar aynı · «permission denied for table car_hareket»
+  R1 fis_kes AYNI istek tekrarı, satır + fiş tutarı anahtarı silinmiş · Yönetici · kabul · satır aynı · tablolar aynı
+  R1 fis_kes AYNI istek tekrarı, satır tutarı null · Yönetici · kabul · satır aynı · tablolar aynı
+  R1 fis_kes YENİ istek, AYNI satır kimliği, tutar anahtarı yok + ek {} · Yönetici · ret KR010 · satır aynı · tablolar aynı · «Cari hareket tutarı sonlu bir sayı olmalı»
+  R1 fis_kes YENİ istek, AYNI satır kimliği, tutar 0 · cari kaydetme · ret KR009 · satır aynı · tablolar aynı · «Hareket değiştirilemez — fişi iptal edip yeniden kesin (car_hareket hrk-m7b1-r1-11512-8)»
+  R2 stk2_hakedis_onayla (onaylanmış hakediş) yeniden, yükte tutar 0 · cari kaydetme · ret M2420 · satır aynı · tablolar aynı · «Tanınmayan alan: tutar — istek reddedildi (sessizce yok sayılmaz)»
+  R3 stk2_hakedis_duzeltme_kesinlestir AYNI istek tekrarı, yükte tutar 0 · cari kaydetme · ret M2420 · satır aynı · tablolar aynı · «Tanınmayan alan: tutar — istek reddedildi (sessizce yok sayılmaz)»
+
+SONUÇ: 2 ✓ / 0 ✗ (4 sn)

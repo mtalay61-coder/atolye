@@ -1,4 +1,4 @@
-# k10 — 931b (önce; 931 + yalnız test dışa aktarımı supabaseGiris) · YENİDEN ÜRETİLDİ 16 Aralık, şablon den210y_m70a (test/model2/den210y-kur.sh). Kaybolan önceki koşu (38/7) yalnız tarihsel gözlem.
+# k10 — 931b (önce; 931 + yalnız test dışa aktarımı supabaseGiris) · YENİDEN ÜRETİLDİ 16 Aralık, şablon den210y_m70a (test/model2/den210y-kur.sh, altı hizalamalı son hâli). Kaybolan önceki koşu (38/7) yalnız tarihsel gözlem.
 k10 · istemci 1.744.931 · şablon den210y_m70a
 
 ■ T-BOS
@@ -6,9 +6,9 @@ k10 · istemci 1.744.931 · şablon den210y_m70a
   ✓ [HAZIRLIK kayıtlı oturum kuruldu] "hazir"
      hazırlık: yerel Tanımlar {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}
   ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
-     T-BOS · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · e48f6cfd73610e696bb48df03e07682c s6
+     T-BOS · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · bc12a2bcfea7afea8ffa6a1d98debc41 s6
      T-BOS · (A) açılış: menü true · Tanımlar yazmaları []
-     T-BOS · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · e48f6cfd73610e696bb48df03e07682c s6 · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
+     T-BOS · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · bc12a2bcfea7afea8ffa6a1d98debc41 s6 · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
   ✓ [T-BOS (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] []
   ✓ [T-BOS (A) sunucu Tanımlar içeriği = S1 (md5)] true
   ✓ [T-BOS (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
@@ -26,9 +26,9 @@ k10 · istemci 1.744.931 · şablon den210y_m70a
   ✓ [HAZIRLIK kayıtlı oturum kuruldu] "hazir"
      hazırlık: yerel Tanımlar {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true} · defter [] · sunucu {"kullanicilar":["k10-h","k10-y"],"hicCariKaydet":false,"apUcret":12,"fgMarj":10,"renkler":["r-siyah","r-vizon"],"girisAktifMi":true}
   ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
-     T-HATA · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · bd3f4a3205d6415fac6191d0c7feee99 s6
+     T-HATA · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · 2842deb2cb4fd6d585a364d902c94fe2 s6
      T-HATA · (A) açılış: menü true · Tanımlar yazmaları []
-     T-HATA · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · bd3f4a3205d6415fac6191d0c7feee99 s6 · defter ["tanimlar:data"] · inceleme [] · başarı iletisi false · şerit ""
+     T-HATA · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · 2842deb2cb4fd6d585a364d902c94fe2 s6 · defter ["tanimlar:data"] · inceleme [] · başarı iletisi false · şerit ""
   ✓ [T-HATA (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] []
   ✓ [T-HATA (A) sunucu Tanımlar içeriği = S1 (md5)] true
   ✓ [T-HATA (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
@@ -45,9 +45,9 @@ k10 · istemci 1.744.931 · şablon den210y_m70a
   ✓ [HAZIRLIK yerel kopya = S0 (ücret 12, marj 10, yeni kullanıcı yok)] [12,10,false]
      T-BEK · kullanıcı değişikliği sonrası defter ["tanimlar:data"]
   ✓ [T-BEK kullanıcının tanım değişikliği bekleyen defterde] true
-     T-BEK · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · d192efa4b8bebffe1b65e9a61a047524 s6
+     T-BEK · S1 (başka cihaz) {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · 3fbecfb90c3764d9ce217579d3e12cbc s6
      T-BEK · (A) açılış: menü true · Tanımlar yazmaları []
-     T-BEK · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · d192efa4b8bebffe1b65e9a61a047524 s6 · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
+     T-BEK · (A) sunucu {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"renkler":["r-k10","r-siyah","r-vizon"],"girisAktifMi":true} · 3fbecfb90c3764d9ce217579d3e12cbc s6 · defter ["tanimlar:data (inceleme TABAN_DOGRULANAMADI)"] · inceleme ["tanimlar"] · başarı iletisi false · şerit "Tanımlar · Tanımlar sunucuda bulunamadı (boş yanıt) — bu cihaz Tanımlar'ın sunucuda olduğunu biliyor; güncel sunucu hâli doğrulanamadığı için değişiklik GÖNDERİLMEDİ, incelemede bekliyor 16"
   ✓ [T-BEK (A) okumalar bozukken sunucuya KABUL edilen Tanımlar yazması yok] []
   ✓ [T-BEK (A) sunucu Tanımlar içeriği = S1 (md5)] true
   ✓ [T-BEK (A) kullanıcı / yetki / ücret / marj / yeni tanım korundu] {"kullanicilar":["k10-h","k10-n","k10-y"],"hicCariKaydet":true,"apUcret":15,"fgMarj":20,"yeniRenk":true,"girisAktifMi":true}
