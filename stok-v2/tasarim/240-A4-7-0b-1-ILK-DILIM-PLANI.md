@@ -934,10 +934,79 @@ okuyup geri yazınca tutar değişmez, farklı tutar → açık ret, bekleyen de
 birinde yetkisizde gizli değer = 0 (biri ölçülmezse "ölçülmedi" ile sunulur); eski istemci + maskeli sunucu ayrıca ölçülür;
 A1–A4 takımları + ilgili ekranlar + `kosu.sh` AYNI.
 
-**Kullanıcı kararı gereken sorular:**
+**Kullanıcı kararı gereken sorular** (16 Aralık: KARARA BAĞLANDI — §19.4; aşağıdaki seçenekler tarihsel kayıttır):
 - S-1 Açıklama: (a) yetkisize `car_hareket.aciklama` tümden gizli (en az sızıntı; tutarsız açıklama da kaybolur — öneri, seçim) mi,
   (b) yalnız tutar kalıbı ("× … ₺", "İndirim %N") eşleşen açıklama mı gizlensin (kalıp kaçırabilir)?
 - S-2 Yetkisiz cari ekranı: hareket listesi tutarsız ("—") gösterilsin mi (öneri), yoksa ekstre bütünüyle kapalı mı?
 - S-3 Fiş kaynaklı `car_hareket` satırı tutarı (fiş toplamı) K-6/7-5 gereği `gor.cari` VE ilgili fiyat izni ister; 7b-1'de yalnız
   `gor.cari` ile maskelenip fiyat izni koşulu satır 3 dilimine mi bırakılsın (öneri), yoksa birlikte mi?
 
+### 19.4 7b kararları (kullanıcı, 16 Aralık — kayıt; 7b KODUNA BU TURDA BAŞLANMADI)
+Kullanıcının sözleri aynen; "Plana etkisi" Claude'un çevirisidir (seçim olan yerler işaretli).
+
+| # | Kullanıcı kararı | Plana etkisi (7b-1 ve sonrası) |
+|---|---|---|
+| **S-1** | "Serbest açıklama yetkisize tümden gizlensin; güvenli belge türü/numarası ayrı gösterilebilir." | Maskeli görünümde yetkisize `car_hareket.aciklama` hiç dönmez (kalıp araması YOK). Belge türü ve numarası (fiş / makbuz / hakediş türü ve no) ayrı, tutar taşımayan alanlardan gösterilebilir — hangi sütunların "güvenli" olduğu 7b-1 envanter adımında satır satır listelenir (seçim: yalnız tür + numara + tarih). Veritabanındaki metin değişmez (K-6/7-4). |
+| **S-2** | "Yalnız cari görüntüleme hakkı olan kullanıcı hareketleri tutarsız görebilsin; bakiye, toplam ve mali dışa aktarım kapalı olsun." | Cari görüntüleme hakkı var + `gor.cari` yok → hareket listesi tutarsız (tutar "—"); bakiye, toplam (liste / kart / ekstre altı), mali dışa aktarım (Excel / yazdırma / ekstre çıktısı) KAPALI. Cari görüntüleme hakkı yoksa bugünkü gibi ekran kapalı. |
+| **S-3** | "Önceki birleşik izin kararını koruyalım. Fiş kaynaklı toplam/KDV/kur/cari etkisi için gor.cari ve ilgili alış/satış fiyat izni birlikte gereksin. Eksik izinle açılmasın; uygulaması sonraya kalıyorsa satırın mali alanları kapalı kalsın." | K-6/7-5 aynen: fiş kaynaklı cari satırının toplam / KDV / kur / cari etkisi `gor.cari` **VE** fişin türüne göre `gor.alis` / `gor.satis` ister. 7b-1 bu birleşik koşulu uygulayamıyorsa (fiş türü sunucuda ayırt edilemiyorsa) o satırların mali alanları HERKESE kapalı kalır (yetkili için de açılmaz) — kısmi izinle açılma YOK. |
+
+**Öncelik (kullanıcı):** "önce açılış ve yazma kapısı, ardından mali gizlilik." Açılış ve yazma kapısı düzeltmesi §20 (1.744.930).
+
+
+## 20. Açılış ve yazma kapısı düzeltmesi — istemci 1.744.930 ADAYI (16 Aralık; YALNIZ YEREL)
+Kullanıcı önceliği: "önce açılış ve yazma kapısı, ardından mali gizlilik." §19.2 dar düzeltme önerisi uygulandı. Canlı / main / yayın /
+`surum.json` / sürüm kapısı YOK; 7b koduna başlanmadı. Tüm cihaz verileri için genel güvenlik kabulü VERİLMEDİ.
+
+### 20.1 Değişiklik (wm2 `src/`)
+| Dosya | Değişiklik |
+|---|---|
+| `090-yukleme.jsx` | Bulut `tanimlar` okuması BAŞARILI ama BOŞ dönünce `bosBulutTanimKarari()`: cihazdaki bu firmanın yerel tanımları `girisAktifMi===true` → **"yerel"**: yükleme hata yoluna atılır (ileti 401 kalıbına uymaz) → yerel kopya yolu, giriş kararı yerel tanımlardan (giriş ekranı). Yerel tanım okunamıyor / bozuk ya da yerel tanım yok ama bekleyen defterin sahibi bu firmanın gerçek bir kullanıcısı → **"belirsiz"**: yazma kapısı kapalı (`yazmaGirisDurumuBildir(true)`), bulut giriş ekranı ("Giriş kararı doğrulanamadı"). Yerel tanım yok ve sahipli bekleyen yok → **"yeni"**: bugünkü yeni firma kurulumu davranışı DEĞİŞMEDİ. Seçim: yerel tanımı girişsiz (`girisAktifMi=false`) olan firma da değişmedi. |
+| `030-supabase.jsx` | `yazmaOturumuAcikMi`: "bilinmiyor" durumunda yazmaya yalnız giriş ipucu AÇIKÇA `false` iken izin (önceden ipucu yokken jeton varsa da açıktı) — "giriş kararı belirsizse yazma kapalı". |
+| `100-app.jsx` | Açılış onarım / peşin bağ efekti `yazmaOturumu !== "acik"` iken çalışmaz (bağımlılıklara eklendi): "Fiş defterinden eksik alan onarımı" günlüğü giriş kararını ve oturumu bekler. |
+| `015-sabitler.jsx` | `SURUM` 1.744.930, `SURUM_NOTU` "YALNIZ YEREL (açılış ve yazma kapısı)", `SURUM_GECMISI` kaydı. |
+
+`./yap.sh` rc 0, tüm denetimler temiz → `atolye-erp-v1.744.930.html` (yerel aday; commit'lenmedi, yayınlanmadı).
+
+### 20.2 k8 — beş çeşit önce (929) / sonra (930) (bulut REST taklidi; tek koşu her biri)
+Önce: `test/inceleme/k8-bos-bulut-acilis-sonuc.txt` (önceki tur) — bu turda 929'da yeniden koşuldu, aynı **18 geçti / 6 kaldı** (aynı 6 ölçüt).
+Sonra: `test/inceleme/k8-bos-bulut-acilis-sonuc-930.txt` — **24 geçti / 0 kaldı**.
+
+| Çeşit | 929 (önce) | 930 (sonra) |
+|---|---|---|
+| M-BOS (oturum yok, okuma `[]`) | GİRİŞSİZ açıldı ("TK"); jetonsuz `korumali_yaz urunler` bekleyeni taşıdı; jetonsuz onarım günlüğü — 4 ölçüt kaldı | giriş ekranı; GET dışı istek YOK; defter `stok:items` + `tanimlar:data` (cihazda) |
+| M-BOS-T (tanım bekleyeni de var) | giriş ekranı; jetonsuz onarım günlüğü — 1 ölçüt kaldı | giriş ekranı; GET dışı istek YOK; defter değişmedi |
+| M-HATA (okuma 500) | giriş ekranı; jetonsuz onarım günlüğü — 1 ölçüt kaldı | giriş ekranı; GET dışı istek YOK |
+| M-BOS-O (kayıtlı oturum, okuma `[]`) | oturumla açıldı; jetonlu gönderim | oturumla açıldı ("KY"); hepsi JETONLU: `site_kayit_listesi` ×2, `korumali_yaz urunler` (bekleyen), **`POST tanimlar` `girisAktifMi=true`** (929'da yoktu — §20.4), `gunluk` |
+| YENİ (boş cihaz + boş bulut) | girişsiz açıldı (kurulum); yalnız okuma RPC'si | DEĞİŞMEDİ |
+
+### 20.3 k9 — gerçek yerel PG köprüsü (`test/inceleme/k9-pg-oturumsuz-yazma.js`)
+Her çeşit kendi veritabanında (`den210_m70a` şablonundan; eski tablolar yalnız `authenticated`, anon'a tablo hakkı ve `korumali_yaz` yok);
+YAZMALAR gerçek PG'ye gider, yalnız OKUMALAR taklitle boşaltılır (seçim, betikte açık). Tek koşu her sürümde.
+Sonuç: 930 **41 geçti / 0 kaldı (rc 0)** — `k9-pg-oturumsuz-yazma-sonuc-930.txt`; 929 **35 geçti / 6 kaldı** — `…-sonuc-929.txt`.
+
+| Çeşit | Koşul | 929 | 930 |
+|---|---|---|---|
+| P-ANON | sayfadan doğrudan anon istek (uygulama kapısı devre dışı): `korumali_yaz`, POST / PATCH `urunler`, POST `tanimlar` (`girisAktifMi=false`), POST `cariler`, POST `gunluk` | altısı da **403 42501**; veritabanı değişmedi | aynı (sunucu davranışı; istemciden bağımsız) |
+| P-BOS | g7yon girer, ürün adı bekleyen deftere düşer, çıkış; anon okumalar `[]` | **girişsiz açıldı** (1 ölçüt kaldı); jetonsuz `site_kayit_listesi` 403; veri yazması denemesi yok; ad değişmedi | giriş ekranı; GET dışı istek yok; ad değişmedi; bekleyen cihazda |
+| P-BOS-O | kayıtlı oturum (yerel giriş ekranından, `oturum:aktif` g7yon); TÜM okumalar `[]` | bekleyen g7yon jetonuyla gitti, ad yazıldı | aynı: bekleyen YALNIZ g7yon jetonuyla (`korumali_yaz` 200), veritabanında ad = bekleyen değişiklik; jetonsuz istek yok; tanımlar `girisAktifMi=true` kaldı |
+| **P-BOS-J** | bulut jetonu var, `oturum:aktif` YOK; TÜM okumalar `[]` | **girişsiz "TK" açıldı ve bekleyen g7yon jetonuyla GERÇEK PG'ye yazıldı** (ekrandaki kullanıcı ≠ isteğin kimliği; 5 ölçüt kaldı) | giriş ekranı; GET dışı istek YOK; ad değişmedi; bekleyen cihazda |
+| P-BASKA | g7yon'un bekleyeni varken g7hic girer (gerçek okumalar) | gönderilmedi, g7yon adına park | aynı |
+| P-YENI | boş cihaz, gerçek okumalar | anon okuma reddi → bulut giriş ekranı → g7yon girdi, açıldı; jetonsuz kabul edilen yazma yok | aynı |
+
+Ölçüm düzeneği notu: ilk koşuda P-BOS-O'nun ön koşulu oluşmamıştı — hazırlık girişi BULUT ÖN GİRİŞ yolundan geçer ve bu yol
+`oturum:aktif` kaydı bırakmaz (100 `setBulutOnGiris` efekti `oturumSakla` çağırmıyor). Kayıtlı oturum artık gerçek akışla kurulur
+(jetonla yenileme → yerel giriş ekranı → giriş); eski koşul P-BOS-J olarak ayrı çeşit oldu. `K9_TANI=1` oturum kaydı ile yerel tanım
+kimliklerini basar.
+
+### 20.4 Gözlemler / sınırlar (açık)
+- **M-BOS-O / P-BOS-O'da jetonlu `POST tanimlar`** (929'da yoktu): boş yanıt artık yerel kopya yoluna düşüyor; bu yolun açılış göçleri
+  (090 `ozelKodGoc` / `cariKodlariAta`) tanım yazması üretebiliyor — aynı yol okuma 500'de zaten vardı (k8 M-HATA'da defterde
+  `tanimlar:data` görülmesi). Gönderim yalnız açık oturumla oldu; PG'de `girisAktifMi=true` kaldı. Tanım İÇERİĞİNİN değişip değişmediği
+  ÖLÇÜLMEDİ. Gerçek sunucuda boş yanıt RLS gizlemesinden gelirse bu yazmanın ne yapacağı ÖLÇÜLMEDİ (7-0a T0 kuralı tabansız tanım
+  yazmasını çakışma sayar; bu yolda tetiklenip tetiklenmediği izlenmedi).
+- **"belirsiz" yolu** (yerel tanım okunamıyor / bozuk ya da yerel tanım yok + sahipli bekleyen): giriş sonrası bulut yine boş dönerse
+  giriş ekranı tekrarlanabilir (döngü) — anormal durum, ölçülmedi; veri yazılmaz.
+- **Bulut ön girişten sonra yenilemede kayıtlı oturum yok** (giriş ekranı yeniden gelir) — ÖNCEDEN VAR OLAN davranış: k9 P-BOS-O
+  hazırlığında 929'da da 930'da da ölçüldü (`hazırlık sonrası yenileme … giris:true`). Bu turda değiştirilmedi; ayrı karar konusu.
+- "Açılış göçü … açılış fişine bağlandı" günlüğü değiştirilmedi.
+- Ölçülmedi: gerçek Supabase, gerçek ağ gecikmesi, çok sekme, firma değişimi + boş yanıt birlikte.
