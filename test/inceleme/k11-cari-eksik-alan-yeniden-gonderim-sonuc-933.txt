@@ -1,0 +1,215 @@
+# k11 — cari hareketi eksik / gizli tutarla yeniden gönderim · istemci 933 · şablon den210y_m70a (yerel; canlı değil) · 2026-12-16
+# Komut: cd test && node derle.js && node paket-test.js && node inceleme/k11-cari-eksik-alan-yeniden-gonderim.js
+# 932 koşusu: 932 derlemesinin test.html kopyasıyla (düzeltme öncesi). Ağ yanıt metinleri kırpılmış (90 karakter).
+k11 · istemci 1.744.933 · şablon den210y_m70a
+
+■ EKSIK-Y
+  ✓ [EKSIK-Y HAZIRLIK g7yon girdi] "hazir"
+  ✓ [EKSIK-Y HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     EKSIK-Y · (0) paketteki şema (035 cikar) h-k11 → {"tutar":"GÖNDERİLMEDİ","gizliAlanlarEkte":false}
+     EKSIK-Y · (A) ilk gönderim: istekler [] · tabloYaz hatası null · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":"YOK","resmiTutar":"YOK","gizliAlanlar":null} · başarı false
+     EKSIK-Y · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [EKSIK-Y (0) şemada tutar] "GÖNDERİLMEDİ"
+  ✓ [EKSIK-Y (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [EKSIK-Y (A) fiş defteri kurulu: h-k11 içeren istek GİTMEDİ (yerel KR009)] []
+  ✓ [EKSIK-Y (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [EKSIK-Y (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [EKSIK-Y (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [EKSIK-Y (A) başarı iletisi yok] false
+     EKSIK-Y · (B) yeniden gönderim: istekler [] · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":"YOK","resmiTutar":"YOK","gizliAlanlar":null} · başarı false
+     EKSIK-Y · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [EKSIK-Y (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [EKSIK-Y (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [EKSIK-Y (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [EKSIK-Y (B) başarı iletisi yok] false
+  ✓ [EKSIK-Y (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     EKSIK-Y · sayfa hataları []
+
+■ GIZLI-Y
+  ✓ [GIZLI-Y HAZIRLIK g7yon girdi] "hazir"
+  ✓ [GIZLI-Y HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     GIZLI-Y · (0) paketteki şema (035 cikar) h-k11 → {"tutar":"GÖNDERİLMEDİ","gizliAlanlarEkte":false}
+     GIZLI-Y · (A) ilk gönderim: istekler [] · tabloYaz hatası null · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":null,"resmiTutar":100,"gizliAlanlar":["tutar"]} · başarı false
+     GIZLI-Y · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [GIZLI-Y (0) şemada tutar] "GÖNDERİLMEDİ"
+  ✓ [GIZLI-Y (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [GIZLI-Y (A) fiş defteri kurulu: h-k11 içeren istek GİTMEDİ (yerel KR009)] []
+  ✓ [GIZLI-Y (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [GIZLI-Y (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [GIZLI-Y (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [GIZLI-Y (A) başarı iletisi yok] false
+     GIZLI-Y · (B) yeniden gönderim: istekler [] · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":null,"resmiTutar":100,"gizliAlanlar":["tutar"]} · başarı false
+     GIZLI-Y · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [GIZLI-Y (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [GIZLI-Y (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [GIZLI-Y (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [GIZLI-Y (B) başarı iletisi yok] false
+  ✓ [GIZLI-Y (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     GIZLI-Y · sayfa hataları []
+
+■ ACIK0-Y
+  ✓ [ACIK0-Y HAZIRLIK g7yon girdi] "hazir"
+  ✓ [ACIK0-Y HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     ACIK0-Y · (0) paketteki şema (035 cikar) h-k11 → {"tutar":0,"gizliAlanlarEkte":false}
+     ACIK0-Y · (A) ilk gönderim: istekler [] · tabloYaz hatası null · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":0,"resmiTutar":100,"gizliAlanlar":null} · başarı false
+     ACIK0-Y · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [ACIK0-Y (0) şemada tutar] 0
+  ✓ [ACIK0-Y (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [ACIK0-Y (A) fiş defteri kurulu: h-k11 içeren istek GİTMEDİ (yerel KR009)] []
+  ✓ [ACIK0-Y (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [ACIK0-Y (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [ACIK0-Y (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [ACIK0-Y (A) başarı iletisi yok] false
+     ACIK0-Y · (B) yeniden gönderim: istekler [] · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":0,"resmiTutar":100,"gizliAlanlar":null} · başarı false
+     ACIK0-Y · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [ACIK0-Y (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [ACIK0-Y (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [ACIK0-Y (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [ACIK0-Y (B) başarı iletisi yok] false
+  ✓ [ACIK0-Y (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     ACIK0-Y · sayfa hataları []
+
+■ EKSIK-E
+  ✓ [EKSIK-E HAZIRLIK g7yon girdi] "hazir"
+  ✓ [EKSIK-E HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     EKSIK-E · (0) paketteki şema (035 cikar) h-k11 → {"tutar":"GÖNDERİLMEDİ","gizliAlanlarEkte":false}
+     EKSIK-E · (A) ilk gönderim: istekler [{"yol":"rpc/car_yaz","durum":400,"kod":"KR010","ileti":"Cari hareket tutarı sonlu bir sayı olmalı","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":"GÖNDERİLMEDİ","kdvTutari":null,"gizliAlanlarYukte":false}}] · tabloYaz hatası null · defter ["cari:data (inceleme KR010)"] · inceleme [] · yerel {"tutar":"YOK","resmiTutar":"YOK","gizliAlanlar":null} · başarı false
+     EKSIK-E · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [EKSIK-E (0) şemada tutar] "GÖNDERİLMEDİ"
+  ✓ [EKSIK-E (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [EKSIK-E (A) eski yol: giden h-k11 tutar(lar)ı] ["GÖNDERİLMEDİ"]
+  ✓ [EKSIK-E (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [EKSIK-E (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [EKSIK-E (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [EKSIK-E (A) başarı iletisi yok] false
+     EKSIK-E · (B) yeniden gönderim: istekler [] · defter ["cari:data (inceleme KR010)"] · inceleme [] · yerel {"tutar":"YOK","resmiTutar":"YOK","gizliAlanlar":null} · başarı false
+     EKSIK-E · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [EKSIK-E (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [EKSIK-E (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [EKSIK-E (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [EKSIK-E (B) başarı iletisi yok] false
+  ✓ [EKSIK-E (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     EKSIK-E · sayfa hataları []
+
+■ GIZLI-E
+  ✓ [GIZLI-E HAZIRLIK g7yon girdi] "hazir"
+  ✓ [GIZLI-E HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     GIZLI-E · (0) paketteki şema (035 cikar) h-k11 → {"tutar":"GÖNDERİLMEDİ","gizliAlanlarEkte":false}
+     GIZLI-E · (A) ilk gönderim: istekler [{"yol":"rpc/car_yaz","durum":400,"kod":"KR010","ileti":"Cari hareket tutarı sonlu bir sayı olmalı","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}}] · tabloYaz hatası null · defter ["cari:data (inceleme KR010)"] · inceleme [] · yerel {"tutar":null,"resmiTutar":100,"gizliAlanlar":["tutar"]} · başarı false
+     GIZLI-E · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [GIZLI-E (0) şemada tutar] "GÖNDERİLMEDİ"
+  ✓ [GIZLI-E (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [GIZLI-E (A) eski yol: giden h-k11 tutar(lar)ı] ["GÖNDERİLMEDİ"]
+  ✓ [GIZLI-E (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [GIZLI-E (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [GIZLI-E (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [GIZLI-E (A) başarı iletisi yok] false
+     GIZLI-E · (B) yeniden gönderim: istekler [] · defter ["cari:data (inceleme KR010)"] · inceleme [] · yerel {"tutar":null,"resmiTutar":100,"gizliAlanlar":["tutar"]} · başarı false
+     GIZLI-E · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [GIZLI-E (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [GIZLI-E (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [GIZLI-E (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [GIZLI-E (B) başarı iletisi yok] false
+  ✓ [GIZLI-E (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     GIZLI-E · sayfa hataları []
+
+■ ACIK0-E
+  ✓ [ACIK0-E HAZIRLIK g7yon girdi] "hazir"
+  ✓ [ACIK0-E HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     ACIK0-E · (0) paketteki şema (035 cikar) h-k11 → {"tutar":0,"gizliAlanlarEkte":false}
+     ACIK0-E · (A) ilk gönderim: istekler [{"yol":"rpc/car_yaz","durum":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (car_hareket h-k11) — eski yazma yolu kapalı","satir":{"tutar":0,"resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}}] · tabloYaz hatası null · defter ["cari:data (inceleme KR009)"] · inceleme [] · yerel {"tutar":0,"resmiTutar":100,"gizliAlanlar":null} · başarı false
+     ACIK0-E · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [ACIK0-E (0) şemada tutar] 0
+  ✓ [ACIK0-E (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [ACIK0-E (A) eski yol: giden h-k11 tutar(lar)ı] [0]
+  ✓ [ACIK0-E (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [ACIK0-E (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [ACIK0-E (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [ACIK0-E (A) başarı iletisi yok] false
+     ACIK0-E · (B) yeniden gönderim: istekler [] · defter ["cari:data (inceleme KR009)"] · inceleme [] · yerel {"tutar":0,"resmiTutar":100,"gizliAlanlar":null} · başarı false
+     ACIK0-E · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [ACIK0-E (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [ACIK0-E (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [ACIK0-E (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [ACIK0-E (B) başarı iletisi yok] false
+  ✓ [ACIK0-E (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     ACIK0-E · sayfa hataları []
+
+■ EKSIK-K
+  ✓ [EKSIK-K HAZIRLIK g7yon girdi] "hazir"
+  ✓ [EKSIK-K HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     EKSIK-K · (0) paketteki şema (035 cikar) h-k11 → {"tutar":"GÖNDERİLMEDİ","gizliAlanlarEkte":false}
+     EKSIK-K · (A) ilk gönderim: istekler [{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":"GÖNDERİLMEDİ","kdvTutari":null,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":"GÖNDERİLMEDİ","kdvTutari":null,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":"GÖNDERİLMEDİ","kdvTutari":null,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":"GÖNDERİLMEDİ","kdvTutari":null,"gizliAlanlarYukte":false}}] · tabloYaz hatası null · defter ["cari:data"] · inceleme [] · yerel {"tutar":"YOK","resmiTutar":"YOK","gizliAlanlar":null} · başarı false
+     EKSIK-K · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [EKSIK-K (0) şemada tutar] "GÖNDERİLMEDİ"
+  ✓ [EKSIK-K (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [EKSIK-K (A) kesinti: istek ağda düştü, sunucuya ulaşmadı] true
+  ✓ [EKSIK-K (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [EKSIK-K (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [EKSIK-K (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [EKSIK-K (A) başarı iletisi yok] false
+     EKSIK-K · (B0) yenileme sonrası: istekler [] · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":"YOK","resmiTutar":"YOK","gizliAlanlar":null}
+     EKSIK-K · (B0) "Yeniden dene" → "h-k11"
+     EKSIK-K · (B) yeniden gönderim: istekler [{"yol":"rpc/car_yaz","durum":400,"kod":"KR010","ileti":"Cari hareket tutarı sonlu bir sayı olmalı","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":"GÖNDERİLMEDİ","kdvTutari":null,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":400,"kod":"KR010","ileti":"Cari hareket tutarı sonlu bir sayı olmalı","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":"GÖNDERİLMEDİ","kdvTutari":null,"gizliAlanlarYukte":false}}] · defter ["cari:data (inceleme KR010)"] · inceleme [] · yerel {"tutar":"YOK","resmiTutar":"YOK","gizliAlanlar":null} · başarı false
+     EKSIK-K · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [EKSIK-K (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [EKSIK-K (B) kesintiden sonra bekleyen kayıt YENİDEN GÖNDERİLDİ (h-k11 içeren istek var)] true
+  ✓ [EKSIK-K (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [EKSIK-K (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [EKSIK-K (B) başarı iletisi yok] false
+  ✓ [EKSIK-K (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     EKSIK-K · sayfa hataları []
+
+■ GIZLI-K
+  ✓ [GIZLI-K HAZIRLIK g7yon girdi] "hazir"
+  ✓ [GIZLI-K HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     GIZLI-K · (0) paketteki şema (035 cikar) h-k11 → {"tutar":"GÖNDERİLMEDİ","gizliAlanlarEkte":false}
+     GIZLI-K · (A) ilk gönderim: istekler [{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}}] · tabloYaz hatası null · defter ["cari:data"] · inceleme [] · yerel {"tutar":null,"resmiTutar":100,"gizliAlanlar":["tutar"]} · başarı false
+     GIZLI-K · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [GIZLI-K (0) şemada tutar] "GÖNDERİLMEDİ"
+  ✓ [GIZLI-K (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [GIZLI-K (A) kesinti: istek ağda düştü, sunucuya ulaşmadı] true
+  ✓ [GIZLI-K (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [GIZLI-K (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [GIZLI-K (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [GIZLI-K (A) başarı iletisi yok] false
+     GIZLI-K · (B0) yenileme sonrası: istekler [] · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":null,"resmiTutar":100,"gizliAlanlar":["tutar"]}
+     GIZLI-K · (B0) "Yeniden dene" → "h-k11"
+     GIZLI-K · (B) yeniden gönderim: istekler [{"yol":"rpc/car_yaz","durum":400,"kod":"KR010","ileti":"Cari hareket tutarı sonlu bir sayı olmalı","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":400,"kod":"KR010","ileti":"Cari hareket tutarı sonlu bir sayı olmalı","satir":{"tutar":"GÖNDERİLMEDİ","resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}}] · defter ["cari:data (inceleme KR010)"] · inceleme [] · yerel {"tutar":null,"resmiTutar":100,"gizliAlanlar":["tutar"]} · başarı false
+     GIZLI-K · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [GIZLI-K (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [GIZLI-K (B) kesintiden sonra bekleyen kayıt YENİDEN GÖNDERİLDİ (h-k11 içeren istek var)] true
+  ✓ [GIZLI-K (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [GIZLI-K (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [GIZLI-K (B) başarı iletisi yok] false
+  ✓ [GIZLI-K (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     GIZLI-K · sayfa hataları []
+
+■ ACIK0-K
+  ✓ [ACIK0-K HAZIRLIK g7yon girdi] "hazir"
+  ✓ [ACIK0-K HAZIRLIK yerel kopyada h-k11 (sunucudan okundu)] {"tutar":100,"resmiTutar":100,"kdvTutari":18}
+     ACIK0-K · (0) paketteki şema (035 cikar) h-k11 → {"tutar":0,"gizliAlanlarEkte":false}
+     ACIK0-K · (A) ilk gönderim: istekler [{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":0,"resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":0,"resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":0,"resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":"düştü","satir":{"tutar":0,"resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}}] · tabloYaz hatası null · defter ["cari:data"] · inceleme [] · yerel {"tutar":0,"resmiTutar":100,"gizliAlanlar":null} · başarı false
+     ACIK0-K · (A) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [ACIK0-K (0) şemada tutar] 0
+  ✓ [ACIK0-K (0) gizli alan listesi yükün ek'ine girmedi] false
+  ✓ [ACIK0-K (A) kesinti: istek ağda düştü, sunucuya ulaşmadı] true
+  ✓ [ACIK0-K (A) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [ACIK0-K (A) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [ACIK0-K (A) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+  ✓ [ACIK0-K (A) başarı iletisi yok] false
+     ACIK0-K · (B0) yenileme sonrası: istekler [] · defter [] · inceleme ["cariler/h-k11 KR009"] · yerel {"tutar":0,"resmiTutar":100,"gizliAlanlar":null}
+     ACIK0-K · (B0) "Yeniden dene" → "h-k11"
+     ACIK0-K · (B) yeniden gönderim: istekler [{"yol":"rpc/car_yaz","durum":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (car_hareket h-k11) — eski yazma yolu kapalı","satir":{"tutar":0,"resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}},{"yol":"rpc/car_yaz","durum":400,"kod":"KR009","ileti":"Hareket yalnız fiş kesilerek yazılır (car_hareket h-k11) — eski yazma yolu kapalı","satir":{"tutar":0,"resmiTutar":100,"kdvTutari":18,"gizliAlanlarYukte":false}}] · defter ["cari:data (inceleme KR009)"] · inceleme [] · yerel {"tutar":0,"resmiTutar":100,"gizliAlanlar":null} · başarı false
+     ACIK0-K · (B) sunucu h-k11: 100 · ek {"kdvTutari": 18, "resmiTutar": 100}
+  ✓ [ACIK0-K (B) yeniden gönderimde h-k11 tutarı 0'a DÖNÜŞMEDİ (eksik / gizli) ya da açık 0 kaldı] true
+  ✓ [ACIK0-K (B) kesintiden sonra bekleyen kayıt YENİDEN GÖNDERİLDİ (h-k11 içeren istek var)] true
+  ✓ [ACIK0-K (B) sunucu KABUL etmedi (2xx yok)] 0
+  ✓ [ACIK0-K (B) h-k11 satırı ve car_hareket tablosu değişmedi (md5)] [true,true]
+  ✓ [ACIK0-K (B) başarı iletisi yok] false
+  ✓ [ACIK0-K (B) değişiklik bu cihazda korundu (bekleyen defter cari:data ya da inceleme h-k11)] true
+     ACIK0-K · sayfa hataları []
+
+ÖZET {"EKSIK-Y":{"A":[],"B":[]},"GIZLI-Y":{"A":[],"B":[]},"ACIK0-Y":{"A":[],"B":[]},"EKSIK-E":{"A":["rpc/car_yaz 400 KR010 tutar=\"GÖNDERİLMEDİ\""],"B":[]},"GIZLI-E":{"A":["rpc/car_yaz 400 KR010 tutar=\"GÖNDERİLMEDİ\""],"B":[]},"ACIK0-E":{"A":["rpc/car_yaz 400 KR009 tutar=0"],"B":[]},"EKSIK-K":{"A":["rpc/car_yaz düştü tutar=\"GÖNDERİLMEDİ\"","rpc/car_yaz düştü tutar=\"GÖNDERİLMEDİ\"","rpc/car_yaz düştü tutar=\"GÖNDERİLMEDİ\"","rpc/car_yaz düştü tutar=\"GÖNDERİLMEDİ\""],"B":["rpc/car_yaz 400 KR010 tutar=\"GÖNDERİLMEDİ\"","rpc/car_yaz 400 KR010 tutar=\"GÖNDERİLMEDİ\""]},"GIZLI-K":{"A":["rpc/car_yaz düştü tutar=\"GÖNDERİLMEDİ\"","rpc/car_yaz düştü tutar=\"GÖNDERİLMEDİ\"","rpc/car_yaz düştü tutar=\"GÖNDERİLMEDİ\"","rpc/car_yaz düştü tutar=\"GÖNDERİLMEDİ\""],"B":["rpc/car_yaz 400 KR010 tutar=\"GÖNDERİLMEDİ\"","rpc/car_yaz 400 KR010 tutar=\"GÖNDERİLMEDİ\""]},"ACIK0-K":{"A":["rpc/car_yaz düştü tutar=0","rpc/car_yaz düştü tutar=0","rpc/car_yaz düştü tutar=0","rpc/car_yaz düştü tutar=0"],"B":["rpc/car_yaz 400 KR009 tutar=0","rpc/car_yaz 400 KR009 tutar=0"]}}
+SONUÇ: 129 geçti, 0 kaldı
+rc=0

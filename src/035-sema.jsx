@@ -180,7 +180,13 @@ const TABLO_SEMA = {
         // `tarih` GÜN olarak kalıyor (süzgeçler, vade, sıralama ona bağlı); saat ayrı sütunda.
         // Eski kayıtlarda null — saat hiç kaydedilmemişti, uydurmak yerine boş bırakılıyor.
         zaman: h.zaman || null,
-        yon: h.yon || "Borç", tutar: h.tutar || 0, para_birimi: h.paraBirimi || "TRY",
+        // TUTAR (k11, 16 Aralık): eskiden `h.tutar || 0` idi — alanı okunmamış (undefined) ya da sunucunun gizli dediği (`gizliAlanlar`)
+        // bir hareket, yeniden gönderimde AÇIK SIFIR olarak gidiyordu (ölçüm: test/inceleme/k11 — 932'de EKSIK yükü `tutar: 0`). Artık
+        // 036 kuralı: yok / gizli → sütun yüke HİÇ girmez (sunucu car_yaz KR010 «sonlu bir sayı olmalı» ile durdurur, satırı değiştirmez);
+        // açık 0 → 0 gider. Böylece "gönderilmeyen alan" ile "kullanıcının yazdığı 0" ayrı kalır. Gizli olmayan null / "" eskisi gibi 0
+        // (seçim: kardeş satırlarla — kalem `fiyat`, atama `tamir_ucret` — aynı; 036'ya göre null yetkili kullanıcının açık temizlemesi).
+        // `fisKesCariSatiri` (078) ve fark tabanı da bu satırı kullandığından kural tek yerde.
+        yon: h.yon || "Borç", ...korunanAltSutun(h, "tutar", "tutar", h.tutar || 0), para_birimi: h.paraBirimi || "TRY",
         odeme_sekli: h.odemeSekli || null, vade: h.vade || null, defter: h.defter || "Genel",
         fis_no: h.fisNo || null, siparis_no: h.siparisNo || null, uretim_id: h.uretimId || null,
         urun_ad: h.urunAd || null, renk: h.renk || null, aciklama: h.aciklama || null,
