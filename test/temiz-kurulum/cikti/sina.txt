@@ -1,21 +1,21 @@
 # Temiz kurulum zinciri sınaması — uygulama sürümü 1.744.940; betik stok-v2/temiz-kurulum/kur.sh
-# kurulum 1: 8 sn · kurulum 2: 8 sn (süre makineye bağlı; bilgi)
-#   ✓  84 lf   test/model2/taban-cop-olusturma.sql
+# kurulum 1: 6 sn · kurulum 2: 7 sn (süre makineye bağlı; bilgi)
 #   ✓  85 lf   stok-v2/model2/M7b1-cari-tutar-gizliligi.sql
 #   ✓  86 lf   stok-v2/model2/M7b1-cari-fis-kasa-gizliligi.sql
 #   ✓  87 lf   stok-v2/model2/M7b2-siparis-fiyat-gizliligi.sql
 #   ✓  88 lf   stok-v2/model2/M5-satis-sevki.sql
+#   ✓  89 lf   stok-v2/model2/M8-fatura.sql
 #   · yeni model + gizlilik + A5: iş verisi satırı yok
-#   ✓  89 lf   stok-v2/temiz-kurulum/sikilastir-esdegeri.sql
-#   ✓  90 crlf stok-v2/guvenlik/16-varsayilan-yetki-kapat.sql
-#   ✓  91 crlf stok-v2/guvenlik/6-fk-dogrula.sql
-#   ✓  92 sql  anon yalnız yonetici_mi
-#   ✓  93 sql  ilk Yönetici + giriş açık
-#   ✓  94 sql  D1 açılışı
-#   ✓  95 sql  sürüm kapısı = 1.744.940
-#   ✓  96 sql  gizlilik bayrakları (urunler, cari, siparis) AÇIK
+#   ✓  90 lf   stok-v2/temiz-kurulum/sikilastir-esdegeri.sql
+#   ✓  91 crlf stok-v2/guvenlik/16-varsayilan-yetki-kapat.sql
+#   ✓  92 crlf stok-v2/guvenlik/6-fk-dogrula.sql
+#   ✓  93 sql  anon yalnız yonetici_mi
+#   ✓  94 sql  ilk Yönetici + giriş açık
+#   ✓  95 sql  D1 açılışı
+#   ✓  96 sql  sürüm kapısı = 1.744.940
+#   ✓  97 sql  gizlilik bayrakları (urunler, cari, siparis) AÇIK
 GEÇTİ K-1 iki boş tabana kurulum hatasız biter — iki çalıştırma da çıkış kodu 0 (ON_ERROR_STOP)
-GEÇTİ K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5) — d1cf870ae88e6170b4ca4980eab810bb / d1cf870ae88e6170b4ca4980eab810bb
+GEÇTİ K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5) — e729410c09291d01b09767d27cf92e22 / e729410c09291d01b09767d27cf92e22
 GEÇTİ K-3 kurulum iş verisi taşımaz (ayar tabloları ve kurulum izi dışında satır yok) — satır 0 · iz tanimlar:GORUNTU:tekil | urunler=true:sunucu,cari=true:sunucu,siparis=true:sunucu
 GEÇTİ D-1 açık dönem D1 — açık dönem D1
 GEÇTİ D-2 sürüm kapısı eski uygulamayı reddeder (1.744.1) — ret AT001 AT001: Uygulama eski (1.744.1) — en az 1.744.940 gerekiyor; uygulamayı yenileyin
@@ -46,7 +46,7 @@ GEÇTİ A-5 kalem görünümü: 30 çiftlik kalemin 20'si kabul edildi, 10'u bek
 GEÇTİ E-1 eski stok hareketi (stk_yaz satirlar) D1'de reddedilir — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
 GEÇTİ E-2 eski stok fişi (fis_kes stok ailesi) D1'de reddedilir — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
 GEÇTİ M-1 muhasebe kullanıcısı bağımsız mali fiş (fis_kes para) keser; cari satırı yazılır — kabul · cari satırı 1
-GEÇTİ M-2 dar kullanıcı mali fiş kesemez — ret KR168 Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (hrk-tk-p-22655-12). Hiçbir şey değişmedi.
+GEÇTİ M-2 dar kullanıcı mali fiş kesemez — ret KR168 Bu cari hareketinin tutarını görme yetkiniz yok; hareket bu yoldan değiştirilemez (hrk-tk-p-3406-12). Hiçbir şey değişmedi.
 GEÇTİ G-1 Yönetici ürün alış / satış fiyatını görür — {"id":"u-mamul","alis_fiyati":100,"satis_fiyati":250}
 GEÇTİ G-2 dar kullanıcıya ürün fiyatları maskeli gelir — {"id":"u-mamul","gizli_alanlar":["alis_fiyati","satis_fiyati","fiyat_kurallari","ek.ekFiyatlar","ek.fiyatGecmisi"]}
 GEÇTİ G-3 yalnız alış görme izni olan kullanıcı alışı görür, satışı göremez — {"id":"u-mamul","alis_fiyati":100,"gizli_alanlar":["satis_fiyati"]}
@@ -58,5 +58,5 @@ GEÇTİ P-1 A5 kullanıcı işlevleri kurulu ve oturumlu kullanıcıya açık (e
 GEÇTİ P-2 model 2 satış sevki fiş türü (SEV) tanımlı — SEV denetimde 1
 GEÇTİ P-4 girişsiz kullanıcı (anon) yalnız yonetici_mi'yi çalıştırabilir (canlıdaki 2-sikilastir + 16 eşleniği) — yonetici_mi
 GEÇTİ P-5 doğrulanmamış (NOT VALID) kısıt yok (canlıdaki 6-fk-dogrula eşleniği) — yok
-EKSİK P-3 alış / satış faturası (kaynak kalemden sunucu fiyatı, MB-8) — fatura işlevi yok → dilim 8
-# SONUÇ: 44 geçti, 0 kaldı
+GEÇTİ P-3 alış / satış faturası işlevleri kurulu ve oturumlu kullanıcıya açık (davranış: f8.js) — stk2_alis_faturasi_iptal,stk2_alis_faturasi_onayla,stk2_alis_faturasi_yaz,stk2_fatura_onizle,stk2_satis_faturasi_yaz
+# SONUÇ: 45 geçti, 0 kaldı

@@ -139,6 +139,8 @@ ver lf $M/M7b2-siparis-fiyat-gizliligi.sql
 
 echo "── 4b. A5 satış sevki (M5; kapsam 242) — gizlilik paketlerinden SONRA: stk2_ihtiyac_v / stk2_a3_ih_toplam / stk2_s3_bagla son tanımları üstüne kurulur"
 ver lf $M/M5-satis-sevki.sql
+echo "── 4b-2. Dilim 8 fatura (M8; kapsam 243) — M5'ten SONRA (bagla SEV koşulu), sıkılaştırmadan ÖNCE"
+ver lf $M/M8-fatura.sql
 veri_yok "yeni model + gizlilik + A5"
 
 echo "── 4c. Canlıdaki yetki sıkılaştırmalarının eşleniği (2-sikilastir ERP kısmı kilitsiz + 16 özgün) — 17 Aralık ölçümü: bu adım yokken anon 55 fonksiyon çalıştırıyordu"
