@@ -96,3 +96,42 @@ entegrasyonunun yapıldığı ya da tamamlandığı anlamına GELMEZ; o entegras
 
 1. §6 kararları — verildi (17 Aralık). 2. Sunucu paketi `M8-fatura.sql` + geri alma + sınama (F8-1…F8-8). 3. Ekran + F8-9. 4. Zincire ekleme
 (kur.sh §4b'den sonra), sina / dar-yetki yeniden. 208 eşdeğeri (241 A-2) dilim 8'den bağımsız açık iştir.
+
+## 9. Uygulama sonucu — sunucu (17 Aralık; YALNIZ YEREL, app dalı `claude/model2-yerel`)
+
+Durum: **D1 satış faturası + D2 alış faturası (bekleyen / onay / bekleyen iptal) sunucu paketi yerelde ölçüldü. Kabul kullanıcının.**
+Bu, resmî e-fatura / e-arşiv entegrasyonunun yapıldığı ya da tamamlandığı anlamına GELMEZ; fatura uygulamanın iç mali kaydıdır.
+
+Paket: `stok-v2/model2/M8-fatura.sql` (+ `M8-fatura-geri-al.sql`), zincirde M5'ten sonra, sıkılaştırmadan önce (`kur.sh` §4b-2).
+Hata kodları M2800–M2813. Tablolar `stk2_fatura`, `stk2_fatura_satir` (fiyat, KDV oranı + kaynağı, tutarlar yazımda sabit), `stk2_fatura_sayac`.
+Açık uçlar: `stk2_fatura_onizle`, `stk2_satis_faturasi_yaz`, `stk2_alis_faturasi_yaz`, `stk2_alis_faturasi_onayla`, `stk2_alis_faturasi_iptal`;
+görünümler `stk2_fatura_v`, `stk2_fatura_satir_v`, `stk2_kabul_faturalanacak_v` (tutar maskeli), denetim `stk2_m8_denetim_v` (F1–F6).
+
+| Ölçüm (taze kur.sh) | Sonuç | Kanıt |
+|---|---|---|
+| `f8.js` F8-1, F8-3 … F8-8 + K-8-1…7 maddeleri | **60 geçti / 0 kaldı** | `test/temiz-kurulum/cikti/f8.txt` |
+| `m8-geri-al.sh` (kayıt varken durur; geri alınca şema M8'siz zincirle birebir; yeniden kurulunca ilk kurulumla birebir) | 3/0 | `cikti/m8-geri-al.txt` |
+| `sina.js` (P-3 artık "fatura işlevleri kurulu"; davranış f8'de) | 45/0 | `cikti/sina.txt` |
+| `dar-yetki.js` (iç işlev 281 → 288, hepsi dar kullanıcıya 42501; yazan açık uç 86 → 88, dar kabul 0) | 7/0 (D-7 açık) | `cikti/dar-yetki.txt` |
+| `a5.js` (M8 sonrası A5 değişmedi) | 73/0 | `cikti/a5.txt` |
+
+Kararların ölçülen karşılığı (f8.txt madde kodlarıyla): K-8-1 yükte fiyat → ret (F8-3c); eksik fiyat → M2804 (F8-3e); açık 0 fiyat geçerli,
+0 olarak sabit (F8-1a); fiyat sonradan değişince eski kesin fatura ve cari satırı aynı kalır, yeni önizleme yeni fiyatla (F8-K1b).
+K-8-2 kalem %10 (kalem) · ürün %20 (ürün) · %0 geçerli (F8-1a); ikisi de yok → M2805, kalemde bozuk oran → M2805 (ürüne düşülmez)
+(F8-K2a/b); önizleme izi zorunlu ve fiyat / oran değişince bayat → M2810 (F8-1b, F8-K1a, F8-K2c); alış onayında kaynak değiştiyse onay reddi
+(F8-4j). K-8-3 USD'de kur / kur tarihi zorunlu, TRY'de 1 dışı kur ret, TRY karşılığı sunucuda (F8-K3a–c). K-8-4 kesin faturanın para fişi
+`fis_iptal` / `fis_iptal_toplu` (Yönetici) ve oturumsuz iptal / tutar / silmeyle değişmez; kesin alış faturası iptal edilemez; kesin faturalı
+sevk ve faturalı kabul geri alınamaz (F8-K4a–d, F8-4i, F8-6a/b). K-8-5 iç numara `SF-/AF-yıl-sıra`; tedarikçi belge no zorunlu ve aynı caride
+tekil (iptal edilen hariç) (F8-4b/d/l). K-8-6 fatura izni + kalemin fiyat görme izni; **mevcut b2 cari yazma koşulu (muhasebe / fişler / cari /
+sipariş kaydetme) gevşetilmedi — fatura kesen ona da takılır** (F8-K6a); okuma: cari görüntüleyen belgeyi görür, tutar yalnız cari + tür
+fiyat görme izniyle, gizlide NULL + `tutar_gizli` (F8-5a–e); cari satırının tutarı mevcut M7b1 sütun hakkıyla kapalı (F8-5f). K-8-7
+iskonto / masraf adıyla ret (F8-3d).
+
+Seçimler (kararı yok; kullanıcı değiştirebilir): cari satırı fatura para biriminde, TRY karşılığı ekte; para birimi eşlemesi ₺/TL/boş → TRY,
+$ → USD, € → EUR; fatura tarihi verilmezse bugün, gelecek tarih ret; defter yükte zorunlu; satır matrahı = round(miktar × fiyat / katsayı, 2),
+KDV satır başına yuvarlanır; bağ defterine fatura tablosuna yabancı anahtar eklenmedi (denetim F2/F4 tutarlılığı ölçer); onaylayan, faturayı
+yazanla aynı kişi olabilir (iki izni birlikte taşıyorsa).
+
+Yapılmayan / açık: **F8-2 A1 birlikte (sevk + fatura tek işlem)**; **F8-9 ekran** (istemci yok — kullanıcı bu fatura yollarını henüz
+göremez); mali düzeltme / iade faturası (K-8-4 açık iş); kesin faturaların yazdırma çıktısı; resmî e-fatura (kapsam dışı). 208 eşdeğeri,
+A1/A2 uyumsuzlukları, 184 sütun ve D-7 (241 §10.5 YÖ-1…4) dilim 8'den bağımsız, açık.

@@ -408,6 +408,7 @@ P-5 (NOT VALID yok).
 - **D-7 (karar):** yalnız cari yazma yetkisi ürün kartını değiştirmeye yetmez; mevcut ürün / stok düzenleme yetkisi aranır. Yeni izin
   ailesi açılmaz. Uygulaması açık (dar-yetki D-7 bu yapılınca yeniden ölçülür).
 - **Dilim 8:** kararlar 243 §6'da. Bu dilimdeki fatura iç mali kayıttır; resmî e-fatura entegrasyonu tamamlanmış sayılmaz.
+  Sunucu paketi M8 yerelde ölçüldü (243 §9: `f8.js` 60/0, geri alma 3/0); A1 birlikte (F8-2) ve ekran (F8-9) yapılmadı.
 
 Yayın öncesi ZORUNLU (genel kurulum kabulünün dışında açık; hiçbiri kapanmadan "kurulum kabul edildi" denmez):
 
