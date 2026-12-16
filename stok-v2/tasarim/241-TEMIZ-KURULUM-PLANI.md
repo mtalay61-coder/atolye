@@ -352,6 +352,24 @@ somut kurulum sonucuyla tek bir uygulama planında sunulacak.
 - **A-5 `siparis_kalemleri.karsilanan` D1'de güncellenmez.** Mal kabulünden sonra eski sütun 0 kaldı; kabul edilen miktar
   `stk2_kalem_esleme_v`'de. A5 ve dilim 8, kaynağı stk2 kabul / sevk satırları olarak almalı. Bilgi; hata değil.
 
+### 10.4 Zincirde eksik bulunan canlı korumaları (17 Aralık, A5 sınaması + canlı paket taraması)
+
+Canlıya kurulduğu belgelenen paketler zincirle karşılaştırıldı (kaynak: DEVAM-NOTU + guvenlik belgeleri). Zincir bunları eksik kuruyordu:
+
+| Eksik | Ölçülen etkisi | Yapılan |
+|---|---|---|
+| `26-b1-uygula.sql` (B1, ad geçmişi; canlıda 27 Kasım) | 174 plan koruması `tanim_ad_gecmisi`'ni okuyor; tablo yokken satış kaleminin miktar güncellemesi 42P01 ile düştü (`to_regclass` denetimi korumuyor: tablo adı ayrıştırmada çözülür) | zincire canlı sırasıyla (31'den sonra) CRLF eklendi; den210y sınama tabanlarında da yok — A1–A4 takımları bu yolu hiç görmedi |
+| `2-sikilastir.sql` (canlıda 4 Kasım) | zincirde anon **55** public fonksiyon çalıştırabiliyordu (canlıda 9); 16 fonksiyonda sabit `search_path` yok | dosya canlı listelere kilitli, zincirde durur → kilitsiz eşleniği `temiz-kurulum/sikilastir-esdegeri.sql` (authenticated / service_role kümesi değişmedi diye doğrular); sonra anon yalnız `yonetici_mi` |
+| `16-varsayilan-yetki-kapat.sql` (canlıda 16 Kasım) | yeni fonksiyon PUBLIC / anon'a açık doğuyordu | özgün dosya zincire eklendi (kendi sınaması "anon ✗ · authenticated ✓ · service_role ✓") |
+| `6-fk-dogrula.sql` (canlıda 4 Kasım) | `stk_hareket` iki kalem FK'si NOT VALID | özgün dosya eklendi; NOT VALID kısıt 0 |
+
+Bilinçli dışarıda: site / portal paketleri `0`, `0b`, `7`, `19`, `22` (K-T5 portal kapalı; portal açılırsa bu liste yeniden açılır).
+Ölçülmedi: `24-a6-tanim-kimligi.sql` (A6) — değişiklikleri zincirin kurduğu `editor/15` ve `rls-yazma.sql`'de görünüyor, gövdelerin
+birebirliği ayrıca denetlenmedi. Kök şema dosyaları (`koli`, `atolye-barkod`, `barkod-semasi`, `satis-para-birimi`, `sezon-yili`,
+`cari-kodu`, `cek-gorselleri`, `recete-gerceklesme` …) A-1 kapsamında (görev 19). 208: A-2 (görev 20).
+Zincir şimdi 86 adım; `sina.js` **44 geçti / 0 kaldı / 1 eksik** (P-3 fatura → dilim 8); yeni denetimler P-4 (anon yalnız `yonetici_mi`),
+P-5 (NOT VALID yok).
+
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
 Önceki "2–4 hafta" bu ölçümden önceydi; satış sevki ve fatura eksikleri o zaman net değildi. Şimdiki tahmin, oturum başına bir iş
