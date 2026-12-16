@@ -280,3 +280,91 @@ Sıra (her cihaz için; O-4 sonrası):
 - Model 2 üretiminin eski `uretim` satırına bağımlılığı ölçülmedi (Z-1'de netleşir).
 - Ücretsiz Supabase planında ikinci proje açılabilirliği, web sitesinin bugünkü kullanımı ölçülmedi.
 - "Kullanıma hazır", "canlıya hazır" iddiası yok; bitiş listesinin hiçbir maddesi bu belgeyle kapanmadı.
+
+## 10. Kararlar ve ilk tek kurulum sınaması (17 Aralık, 2. tur)
+
+### 10.1 Kullanıcının kararları
+
+| Karar | Seçilen |
+|---|---|
+| K-T1 | Doğrudan yeni model D1 ile başla. |
+| K-T2 | Yeni Supabase projesinde temiz kurulum. Eski proje geri dönüş için geçici kalır. |
+| K-T3 | D1'de kapalı eski teslim yolu (081) geliştirilmez; yeni sevkiyat yolu (A5) tamamlanır. |
+| K-T4 | Kullanıcılar yeni projede yeniden tanımlanır; hesap ve yetkiler açıkça atanır. |
+| K-T5 | Müşteri portalı / vitrin bağlantısı şimdilik KAPALI; yeni sistem doğrulanınca yeni projeye bağlanır. |
+
+Ek kural (kullanıcı): "Yeni proje, uygulamanın hâlâ kullandığı eski tablo ve işlevlere olan bağımlılığını ortadan kaldırmaz. Tek
+kurulum zinciri bunları da içermeli." Yeni proje oluşturma, ücretli kaynak, veri silme ve yayın bağlantısı değişikliği YAPILMADI; bunlar
+somut kurulum sonucuyla tek bir uygulama planında sunulacak.
+
+### 10.2 Tek kurulum zinciri (app dalı `claude/model2-yerel`)
+
+- Betik: `stok-v2/temiz-kurulum/kur.sh <yeni_db>` (`YONETICI_EPOSTA` zorunlu). Var olan tabanın üstüne kurmaz, ilk hatada durur.
+  80 adım: yerel Supabase taklidi → eski tablolar (yalnız yapı, tohum satırı yok) + v2 köprüleri + fiş defteri → canlıya kurulduğu
+  belgelenen paketler (den210y sırası) → model 2 (M1…M4-5b) → gizlilik (M7-0a…M7b2) → ilk Yönetici, D1, sürüm kapısı, üç gizlilik
+  bayrağı. Her bölümden sonra "iş verisi satırı yok" denetimi.
+- Depo dışı paketler `stok-v2/temiz-kurulum/dis/` altına birebir kopyalandı (köken ve sha256: `dis/OKU.md`; kaynaklarıyla `cmp` aynı).
+- Sınama: `test/temiz-kurulum/sina.js` → `test/temiz-kurulum/cikti/sina.txt`. İki boş tabana kurar, sonra uygulamanın oturum yolundan
+  (authenticated + JWT + `x-atolye-surum`) işlem dener.
+
+**Ölçülen sonuç (yerel PostgreSQL 16; canlı değil): 40 geçti, 0 kaldı, 3 eksik.**
+
+| Grup | Ölçülen |
+|---|---|
+| K kurulum | İki boş tabana hatasız. Şema md5 iki kurulumda aynı (pg_dump'ın rastgele `\restrict` satırı hariç). İş verisi 0. Kurulumun kendi izi: `silinen_arsiv` 1 (boş Tanımlar görüntüsü), `mali_gizlilik_gunluk` 3 (bayrak açılışı, değiştiren "sunucu"). |
+| D başlangıç | Açık dönem D1. Sürüm kapısı eski sürümü ve başlıksız yazmayı AT001 ile reddeder, güncel sürümü kabul eder. Üç gizlilik bayrağı açık. |
+| Y kullanıcı | Yalnız Yönetici kullanıcı listesine yazar (dar kullanıcı ve listede olmayan hesap 42501). Dört rol kullanıcısı açıkça tanımlandı. |
+| T tanım | Renk / beden tanımı → sunucu aynası. Ürün açma (istemcinin `urunler` INSERT yolu) ve varyant açma (`stk_yaz varyantAc`) D1'de çalışır. Depo / birim / neden / ürün stok ayarı oturumla kurulur. Dar kullanıcı ürün ve depo açamaz. |
+| S stok | GİR, ÇIK (neden zorunlu), TRF, geri al çalışır. Stoksuz çıkış M2060 ile reddedilir (eksi stok kırpılmaz). |
+| A alış | Cari, alış siparişi + kalem (`alt_yaz`), kalem eşleme, mal kabulü (2 koli = 20 çift, ALG). Kalem görünümünde 20 kabul, 10 bekliyor. |
+| E eski yol | `stk_yaz satirlar` ve `fis_kes` stok ailesi D1'de M2003 ile reddedilir. |
+| M mali | Bağımsız mali fiş (`fis_kes` para ailesi) muhasebe kullanıcısıyla kesilir; dar kullanıcı KR168 ile reddedilir. |
+| G gizlilik | Ürün fiyatı Yönetici'ye açık, dar kullanıcıya maskeli, yalnız alış izni olana yalnız alış açık. Ürün fiyat sütunu, sipariş kalemi fiyat sütunu ve `car_hareket` doğrudan okunamaz (42501). |
+| Z denetim | `stk2_denetim_v` bulgusuz. |
+
+**Ölçülen eksikler (A5 / dilim 8):**
+- P-1: Satış kalemi için ayırma ihtiyacı açan kullanıcı işlevi yok. `stk2_ihtiyac_ac` iç işlev; `satis_kalem` sahip türü şemada var. Satış siparişine D1'de mal ayrılamaz.
+- P-2: Model 2'de satış sevki / irsaliye fiş türü yok (türler: ACD, ACL, AKT, ALG, AYR, CIK, COZ, DEV, GIR, IAD, KAP, MAM, SAY, TRF, TUK, UST, YCZ, YOL).
+- P-3: Fatura işlevi yok.
+
+### 10.3 Zincir bulguları (uygulama planına girecek)
+
+- **A-1 Temel şema bir yeniden kuruluştur.** Eski tabloların ilk DDL'i depoda yok. Zincir `eski-tablolar.sql` ile `sema-tamamla.sql`'i
+  kullanır; bu ikincisinde sütun türleri istemci şemasından tahmin edilmiştir. Gerçek projede temel şemanın kaynağı için üç seçenek
+  var. Karar uygulama planında verilecek:
+  - (a) canlıdaki `kurulum_betigi()` çıktısı;
+  - (b) gece yedeğinin şema dökümü (`public.dump`, şema kısmı);
+  - (c) bu depodaki yeniden kuruluş.
+
+  (a) ve (b) canlıdan **salt okur** alınır; kullanıcı çalıştırır. Bu madde kapanmadan "zincir canlıyla aynı" denmez.
+- **A-2 208 kurulamıyor.** 208'in önkoşulu, canlıdaki `uretim_sil` gövdesini ister. O gövdenin kaynağı depoda yok; yerel sınama
+  tabanları da 208'sizdir. 208'in koruduğu yol (eski üretim silme kilit sırası) D1'de yeni üretim modeliyle ne kadar kullanılıyor,
+  ölçülmedi. Bu ölçülecek; ardından 208 ya kaynak gövdeyle zincire alınır ya da gereksizliği gösterilir.
+- **A-3 Paketlerin birlikte kurulduğu doğrulandı, sınama takımları birlikte koşmadı.** Model 2 ve M7b paketleri aynı zincirde birlikte
+  kuruluyor. Ama mevcut A1–A4 sınama takımları D0 şablonundan başlayıp paketleri kendileri kurar; bu zincirin üstünde koşmadılar.
+  Bu zincir üstünde ölçülen yalnız §10.2'deki temel işlemlerdir.
+- **A-4 Yetki adları rol şablonlarında açıkça olmalı (K-T4).** Sınamanın ilk koşusunda iki işlem reddedildi:
+  - geri al, `stok.silme` ister;
+  - kalem eşleme ve mal kabulü, `stok.mal_kabul` ister.
+
+  Yeni projede kullanıcılar tanımlanırken bu adlar şablonda açıkça verilmeli. Ölçülmedi: istemcinin bugünkü rol şablonlarının bu iki
+  adı içerip içermediği (dilim 7b-2 düzeltmesiyle birlikte bakılacak).
+- **A-5 `siparis_kalemleri.karsilanan` D1'de güncellenmez.** Mal kabulünden sonra eski sütun 0 kaldı; kabul edilen miktar
+  `stk2_kalem_esleme_v`'de. A5 ve dilim 8, kaynağı stk2 kabul / sevk satırları olarak almalı. Bilgi; hata değil.
+
+## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
+
+Önceki "2–4 hafta" bu ölçümden önceydi; satış sevki ve fatura eksikleri o zaman net değildi. Şimdiki tahmin, oturum başına bir iş
+günü varsayımıyla iş günü cinsindendir. Tahmin seçimdir; ölçüm değildir.
+
+| İş | İş günü (aralık) | En büyük belirsizlik |
+|---|---|---|
+| A5 satış sevki (ihtiyaç açma, sevk / irsaliye fişi, AYR'den düşme, geri al, ekran, sınama) | 4–6 | Satış kalemi ↔ varyant eşlemesi |
+| Dilim 8 alış + satış faturası (A birlikte, D1 / D2 sonradan, MB-8, sunucu fiyatı kaynak kalemden, KDV / kur, cari tek kayıt, ekran, sınama) | 6–10 | KDV / kur ve kısmi fatura kuralları |
+| Kalan zorunlu gizlilik (7b-3, 7a, dilim 6, o4 14/1, 7-0b-1 kapanışı) ve 7b-2 düzeltmesinin geçerli kısmı | 5–8 | 7a model 1 teslim ölçümü düştü; kapsam daraldı |
+| A-1 temel şema kararı + A-2 208 + zincir üstünde tam regresyon | 2–3 | (a)/(b) çıktısının yeniden kuruluştan farkı |
+| Tek uygulama planı + yeni projede kurulum (kullanıcıyla) + kullanıcı / yetki tanımı + doğrulama | 2–3 | Kullanıcının çalıştırma zamanı; Supabase ayarları |
+| **Toplam** | **19–30 iş günü (yaklaşık 4–6 hafta)** | |
+
+Bu tahmin şunları içermez: canlıda ortaya çıkacak beklenmeyen fark, portal / vitrin bağlantısı (K-T5, sonraya), kullanıcı kabul
+turlarındaki bekleme.
