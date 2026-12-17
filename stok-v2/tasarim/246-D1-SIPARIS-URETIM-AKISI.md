@@ -1,6 +1,7 @@
 # 246 — D1'de satış siparişinden üretim: M2130'un yerine geçen akış (TASARIM, 1. sürüm, 17 Aralık 2026)
 
-Durum: **TASARIM — kod yok, sınama yok.** Yalnız yerel plan dalı. Canlı, main, yayın ve silme kapsam dışında.
+Durum: **1. sürüm TASARIM (17 Aralık); kararlar sonrası YEREL UYGULAMA §11'de** (M10 sunucu paketi + istemci 1.744.952 adayı,
+model2 dalı). Yalnız yerel. Canlı, main, yayın ve silme kapsam dışında. Hiçbir canlıya hazırlık iddiası yoktur.
 Kullanıcı (17 Aralık): "M2130 akışını tasarla." Önceki tur (B-1c, U `e9873766`): "D1'de siparişten üretimi başlatan desteklenen yol
 hangisi? Eski yolun kapanması doğru olabilir; ancak yerine çalışan yol yoksa bunu kullanım engeli olarak bildir. Taklit üretim
 yanıtını uçtan uca kanıt sayma." Sonuç **kullanım engeli** olarak kaydedildi (241 §10.9 E-4).
@@ -204,3 +205,73 @@ ret (174 KR142 davranışıyla aynı); geri almada yalnız başlatılmamış emi
 3. **D-c:** etkilenen K16 / K17 / K20 / K21 / K24 ve tam regresyon sona. Belgeler (DEVAM-NOTU, 241 E-4 satırı).
 
 Kapsam dışında: canlı kurulum, main, yayın, silme ve D0 davranışı (174 aynen kalır).
+
+---
+
+## 11. Kararlar ve yerel uygulama (17 Aralık, 2. sürüm)
+
+### 11.1 Kullanıcı kararları (§9'a yanıt; yeniden onaya açılmaz)
+
+- **K-1:** ayrı köken tablosu — uygulandı (`stk2_uretim_koken`).
+- **K-2 / K-4:** mevcut kurallar. Köken bağı tahsis sayılmaz; **karışık üretim + satın alma onayı ATOMİK** (§6'daki (a) önerim
+  geçersiz; (b) uygulandı).
+- **K-3:** Teslim Al ekranında kaynak sipariş ve kalem gösterilir. Kullanıcı "bu miktarı kaynak siparişe ayır" seçimini AÇIKÇA
+  yapar; seçilirse mamul girişi ve tahsis AYNI sunucu işleminde yazılır, tahsis başarısızsa teslim de yazılmaz. Kısmi teslimde yalnız
+  teslim alınan ve açık ihtiyacı aşmayan miktar ayrılır; fazla üretim serbest stokta kalır, başka kaleme aktarılmaz. Seçim yoksa
+  malın serbest stoğa gireceği açıkça yazılır. Ayırma yetkisi sunucuda denetlenir; teslim yetkisi tek başına ayırma yetkisi vermez
+  (§7'deki "ayrı adım + öneri" önerim geçersiz).
+- KR137 / KR144 / KR145 korumaları köken bağına genişletilir; dört değişiklik/silme örneği ve teslim–tahsis geri alma zinciri
+  hedefli ölçülür.
+
+### 11.2 Sunucu — `stok-v2/model2/M10-siparis-uretim.sql` (+ `-geri-al.sql`), kur.sh adım 4b-6
+
+| Parça | Ne yapar |
+|---|---|
+| `stk2_uretim_koken` | emir ↔ satış kalemi köken bağı. FK yok, RLS açık, istemciye hak yok; okuma yalnız `stk2_uretim_koken_v` (görme yetkisi süzgeciyle). Stok, tahsis, eksik hesabına GİRMEZ |
+| `siparis_uretim_planla(p)` | D1 niyet yükü (§4.2; ad seçimi: 174 `uretim_planla` ile aynı aile). Emir `rezervasyon_siparis_id` BOŞ (dolu → KR132); `rezervasyonlar` anahtarı → KR132; D0'da M2600. `satinalma` alt yükü aynı işlemde M7b2b `satinalma_planla`'yı çağırır — biri reddedilirse ikisi de yazılmaz |
+| `siparis_uretim_plan_geri_al(p)` | başlatılmamış emirde köken iptal + emir silinir + kalem bağı temizlenir; köken yok → M2604, başlatılmış → M2605 |
+| `pln_koken_kalem_koru` | köken bağlı kalem: silme KR137, bağ değişimi KR145, miktar/ürün/renk/beden KR144 |
+| `pln_koken_uretim_koru` | köken bağlı emir: silme M2607, ürün/renk/adet KR144 |
+| `pln_koken_siparis_koru` | aktif kökeni olan sipariş iptal/silme → M2608 |
+| `stk2_teslim_al_ayir(p)` | `{istek, teslim, ayir?}` — teslim (`istek/teslim`) + A5 ayırma (`istek/ayir`) tek işlemde. Ayırma: kalem emrin kökeni olmalı (M2611), bu teslimde seçilen depoya giren mamulü (M2612) ve açık ihtiyacı (M2613) aşamaz, `stok.ayirma` yetkisi yoksa 42501. Aynı istek farklı gövde M2013, başka kullanıcı M2426 |
+
+**Sapmalar / seçimler (tasarıma göre):**
+- Sipariş iptali aktif kökende planı kendiliğinden geri almaz, M2608 ile durur (§8.8 "temiz iptal" yerine; seçim — açık duruş, kullanıcı önce planı geri alır).
+- Plan geri almada kalan parçayla birleştirme yapılmaz; kalem yalnız serbest kalır (seçim).
+- Satış ihtiyacı eşlenmiş kalem bölünerek planlanamaz → M2603 (eşleme bayatlardı; seçim).
+- D1 üretim planı için ayrı belirsiz kaydı (§5) YAPILMADI (seçim). Yanıt kaybında aynı seçimin yeni istekle yeniden onayı KR131
+  ile reddedilir (P-13 ölçüldü), ikinci emir oluşmaz. Satın alma belirsiz kaydı (B-1c) değişmedi.
+- **GÖZLEM (§8.10, G-10, ölçüldü):** D1'de bağsız `uretim` satırı REST ile eklenebiliyor (kabul). Bağsız emir sipariş talebine
+  bağlanmaz, köken korumalarına girmez ve plan yolunu atlayamaz (köken yalnız sunucu işleviyle yazılır). Bu dilimde kapatılmadı;
+  kapatılması ayrı karar.
+
+### 11.3 İstemci — 1.744.952 adayı (yayınlanmadı)
+
+- 078 `uretimPlaniSunucuyaKaydet` D1 dalı: rezervasyon yazmaz; karışık onayda satın alma alt yükünü aynı çağrıya koyar
+  (`siparis_uretim_planla`). Paket yoksa açık iletiyle durur ("Aynı onaydaki satın alma da yazılmadı."), 174'e dönmez.
+- 335 karışık Onayla: D1'de tek çağrı; ret → form korunur.
+- 076 D1 plan geri al: `siparis_uretim_plan_geri_al`.
+- 159 Teslim Al: köken (sipariş · kalem · planlanan) ve "bu bağ ayırma değildir" notu; "kaynak siparişe ayır" kutusu varsayılan
+  İŞARETSİZ, yetkisizde kapalı + not; seçilmezse "N sağlam mamul SERBEST stoğa girer"; miktar sınırı min(depoya giren, açık
+  ihtiyaç) ekranda, son söz sunucuda. 158 `teslim_al_ayir` işlemi (belirsiz doğrulama `istek/teslim` ile).
+
+### 11.4 Ölçümler (yerel; taze kur.sh + şablon)
+
+- `test/temiz-kurulum/siparis-uretim.js` **50/0**: P-1…P-13 (planlama, istek kimliği, yetki, kısmi, kural 7, atomik karışık
+  onay ret/kabul/yeniden deneme, KR131), G-1…G-11 (dört örnek: 100→60, 40→41 beden, silme, 100→150 + KR145 / M2607 / KR144 /
+  M2608 / köken tablosu hakları), B-0…B-14 (başlatma, teslim+ayır sınırları M2611/M2612/M2613, yetki 42501, seçimsiz serbest
+  giriş, fazla üretim serbest, çift sayım yok), Z-1…Z-3 (ayırma dururken teslim geri alınamaz → önce AYR, sonra teslim),
+  R-1…R-5 (plan geri al).
+- `test/temiz-kurulum/su-ekran.js` **10/0** (gerçek PG köprüsü + Chromium): köken gösterimi, yetkisiz kapalı kutu + serbest
+  metni, seçimsiz teslim, fazla ayırmada ekran sorunu, teslim 4 + ayır 4 tek işlem, bayat ekranda sunucu M2613 ve teslim
+  yazılmadı.
+- `test/inceleme/k21-satinalma-coklu-ekran.js` **40/0**: D-a/D-b taklitsiz yeniden yazıldı (paket yokken karışık onay tamamen
+  reddedilir, hiçbir şey yazılmaz; paketle tek işlemde üretim + köken + alış).
+- e8-birlesik 23/0, dar-yetki 18/0, k208 7/0 (taze kurulum).
+- K17 84/0, K20 fiyatsız 55/0, K20 teklif-fatura 89/0, K24 46/0. Tam regresyonda 949'dan kalma test düzeneği açığı bulundu
+  (`test/ortak.js` `satinalma_planla` taklidi yoktu → `toplu-planlama` FARKLI; ürün kodu değil) ve düzeltildi; sonuç DEVAM-NOTU devamı 56.
+- **A3 teslim takımı (`a3-sinama`) M10'u kurmaz** (yalnız M1–M4); M10 kapsamındaki teslim etkisi siparis-uretim B/Z ve su-ekran ile
+  ölçüldü — a3 takımının kendisi M10'la ölçülmedi.
+
+**Ölçülmedi:** D1 plan geri al EKRAN yolu (yalnız sunucu R-*); K16 M10'la (tabanı M10 içermiyor); §8 ekran uçtan uca zincirin
+sevk adımı bu dilimde ayrıca koşulmadı.
