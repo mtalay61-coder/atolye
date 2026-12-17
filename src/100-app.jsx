@@ -5889,6 +5889,29 @@ function AtolyeUygulamasi() {
                     {aktifKullanici && aktifKullanici.rol !== "Yönetici" && " Bu kayıt yalnız bu cihazda bekliyor: bırakmak için bu cihazda Yönetici olarak giriş yapılmalı."}
                   </span>
                 )}
+                {/* BU CİHAZ / SUNUCU KARŞILAŞTIRMASI (1.744.944, K-E4-1 — 030 `incelemeKarsilastirmasi`): incelemedeki yerel kopya (`v.kayit`)
+                    ile ekrandaki sunucu hâli alan alan. Görme yetkisi olmayan alan (fiyat / tutar; kayıtta gizli işaretli alan) karşılaştırılmaz,
+                    yalnız tek not çıkar. Yerel kopya yoksa ya da kayıt ekranda yoksa gösterilmez (tahmin yok). */}
+                {v.kod === "SURUM" && v.kayit && (() => {
+                  const durumKayitlari = { siparisler, urunler: stok, cariler, uretim, onaylar, cop, stok_rezervasyonlari: stokRezervasyonlari }[tablo];
+                  const sunucuKaydi = (durumKayitlari || []).find((x) => x && String(x.id) === String(sid));
+                  if (!sunucuKaydi) return null;
+                  const maliGorur = tablo === "siparisler" ? siparisTipFiyatGorur(aktifKullanici, sunucuKaydi.tip || v.kayit.tip)
+                    : !(typeof gizlilikEtkinMi === "function" && gizlilikEtkinMi());
+                  const kr = incelemeKarsilastirmasi(tablo, v.kayit, sunucuKaydi, maliGorur);
+                  return (
+                    <span data-inceleme-karsilastirma={sid} style={{ flexBasis: "100%", display: "flex", flexDirection: "column", gap: 2, fontSize: 11, color: "var(--erp-text)" }}>
+                      {kr.satirlar.length === 0
+                        ? <span data-inceleme-karsilastirma-bos="1">Görebildiğiniz alanlarda bu cihazdaki kayıt ile ekrandaki sunucu hâli arasında fark bulunmadı.</span>
+                        : kr.satirlar.map((x, i) => (
+                          <span key={i} data-inceleme-karsilastirma-satir={x.alan}>
+                            <b>{x.alan}</b>: bu cihazda <span className="mono" data-yerel="1">{x.yerel}</span> · sunucuda <span className="mono" data-sunucu="1">{x.sunucu}</span>
+                          </span>
+                        ))}
+                      {kr.gizliVar && <span data-inceleme-karsilastirma-gizli="1" style={{ color: "var(--erp-text-2)" }}>Görme yetkiniz olmayan alanlar (fiyat / tutar) karşılaştırılmaz ve gösterilmez.</span>}
+                    </span>
+                  );
+                })()}
                 {/* TANIM ÇAKIŞMASI (v1.744.38, B2): iki cihaz aynı öğeyi farklı değiştirdi; hiçbiri sessizce seçilmedi. Bu cihazın değişikliği
                     yerelde duruyor. Kullanıcı açıkça seçer: kendi değerleri (yazma yine sürüm koşullu) ya da sunucudaki hâl (yerel kopya
                     günlüğe yedeklenir). Herkes seçebilir — kendi bekleyen değişikliği. */}
@@ -6614,7 +6637,7 @@ function AtolyeUygulamasi() {
             </div>
           </GizliModul>
           {/* YENİ STOK MODELİ (A1-E, yalnız yerel): GizliModul değil — yalnız açıkken kurulu; kapalıyken hiç istek atmaz. */}
-          {tab === "stk2" && <Stk2Modulu urunler={stok} tanimlar={tanimlar} kullaniciYetkisiVar={kullaniciYetkisiVar} showToast={showToast} />}
+          {tab === "stk2" && <Stk2Modulu urunler={stok} tanimlar={tanimlar} kullaniciYetkisiVar={kullaniciYetkisiVar} showToast={showToast} yonetici={!!(aktifKullanici && aktifKullanici.rol === "Yönetici")} />}
           <GizliModul aktif={tab === "depo"}>
             <RezervasyonDeposu
               koliler={koliler}

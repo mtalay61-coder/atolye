@@ -1,0 +1,15 @@
+# K-E8-1 açılış stoğu ekranı — uygulama sürümü 1.744.944; ekran src/158-stk2-ekran.jsx (sekme "acilis", Stk2FisFormu sabitTur ACL); taban: birleşik temiz kurulum
+# taban: taze kurulum (kur.sh)
+GEÇTİ H-0 hazırlık: Depo kullanıcısı, ürün + varyant, depo, birim, stok ayarı; açık dönem D1
+GEÇTİ A-1 Yönetici: «Açılış stoğu» sekmesi var (Yeni fiş'ten ayrı) — fis,acilis,kabul,bekleyen,ihtiyac,sevk,fatura,recete,uretim,isver,teslim,malzeme,utanim,ucret,utanimu,uacik,iscilik,hhazirla,hsinif,honay,hduzelt,fisler,bakiye,tanim
+GEÇTİ A-2 «Yeni fiş» tür düğmeleri yalnız GİR / ÇIK / TRF (açılış karışmaz) — GIR,CIK,TRF
+GEÇTİ A-3 açılış sekmesi: tür düğmesi yok, açıklama var, form türü sabit ACL — düğme 0 · açıklama 1 · sabit 1
+GEÇTİ A-4 ekrandan açılış fişi yazıldı: sunucuda tür ACL +1, depo bakiyesi 0 → 7 — ACL 0 → 1 · bakiye 0 → 7 · satır +7 Çift · ileti Fiş ACL-261217000001 yazıldı (Açılış, 1 satır).
+GEÇTİ A-5 ileti fiş türünü «Açılış» diye söylüyor — Fiş ACL-261217000001 yazıldı (Açılış, 1 satır).
+GEÇTİ A-6 Yönetici sayfa hatası yok
+GEÇTİ D-1 Depo kullanıcısı: «Yeni fiş» var, «Açılış stoğu» YOK — fis,kabul,bekleyen,ihtiyac,sevk,recete,uretim,isver,teslim,malzeme,utanim,fisler,bakiye,tanim
+GEÇTİ D-2 Depo kullanıcısı: tür düğmelerinde açılış yok — GIR,CIK,TRF
+GEÇTİ D-3 Depo sayfa hatası yok
+GEÇTİ D-4 ekranı atlayan doğrudan istek: Depo kullanıcısının ACL fişi sunucuda 42501, fiş ve bakiye aynı — 42501 Bu işlem yalnız Yönetici rolüyle yapılır
+GEÇTİ D-5 aynı kullanıcı normal GİRİŞ yapabiliyor (dar yetki kırılmadı) — bakiye 9
+SONUÇ: 12 ✓ / 0 ✗

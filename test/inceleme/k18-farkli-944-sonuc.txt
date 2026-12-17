@@ -1,0 +1,29 @@
+# K18 — sipariş parkı (yetki daralması), gerçek istemci; KİP farkli; şablon den210y_m7g; 'siparis' bayrağı açık (yalnız k18_<pid> kopyası)
+  ✓ [açılış (s, satisGor)] true
+  ✓ [P1 düzenleme formu kaydedildi] true
+  ✓ [P1 yazma ağda kesildi] true
+  ✓ [P1 bekleyen defterde sipariş yazması var] true
+  ✓ [P1 sunucu değişmedi] "10|71717.17"
+  ✓ [P2 yeniden açılış (satisGor kaldırıldı)] true
+  · [P2 park kayıtları] ["bekleyen:park@<firma>/k18s@atolye.local~S#<damga>"]
+  ✓ [P2 eski bekleyen s'nin eski görmesi adına park edildi] true
+  ✓ [P2 canlı defterde sipariş bekleyeni yok] false
+  ✓ [P2 sunucu değişmedi] "10|71717.17"
+  ✓ [P3 ağ açılınca park GÖNDERİLMEDİ (sunucu 10)] "10|71717.17"
+  ✓ [P4 aynı siparişin ÖTEKİ kalemi düzenlendi] true
+  ✓ [P4 ks2 sunucuda 15, ks1 10] ["15|72727.27","10|71717.17"]
+  ✓ [P4 K18-B sunucuda 16 (başka cihaz)] "16|72727.27"
+  ✓ [P4 park duruyor (eski kayıt kaybolmadı)] true
+  ✓ [P5 yeniden açılış (satisGor geri)] true
+  · [P5 park kayıtları] []
+  · [P5 canlı defter] ["tanimlar:data"]
+  · [P5 inceleme] {"siparisler":{"k17-sat":"SURUM"}}
+  ✓ [P5 aynı siparişte farklı alan: sunucu değerleri korundu (ks1 10, ks2 15)] ["10|71717.17","15|72727.27"]
+  ✓ [P5 aynı sipariş incelemede (mevcut kural: sipariş sürümü kayıt düzeyinde)] "SURUM"
+  ✓ [P5 kullanıcının 12 değişikliği incelemede] 12
+  ✓ [P5 şerit: iki kalemde kendi değeri ile sunucu değeri (40: 12 / 10 · 41: 10 / 15), fiyat yok] [{"alan":"kalem İnceleme Bot · 1054 - Siyah/Vizon Yılan · 40: miktar","yerel":"12","sunucu":"10"},{"alan":"kalem İnceleme Bot · 1054 - Siyah/Vizon Yılan · 41: miktar","yerel":"10","sunucu":"15"}]
+  ✓ [P5 K18-B (başka kayıt) parkta değildi, sunucuda 16 aynen] "16|72727.27"
+  ✓ [KR168 reddi yok] []
+  ✓ [sayfa hatası yok] []
+
+# özet: geçen 22 · kalan 0

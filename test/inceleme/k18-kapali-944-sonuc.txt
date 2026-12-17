@@ -1,0 +1,30 @@
+# K18 — sipariş parkı (yetki daralması), gerçek istemci; KİP kapali; şablon den210y_m7g; 'siparis' bayrağı açık (yalnız k18_<pid> kopyası)
+  ✓ [açılış (s, satisGor)] true
+  ✓ [P1 düzenleme formu kaydedildi] true
+  ✓ [P1 yazma ağda kesildi] true
+  ✓ [P1 bekleyen defterde sipariş yazması var] true
+  ✓ [P1 sunucu değişmedi] "10|71717.17"
+  ✓ [P2 yeniden açılış (satisGor kaldırıldı)] true
+  · [P2 park kayıtları] ["bekleyen:park@<firma>/k18s@atolye.local~S#<damga>"]
+  ✓ [P2 eski bekleyen s'nin eski görmesi adına park edildi] true
+  ✓ [P2 canlı defterde sipariş bekleyeni yok] false
+  ✓ [P2 sunucu değişmedi] "10|71717.17"
+  ✓ [P3 ağ açılınca park GÖNDERİLMEDİ (sunucu 10)] "10|71717.17"
+  ✓ [P4 kartta gizli fiyat tohumu yok] []
+  ✓ [P4 yeni düzenleme formu açıldı ve kaydedildi] true
+  ✓ [P4 formda fiyat gizli (tohum yok)] []
+  ✓ [P4 YENİ fiziksel işlem sunucuya gitti: miktar 14, fiyat aynen (kilit yok)] "14|71717.17"
+  ✓ [P4 öteki kalem aynen] "10|72727.27"
+  ✓ [P4 park duruyor (eski kayıt kaybolmadı)] true
+  ✓ [P5 yeniden açılış (satisGor hâlâ kapalı)] true
+  · [P5 park kayıtları] ["bekleyen:park@<firma>/k18s@atolye.local~S#<damga>"]
+  · [P5 canlı defter] ["tanimlar:data"]
+  · [P5 inceleme] {}
+  ✓ [P5 yetki kapalı: park geri KONMADI] true
+  ✓ [P5 yetki kapalı: sunucu 14] "14|71717.17"
+  ✓ [P5 yetki kapalı: inceleme yok, canlı defterde sipariş yok] [0,false]
+  ✓ [P5 ekranda fiyat tohumu yok] []
+  ✓ [KR168 reddi yok] []
+  ✓ [sayfa hatası yok] []
+
+# özet: geçen 23 · kalan 0

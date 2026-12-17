@@ -1,0 +1,47 @@
+# K18 ÖNCE (1.744.943 paketi, düzeltmesiz) — tanı koşusu: istek izi + yerel defter. P5: PATCH surum=eq.2 (güncel sürüm) → 12, 14'ün üstüne yazıldı.
+# K18 — sipariş parkı (yetki daralması), gerçek istemci; şablon den210y_m7g; 'siparis' bayrağı açık (yalnız k18_<pid> kopyası)
+    REQ POST rpc/korumali_yaz {"p_tablo":"cariler","p_satirlar":[{"alanlar":{"id":"ekr-musteri","unvan":"Ekran Müşteri","tip":"Müşteri","telefon":null,"vergi_no":null,"adres":null,"para_birimi":"USD","resim":null,"barkod_kodu":null,"kod":1,"bagli_prosesler":[],"fiyat_grubu":null,"pasif":false},"kosul_surum":1,"ek_yama":{"__yz":"
+    REQ POST rpc/korumali_yaz {"p_tablo":"cariler","p_satirlar":[{"alanlar":{"id":"inc-musteri","unvan":"İnceleme Müşteri","tip":"Müşteri","telefon":null,"vergi_no":null,"adres":null,"para_birimi":"TRY","resim":null,"barkod_kodu":null,"kod":2,"bagli_prosesler":[],"fiyat_grubu":null,"pasif":false},"kosul_surum":1,"ek_yama":{"__yz
+    REQ POST rpc/korumali_yaz {"p_tablo":"cariler","p_satirlar":[{"alanlar":{"id":"zc-usta","unvan":"ZC Usta","tip":"Personel","telefon":null,"vergi_no":null,"adres":null,"para_birimi":"TRY","resim":null,"barkod_kodu":null,"kod":3,"bagli_prosesler":["Üretim"],"fiyat_grubu":null,"pasif":false},"kosul_surum":1,"ek_yama":{"__yz":"y
+  ✓ [açılış (s, satisGor)] true
+    REQ PATCH siparisler?id=eq.k17-sat&surum=eq.1&select=id {"id":"k17-sat","siparis_no":"K17-SAT","tip":"Satış","cari_id":"inc-musteri","tarih":"2026-12-17","teslim_tarihi":null,"durum":"Bekliyor","musteri_kodu":null,"defter_tercihi":"Genel","kayit_para_birimi":null,"kayit_kurlari":{},"ambalaj":null,"not_metni":null,"olusturuldu":null,"ek":{"paraBirimi":"TR
+    REQ PATCH siparisler?id=eq.k17-sat&surum=eq.1&select=id {"id":"k17-sat","siparis_no":"K17-SAT","tip":"Satış","cari_id":"inc-musteri","tarih":"2026-12-17","teslim_tarihi":null,"durum":"Bekliyor","musteri_kodu":null,"defter_tercihi":"Genel","kayit_para_birimi":null,"kayit_kurlari":{},"ambalaj":null,"not_metni":null,"olusturuldu":null,"ek":{"paraBirimi":"TR
+    REQ PATCH siparisler?id=eq.k17-sat&surum=eq.1&select=id {"id":"k17-sat","siparis_no":"K17-SAT","tip":"Satış","cari_id":"inc-musteri","tarih":"2026-12-17","teslim_tarihi":null,"durum":"Bekliyor","musteri_kodu":null,"defter_tercihi":"Genel","kayit_para_birimi":null,"kayit_kurlari":{},"ambalaj":null,"not_metni":null,"olusturuldu":null,"ek":{"paraBirimi":"TR
+    REQ PATCH siparisler?id=eq.k17-sat&surum=eq.1&select=id {"id":"k17-sat","siparis_no":"K17-SAT","tip":"Satış","cari_id":"inc-musteri","tarih":"2026-12-17","teslim_tarihi":null,"durum":"Bekliyor","musteri_kodu":null,"defter_tercihi":"Genel","kayit_para_birimi":null,"kayit_kurlari":{},"ambalaj":null,"not_metni":null,"olusturuldu":null,"ek":{"paraBirimi":"TR
+  ✓ [P1 düzenleme formu kaydedildi] true
+  ✓ [P1 yazma ağda kesildi] true
+    LS d1 {"bekleyen:yazim":"{\"siparisler\":{\"k17-sat\":{\"beklenen\":1,\"yz\":\"yz-mxqs3svu-3hsu4rl7\",\"oz\":\"57.h48cos.k5649m\",\"zaman\":1797464754426}}}","bekleyen:kayitlar":"{\"siparisler\":{\"ana\":{\"k17-sat\":\"yaz\"},\"cocuk\":{\"siparis_kalemleri\":{\"k17-ks1\":{\"t\":\"yaz\",\"p\":\"k17-sat\"},\"k17-ks2\":{\"t\":\"yaz\",\"p\":\"k17-sat\"}}}}}","bekleyen:inceleme":null}
+  ✓ [P1 bekleyen defterde sipariş yazması var] true
+  ✓ [P1 sunucu değişmedi] "10|71717.17"
+  ✓ [P2 yeniden açılış (satisGor kaldırıldı)] true
+    LS d2 {"bekleyen:yazim":null,"bekleyen:kayitlar":null,"bekleyen:inceleme":null}
+  · [P2 park kayıtları] ["bekleyen:park@<firma>/k18s@atolye.local~S#<damga>"]
+  ✓ [P2 eski bekleyen s'nin eski görmesi adına park edildi] true
+  ✓ [P2 canlı defterde sipariş bekleyeni yok] false
+  ✓ [P2 sunucu değişmedi] "10|71717.17"
+  ✓ [P3 ağ açılınca park GÖNDERİLMEDİ (sunucu 10)] "10|71717.17"
+  ✓ [P4 kartta gizli fiyat tohumu yok] []
+    REQ PATCH siparisler?id=eq.k17-sat&surum=eq.1&select=id {"id":"k17-sat","siparis_no":"K17-SAT","tip":"Satış","cari_id":"inc-musteri","tarih":"2026-12-17","teslim_tarihi":null,"durum":"Bekliyor","musteri_kodu":null,"defter_tercihi":"Genel","kayit_para_birimi":null,"kayit_kurlari":{},"ambalaj":null,"not_metni":null,"olusturuldu":null,"ek":{"paraBirimi":"TR
+    REQ POST rpc/alt_yaz {"p":{"siparis_kalemleri":{"satirlar":[{"id":"k17-ks1","siparis_id":"k17-sat","urun_id":"inc-bot","urun_ad":"İnceleme Bot","renk":"1054 - Siyah/Vizon Yılan","beden":"40","miktar":14,"karsilanan":0,"para_birimi":"TRY","birim":"çift","planlama":null,"ambalaj":null,"rezervasyonlar":[],"sira":0,"ek":{"r
+    REQ HEAD siparisler?select=id 
+    REQ HEAD siparis_kalemleri?select=id 
+  ✓ [P4 yeni düzenleme formu açıldı ve kaydedildi] true
+  ✓ [P4 formda fiyat gizli (tohum yok)] []
+  ✓ [P4 YENİ fiziksel işlem sunucuya gitti: miktar 14, fiyat aynen (kilit yok)] "14|71717.17"
+  ✓ [P4 öteki kalem aynen] "10|72727.27"
+    LS d4 {"bekleyen:yazim":"{}","bekleyen:kayitlar":"{}","bekleyen:inceleme":null}
+  ✓ [P4 park duruyor (eski kayıt kaybolmadı)] true
+    REQ PATCH siparisler?id=eq.k17-sat&surum=eq.2&select=id {"id":"k17-sat","siparis_no":"K17-SAT","tip":"Satış","cari_id":"inc-musteri","tarih":"2026-12-17","teslim_tarihi":null,"durum":"Bekliyor","musteri_kodu":null,"defter_tercihi":"Genel","kayit_para_birimi":null,"kayit_kurlari":{},"ambalaj":null,"not_metni":null,"olusturuldu":null,"ek":{"paraBirimi":"TR
+    REQ POST rpc/alt_yaz {"p":{"siparis_kalemleri":{"satirlar":[{"id":"k17-ks1","siparis_id":"k17-sat","urun_id":"inc-bot","urun_ad":"İnceleme Bot","renk":"1054 - Siyah/Vizon Yılan","beden":"40","miktar":12,"karsilanan":0,"fiyat":71717.17,"para_birimi":"TRY","birim":"çift","planlama":null,"ambalaj":null,"rezervasyonlar":[],
+    REQ HEAD siparisler?select=id 
+    REQ HEAD siparis_kalemleri?select=id 
+  ✓ [P5 yeniden açılış (satisGor geri)] true
+    LS d5 {"bekleyen:yazim":"{}","bekleyen:kayitlar":"{}","bekleyen:inceleme":null}
+  · [P5 park kayıtları] []
+  · [P5 canlı defter] ["tanimlar:data"]
+  · [P5 sunucudaki son değer (12 = eski park yeni yazmanın üstüne yazdı; 14 = park gönderilmedi / birleşmedi)] "12|71717.17"
+  ✓ [P5 fiyat aynen] "71717.17"
+  ✓ [P5 kayıp yok: eski yazma ya sunucuda (12) ya parkta ya canlı defterde] true
+  ✓ [KR168 reddi yok] []
+  ✓ [sayfa hatası yok] []
+# özet: geçen 21 · kalan 0

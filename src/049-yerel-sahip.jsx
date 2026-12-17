@@ -334,6 +334,12 @@ function bekleyenDemetiDoluMu() {
 
 // PARK İLKELLERİ (937'de bekleyenSahiplikUygula'dan ayrıldı; davranış aynı). Park: canlı demetin içerik kopyası → park kaydı → canlı defter
 // → canlı içerik (Tanımlar canlıda kalır). Geri koyma: içerik → defter → park kaydı silinir → park içerikleri silinir.
+// İNCELEME ŞERİDİ HABERİ (1.744.944, K18 P6 ölçümü): `bekleyen:inceleme` demetin parçasıdır; park / geri koyma onu yerel depoda değiştirir ama
+// 100'deki şerit durumu (`incelemeKayitlari`) açılışta bir kez okunur. Haber verilmezse yetki daralınca park edilen kaydın şeridi (sebep, yerel
+// kopya karşılaştırması) eski durumla ekranda kalıyordu. Her park / geri koymadan sonra şerit yerel depodaki güncel hâle çekilir.
+function _incelemeHaberVer() {
+  try { if (window.__incelemeDegisti && typeof incelemeOku === "function") window.__incelemeDegisti(incelemeOku()); } catch (e) { /* */ }
+}
 async function _demetiParkEt(firma, sahip) {
   const goruntu = {}; BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { goruntu[a] = _lsOku(a); });
   const damga = `${Date.now()}`;
@@ -355,6 +361,24 @@ async function _demetiParkEt(firma, sahip) {
     try { await window.storage.delete(a); } catch (e) { /* kaldırılamazsa önbellek olarak kalır — içerik parkta da var */ }
   }
   try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti({}); } catch (e) { /* */ }
+  _incelemeHaberVer();
+}
+// PARK DÖNÜŞÜNDE BEKLENEN SÜRÜM (1.744.944, K-E4-1 — kullanıcı, 17 Aralık: "Park dönüşünde mevcut sürüm/alan karşılaştırmalı yazma
+// korumasını kullan. Yeni bir çakışma sistemi kurma. … Yetki geri gelmesi, eski kaydı koşulsuz yazma izni sayılmasın."). Park, yazım
+// defterini (`bekleyen:yazim`: kayıt başına son denemenin BEKLENEN sürümü + yazım kimliği) demetle birlikte taşır; ama mali park bulut
+// okunduktan SONRA geri konur (090: `supabasedenOku` → `yerelMaliSahiplikUygula`) — sürüm haritası o anda buluttan GÜNCEL sürümle
+// yüklenmiş, 025 `bekleyenSurumleriUygula` (yükleme anında çalışır) geri konan kaydı hiç görmemiştir. Sonuç (K18 P5 ölçümü, 943): eski
+// park `surum=eq.<güncel>` koşuluyla gitti, aradaki daha yeni 14 değeri 12 ile ezildi. Burada geri koymanın hemen ardından aynı mevcut işlev
+// çağrılır: defterde "yaz" olan kaydın beklenen sürümü geri konur → koşullu yazma sunucu aradan değiştiyse tutmaz, 040 yazım kimliğine
+// bakar (kendi yanıtı kaybolmuş yazmamızsa benimser), değilse gerçek çakışmadır: kayıt "inceleme gerekiyor"a alınır, sunucudaki değer
+// korunur, yerel hâl incelemede yedeklenir. Başka kayıtlar olağan yoldan gider. Saf değil (sürüm haritası); geri konan defter yoksa 0.
+function parkSurumleriniUygula() {
+  let n = 0;
+  try {
+    const d = typeof yazimKayitlariOku === "function" ? yazimKayitlariOku() : {};
+    Object.keys(d || {}).forEach((t) => { n += bekleyenSurumleriUygula(t) || 0; });
+  } catch (e) { /* yazım defteri okunamazsa sürüm haritası olduğu gibi kalır — hata yukarı çıkmaz, geri koyma geçerli */ }
+  return n;
 }
 async function _parkiGeriKoy(pa, sahip) {
   const damga = pa.slice(pa.lastIndexOf("#") + 1);
@@ -367,6 +391,8 @@ async function _parkiGeriKoy(pa, sahip) {
   Object.entries(p.defter || {}).forEach(([a, v]) => { if (BEKLEYEN_DEMET_ANAHTARLARI.includes(a) && v != null) window.localStorage.setItem(a, v); });
   window.localStorage.removeItem(pa);
   for (const a of (p.icerik || [])) { try { await window.storage.delete(_parkIcerikAnahtari(a, sahip, damga)); } catch (e) { /* */ } }
+  parkSurumleriniUygula();
+  _incelemeHaberVer();
   try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti(bekleyenYazmalariOku()); } catch (e) { /* */ }
   return true;
 }
@@ -425,6 +451,8 @@ async function _parkiBirlestirerekGeriKoy(pa, sahip) {
   Object.entries(b.defter).forEach(([a, v]) => { if (v != null) window.localStorage.setItem(a, v); });
   window.localStorage.removeItem(pa);
   for (const a of (p.icerik || [])) { try { await window.storage.delete(_parkIcerikAnahtari(a, sahip, damga)); } catch (e) { /* */ } }
+  parkSurumleriniUygula();
+  _incelemeHaberVer();
   try { if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti(bekleyenYazmalariOku()); } catch (e) { /* */ }
   return { tamam: true, cakisma: [] };
 }

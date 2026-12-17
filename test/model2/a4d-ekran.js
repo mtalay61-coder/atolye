@@ -574,12 +574,42 @@ async function cGrup() {
 async function sGrup() {
   console.log("\n── S — ortak cihaz: m44onay'ın belirsiz kesinleştirmesi m44onay2'ye gösterilmez / gönderilmez");
   const z = izci();
-  const x = await ac("on", { mudahale: z.mudahale }); const s = x.sayfa;
+  const x = await ac("on", { mudahale: z.mudahale, oturumBirKez: true }); const s = x.sayfa;
   const cikisGiris = async (a) => {
     await s.evaluate(() => { const b = document.querySelector('[title="Çıkış Yap"]'); if (b) b.click(); });
     await bekle(s, 2500);
+    // 1.744.926+: çıkış sayfayı YENİDEN YÜKLER (049 sahiplik). Sınama düzeneği uygulamayı goto'dan sonra elle bağladığı için yeni belge boş
+    // kalır → menü de giriş formu da yoksa uygulama yeniden bağlanır (ortak-ekran `yenile` / o4 `basla` ile aynı). Ürün davranışı değişmez.
+    for (let i = 0; i < 2; i++) {
+      // Yalnız kök GERÇEKTEN boşken (çocuk yok): "Yükleniyor…" çizen köke ikinci kök açmak React'te removeChild hatası verir (ilk koşu).
+      const bos = await s.evaluate(() => !!window.__App && !!document.getElementById("kok") && !document.getElementById("kok").childElementCount).catch(() => false);
+      if (!bos) break;
+      await s.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); }).catch(() => {});
+      await bekle(s, 2500);
+    }
+    // Yeniden bağlanan uygulama "Yükleniyor…"dan giriş formuna birkaç saniyede geçer (ilk koşu: 2,5 sn'de hâlâ yükleniyordu) — en çok 20 sn.
+    for (let i = 0; i < 40; i++) {
+      if ((await s.locator('input[type="password"]:visible').count()) || (await s.locator("[data-nav]").count())) break;
+      await bekle(s, 500);
+    }
     const formVar = (await s.locator('input[type="password"]:visible').count()) > 0;
     await girisYap(s, ekranAdi(a)); await bekle(s, 1500);
+    // Giriş de sayfayı yeniden yükleyebilir (049: başka kullanıcının mali kopyası park edilince / kendi parkı geri konunca — BİLEREK).
+    // o4 `yuklenmeyiBekle` kalıbı: kök iki bakışta boşsa yeniden bağla, giriş formu dönerse yeniden gir, menü gelince dur (en çok 30 sn).
+    for (let i = 0, bos = 0; i < 30; i++) {
+      const d = await s.evaluate(() => ({ menu: !!document.querySelector("[data-nav]"), yuk: document.body.innerText.includes("Yükleniyor"),
+        sifre: [...document.querySelectorAll('input[type="password"]')].some((x) => x.offsetParent !== null),
+        bosKok: !!window.__App && !!document.getElementById("kok") && !document.getElementById("kok").childElementCount })).catch(() => ({}));
+      if (d.menu && !d.yuk) break;
+      if (d.sifre) { await girisYap(s, ekranAdi(a)); continue; }
+      bos = d.bosKok ? bos + 1 : 0;
+      if (bos >= 2) { bos = 0; await s.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); }).catch(() => {}); }
+      await bekle(s, 1000);
+    }
+    if (process.env.A4E_IZ) console.log("   [iz cikisGiris]", a, "form", formVar, "|", JSON.stringify(await s.evaluate(() => ({ oturum: (JSON.parse(localStorage.getItem("atolye:oturum") || "{}").email || "-"),
+      kova: Object.keys(localStorage).filter((k) => k.startsWith("stk2:hakedis-duzeltme-belirsiz")),
+      inceleme: Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("bekleyen:inceleme") || "{}")).map(([t, x]) => [t, Object.entries(x || {}).map(([id, v]) => `${id}:${v.kod}:${(v.ileti || "").slice(0, 60)}`)])),
+      defter: Object.keys(JSON.parse(localStorage.getItem("bekleyen:yazma") || "{}")), park: Object.keys(localStorage).filter((k) => k.startsWith("bekleyen:park@")).map((k) => k.replace(/@[^/]*\//, "@<f>/")), ekran: document.body.innerText.replace(/\s+/g, " ").slice(0, 120) })).catch((e) => e.message)));
     return formVar;
   };
   try {

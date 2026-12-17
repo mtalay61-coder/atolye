@@ -13,7 +13,9 @@ const kullaniciEpostasi = (ad) => String(ad).toLowerCase().replace(/[çğıiöş
 // `adres` (5 Aralık): uygulamayı file:// yerine https TEST_KOK'tan aç. file:// kökeninde Chromium yeniden yüklemede yerel depo
 // yazmalarını düşürebiliyor (ortak.js uygulamaAc notu); yeniden yükleme sonrası yerel depoyu ölçen senaryolar bunu kullanır.
 // `kilit` (14 Aralık, A4-1E çevrimdışı sınaması): uygulamanın çevrimdışı kilidi AÇIK kalır (varsayılan: testlerde kapalı, ortak.js).
-async function ekranAc(veritabani, { mudahale = null, kullanici = "Ali", adres = null, kilit = false } = {}) {
+// `oturumBirKez` (17 Aralık, a4de S — kullanıcı değişimi): sahte oturum sekmede YALNIZ İLK yüklemede konur. Varsayılanda her yüklemede yeniden
+// konuyordu → uygulama (049) girişte sayfayı yeniden yükleyince oturum İLK kullanıcıya dönüyor, kullanıcı değişimi ölçülemiyordu.
+async function ekranAc(veritabani, { mudahale = null, kullanici = "Ali", adres = null, kilit = false, oturumBirKez = false } = {}) {
   const eposta = kullanici === "Ali" ? EPOSTA : kullaniciEpostasi(kullanici);
   const k = kopruKur({ veritabani });
   const ayar = (await k.sorgu("select row_to_json(a) as r from public.stk_ayar a"))[0].r;
@@ -22,7 +24,10 @@ async function ekranAc(veritabani, { mudahale = null, kullanici = "Ali", adres =
   const hatalar = [];
   const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, cevrimdisiKilidi: kilit, stkAyar: async () => (await k.sorgu("select row_to_json(a) as r from public.stk_ayar a"))[0].r, adres, onceRota: async (s) => {
     // gerçek API kipinde (KOPRU_SUPABASE) sahte oturum KONMAZ: giriş ekrandan, gerçek Auth hesabıyla yapılır (girisYap)
-    if (!process.env.KOPRU_SUPABASE) await s.addInitScript((e) => { localStorage.setItem("atolye:oturum", JSON.stringify({ erisim: `yerel-test:${e}`, yenileme: `yerel-test:${e}`, sonaErme: Date.now() + 864e5, email: e })); }, eposta);
+    if (!process.env.KOPRU_SUPABASE) await s.addInitScript(([e, birKez]) => {
+      if (birKez) { if (sessionStorage.getItem("__oturum_tohum")) return; sessionStorage.setItem("__oturum_tohum", "1"); }
+      localStorage.setItem("atolye:oturum", JSON.stringify({ erisim: `yerel-test:${e}`, yenileme: `yerel-test:${e}`, sonaErme: Date.now() + 864e5, email: e }));
+    }, [eposta, oturumBirKez]);
     await k.bagla(s);
     // senaryonun ağ müdahalesi (yanıt kaybı, istek tekrarı) köprüden SONRA kaydedilir → önce o denenir
     if (mudahale) await mudahale(s, k);

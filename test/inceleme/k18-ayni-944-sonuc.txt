@@ -1,0 +1,38 @@
+# K18 — sipariş parkı (yetki daralması), gerçek istemci; KİP ayni; şablon den210y_m7g; 'siparis' bayrağı açık (yalnız k18_<pid> kopyası)
+  ✓ [açılış (s, satisGor)] true
+  ✓ [P1 düzenleme formu kaydedildi] true
+  ✓ [P1 yazma ağda kesildi] true
+  ✓ [P1 bekleyen defterde sipariş yazması var] true
+  ✓ [P1 sunucu değişmedi] "10|71717.17"
+  ✓ [P2 yeniden açılış (satisGor kaldırıldı)] true
+  · [P2 park kayıtları] ["bekleyen:park@<firma>/k18s@atolye.local~S#<damga>"]
+  ✓ [P2 eski bekleyen s'nin eski görmesi adına park edildi] true
+  ✓ [P2 canlı defterde sipariş bekleyeni yok] false
+  ✓ [P2 sunucu değişmedi] "10|71717.17"
+  ✓ [P3 ağ açılınca park GÖNDERİLMEDİ (sunucu 10)] "10|71717.17"
+  ✓ [P4 kartta gizli fiyat tohumu yok] []
+  ✓ [P4 yeni düzenleme formu açıldı ve kaydedildi] true
+  ✓ [P4 formda fiyat gizli (tohum yok)] []
+  ✓ [P4 YENİ fiziksel işlem sunucuya gitti: miktar 14, fiyat aynen (kilit yok)] "14|71717.17"
+  ✓ [P4 öteki kalem aynen] "10|72727.27"
+  ✓ [P4 park duruyor (eski kayıt kaybolmadı)] true
+  ✓ [P5 yeniden açılış (satisGor geri)] true
+  · [P5 park kayıtları] []
+  · [P5 canlı defter] ["tanimlar:data"]
+  · [P5 inceleme] {"siparisler":{"k17-sat":"SURUM"}}
+  ✓ [P5 sunucudaki güncel değer KORUNDU (14), fiyat aynen] "14|71717.17"
+  ✓ [P5 park kaydı incelemede: SURUM] "SURUM"
+  ✓ [P5 kullanıcının 12 değişikliği kaybolmadı (inceleme yedeği)] 12
+  ✓ [P5 park artık yok (inceleme tutuyor)] []
+  · [P5 inceleme satırı metni] "Siparişler · Bu cihazda bekleyen kayıt (siparisler k17-sat) sunucuda başka bir cihazda değişmiş (beklenen sürüm 1, sunucuda 2); başkasının değişikliğinin üzerine yazılmadı. 17.12.2026 00:07 Bu cihazdaki değişiklik gönderilemeden kayıt başka bir cihazda değişti. Değişiklik kaydın eski hâline göre yapıldığı için aynı deneme geçmez: başkasının değişikliğinin üzerine yazılmaz (bu yüzden \"Yeniden dene\" yok). Yerel hâli bırak dendiğinde bu cihazdaki gönderilmemiş değişiklik uygulanmaz (kopyası günlüğe saklanır) ve kayıt sunucudaki hâliyle açılır. Bıraktıktan sonra sunucudaki hâli kontrol edin; değiş"
+  ✓ [P5 şerit: kendi değişikliği ile sunucu değeri] [{"alan":"kalem İnceleme Bot · 1054 - Siyah/Vizon Yılan · 40: miktar","yerel":"12","sunucu":"14"}]
+  ✓ [P5 sürüm 3 değil (eski park ikinci kez yazmadı)] "2"
+  ✓ [P6 yeniden açılış (satisGor yine kaldırıldı)] true
+  ✓ [P6 inceleme şeridi görünmüyor] 0
+  ✓ [P6 incelemedeki kayıt demetle park edildi (silinmedi)] [0,true]
+  ✓ [P6 ekranda fiyat tohumu yok] []
+  ✓ [P6 sunucu 14] "14|71717.17"
+  ✓ [KR168 reddi yok] []
+  ✓ [sayfa hatası yok] []
+
+# özet: geçen 30 · kalan 0

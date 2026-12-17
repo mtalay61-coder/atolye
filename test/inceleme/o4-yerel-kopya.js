@@ -17,7 +17,7 @@
 //   D  Çevrimdışı açılış: oturum hic, ağ yok, cihazdaki kopya Yönetici'nin → içerik GÖSTERİLMEZ (veri kilidi "başka kullanıcının yerel
 //      kopyası" ya da giriş ekranı — ölçülen yazılır), ekranda fiyat yok, kopya üstüne yazılmaz.
 //   O4_BAYRAK=0: bayrak kapalı karşılaştırma kipi (yukarıda). O4_HTML: başka bir test.html (ör. 1.744.924 — önce/sonra).
-// Kullanım: cd test && node derle.js && node paket-test.js && node inceleme/o4-yerel-kopya.js   (PGHOST/PGUSER; O4_SABLON vars. den210_m70a)
+// Kullanım: cd test && node derle.js && node paket-test.js && node inceleme/o4-yerel-kopya.js   (PGHOST/PGUSER; varsayılan taze kur.sh tabanı; O4_SABLON=<taban> eski yol)
 "use strict";
 const path = require("path");
 const { execSync } = require("child_process");
@@ -25,7 +25,11 @@ const { kopruKur } = require("../gercek-pg-kopru.js");
 const O = require("../ortak.js");
 const { girisYap } = require("../ekran/ortak-ekran.js");
 
-const SABLON = process.env.O4_SABLON || "den210_m70a";
+// TABAN (17 Aralık, K-E6-1 — kullanıcı: "şablonun kaybolması kapanış kanıtı değildir. Mevcut temiz kurulum ve HTTPS düzeneğiyle ilgili dar
+// ölçümü yeniden kur."): varsayılan TAZE KURULUM (stok-v2/temiz-kurulum/kur.sh; M7-0b1 dahil güncel zincir). Eski yol yalnız O4_SABLON
+// verilirse: şablon kopyası + M7-0b1 paketi (kur.sh tabanına paket YENİDEN uygulanmaz — daha yeni işlevleri eski sürümle ezerdi).
+const SABLON = process.env.O4_SABLON || "";
+const KUR = path.join(__dirname, "..", "..", "stok-v2", "temiz-kurulum", "kur.sh");
 // O4_BAYRAK=0: bayrak KAPALI karşılaştırma kipi — beklenen, 1.744.924 davranışının AYNEN sürmesi (049 hiç çalışmaz: etiket/park yok; fiyat
 // gizliliği yok). Önceden var olan "başka kullanıcının bekleyen yazması yeni oturumla gider" davranışı bu kipte ölçülüp AÇIK olarak yazılır.
 const BAYRAK = process.env.O4_BAYRAK !== "0";
@@ -60,8 +64,14 @@ const not = (s) => { satirlar.push(s); console.log(s); };
 const bul = (metin) => TOHUM.filter((t) => new RegExp(`(^|[^0-9])${t.replace(".", "\\.")}(0*)([^0-9]|$)`).test(metin));
 
 function kur() {
-  execSync(`${PSQL} -d postgres -c ${JSON.stringify(`create database ${DB} template ${SABLON}`)}`);
-  execSync(`${PSQL} -d ${DB} -v ON_ERROR_STOP=1 -f ${PAKET}`);
+  if (SABLON) {
+    execSync(`${PSQL} -d postgres -c ${JSON.stringify(`create database ${DB} template ${SABLON}`)}`);
+    execSync(`${PSQL} -d ${DB} -v ON_ERROR_STOP=1 -f ${PAKET}`);
+  } else {
+    execSync(`${KUR} ${DB}`, { env: { ...process.env, YONETICI_EPOSTA: K.yon.eposta }, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 });
+    // kur.sh üç bayrağı da açar; o4 yalnız ÜRÜN gizliliğinin cihaz kopyasını ölçer (ilk tasarım) → cari/sipariş kapalı, ürün BAYRAK'a göre.
+    sql(`select public.mali_gizlilik_ayarla('cari', false); select public.mali_gizlilik_ayarla('siparis', false); select public.mali_gizlilik_ayarla('urunler', ${BAYRAK})`);
+  }
   sql(`update public.tanimlar set veri = jsonb_set(jsonb_set(veri, '{kullanicilar}', ${j(Object.values(K))}::jsonb), '{girisAktifMi}', 'true') where id='tekil'`);
   sql(`insert into public.urunler (id, ad, kategori, alis_fiyati, satis_fiyati, fiyat_kurallari, ek) values
     (${tirnak(P1.id)}, ${tirnak(P1.ad)}, ${tirnak(P1.kategori)}, ${P1.alis_fiyati}, ${P1.satis_fiyati}, ${j(P1.fiyat_kurallari)}::jsonb, ${j(P1.ek)}::jsonb)`);
@@ -132,7 +142,7 @@ const basla = async (s) => {
 
 (async () => {
   kur();
-  not(`o4-yerel-kopya · veritabanı ${DB} (şablon ${SABLON} + M7-0b1, bayrak AÇIK yalnız bu kopyada)`);
+  not(`o4-yerel-kopya · veritabanı ${DB} (${SABLON ? `şablon ${SABLON} + M7-0b1` : "taze kurulum kur.sh"}; ürün bayrağı ${BAYRAK ? "AÇIK" : "KAPALI"}, cari/sipariş kapalı; adres ${O.TEST_KOK ? "HTTPS TEST_KOK" : "atolye-test.invalid"})`);
   const k = kopruKur({ veritabani: DB });
   const istekler = [];
   let urunYazmaDusur = false;

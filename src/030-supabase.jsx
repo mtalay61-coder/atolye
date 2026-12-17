@@ -732,6 +732,67 @@ function incelemeSil(tablo, satirId) {
 }
 function incelemedekiSatirlar(tablo) { return new Set(Object.keys(incelemeOku()[tablo] || {})); }
 
+// İNCELEME KARŞILAŞTIRMASI (1.744.944, K-E4-1 — kullanıcı, 17 Aralık: "İncelemede kullanıcıya kendi değişikliğiyle güncel sunucu değeri
+// gösterilsin; güncel yetkisinin görmesine izin vermediği alan açılmasın."). SÜRÜM çakışmasında (040) bu cihazın kaydı incelemede
+// yedeklenir (`kayit`, 040 `incelemeKayitYedekle`); ekran o arada sunucu hâline döner (100 değişiklik yoklaması — K18 P5'te ölçüldü:
+// kart 14 gösterdi). Bu işlev ikisini alan alan karşılaştırır. YENİ BİR ÇAKIŞMA / BİRLEŞTİRME KURALI DEĞİLDİR: hiçbir şey yazmaz, yalnız
+// şeritte gösterilecek satırları üretir. Saf (birim-inceleme-karsilastirma).
+//   · `maliGorur` false → fiyat / tutar türü alanlar HİÇ karşılaştırılmaz (değer de, "farklı" bilgisi de çıkmaz — fark bilgisi de gizli
+//     değer hakkında bilgi olurdu); `gizliVar` true döner, şerit tek bir "görme yetkiniz olmayan alanlar gösterilmez" notu yazar.
+//   · Kayıtta (iki yandan biri) `gizliAlanlar` / `gizli_alanlar` ile işaretli alan da aynı biçimde atlanır (sunucu o alanı bu kullanıcıya
+//     göstermedi); sipariş kaleminde sunucu adı "fiyat", istemci adı "birimFiyat".
+//   · Sipariş kalemleri kimlikle eşlenir (miktar, renk, beden…); başka alt listeler (varyant, hareket) yalnız "liste farklı" der.
+// Döner { satirlar: [{ alan, yerel, sunucu }], gizliVar }.
+const INCELEME_MALI_ALANLAR = new Set(["birimFiyat", "fiyat", "alisFiyati", "satisFiyati", "tutar", "bakiye", "maas", "ucret", "fiyatKurallari",
+  "prosesUcretleri", "kdvTutari", "araToplam", "genelToplam", "toplam"]);
+const INCELEME_ATLA = new Set(["id", "surum", "guncellendi", "guncelleme", "degistiren", "degistirmeZamani", "zaman", "sonGuncelleme", "gizliAlanlar",
+  "gizli_alanlar", "rezervasyonlar", "sira", "siparisId", "renkId", "olcuId", "__k", "__yz", "kapakResmi", "renkResimleri"]);
+function incelemeKarsilastirmasi(tablo, yerel, sunucu, maliGorur) {
+  const satirlar = [];
+  let gizliVar = false;
+  const gizliKume = (k) => new Set([...(Array.isArray(k && k.gizliAlanlar) ? k.gizliAlanlar : []), ...(Array.isArray(k && k.gizli_alanlar) ? k.gizli_alanlar : [])]);
+  const yaz = (v) => {
+    if (v === undefined || v === null || v === "") return "boş";
+    const m = typeof v === "object" ? JSON.stringify(v) : String(v);
+    return m.length > 40 ? `${m.slice(0, 37)}…` : m;
+  };
+  const ad = (a) => (typeof DEGISIM_ALAN !== "undefined" && DEGISIM_ALAN[a] && DEGISIM_ALAN[a].ad) || (a === "not" ? "not" : a === "miktar" ? "miktar" : a);
+  // EŞİTLİK BİÇİMDEN BAĞIMSIZ (K18 ölçümü, 17 Aralık): aynı boş kur nesnesi bir tarafta nesne `{}`, öteki tarafta metin "{}" (jsonb'nin metin
+  // dönüşü) geliyordu → şeritte "{} · {}" diye sahte fark. JSON görünümlü metin çözülür, boş nesne/liste/metin "boş" sayılır, anahtarlar sıralanır.
+  const nrm = (v) => {
+    if (typeof v === "string" && /^\s*[[{]/.test(v)) { try { v = JSON.parse(v); } catch (e) { /* metin olarak kalır */ } }
+    if (v === undefined || v === null || v === "") return null;
+    if (Array.isArray(v)) return v.length ? v.map(nrm) : null;
+    if (typeof v === "object") { const ks = Object.keys(v).filter((k) => v[k] !== undefined).sort(); return ks.length ? ks.map((k) => [k, nrm(v[k])]) : null; }
+    return v;
+  };
+  const ayni = (x, y) => JSON.stringify(nrm(x)) === JSON.stringify(nrm(y));
+  const karsilastir = (onEk, y, s) => {
+    const g = new Set([...gizliKume(y), ...gizliKume(s)]);
+    if (g.has("fiyat")) g.add("birimFiyat");
+    new Set([...Object.keys(y || {}), ...Object.keys(s || {})]).forEach((a) => {
+      if (INCELEME_ATLA.has(a) || a === "kalemler") return;
+      if ((INCELEME_MALI_ALANLAR.has(a) && !maliGorur) || g.has(a)) { gizliVar = true; return; }
+      const yv = (y || {})[a]; const sv = (s || {})[a];
+      if (ayni(yv, sv)) return;
+      if (Array.isArray(yv) || Array.isArray(sv)) { satirlar.push({ alan: `${onEk}${ad(a)}`, yerel: "liste farklı", sunucu: "liste farklı" }); return; }
+      satirlar.push({ alan: `${onEk}${ad(a)}`, yerel: yaz(yv), sunucu: yaz(sv) });
+    });
+  };
+  karsilastir("", yerel, sunucu);
+  if (tablo === "siparisler") {
+    const ym = new Map(((yerel && yerel.kalemler) || []).filter((k) => k && k.id != null).map((k) => [String(k.id), k]));
+    const sm = new Map(((sunucu && sunucu.kalemler) || []).filter((k) => k && k.id != null).map((k) => [String(k.id), k]));
+    const etiket = (k) => `kalem ${[k.urunAd, k.renk, k.beden].filter(Boolean).join(" · ") || k.id}: `;
+    new Set([...ym.keys(), ...sm.keys()]).forEach((id) => {
+      const y = ym.get(id); const s = sm.get(id);
+      if (!y || !s) { satirlar.push({ alan: etiket(y || s).replace(/: $/, ""), yerel: y ? "var" : "yok", sunucu: s ? "var" : "yok" }); return; }
+      karsilastir(etiket(y), y, s);
+    });
+  }
+  return { satirlar, gizliVar };
+}
+
 // Anahtar başına yazma sayacı (v1.569.0): kuyrukta bekleyen ESKİ bir yazmanın birleşik hâli, arada yapılmış daha yeni
 // yerel kaydın üstüne yazılmasın.
 const _tekilSayac = {};

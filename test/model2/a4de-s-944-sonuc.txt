@@ -1,0 +1,12 @@
+A4-4E ekran sınaması (Hakediş düzeltme + talep) — gruplar S; şablon tk_birlesik_m70a
+
+── S — ortak cihaz: m44onay'ın belirsiz kesinleştirmesi m44onay2'ye gösterilmez / gönderilmez
+✓ H4E-14a m44onay: ulaşmayan kesinleştirme → belirsiz kayıt onun kovasında; fiş yok — Sonuç belirsiz: sunucu yanıtı gelmedi, işlem yapılmış OLABİLİR. Yeniden göndermeyin — "Sonucu doğrula" aynı işlem kimliğini (hzk-mxqt7xs9-wti0) ve aynı içeriği kullanır.
+   [iz cikisGiris] on2 form true | {"oturum":"m44onay2@atolye.local","kova":["stk2:hakedis-duzeltme-belirsiz@mqdgucoomgqcvhvgixbl/m44onay@atolye.local"],"inceleme":{},"defter":["cari:data","tanimlar:data"],"park":["bekleyen:park@<f>/m44onay@atolye.local#1797466633282"],"ekran":"Atölye ERP Anasayfa Depo Üretim Planlama Siparişler Finans ? Buluta gönderilemeyen kayıt var: Cari kartları — inceleme g"}
+✓ H4E-14b aynı cihazda m44onay2: öteki kullanıcının kaydı (istek kimliği) GÖSTERİLMEDİ, şerit yok, kendi kovası boş; açılışta yazma / sonuç isteği gitmedi; kendi ekranı kilitsiz (Kesinleştir açık) — form true kb null
+   [iz cikisGiris] on form true | {"oturum":"m44onay@atolye.local","kova":["stk2:hakedis-duzeltme-belirsiz@mqdgucoomgqcvhvgixbl/m44onay@atolye.local"],"inceleme":{},"defter":["cari:data","tanimlar:data"],"park":["bekleyen:park@<f>/m44onay2@atolye.local#1797466645682"],"ekran":"Atölye ERP Anasayfa Depo Üretim Planlama Siparişler Finans ? Buluta gönderilemeyen kayıt var: Cari kartları (5×) Tanımla"}
+✓ H4E-14c m44onay'a dönüş: kayıt aynen; «Sonucu doğrula» AYNI istek + gövdeyle bir kez yazdı → ok; TEK fiş — Düzeltme kesinleşti (Miktar eksi) (işlem kimliği hzk-mxqt7xs9-wti0).
+✓ H4E-14d sayfa hatası yok
+✓ H4E-SON düzeltme + mali + hakediş denetim görünümleri 0 satır; A1–A3 denetimleri temiz — [] [] [] 
+
+SONUÇ: 5 ✓ / 0 ✗ (42 sn)

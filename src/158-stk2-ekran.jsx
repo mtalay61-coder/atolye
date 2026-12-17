@@ -83,7 +83,7 @@ const STK2_A2_ISLEM = {
 // Fiş geri alma anahtarları (sunucu `stk2_geri_al` ile aynı): her türde stok·silme + türe özgü anahtar. Ayrılmış TRF'nin ek anahtarını
 // (ayirma) ekran fişten bilemez; sunucu reddi aynen gösterilir. Gizlemek güvenlik değildir — sunucu yine 42501 verir.
 const STK2_GERI_EK_YETKI = { ALG: "mal_kabul", YOL: "mal_kabul", YCZ: "mal_kabul", AYR: "ayirma", COZ: "ayirma", DEV: "devir", SEV: "sevk" };
-const STK2_TUR_ALAN = { GIR: "giris", CIK: "cikis", TRF: "transfer" };
+const STK2_TUR_ALAN = { GIR: "giris", CIK: "cikis", TRF: "transfer", ACL: "acilis" };   // ACL: sunucu (M1) birim kullanımı "acilis"
 
 function stk2BelirsizOku() {
   try { const x = JSON.parse(window.localStorage.getItem(stk2SahipliAnahtar(STK2_BELIRSIZ_ANAHTAR)) || "null"); return x && x.istek && x.govde ? x : null; }
@@ -272,7 +272,7 @@ function Stk2Ileti({ ileti, onKapat }) {
   );
 }
 
-function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
+function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast, yonetici }) {
   const yetki = (modul, islem) => (typeof kullaniciYetkisiVar === "function" ? kullaniciYetkisiVar(modul, islem) : true);
   const tanimYetki = yetki("tanimlar", "duzenleme") || yetki("stok", "duzenleme");
   const tanimSilYetki = yetki("tanimlar", "silme") || yetki("stok", "silme");
@@ -521,6 +521,11 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
   const sekmeler = a2
     ? [["fis", "Yeni fiş"], ["kabul", "Mal kabul"], ["bekleyen", "Bekleyenler"], ["ihtiyac", "İhtiyaçlar (ayırma)"], ...(sevkSekme ? [["sevk", "Satış sevki"]] : []), ...(faturaSekme ? [["fatura", "Faturalar"]] : []), ...(a3 ? [["recete", "Reçete doğrulama"], ["uretim", "Üretime başlat"], ["isver", "İşi Ver"], ["teslim", "Teslim Al"], ["malzeme", "Malzeme hesabı"], ["utanim", "Üretim tanımları"]] : []), ...(a3 && m4 && yetki("ucret", "gor") ? [["ucret", "Ücret önerileri"], ["utanimu", "Ücret tanımları"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["uacik", "Ücreti açık teslimler"]] : []), ...(a3 && m4 && iscBelge && (yetki("ucret", "gor") || yetki("ucret", "tamamla") || yetki("ucret", "ucretsiz_dogrula")) ? [["iscilik", "İşçilik kayıtları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "hazirla") && yetki("ucret", "gor") ? [["hhazirla", "Hakediş taslağı"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "sinif_yonet") ? [["hsinif", "Ücretlendirme sınıfları"]] : []), ...(a3 && m4 && iscBelge && yetki("hakedis", "onayla") && yetki("ucret", "gor") ? [["honay", "Hakediş onayı"]] : []), ...(hkzSekme ? [["hduzelt", "Hakediş düzeltme"]] : []), ["fisler", "Fişler"], ["bakiye", "Depo durumu"], ["tanim", "Tanımlar"]]
     : [["fis", "Yeni fiş"], ["fisler", "Fişler"], ["bakiye", "Depo bakiyesi"], ["tanim", "Tanımlar"]];
+  // AÇILIŞ STOĞU (1.744.944, K-E8-1 — kullanıcı, 17 Aralık: "mevcut yöneticiye özel ACL açılış fişi için sade ekran kullan; normal girişle
+  // karıştırma"). Sunucu ACL'yi zaten yalnız Yönetici'ye açıyor (M1 `stk2_fis_yaz`: `stk2_yonetici()` + stok.kaydetme). Sekme yalnız Yönetici
+  // rolüne görünür; "Yeni fiş" (GİR / ÇIK / TRF) düğmeleri arasına KONMAZ — ayrı sekme, sabit tür. Sunucu yine her istekte denetler.
+  const acilisSekme = !!yonetici && yetki("stok", "kaydetme");
+  if (acilisSekme) sekmeler.splice(1, 0, ["acilis", "Açılış stoğu"]);
   const geriYetkili = (tur) => yetki("stok", "silme") && (!STK2_GERI_EK_YETKI[tur] || yetki("stok", STK2_GERI_EK_YETKI[tur]));
   // A3-E1 ihtiyaç bileşeninin ortak girdileri: sekmede ve eşleme adımının içinde (M2113 sonrası, aynı formun altında) aynı nesne.
   const ihtiyacEki = { depolar, nedenler, ayirmaYetkili: yetki("stok", "ayirma"), devirYetkili: yetki("stok", "devir"), yoldaYetkili: yetki("stok", "mal_kabul"),
@@ -562,6 +567,10 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
       </div>
       {sekme === "fis" && (
         <Stk2FisFormu urunler={urunler} depolar={depolar} birimler={birimler} nedenler={nedenler} yetkili={yetki("stok", "kaydetme")}
+          yazilabilir={fisYazilabilir} belirsiz={belirsiz} formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
+      )}
+      {sekme === "acilis" && acilisSekme && (
+        <Stk2FisFormu sabitTur="ACL" urunler={urunler} depolar={depolar} birimler={birimler} nedenler={nedenler} yetkili={yetki("stok", "kaydetme")}
           yazilabilir={fisYazilabilir} belirsiz={belirsiz} formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {sekme === "kabul" && a2 && (
@@ -658,11 +667,14 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast }) {
 }
 
 // ─────────────── Yeni fiş: GİR / ÇIK / TRF ───────────────
-function Stk2FisFormu({ urunler, depolar, birimler, nedenler, yetkili, yazilabilir, belirsiz, formSifir, gonder, setIleti, yenile, setYenile }) {
-  const bos = { tur: "GIR", depoId: "", kaynakId: "", hedefId: "", nedenId: "", aciklama: "", satirlar: [] };
+// `sabitTur` (1.744.944): "ACL" → açılış stoğu sekmesi (yalnız Yönetici; tür düğmesi yok, tür değişmez). Belirsiz fiş kopyası yalnız kendi
+// türünün formuna geri yüklenir (açılış fişi "Yeni fiş" formunda, giriş fişi açılış formunda görünmez); kilit ise her iki formda da geçerli.
+function Stk2FisFormu({ urunler, depolar, birimler, nedenler, yetkili, yazilabilir, belirsiz, formSifir, gonder, setIleti, yenile, setYenile, sabitTur }) {
+  const bos = { tur: sabitTur || "GIR", depoId: "", kaynakId: "", hedefId: "", nedenId: "", aciklama: "", satirlar: [] };
+  const kendiTuru = (f) => !!f && ((f.tur === "ACL") === (sabitTur === "ACL"));
   // Belirsiz FİŞ işlemi varsa form onun kopyasından gelir (sayfa yenilense de) ve kilitlidir.
-  const [form, setForm] = useState(() => (belirsiz && belirsiz.tur === "fis" && belirsiz.form ? belirsiz.form : bos));
-  useEffect(() => { if (belirsiz && belirsiz.tur === "fis" && belirsiz.form) setForm(belirsiz.form); }, [belirsiz && belirsiz.istek]); // eslint-disable-line
+  const [form, setForm] = useState(() => (belirsiz && belirsiz.tur === "fis" && kendiTuru(belirsiz.form) ? belirsiz.form : bos));
+  useEffect(() => { if (belirsiz && belirsiz.tur === "fis" && kendiTuru(belirsiz.form)) setForm(belirsiz.form); }, [belirsiz && belirsiz.istek]); // eslint-disable-line
   const kilitli = !!belirsiz;
   useEffect(() => { if (formSifir) setForm((f) => ({ ...bos, tur: f.tur, depoId: f.depoId, kaynakId: f.kaynakId, hedefId: f.hedefId })); }, [formSifir]); // eslint-disable-line
   const [urunId, setUrunId] = useState("");
@@ -814,8 +826,14 @@ function Stk2FisFormu({ urunler, depolar, birimler, nedenler, yetkili, yazilabil
 
   const pasifYaz = kilitli;
   return (
-    <div data-stk2-fis-formu="1">
+    <div data-stk2-fis-formu="1" data-stk2-sabit-tur={sabitTur || ""}>
       <div style={stk2Kutu}>
+        {sabitTur === "ACL" ? (
+          <div data-stk2-acilis-aciklama="1" style={{ marginBottom: 10, fontSize: 13, lineHeight: 1.5 }}>
+            <b>Açılış stoğu</b> — yalnız Yönetici. Kurulumda depodaki ilk stok bu fişle girilir (fiş türü «Açılış»). Günlük mal girişi
+            buradan yapılmaz: «Yeni fiş › Giriş» ya da «Mal kabul» kullanılır. Yanlış açılış «Fişler»den geri alınır; sunucu Yönetici değilse reddeder.
+          </div>
+        ) : (
         <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
           {["GIR", "CIK", "TRF"].map((t) => (
             <button key={t} type="button" data-stk2-tur={t} disabled={pasifYaz || form.satirlar.length > 0} onClick={() => setF("tur", t)}
@@ -823,6 +841,7 @@ function Stk2FisFormu({ urunler, depolar, birimler, nedenler, yetkili, yazilabil
           ))}
           {form.satirlar.length > 0 && <span style={{ alignSelf: "center", fontSize: 12, color: "var(--erp-idle)" }}>Tür satır varken değişmez.</span>}
         </div>
+        )}
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           {form.tur === "TRF" ? (
             <>

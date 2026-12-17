@@ -1,0 +1,27 @@
+# K18 — sipariş parkı (yetki daralması), gerçek istemci; KİP kayip; şablon den210y_m7g; 'siparis' bayrağı açık (yalnız k18_<pid> kopyası)
+  ✓ [açılış (s, satisGor)] true
+  ✓ [P1 düzenleme formu kaydedildi] true
+  ✓ [P1 yazma ağda kesildi] true
+  ✓ [P1 bekleyen defterde sipariş yazması var] true
+  ✓ [P1 sunucu değişmedi] "10|71717.17"
+  ✓ [P2 yeniden açılış (satisGor kaldırıldı)] true
+  · [P2 park kayıtları] ["bekleyen:park@<firma>/k18s@atolye.local~S#<damga>"]
+  ✓ [P2 eski bekleyen s'nin eski görmesi adına park edildi] true
+  ✓ [P2 canlı defterde sipariş bekleyeni yok] false
+  ✓ [P2 sunucu değişmedi] "10|71717.17"
+  ✓ [P3 ağ açılınca park GÖNDERİLMEDİ (sunucu 10)] "10|71717.17"
+  · [P4 kayip kipi: aradaki değişiklik yok; P1'in ana satırı sunucuda mı (sürüm)] "2"
+  ✓ [P4 kayip: P1 PATCH'i sunucuya ulaştı (sürüm 2), kalem henüz 10] ["2","10|71717.17"]
+  ✓ [P4 park duruyor (eski kayıt kaybolmadı)] true
+  ✓ [P5 yeniden açılış (satisGor geri)] true
+  · [P5 park kayıtları] []
+  · [P5 canlı defter] ["tanimlar:data"]
+  · [P5 inceleme] {}
+  ✓ [P5 yanıt kaybı: kendi yazmamız tanındı, kalem tamamlandı (12)] "12|71717.17"
+  ✓ [P5 yanıt kaybı: sürüm 2 (ikinci kez yazılmadı)] "2"
+  ✓ [P5 yanıt kaybı: inceleme yok, park yok] [0,0]
+  ✓ [P5 yanıt kaybı: çift kalem yok] "3"
+  ✓ [KR168 reddi yok] []
+  ✓ [sayfa hatası yok] []
+
+# özet: geçen 19 · kalan 0

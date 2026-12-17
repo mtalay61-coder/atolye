@@ -163,6 +163,7 @@ node birim-teslim-rezervasyon.js || HATA=1
 node birim-mali-gizlilik.js || HATA=1
 node birim-siparis-fiyat.js || HATA=1
 node birim-bekleyen-sahip.js || HATA=1
+node birim-inceleme-karsilastirma.js || HATA=1
 node birim-gunluk-yedek.js || HATA=1
 node birim-kurtarma-kopyasi.js || HATA=1
 node birim-cari-hareket-tutar.js || HATA=1
