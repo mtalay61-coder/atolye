@@ -314,7 +314,8 @@ const noUrunle = (u) => sql(`select s.siparis_no from siparisler s join siparis_
     kayip = { tur: "istek", sayi: 4 }; ag.olay.length = 0;
     const tB2 = await topluGonder("ss-b");
     gozlem("B2 ileti", tB2); gozlem("B2 ağ olayları", ag.olay);
-    k_("B2 ileti: sonuç BİLİNMİYOR + 2 kalem birlikte + aynı seçimle yeniden Onayla", [/BİLİNMİYOR/.test(tB2), /2 kalem .*birlikte yazıldı ya da hiçbiri/.test(tB2), /yeniden Onayla/.test(tB2)], [true, true, true]);
+    // 1.744.951 (B-1c): yeniden deneme yolu iletide "Aynı isteği gönder" düğmesi (kayıt kalıcı; aynı seçimle Onayla da aynı isteği gönderir).
+    k_("B2 ileti: sonuç BİLİNMİYOR + 2 kalem birlikte + 'Aynı isteği gönder'", [/BİLİNMİYOR/.test(tB2), /2 kalem .*birlikte yazıldı ya da hiçbiri/.test(tB2), /Aynı isteği gönder/.test(tB2)], [true, true, true]);
     k_("B2 sunucu: alış yok", alisSayisi("ss-b"), "0");
     k_("B2 seçim korundu", await topluCubuk("ss-b"), 2);
     kayip = null;

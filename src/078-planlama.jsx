@@ -208,19 +208,72 @@ function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, st
   return { yeniUretimler, yeniStokRez, yeniKalemler, referanslar, kaynaklar };
 }
 
-// ALIŞ KAYNAK FİYATI (v1.744.950 — B-1b). Planlamanın açtığı YENİ alış kalemine ürünün alış fiyatı yazılır (mevcut kural; satış fiyatından
-// TÜRETİLMEZ). Önceden `(urun.alisFiyati) || 0` idi: ürünün alış fiyatı YOKSA alış kalemine GERÇEK SIFIR yazılıyordu — eksik fiyat 0 TL
-// alış gibi görünüyor, faturaya / maliyete sıfır diye gidebiliyordu. Kullanıcı (17 Aralık): "Yeni alış kaleminde kaynak alış fiyatı yoksa
-// NULL/eksik kalsın, açıkça kayıtlı 0 ise 0 korunsun. Fiziksel planlama eksik fiyat yüzünden durmasın; fiyat tamamlanmadan fatura kesinleşmesin."
-// Döner: sayı (açık 0 dahil) ya da null (eksik). Ürün yok / alan yok / null / "" → null. Sayıya çevrilemeyen ya da eksi değer (bozuk) → null
-// (seçim: bozuk değer alış kalemine taşınmaz; eksik görünür, yetkili kişi girer). Planlama durmaz; fatura eksik fiyatı sunucuda reddeder
-// (M8 K-8-1: "null → ret (eksik), 0 → geçerli açık sıfır").
+// ALIŞ KAYNAK FİYATI (v1.744.950 — B-1b; 1.744.951 — B-1c). Planlamanın açtığı YENİ alış kalemine ürünün alış fiyatı yazılır (mevcut kural;
+// satış fiyatından TÜRETİLMEZ). Önceden `(urun.alisFiyati) || 0` idi: ürünün alış fiyatı YOKSA alış kalemine GERÇEK SIFIR yazılıyordu.
+// Kullanıcı (17 Aralık): "Yeni alış kaleminde kaynak alış fiyatı yoksa NULL/eksik kalsın, açıkça kayıtlı 0 ise 0 korunsun. Fiziksel
+// planlama eksik fiyat yüzünden durmasın; fiyat tamamlanmadan fatura kesinleşmesin." (B-1c): "Bozuk, eksi veya sonsuz fiyatı sessizce
+// NULL sayma; anlamlı veri hatası ver. Gerçek eksik/null ile açık sıfır ayrımı korunsun."
+// Döner: sayı (açık 0 dahil) ya da null (eksik: ürün yok / alan yok / null / boş metin). Sayıya çevrilemeyen, eksi, sonsuz → HATA
+// (`veriHatasi`; ileti ürünü ve değeri söyler). Çağıranlar planlamadan ÖNCE `alisFiyatAlani` ile denetler: hata varsa hiçbir şey yazılmaz.
+// Fatura eksik fiyatı sunucuda reddeder (M8 K-8-1: "null → ret (eksik), 0 → geçerli açık sıfır").
 function alisKaynakFiyati(urun) {
   if (!urun) return null;
   const v = urun.alisFiyati;
-  if (v === undefined || v === null || v === "") return null;
-  const n = Number(v);
-  return Number.isFinite(n) && n >= 0 ? n : null;
+  if (v === undefined || v === null || (typeof v === "string" && v.trim() === "")) return null;
+  const n = typeof v === "number" ? v : (typeof v === "string" && /^\s*\d+(\.\d+)?([eE][+-]?\d+)?\s*$/.test(v) ? Number(v) : NaN);
+  if (Number.isFinite(n) && n >= 0) return n;
+  const g = typeof v === "number" && !Number.isNaN(v) && !Number.isFinite(v) ? "sonsuz" : `"${String(v).slice(0, 40)}"`;
+  const e = new Error(`Veri hatası: "${urun.ad || urun.id}" ürününün alış fiyatı geçersiz (${g}). Eksi, sonsuz ya da sayı olmayan fiyat `
+    + "alış kalemine yazılmaz, eksik ya da 0 da sayılmaz. Ürün kartında alış fiyatını düzeltin (bilinmiyorsa boş bırakın: fiyat eksik). "
+    + "Planlama yapılmadı, hiçbir kayıt değişmedi.");
+  e.veriHatasi = true; e.istemci = true; e.urunId = urun.id;
+  throw e;
+}
+
+// SONUCU BELİRSİZ SATIN ALMA İSTEĞİ — KALICI, KULLANICI / FİRMA SAHİPLİ KAYIT (B-1c, 1.744.951). 1.744.950'de kayıt yalnız bellekteydi:
+// sayfa yenilenince istek kimliği kayboluyor, kullanıcı aynı seçimi yeni kimlikle gönderiyordu (ilk gönderim yazıldıysa KR131 — ne olduğu
+// görünmüyordu). Kullanıcı (17 Aralık): "yeni satın alma isteğinin belirsiz sonucunu mevcut kalıcı, kullanıcı/firma sahipli kayıt
+// mekanizmasına bağla. Sayfa yenilendiğinde kimlik ve gövde korunsun; kendiliğinden gönderilmesin. … Yeni bir kuyruk sistemi yazma."
+// MEKANİZMA: 158 `stk2SahipliAnahtar` (A4 belirsiz işlem kayıtları; anahtar `<taban>@<firma>/<kullanıcı>`, kullanıcı = jetonun `sub`ı).
+// Taban `STK2_BELIRSIZ_TABANLAR` listesinde: başkasının kaydı okunmaz / gösterilmez / gönderilmez, yalnız sayısı söylenir; silinmez.
+// AKIŞ (158 fiş yazması ile aynı): gönderimden ÖNCE kayıt yazılır (sayfa istek sürerken kapanırsa da kalır); başarıda ya da kesin "yazılmadı"
+// yanıtında silinir; belirsizde kalır. Kayıt varken YENİ satın alma planlaması yapılmaz (çift alış riski); çözüm yalnız "Aynı isteği gönder"
+// (AYNI kimlik + AYNI gövde — yazıldıysa sunucu ilk sonucu döner, ikinci alış oluşmaz). Açılışta / yenilemede KENDİLİĞİNDEN GÖNDERİLMEZ.
+const SATINALMA_BELIRSIZ_TABAN = "stk2:satinalma-plan-belirsiz";
+const SATINALMA_BELIRSIZ_OLAY = "satinalma-belirsiz-degisti";
+let _satinalmaBelirsizBellek = {};   // depo yazılamazsa (kota / gizli kip) yalnız bu sekmede, sahip anahtarıyla
+function satinalmaBelirsizOku() {
+  const a = stk2SahipliAnahtar(SATINALMA_BELIRSIZ_TABAN);
+  try {
+    const x = JSON.parse(window.localStorage.getItem(a) || "null") || _satinalmaBelirsizBellek[a] || null;
+    return x && x.yuk && x.yuk.istek && x.parmak && x.satisSiparisId ? x : null;
+  } catch (e) { return _satinalmaBelirsizBellek[a] || null; }
+}
+function satinalmaBelirsizYaz(x) {
+  const a = stk2SahipliAnahtar(SATINALMA_BELIRSIZ_TABAN);
+  let kalici = true;
+  try { if (x) window.localStorage.setItem(a, JSON.stringify(x)); else window.localStorage.removeItem(a); }
+  catch (e) { kalici = false; }
+  if (x && !kalici) _satinalmaBelirsizBellek[a] = x; else delete _satinalmaBelirsizBellek[a];
+  try { window.dispatchEvent(new Event(SATINALMA_BELIRSIZ_OLAY)); } catch (e) { /* */ }
+  return kalici;
+}
+// Bu cihazdaki BAŞKA kullanıcı / firmaya ait (ya da sahipsiz) satın alma belirsiz kayıtlarının SAYISI — değerleri okunmaz.
+function satinalmaBelirsizDigerSayisi() {
+  const benim = stk2SahipliAnahtar(SATINALMA_BELIRSIZ_TABAN);
+  let n = 0;
+  try { Object.keys(window.localStorage).forEach((k) => { if (k !== benim && (k === SATINALMA_BELIRSIZ_TABAN || k.startsWith(SATINALMA_BELIRSIZ_TABAN + "@"))) n += 1; }); }
+  catch (e) { /* depo yok */ }
+  return n;
+}
+// Yanıt kesin "yazılmadı" mı? Yazılmadığı ancak sunucu istek defterine BAKTIKTAN sonra dönen retlerde kesindir. Defterden ÖNCE dönebilen
+// retler (yetki 42501, oturum, paket yok, başkasının isteği M2426) ilk gönderimin sonucunu söylemez: yeniden gönderimde kayıt KALIR.
+// İlk gönderimde (kayıt bu çağrıda yazıldı) her kodlu ret kesindir — sunucu hiçbir şey yazmadan döndü.
+function satinalmaSonucuBelirsizMi(e, tekrar) {
+  const m = String((e && e.message) || e || "");
+  if ((e && e.agHatasi) || /Supabase 50[234]\b/.test(m)) return true;
+  if (!tekrar) return false;
+  return /\b42501\b|permission denied|Supabase 40[134]\b|PGRST20[12]|PGRST30\d|JWT|Could not find the function|M2426/.test(m) || (e && (e.kod === "42501" || e.kod === "M2426"));
 }
 
 // SATIN ALMA PLANI (saf; v1.744.949 — B-1; 1.744.950'de kancanın dışına alındı — birim sınaması, davranış aynı). Bugünkü kurallar AYNEN (eskiden planlaSatinAlma'nın içindeydi): her girdi kalanla kırpılır,
@@ -244,7 +297,7 @@ function satinAlmaPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, cariId,
     const grup = ayriAyri ? `${k.urunId}|${k.renk}` : "tek";
     const ak = {
       id: uid("kalem"), urunId: k.urunId, urunAd: k.urunAd, birim: k.birim,
-      renk: k.renk, beden: k.beden, miktar, ...alisFiyatAlani(alisKaynakFiyati(urun)), karsilanan: 0,
+      renk: k.renk, beden: k.beden, miktar, ...alisFiyatAlani(urun), karsilanan: 0,
       _grup: grup,
     };
     alisKalemleri.push(ak);
@@ -318,14 +371,14 @@ function usePlanlama(d) {
   // 7b-2 (17 Aralık): satın alma planlaması yeni ALIŞ kalemine ürünün alış fiyatını yazar. Bu kullanıcı alış siparişi fiyatını görmüyorsa
   // (320 `siparisTipFiyatGorur`; görme özeti oturumun Tanımlar kaydından — sunucuyla aynı eşleşme) fiyat alanı hiç oluşmaz (`gizliAlanlar`);
   // yazılsaydı sunucu KR168 ile bütün planlamayı reddederdi. Fiyatı yetkili kullanıcı sonra girer. Koruma görülmediyse bugünkü davranış.
-  const alisFiyatAlani = useCallback((deger) => (siparisTipFiyatGorur(_oturumTanimKullanicisi(tanimlar), "Alış") ? { birimFiyat: deger } : { gizliAlanlar: ["fiyat"] }), [tanimlar]);
-  // SONUCU BİLİNMEYEN SATIN ALMA İSTEĞİ (B-1b, 1.744.950). Ağ düştüğünde ya da ağ geçidi 502/503/504 döndüğünde istek sunucuda yazılmış
-  // OLABİLİR. Önceden yeniden denemede YENİ istek kimliği gidiyordu: sunucu kalemi "başka işlemle planlanmış" diye reddediyordu (KR131 — çift
-  // alış oluşmuyordu ama kullanıcı ne olduğunu göremiyordu, ekran yenilenene dek kalem "bekliyor" görünüyordu). Şimdi: aynı seçimle (sipariş,
-  // tedarikçi, ayrı/tek alış, kalem + miktar) yeniden Onayla'ya basılırsa AYNI yük (aynı istek, aynı yeni kimlikler) gider — ilk gönderim
-  // yazıldıysa sunucu ilk sonucu döndürür (zatenVar, pln_istek), yazılmadıysa şimdi yazar. Kesin ret ya da başarıda kayıt silinir.
-  // Yalnız bu oturumun belleğinde (sayfa yenilenirse silinir — o zaman ekran sunucudaki gerçeği okur).
-  const satinalmaBelirsizRef = useRef(new Map());
+  // B-1c (1.744.951): girdi ÜRÜNDÜR; fiyat yalnız gören kullanıcıda okunur (`alisKaynakFiyati` — bozuk fiyat hata atar; görmeyende hiç okunmaz).
+  const alisFiyatAlani = useCallback((urun) => (siparisTipFiyatGorur(_oturumTanimKullanicisi(tanimlar), "Alış") ? { birimFiyat: alisKaynakFiyati(urun) } : { gizliAlanlar: ["fiyat"] }), [tanimlar]);
+  // Planlamadan ÖNCE veri denetimi: hata varsa ileti + hiçbir şey yazılmaz (yerel kipte güncelleyicinin içinde hata atılmasın).
+  const alisFiyatVeriHatasi = useCallback((urunler) => {
+    try { (urunler || []).forEach((u) => alisFiyatAlani(u)); return null; }
+    catch (e) { if (e && e.veriHatasi) return e; throw e; }
+  }, [alisFiyatAlani]);
+  // Sonucu bilinmeyen satın alma isteği: kalıcı sahipli kayıt (yukarıda `satinalmaBelirsizOku` — B-1c; 1.744.950'deki bellek kaydının yerine).
 
 // ÜRETİM PLANLAMA — SUNUCU YOLU (v1.744.221, 174 `uretim_planla`). Plan bugünkü kurallarla yerelde hesaplanır (uretimPlaniKur), numara yerine
 // yer tutucuyla; sunucu emir + kalem bağı / bölme + rezervasyonu TEK işlemde yazar ve numarayı verir. Ancak "yazıldı" yanıtından sonra ekran,
@@ -469,15 +522,28 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
 // Paket yoksa açık nedenle durur — eski parçalı yola dönülmez (kullanıcı kararı, 6 Aralık).
 const ALIS_YER = (i) => `«ALS${i + 1}»`;
 const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId, ayriAyri, onEk) => {
-  // Seçimin parmak izi: sonucu bilinmeyen önceki gönderimle AYNI seçimse aynı yük yeniden gönderilir (bkz. satinalmaBelirsizRef).
+  // Seçimin parmak izi: sonucu belirsiz önceki gönderimle AYNI seçim mi (sipariş, tedarikçi, ayrı/tek alış, kalem + miktar)?
   const parmak = JSON.stringify([satisSiparisId, cariId || "", !!ayriAyri, girdiListesi
     .map((g) => [String(g.kalemId), g.miktar == null ? null : Number(g.miktar)]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))]);
-  const belirsiz = satinalmaBelirsizRef.current.get(parmak);
+  const belirsiz = satinalmaBelirsizOku();
+  if (belirsiz && belirsiz.parmak !== parmak) {
+    // Başka bir seçimin sonucu belirsiz: önce o çözülür (yeni istek açılırsa aynı kalem için ikinci alış riski / KR131 karmaşası).
+    showToast(`Sonucu belirsiz bir satın alma isteği var (${belirsiz.siparisNo || belirsiz.satisSiparisId}: ${belirsiz.kalemMetni || ""}). `
+      + "Önce onu çözün: \"Aynı isteği gönder\" düğmesi (sipariş listesinin ya da planlama bölümünün başında) aynı isteği yeniden gönderir; "
+      + "ilk gönderim yazıldıysa o sonuç gelir. Yeni planlama yapılmadı.");
+    return false;
+  }
   const satisSiparis = belirsiz ? belirsiz.satisSiparis : (siparisler || []).find((s) => s.id === satisSiparisId);
   if (!satisSiparis) return false;
   // bayat-muaf: tek bekleme sunucu yanıtı; plan ve yük ondan ÖNCE bu fotoğraftan kurulur, uygulama güncel listeye yalnız dokunulan kalemleri işler.
-  const plan = belirsiz ? belirsiz.plan
-    : satinAlmaPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, cariId, ayriAyri, stok, alisFiyatAlani, numara: (i) => ALIS_YER(i) });
+  let plan;
+  try {
+    plan = belirsiz ? belirsiz.plan
+      : satinAlmaPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, cariId, ayriAyri, stok, alisFiyatAlani, numara: (i) => ALIS_YER(i) });
+  } catch (e) {
+    if (e && e.veriHatasi) { showToast((onEk || "") + e.message); return false; }
+    throw e;
+  }
   if (!plan) return true;
   // İstemcinin gördüğü en büyük ALS numarası (çöp dahil) — sunucu bunu, kendi tablolarını, çöpünü ve silinen arşivini birlikte alt sınır alır.
   const gorulenNo = parseInt(String(sonrakiSiparisNo(siparisler || [], "ALS-", cop)).slice(4), 10) - 1;
@@ -496,26 +562,30 @@ const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId
       ...(Object.prototype.hasOwnProperty.call(x.alisKalem, "birimFiyat") ? { fiyat: x.alisKalem.birimFiyat == null ? null : Number(x.alisKalem.birimFiyat) } : {}),
     })),
   };
+  // HANGİ KALEMLER: tek sunucu işlemi — ya bu onaydaki kalemlerin HEPSİ planlanır ya HİÇBİRİ.
+  const kalemMetni = plan.planlananlar.map((x) => `${x.kalem.renk || ""} ${x.kalem.beden || ""} × ${x.miktar}`.trim()).join(", ");
+  // GÖNDERİMDEN ÖNCE KALICI KAYIT (yalnız ilk gönderimde; yeniden gönderimde kayıt zaten var — kimlik ve gövde aynen).
+  if (!belirsiz) {
+    satinalmaBelirsizYaz({ parmak, satisSiparisId, siparisNo: satisSiparis.siparisNo, girdiListesi, cariId: cariId || "", ayriAyri: !!ayriAyri,
+      kalemMetni, kalemSayisi: plan.planlananlar.length, satisSiparis, plan, yuk, zaman: new Date().toISOString() });
+  }
   let r;
   try {
     r = await satinAlmaPlanlaGonder(yuk);
   } catch (e) {
-    // Sonuç bilinmiyor mu (ağ / ağ geçidi), kesin ret mi? planKaydiHataMetni ile AYNI ayrım.
-    const bilinmiyor = !!(e && e.agHatasi) || /Supabase 50[234]\b/.test(String((e && e.message) || e));
-    if (bilinmiyor) satinalmaBelirsizRef.current.set(parmak, { satisSiparis, plan, yuk });
-    else satinalmaBelirsizRef.current.delete(parmak);
-    // HANGİ KALEMLER: tek sunucu işlemi — ya bu onaydaki kalemlerin HEPSİ planlanır ya HİÇBİRİ. Kullanıcıya açıkça söylenir.
-    const kalemler = plan.planlananlar.map((x) => `${x.kalem.renk || ""} ${x.kalem.beden || ""} × ${x.miktar}`.trim()).join(", ");
+    const bilinmiyor = satinalmaSonucuBelirsizMi(e, !!belirsiz);
+    if (!bilinmiyor) satinalmaBelirsizYaz(null);
     const metin = (onEk || "") + planKaydiHataMetni(e, "Satın alma planlama", "M7b2b: satinalma_planla") + (bilinmiyor
-      ? ` Bu onaydaki ${plan.planlananlar.length} kalem (${kalemler}) birlikte yazıldı ya da hiçbiri yazılmadı. Aynı seçimle yeniden Onayla'ya `
-        + "basarsanız aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz."
-      : ` Bu onaydaki ${plan.planlananlar.length} kalemin (${kalemler}) hiçbiri planlanmadı.`);
+      ? ` Bu onaydaki ${plan.planlananlar.length} kalem (${kalemMetni}) birlikte yazıldı ya da hiçbiri yazılmadı — sonuç BİLİNMİYOR. İstek `
+        + "bu cihazda sizin adınıza saklandı (sayfa yenilense de kalır, kendiliğinden gönderilmez). \"Aynı isteği gönder\" ile aynı istek "
+        + "gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz. Çözülene kadar yeni satın alma planlaması yapılmaz."
+      : ` Bu onaydaki ${plan.planlananlar.length} kalemin (${kalemMetni}) hiçbiri planlanmadı.`);
     showToast(metin);
     gunlukYaz(`Satın alma planlama kaydedilemedi (${satisSiparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "siparis",
       { siparisId: satisSiparisId, kod: (e && e.kod) || null, agHatasi: !!(e && e.agHatasi), istek: yuk.istek, sonucBilinmiyor: bilinmiyor });
     return false;
   }
-  satinalmaBelirsizRef.current.delete(parmak);
+  satinalmaBelirsizYaz(null);
   const doldur = (x) => planYerTutucuDoldur(x, r.numaralar);
   const alislarYeni = doldur(plan.yeniAlislar);
   const satisYeni = doldur({ ...satisSiparis, kalemler: plan.yeniKalemler });
@@ -524,6 +594,7 @@ const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId
   const idler = [...plan.planlananlar.map((x) => x.kalem.id), ...Object.keys(kaynaklar)];
   // Taban (yazma katmanı bunları "bulutta" bilsin) → ekran + yerel kopya. Alışlar yeni kayıt (kalemleriyle); satışta yalnız dokunulan kalemler
   // ve yalnız plan alanları (miktar + bağ) — bölünen kalan parça kaynağın taban satırından (ekranın bayat / gizli fiyatı "sunucuda" sayılmaz).
+  // Yenilemeden sonra yazılmış istek: ekran sunucudan zaten okumuş olabilir — kimlikle güncellenir, çoğalmaz (planKalemleriUygula / filtre).
   fisKesTabaniKur("siparisler", [], alislarYeni);
   fisKesKalemTabaniKur([satisSiparis], [satisYeni], idler, kaynaklar);
   // SÜRÜM: sunucu alış başlıklarını surum = 1 ile yazdı (üretim yolu ile aynı gerekçe — bilinmezse ilk değişiklik "yeni kayıt" sanılırdı).
@@ -557,6 +628,14 @@ const planlaSatinAlma = useCallback((satisSiparisId, girdiler, cariId, secenek) 
     .map((x) => (typeof x === "string" ? { kalemId: x, miktar: null } : x));
   // BULUT AÇIKKEN TEK SUNUCU İŞLEMİ (B-1): alış + satış kalem bağı + bölünen kalan parça birlikte; paket yoksa / reddederse hiçbir şey yazılmaz.
   // `secenek.onEk`: aynı onayda önceden kaydedilen işin metni (335: üretim yarısı yazıldı) — satın alma iletisinin başına eklenir.
+  // VERİ DENETİMİ (B-1c): bozuk / eksi / sonsuz alış fiyatı → ileti, hiçbir şey yazılmaz (yeniden gönderimde plan kayıttan gelir, denetlenmez).
+  if (!(supabaseAcikMi() && satinalmaBelirsizOku())) {
+    const kaynak = (siparisler || []).find((s) => s.id === satisSiparisId);
+    const urunler = girdiListesi.map((g) => kaynak && (kaynak.kalemler || []).find((k) => k.id === g.kalemId)).filter(Boolean)
+      .map((k) => (stok || []).find((p) => p.id === k.urunId)).filter(Boolean);
+    const vh = alisFiyatVeriHatasi(urunler);
+    if (vh) { showToast(((secenek && secenek.onEk) || "") + vh.message); return supabaseAcikMi() ? Promise.resolve(false) : false; }
+  }
   if (supabaseAcikMi()) return satinAlmaPlaniSunucuyaKaydet(satisSiparisId, girdiListesi, cariId, ayriAyri, secenek && secenek.onEk);
   // Bulutsuz yerel kip (sunucu yok — kurulum öncesi, senaryolar): bugünkü yol, tek kayıt yeri cihaz.
   setSiparisler((prevSiparisler) => {
@@ -576,7 +655,7 @@ const planlaSatinAlma = useCallback((satisSiparisId, girdiler, cariId, secenek) 
     return nextSiparisler;
   });
   return true;
-}, [stok, showToast, cop, alisFiyatAlani, satinAlmaPlaniSunucuyaKaydet]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)
+}, [stok, siparisler, showToast, cop, alisFiyatAlani, alisFiyatVeriHatasi, satinAlmaPlaniSunucuyaKaydet]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)
 
 // HAMMADDE SATIN ALMA — Planlama > Sipariş İhtiyaç Planlama ekranından çağrılır.
 // planlaSatinAlma'dan (mamul satın alma) BİLİNÇLİ OLARAK ayrı tutulmuştur; ikisi farklı şeylerdir:
@@ -597,6 +676,10 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
     .filter((t) => t.hammaddeUrunId && t.miktar > 0);
   if (gecerli.length === 0) { showToast("Sipariş edilecek bir miktar girilmedi"); return; }
   if (!cariId) { showToast("Önce bir tedarikçi seçin"); return; }
+  {   // VERİ DENETİMİ (B-1c): bozuk alış fiyatı sessizce null / 0 sayılmaz — ileti, alış açılmaz.
+    const vh = alisFiyatVeriHatasi(gecerli.map((t) => (stok || []).find((p) => p.id === t.hammaddeUrunId)).filter(Boolean));
+    if (vh) { showToast(vh.message); return; }
+  }
 
   setSiparisler((prev) => {
     const alisNo = sonrakiSiparisNo(prev, "ALS-", cop);
@@ -628,7 +711,7 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
         birim: t.birim || (urun ? urun.birim : ""),
         renk: t.renk, beden: t.beden, miktar: t.miktar,
         // Fiyat yoksa null (eksik) — 0 DEĞİL (B-1b, 1.744.950; bkz. alisKaynakFiyati). Açık 0 korunur.
-        ...alisFiyatAlani(alisKaynakFiyati(urun)),
+        ...alisFiyatAlani(urun),
         karsilanan: 0,
         rezervasyonlar,
       };
@@ -670,7 +753,7 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
     );
     return next;
   });
-}, [stok, showToast, cop, alisFiyatAlani]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)
+}, [stok, showToast, cop, alisFiyatAlani, alisFiyatVeriHatasi]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)
 
   return { planlaUretim, planlaSatinAlma, planlaHammaddeSatinAlma };
 }

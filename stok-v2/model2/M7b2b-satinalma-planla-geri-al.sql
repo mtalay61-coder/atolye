@@ -1,5 +1,6 @@
 -- M7b2b GERİ ALMA — satinalma_planla işlevini kaldırır, M7b2 yazma kapısını M7b3 hâline döndürür (yalnız yerel). İdempotent.
 -- Veri değiştirmez: bu işlevle açılmış alış siparişleri / bölünmüş kalemler ve pln_istek kayıtları olduğu gibi kalır (olağan kayıtlardır).
+-- `pln_istek.kullanici` sütunu (B-1c) KALIR: kayıtlı istek sahipliğidir; 174 işlevleri onu okumaz / yazmaz (boş kalır), etkisizdir.
 -- Geri alındıktan sonra istemci (bulut açıkken) satın alma planlamasını YAPMAZ, açık nedenle durur (paket yok iletisi) — eski parçalı yola
 -- dönülmez (kullanıcı kararı, 6 Aralık: "Gerekli sunucu paketi yoksa işlem açık nedenle dursun; sessizce eski parçalı yola dönmesin.").
 drop function if exists public.satinalma_planla(jsonb);

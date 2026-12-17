@@ -620,7 +620,10 @@ function kayitaCevir(satir) {
 // `urunler` sütunları görselsiz: şemanın satır üreticisinden (035) okunur ki sütun listesi ikinci bir yerde
 // tekrarlanmasın; `ek` (şema dışı alanlar) ve `surum` (iyimser kilit) eklenir — ikisi şema satırında görünmez.
 function urunResimsizSutunlari() {
-  const ornek = TABLO_SEMA.urunler.satir({ id: "x", variants: [], hareketler: [] });
+  // `alisFiyati: null` (B-1c, 1.744.951): 035 satırı alış fiyatını yalnız alan TANIMLIYSA yazar (maskeli kopya eski değeri ezmesin).
+  // Örnek alanı taşımazsa `alis_fiyati` bu listeden düşüyor, tazeleme fiyatı hiç okumuyor ve ürünler fiyatsız kalıyordu — satın alma
+  // planlaması da 25,5'lik ürünü "fiyat eksik" (NULL) yazıyordu (K21 B2 / C2 yakaladı). Okuma listesi yazma koşulundan bağımsız olmalı.
+  const ornek = TABLO_SEMA.urunler.satir({ id: "x", variants: [], hareketler: [], alisFiyati: null });
   const sutunlar = Object.keys(ornek).filter((k) => k !== "kapak_resmi" && k !== "renk_resimleri" && k !== "ek");
   sutunlar.push("ek");
   if (!surumDesteklenmiyor) sutunlar.push("surum");

@@ -391,6 +391,28 @@ async function hazirla() {
     k_("10e fiyat silinemediyse onay yine geçerli fiyatla (kaynak eksik değil)", [sonucKodu(on10), kalemJ("ak10-yok").fiyat], ["ok", 30]);
   }
 
+  yaz("## 11. B-1c — istek SAHİPLİĞİ: kayıtlı sonuç yalnız isteği yazan kullanıcıya; başka kullanıcı aynı istekle ne sonuç alır ne kayıt yapar");
+  const p11 = { istek: yeniIstek(), siparisId: "ss-3", cariId: "c-ted", alislar: [{ yer: "«ALS1»", id: "als11" }],
+    kalemler: [{ id: "kk10d", miktar: 1, once: once("kk10d"), alis: "«ALS1»", alisKalemId: "ak11", kalanKalemId: "kk11", kalanSira: 12, fiyat: 4.5 }] };
+  const s11 = sayilar();
+  const r11 = await planla("a", p11);
+  k_("11a alış gören kullanıcı (a) yazar", [sonucKodu(r11), r11.ok && r11.d.zatenVar], ["ok", false]);
+  const n11 = r11.ok ? r11.d.numaralar["«ALS1»"] : null;
+  k_("11a istek kaydının sahibi a (pln_istek.kullanici = a'nın sub'ı)", sql(`select kullanici::text from pln_istek where istek = ${tirnak(p11.istek)}`), sub(K.a.eposta));
+  const s11a = sayilar();
+  await retOlc("11b başka kullanıcı (s, sipariş kaydetme yetkili) AYNI istek + AYNI gövde", "s", p11, "M2426");
+  await retOlc("11b Yönetici AYNI istek + AYNI gövde (yönetici de başkasının isteğini gönderemez)", "yon", p11, "M2426");
+  await retOlc("11c başka kullanıcı aynı istek FARKLI gövde → yine M2426 (içerik farkı bile söylenmez)", "s", { ...p11, cariId: "c-yok" }, "M2426");
+  k_("11b-c satır sayısı değişmedi", sayilar(), s11a);
+  const r11d = await planla("a", p11);
+  k_("11d sahibi aynı istekle yeniden gönderir → zatenVar, aynı numara, tek alış (yeni satır yok)",
+    [sonucKodu(r11d), r11d.ok && r11d.d.zatenVar, r11d.ok && r11d.d.numaralar["«ALS1»"], sayilar()], ["ok", true, n11, s11a]);
+  k_("11d toplam etki tek alış: +1 alış, +1 alış kalemi, +1 kalan parça, +1 istek",
+    (() => { const [x, y, z] = s11.split("/").map(Number); return [x + 1, y + 2, z + 1].join("/"); })(), sayilar());
+  k_("11d bu istekle açılmış alış siparişi sayısı 1", sql("select count(*) from siparisler where id = 'als11'"), "1");
+  const r11e = await oturum("s", "select count(*) from pln_istek");
+  k_("11e istek defteri istemciye kapalı (doğrudan okuma reddi)", sonucKodu(r11e), "42501");
+
   yaz("## 9. Son durum");
   const toplam = sql(`select string_agg(id || ':' || (miktar::float8)::text || '|' || coalesce(fiyat::text, 'null') || coalesce('|' || (planlama->>'referansNo'), ''), ',' order by id)
     from siparis_kalemleri where siparis_id in ('ss-1', 'ss-2')`);

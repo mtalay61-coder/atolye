@@ -1,4 +1,4 @@
-# satinalma_planla hedefli ölçüm (M7b2b); uygulama 1.744.950; taban taze kur.sh
+# satinalma_planla hedefli ölçüm (M7b2b); uygulama 1.744.951; taban taze kur.sh
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H 'siparis' mali gizlilik bayrağı açık] "t"
   ✓ [H sk-f karşılanan 2 (düzenek)] 2
@@ -7,8 +7,8 @@
   ✓ [1 sonuç] "ok"
   ✓ [1 numara (ALS-1003 var → en büyük + 1)] "ALS-1004"
   ✓ [1 yanıtta fiyat / tutar yok] false
-  ✓ [1 kaynak: miktar 4, bağ Satınalma + numara, fiyat / pb / ek / ambalaj aynen] [4,{"tip":"Satınalma","referansNo":"ALS-1004"},71717.17,"USD",{"stk2":{"birim_id":"brm-dec9d79a74e048b088c461b70d6052b3","varyant_id":"vry-947464ffb6bf43189e69f59e0873031d"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift"]
-  ✓ [1 kalan parça: miktar 6, bağ yok, karşılanan 0, fiyat / pb / ek / birim KAYNAKTAN, sıra yükten] [6,null,0,71717.17,"USD",{"stk2":{"birim_id":"brm-dec9d79a74e048b088c461b70d6052b3","varyant_id":"vry-947464ffb6bf43189e69f59e0873031d"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift","ss-1",99]
+  ✓ [1 kaynak: miktar 4, bağ Satınalma + numara, fiyat / pb / ek / ambalaj aynen] [4,{"tip":"Satınalma","referansNo":"ALS-1004"},71717.17,"USD",{"stk2":{"birim_id":"brm-97e3a4120541455eb9ba020594857a29","varyant_id":"vry-445fd8c54b5e440bbf029a5f1deacdcb"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift"]
+  ✓ [1 kalan parça: miktar 6, bağ yok, karşılanan 0, fiyat / pb / ek / birim KAYNAKTAN, sıra yükten] [6,null,0,71717.17,"USD",{"stk2":{"birim_id":"brm-97e3a4120541455eb9ba020594857a29","varyant_id":"vry-445fd8c54b5e440bbf029a5f1deacdcb"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift","ss-1",99]
   ✓ [1 kalan parça ambalajı kaynaktan] "{\"koli\": 12}"
   ✓ [1 alış kalemi: 40 × 4, fiyat NULL (satış fiyatı türetilmedi), pb TRY, ek yalnız tanım kimlikleri, bağ yok, sıra 0] [4,null,"TRY",{"olcuId":"b-40","renkId":"r-siyah"},null,0,"als-1"]
   ✓ [1 alış kalemi ambalajı yok] "null"
@@ -25,7 +25,7 @@
   ✓ [2c aynı istek, başka kullanıcının yetkisiz denemesi (kayıtlı sonuç dönmez) — bütünlük (hiçbir satır değişmedi)] true
 ## 3. Tam planlama — Yönetici, alış fiyatıyla
   ✓ [3 sonuç + numara] ["ok","ALS-1005"]
-  ✓ [3 kaynak bölünmedi: miktar 10, bağ, fiyat / ek aynen] [10,{"tip":"Satınalma","referansNo":"ALS-1005"},72727.27,{"stk2":{"birim_id":"brm-dec9d79a74e048b088c461b70d6052b3","varyant_id":"vry-e524cf8ec1904a95913147d0f3aa5a27"},"olcuId":"b-41","renkId":"r-siyah"}]
+  ✓ [3 kaynak bölünmedi: miktar 10, bağ, fiyat / ek aynen] [10,{"tip":"Satınalma","referansNo":"ALS-1005"},72727.27,{"stk2":{"birim_id":"brm-97e3a4120541455eb9ba020594857a29","varyant_id":"vry-3ea261c4fcb043e89c44caa8641cd2e9"},"olcuId":"b-41","renkId":"r-siyah"}]
   ✓ [3 ss-1 kalem sayısı (9 tohum + 1 bölme; bölme yok → +0)] "10"
   ✓ [3 alış kalemi fiyatı = gönderilen alış fiyatı] 61616.16
 ## 4. Kullanıcı yetkileri
@@ -144,10 +144,27 @@
   ✓ [10e kaynak fiyat silindikten sonra onay (kesinleştirme) REDDEDİLDİ, fatura bekleyen] [false,"bekleyen"]
   · [10e onay ret] ["M2804","Satır 1: kaynak kalemin (sipariş ALS-2007) fiyatı yok — önce kalem fiyatı girilmeli; fatura yazılmadı"]
   ✓ [10e fiyat geri girilince onay kabul → kesin] ["ok","ok","kesin"]
+## 11. B-1c — istek SAHİPLİĞİ: kayıtlı sonuç yalnız isteği yazan kullanıcıya; başka kullanıcı aynı istekle ne sonuç alır ne kayıt yapar
+  ✓ [11a alış gören kullanıcı (a) yazar] ["ok",false]
+  ✓ [11a istek kaydının sahibi a (pln_istek.kullanici = a'nın sub'ı)] "00000000-0000-4000-8000-30bf40dc9da9"
+  ✓ [11b başka kullanıcı (s, sipariş kaydetme yetkili) AYNI istek + AYNI gövde — ret kodu] "M2426"
+  · [11b başka kullanıcı (s, sipariş kaydetme yetkili) AYNI istek + AYNI gövde — ileti] "M2426: Bu istek kimliği başka bir kullanıcıya ait — sonuç döndürülmedi, kayıt yapılmadı"
+  ✓ [11b başka kullanıcı (s, sipariş kaydetme yetkili) AYNI istek + AYNI gövde — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [11b Yönetici AYNI istek + AYNI gövde (yönetici de başkasının isteğini gönderemez) — ret kodu] "M2426"
+  · [11b Yönetici AYNI istek + AYNI gövde (yönetici de başkasının isteğini gönderemez) — ileti] "M2426: Bu istek kimliği başka bir kullanıcıya ait — sonuç döndürülmedi, kayıt yapılmadı"
+  ✓ [11b Yönetici AYNI istek + AYNI gövde (yönetici de başkasının isteğini gönderemez) — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [11c başka kullanıcı aynı istek FARKLI gövde → yine M2426 (içerik farkı bile söylenmez) — ret kodu] "M2426"
+  · [11c başka kullanıcı aynı istek FARKLI gövde → yine M2426 (içerik farkı bile söylenmez) — ileti] "M2426: Bu istek kimliği başka bir kullanıcıya ait — sonuç döndürülmedi, kayıt yapılmadı"
+  ✓ [11c başka kullanıcı aynı istek FARKLI gövde → yine M2426 (içerik farkı bile söylenmez) — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [11b-c satır sayısı değişmedi] "21/50/15"
+  ✓ [11d sahibi aynı istekle yeniden gönderir → zatenVar, aynı numara, tek alış (yeni satır yok)] ["ok",true,"ALS-2010","21/50/15"]
+  ✓ [11d toplam etki tek alış: +1 alış, +1 alış kalemi, +1 kalan parça, +1 istek] "21/50/15"
+  ✓ [11d bu istekle açılmış alış siparişi sayısı 1] "1"
+  ✓ [11e istek defteri istemciye kapalı (doğrudan okuma reddi)] "42501"
 ## 9. Son durum
   · [9 satış kalemleri] "kk-1-0:6|71717.17,kk-13-0:6|null,kk-5-0:3|0,kk-51-0:5|71717.17,kk-53-0:5|71717.17,kk-55-0:3|71717.17,kk-59-0:5|71717.17,kk-61-0:5|71717.17,kk-63-0:8|72727.27,kk-67-0:4|72727.27,sk-a:4|71717.17|ALS-1004,sk-b:10|72727.27|ALS-1005,sk-c:2|0|ALS-1006,sk-d:2|null|ALS-1007,sk-e:1|71717.17|ALS-1501,sk-f:7|72727.27|ALS-1008,sk-g:1|71717.17|ALS-2002,sk-h:1|72727.27|ALS-2005,sk-j:1|71717.17|ALS-2004,sk-k:2|72727.27|ALS-2006,sk-l:1|71717.17|ALS-2001,sk-n:1|71717.17|ALS-2003"
   ✓ [9 satış miktar toplamları korunur (ss-1: 10+10+5+8+6+7+6+6+6 = 64; ss-2: 4+9+6 = 19)] "ss-1=64,ss-2=19"
   ✓ [9 fiyatlı kaynaktan bölünen her parçanın fiyatı kaynakla aynı (null'a / 0'a dönen yok)] "0"
   ✓ [9 her alış kaleminin planlanan miktarı satış bağlarıyla eşleşir] "0"
 
-SONUÇ: 106 geçti · 0 kaldı
+SONUÇ: 119 geçti · 0 kaldı

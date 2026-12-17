@@ -1197,6 +1197,8 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
 
   return (
     <div>
+      {/* Sonucu belirsiz satın alma isteği (B-1c, 1.744.951; 335 `SatinalmaBelirsizSerit`): sayfa yenilense de burada görünür. */}
+      {supabaseAcikMi() && <SatinalmaBelirsizSerit onPlanlaSatinAlma={onPlanlaSatinAlma} />}
       {/* ---- TAM EKRAN SİPARİŞ ----
           Listedeki önizleme salt-okunurdur; düzenleme, teslim alma ve tedarik planlama BURADA
           yapılır. Pencere yöneticisinin sekme şeridiyle uyumlu çalışır: küçültülünce sekmede kalır,

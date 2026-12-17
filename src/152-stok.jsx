@@ -103,7 +103,8 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
     // Kullanıcı kaydı (v1.744.87, 013): yazılan ad oluşturma anında düzelir; çağıran (ürün seçici) kimliği kullanır.
     const urun = kullaniciKaydi({
       id: uid("stok"), ad: yeniAd, kategori: "Hammadde", birim,
-      alisFiyati: 0, alisParaBirimi: "₺", satisFiyati: 0, satisParaBirimi: "₺",
+      // Alış fiyatı girilmedi → null (fiyat eksik; B-1c, 1.744.951 — önceden 0 yazılıyordu).
+      alisFiyati: null, alisParaBirimi: "₺", satisFiyati: 0, satisParaBirimi: "₺",
       tedarikciId: "", kapakResmi: "", olcuTipi: "Boyut",
       varsayilanProses: "", malzemeTipi: "", mamulTipi: "", sezon: "", sezonYili: "",
       hareketler: [], ekFiyatlar: [], recete: [], prosesUcretleri: {},
@@ -292,6 +293,9 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
     const yeniStokKodu = (form.stokKodu || "").trim();
     const kodCakisan = yeniStokKodu && items.find((p) => stokKoduAnahtari(p.stokKodu) === stokKoduAnahtari(yeniStokKodu));
     if (kodCakisan) { showToast(`"${yeniStokKodu}" stok kodu "${kodCakisan.ad}" ürününde kullanılıyor`); return; }
+    // ALIŞ FİYATI (B-1c, 1.744.951; 035 `alisFiyatiGirdisiCoz`): boş → null (eksik), 0 → 0, bozuk / eksi → kayıt yok, neden söylenir.
+    const yeniAlisFiyati = alisFiyatiGirdisiCoz(form.alisFiyati);
+    if (yeniAlisFiyati.hata) { showToast(yeniAlisFiyati.hata); return; }
     // Kullanıcı kaydı (v1.744.87, 013): ad oluşturma anında düzelir — hangi yoldan kaydedilirse kaydedilsin.
     const product = kullaniciKaydi({
       id: yeniUrunId,
@@ -299,7 +303,7 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
       ...(yeniStokKodu ? { stokKodu: yeniStokKodu } : {}),
       kategori: form.kategori,
       birim: form.birim,
-      alisFiyati: parseFloat(form.alisFiyati) || 0,
+      alisFiyati: yeniAlisFiyati.deger,
       alisParaBirimi: form.alisParaBirimi || "₺",
       satisParaBirimi: form.satisParaBirimi || "₺",
       // HAMMADDEDE DE SATIŞ FİYATI VAR (kullanıcı, 6 Eylül). Atölye artan deriyi, fazla tabanı

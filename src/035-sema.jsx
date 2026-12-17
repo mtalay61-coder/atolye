@@ -59,6 +59,24 @@ const CARI_SUTUNLARI = new Set(["id", "unvan", "tip", "telefon", "vergiNo", "adr
 const CARI_HAREKET_MALI_EK = ["birimFiyat", "hamBirimFiyat", "matrah", "kdvOrani", "kdvTutari", "hesapTutar"];
 // Boş mali değer null'dır (0 DEĞİL): "" form alanından gelebilir.
 function bosMaliNull(v) { return v === "" ? null : v; }
+// ÜRÜN ALIŞ FİYATI GİRDİSİ (B-1c, 1.744.951). Ürün kartı boş alış fiyatını 0 yazıyordu (`parseFloat(x) || 0`): fiyatı bilinmeyen ürün
+// "0 TL alış" görünüyor, satın alma planlaması da bu sıfırı yeni alış kalemine taşıyordu. Kullanıcı (17 Aralık): "eksik fiyatı koruma
+// kararı zaten verildi. Yeni sistemin kullandığı bu yazma yolunu dar biçimde düzelt." Kural: boş → null (fiyat eksik); 0 ya da pozitif
+// sayı → aynen (açık 0 korunur); eksi, sonsuz, sayı olmayan → { hata } (sessizce 0 ya da null YAPILMAZ — kayıt yapılmaz, neden söylenir).
+// Saf; girdi form metni ya da sayı. Döner { deger } | { hata }.
+function alisFiyatiGirdisiCoz(m) {
+  if (m === undefined || m === null) return { deger: null };
+  if (typeof m === "number") return Number.isFinite(m) && m >= 0 ? { deger: m } : { hata: alisFiyatiGirdiHatasi(m) };
+  const s = String(m).trim();
+  if (s === "") return { deger: null };
+  const n = /^\d+(\.\d+)?([eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN;
+  return Number.isFinite(n) && n >= 0 ? { deger: n } : { hata: alisFiyatiGirdiHatasi(m) };
+}
+function alisFiyatiGirdiHatasi(m) {
+  const g = typeof m === "number" && !Number.isNaN(m) && !Number.isFinite(m) ? "sonsuz" : `"${String(m).slice(0, 40)}"`;
+  return `Alış fiyatı geçersiz (${g}): eksi, sonsuz ya da sayı olmayan değer yazılmaz. Fiyat bilinmiyorsa boş bırakın (fiyat eksik); `
+    + "ücretsizse 0 girin. Kayıt yapılmadı.";
+}
 function cariHareketMaliEk(h) {
   const o = {};
   CARI_HAREKET_MALI_EK.forEach((a) => Object.assign(o, korunanAltSutun(h, a, a, bosMaliNull(h[a]))));
@@ -92,7 +110,9 @@ const TABLO_SEMA = {
       // geri okunduğunda ürünün gerçek birimi kaybolmuş olur. Boşsa boş gider.
       id: u.id, ad: u.ad, kategori: u.kategori, birim: u.birim || null,
       malzeme_tipi: u.malzemeTipi || null, mamul_tipi: u.mamulTipi || null,
-      olcu_tipi: u.olcuTipi || "Beden", alis_fiyati: u.alisFiyati || 0,
+      // ALIŞ FİYATI (B-1c, 1.744.951): boş ("" / null) → null (fiyat eksik), sayı (0 dahil) aynen. Önceden `u.alisFiyati || 0`: eksik fiyat
+      // gerçek sıfır yazılıyordu. Alan hiç yoksa (okunmadı / maskeli) satıra GİRMEZ — 036 korunan alan kuralı (yazılsaydı eski değer ezilirdi).
+      olcu_tipi: u.olcuTipi || "Beden", ...(u.alisFiyati === undefined ? {} : { alis_fiyati: bosMaliNull(u.alisFiyati) }),
       alis_para_birimi: u.alisParaBirimi || "₺", satis_fiyati: u.satisFiyati || 0,
       // SATIŞ PARA BİRİMİ ALIŞTAN AYRI. Deriyi dolarla alıp ürünü euroyla satmak mümkün;
       // tek alan varken satış fiyatı ekranlarda "₺" sabitiyle basılıyordu, yani yanlış birimde.

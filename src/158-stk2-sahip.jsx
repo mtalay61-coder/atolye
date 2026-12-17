@@ -23,6 +23,7 @@ const STK2_BELIRSIZ_TABANLAR = [
   "stk2:belirsiz", "stk2:tanim-belirsiz", "stk2:ucret-belirsiz", "stk2:ucret-yonetim-belirsiz",
   "stk2:hakedis-taslak-belirsiz", "stk2:hakedis-sinif-belirsiz", "stk2:hakedis-onay-belirsiz",
   "stk2:hakedis-duzeltme-belirsiz",   // A4-4E (159-stk2-hakedis3-duzeltme)
+  "stk2:satinalma-plan-belirsiz",     // B-1c (078 satın alma planlaması, M7b2b) — 1.744.951
 ];
 // Oturumun kullanıcısı: ÖNCE erişim jetonunun `sub` alanı (Supabase Auth hesabının değişmez kimliği = sunucudaki auth.uid()). Jeton
 // imzası burada DOĞRULANMAZ (gerek yok: yalnız kendi tarayıcı kaydını hangi kovaya koyacağını seçer; sunucu her istekte jetonu kendisi

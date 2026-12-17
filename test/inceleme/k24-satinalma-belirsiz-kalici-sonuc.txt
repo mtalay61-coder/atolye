@@ -1,0 +1,72 @@
+# K24 — B-1c ekran ölçümü (belirsiz satın alma isteği kalıcı + sahipli, bozuk alış fiyatı, ürün kartı eksik alış fiyatı); uygulama 1.744.951; taban taze kur.sh
+  ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
+  ✓ [H ürün alış fiyatları: boz=-3, kart=NULL, poz=25.5, yok=NULL] "u-boz=-3,u-kart=null,u-poz=25.5,u-yok=null"
+  ✓ [yon açıldı] true
+
+■ R1 · SS-R istek kaybı (hiç yazılmadı) → yenile → kendiliğinden gönderim yok → başka planlama engelli → 'Aynı isteği gönder'
+  · [R1 ileti] "Satın alma planlama: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz. Bu onaydaki 2 kalem (Siyah 40 × 6, Siyah 41 × 3) birlikte yazıldı ya da hiçbiri yazılmadı — sonuç BİLİNMİYOR. İstek bu cihazda sizin adınıza saklandı (sayfa yenilense de kalır, kendiliğinden gönderilmez). \"Aynı isteği gönder\" ile aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz. Çözülene kadar yeni satın alma planlaması yapılmaz."
+  · [R1 ağ olayları] ["istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü"]
+  ✓ [R1 bütün denemeler AYNI istek kimliğiyle] [true,1]
+  ✓ [R1 ileti: BİLİNMİYOR + saklandı + kendiliğinden gönderilmez] [true,true,true]
+  ✓ [R1 kayıt yerel depoda yon'un kovasında (firma/kullanıcı anahtarı), istek aynı] [["stk2:satinalma-plan-belirsiz@<firma>/k24yon@atolye.local",true]]
+  ✓ [R1 sunucu: alış yok] "0"
+  ✓ [R1 şerit (planlama bölümü): kendi kaydı, aynı istek, düğme var] [true,true]
+  ✓ [R1 YENİLE + giriş] true
+  ✓ [R1 yenilemeden sonra 6 sn: satinalma_planla çağrısı YOK (kendiliğinden gönderilmez)] 0
+  ✓ [R1 yenilemeden sonra kayıt duruyor (kimlik + gövde aynı)] [[true,"ss-r",2]]
+  · [R1 sipariş listesindeki şerit] "Sonucu belirsiz satın alma isteği: SS-R — 2 kalem (Siyah 40 × 6, Siyah 41 × 3). Sunucuya yazıldı ya da hiç yazılmadı; bilinmiyor. Kendiliğinden gönderilmez. Çözülene kadar yeni satın alma planlaması yapılmaz. Aynı isteği gönder Aynı istek kimliği ve aynı içerik gider: ilk gönderim yazıldıysa o sonuç"
+  ✓ [R1 sipariş listesinde şerit: aynı istek + düğme] [true,true]
+  · [R1 engel iletisi (SS-X)] "Sonucu belirsiz bir satın alma isteği var (SS-R: Siyah 40 × 6, Siyah 41 × 3). Önce onu çözün: \"Aynı isteği gönder\" düğmesi (sipariş listesinin ya da planlama bölümünün başında) aynı isteği yeniden gönderir; ilk gönderim yazıldıysa o sonuç gelir. Yeni planlama yapılmadı."
+  ✓ [R1 kayıt varken başka sipariş planlanamaz: ileti + istek gitmedi + SS-X'te alış yok] [true,true,0,"0"]
+  · [R1 'Aynı isteği gönder' iletisi] "2 alış siparişi oluşturuldu (ALS-1001 – ALS-1002)"
+  ✓ [R1 gönder: TEK çağrı, AYNI istek kimliği] [1,true]
+  ✓ [R1 gönder: 2 alış (tek takım), fiyatlar 25.5 / NULL, satış bağlı] ["2","ALS-n|u-poz:40×6@25.5 ; ALS-n|u-yok:41×3@null","r-poz:6|Satınalma,r-yok:3|Satınalma"]
+  ✓ [R1 gönderimden sonra kayıt silindi, şerit kalktı] [0,null]
+
+■ R2 · SS-W bütün yanıtlar kayıp (ilk deneme yazıldı) → yenile → gönderim yok → 'Aynı isteği gönder' → zatenVar
+  · [R2 ileti] "Satın alma planlama: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz. Bu onaydaki 1 kalem (Siyah 41 × 4) birlikte yazıldı ya da hiçbiri yazılmadı — sonuç BİLİNMİYOR. İstek bu cihazda sizin adınıza saklandı (sayfa yenilense de kalır, kendiliğinden gönderilmez). \"Aynı isteği gönder\" ile aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz. Çözülene kadar yeni satın alma planlaması yapılmaz."
+  · [R2 ağ olayları] ["yanıt kaybı: sunucu 200 döndü, tarayıcıya ulaşmadı","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü"]
+  ✓ [R2 ileti BİLİNMİYOR; sunucuda alış YAZILMIŞ (1)] [true,"1"]
+  ✓ [R2 YENİLE + giriş] true
+  ✓ [R2 yenilemeden sonra 6 sn: çağrı YOK] 0
+  ✓ [R2 şerit: aynı istek] true
+  · [R2 gönder iletisi] "ALS-1003 alış siparişi oluşturuldu (1 kalem) — önceki gönderim sunucuda yazılmıştı; aynı sonuç alındı, ikinci alış oluşmadı"
+  ✓ [R2 gönder: tek çağrı, aynı istek; 'önceki gönderim sunucuda yazılmıştı'] [1,true,true]
+  ✓ [R2 çift alış YOK (SS-W 1, toplam değişmedi), satış bağlı] ["1","3","w-poz:4|Satınalma"]
+  ✓ [R2 kayıt silindi] 0
+
+■ O · SS-O yon'un belirsiz kaydı (yazıldı) → çıkış → iki: içerik / düğme yok, gönderim yok, sunucuda yon'un isteği M2426 → yon döner → gönder
+  ✓ [O ileti BİLİNMİYOR; sunucuda alış 1] [true,"1"]
+  ✓ [O iki girer (aynı cihaz, yon çıkış yaptı)] true
+  ✓ [O iki'nin oturumunda 6 sn: çağrı YOK] 0
+  · [O iki'nin şeridi] "Bu cihazda başka bir kullanıcıya / firmaya ait 1 sonucu belirsiz satın alma isteği var. İçeriği gösterilmez, bu oturumla gönderilmez ve silinmez — sahibi bu cihazda oturum açınca kendi ekranında görür."
+  ✓ [O iki: kendi kaydı YOK, düğme YOK, yalnız 'başka kullanıcıya ait 1'; içerik (sipariş / kalem) gösterilmez] [null,false,1,false]
+  ✓ [O yon'un kaydı silinmedi (iki'nin oturumunda depoda duruyor)] [["stk2:satinalma-plan-belirsiz@<firma>/k24yon@atolye.local",true]]
+  ✓ [O sunucu: iki'nin oturumuyla yon'un AYNI istek + gövdesi → M2426, alış sayısı değişmedi] ["M2426","4"]
+  ✓ [O yon döner] true
+  ✓ [O yon: kendi şeridi aynı istekle geri] [true,true]
+  · [O yon gönder iletisi] "ALS-1004 alış siparişi oluşturuldu (1 kalem) — önceki gönderim sunucuda yazılmıştı; aynı sonuç alındı, ikinci alış oluşmadı"
+  ✓ [O yon gönder: zatenVar, SS-O'da TEK alış, toplam değişmedi, kayıt silindi] [true,"1","4",0]
+
+■ B · SS-B: ürün alış fiyatı -3 (bozuk) → veri hatası, istek gitmez
+  · [B ileti] "Veri hatası: \"K24 Bozuk\" ürününün alış fiyatı geçersiz (\"-3\"). Eksi, sonsuz ya da sayı olmayan fiyat alış kalemine yazılmaz, eksik ya da 0 da sayılmaz. Ürün kartında alış fiyatını düzeltin (bilinmiyorsa boş bırakın: fiyat eksik). Planlama yapılmadı, hiçbir kayıt değişmedi."
+  ✓ [B ileti: 'Veri hatası', ürün adı ve değer, planlama yapılmadı] [true,true,true]
+  ✓ [B istek GİTMEDİ, sunucu değişmedi, kayıt açılmadı] [0,"0","b-boz:2|-",0]
+  ✓ [B seçim korundu] 1
+
+■ U · Ürün kartı düzenleme: eksik alış fiyatı NULL kalır; 0 → 0; boş → NULL; -5 → hata; 12.5 → 12.5
+  ✓ [U kart bulundu] true
+  ✓ [U kartta alış 'fiyat eksik' (0,00 değil)] "fiyat eksik"
+  ✓ [U1 düzenleme formunda alış kutusu BOŞ başlar (önce '0')] ""
+  ✓ [U1 ad kutusu bulundu] true
+  ✓ [U1 yalnız ad değişti: alış fiyatı NULL kaldı (0'a dönmedi)] "K24 Kart B|NULL"
+  ✓ [U2 açık 0 → 0] "K24 Kart B|0"
+  ✓ [U2 0'lık kartın kutusu '0' gösterir] "0"
+  ✓ [U3 boşaltıldı → NULL (0 değil)] "K24 Kart B|NULL"
+  · [U4 ileti] "Alış fiyatı geçersiz (\"-5\"): eksi, sonsuz ya da sayı olmayan değer yazılmaz. Fiyat bilinmiyorsa boş bırakın (fiyat eksik); ücretsizse 0 girin. Kayıt yapılmadı."
+  ✓ [U4 -5 → 'Alış fiyatı geçersiz' iletisi, kayıt yok (NULL kaldı)] [true,true,"K24 Kart B|NULL"]
+  ✓ [U5 12.5 → 12.5] "K24 Kart B|12.5"
+  · [ağ yazma hataları (4xx/5xx)] ["404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","403 HEAD cari_hareketleri {\"code\":\"42501\",\"message\":\"permission denied for table car_hareket\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}"]
+  ✓ [sayfa hatası yok] []
+
+# özet: geçen 46 · kalan 0

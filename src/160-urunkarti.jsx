@@ -784,6 +784,8 @@ function ProductMatrixCard({
   // Toplama sırasında da birikme olur; gösterilen değer ayrıca yuvarlanır.
   const total = stokYuvarla(product.variants.reduce((sum, v) => sum + v.miktar, 0));
   const alisFiyati = product.alisFiyati || 0;
+  // Alış fiyatı EKSİK mi (null / boş; B-1c, 1.744.951): kartta "fiyat eksik" yazılır, kâr hesaplanmaz (eksik 0 sayılmaz).
+  const alisEksik = product.alisFiyati === null || product.alisFiyati === "";
   const satisFiyati = product.satisFiyati || 0;
   const alisBirimi = product.alisParaBirimi || "₺";
   const satisBirimi = product.satisParaBirimi || "₺";
@@ -793,7 +795,7 @@ function ProductMatrixCard({
   // iyi.
   const birimlerAyni = alisBirimi === satisBirimi;
   const kar = satisFiyati - alisFiyati;
-  const karMarji = (birimlerAyni && satisFiyati > 0) ? Math.round((kar / satisFiyati) * 100) : null;
+  const karMarji = (birimlerAyni && satisFiyati > 0 && !alisEksik) ? Math.round((kar / satisFiyati) * 100) : null;
   const stokDegeri = total * satisFiyati;
 
   const isMamul = product.kategori === "Mamul";
@@ -868,7 +870,8 @@ function ProductMatrixCard({
       renkBasligi: renkBasligi(product),
       // KDV oranı (v1.496.0): "" = Tanımlar'daki varsayılan.
       kdvOrani: product.kdvOrani != null && product.kdvOrani !== "" ? String(product.kdvOrani) : "",
-      alisFiyati: String(alisFiyati),
+      // Eksik / okunmamış alış fiyatı kutuda BOŞ başlar (önceden "0" yazıyordu; değiştirilmeden kaydedilince eksik fiyat 0 oluyordu — B-1c).
+      alisFiyati: product.alisFiyati === undefined || product.alisFiyati === null || product.alisFiyati === "" ? "" : String(product.alisFiyati),
       alisParaBirimi: product.alisParaBirimi || "₺",
       satisParaBirimi: product.satisParaBirimi || "₺",
       satisFiyati: String(satisFiyati),
@@ -899,6 +902,9 @@ function ProductMatrixCard({
     const duzenlenenKod = (editForm.stokKodu || "").trim();
     const kodCakismasi = duzenlenenKod && (tumUrunler || []).find((p) => p.id !== product.id && stokKoduAnahtari(p.stokKodu) === stokKoduAnahtari(duzenlenenKod));
     if (kodCakismasi) { showToast(`"${duzenlenenKod}" stok kodu "${kodCakismasi.ad}" ürününde kullanılıyor`); return; }
+    // ALIŞ FİYATI (B-1c, 1.744.951; 035 `alisFiyatiGirdisiCoz`): boş → null (eksik), 0 → 0; eksi / bozuk sessizce 0'a çekilmez — kayıt yok.
+    const duzenlenenAlis = alisFiyatiGirdisiCoz(editForm.alisFiyati);
+    if (duzenlenenAlis.hata) { showToast(duzenlenenAlis.hata); return; }
     const fields = {
       ad: editForm.ad.trim(),
       stokKodu: duzenlenenKod || null,
@@ -910,7 +916,7 @@ function ProductMatrixCard({
       // oranı olmayan ürünler bu alanı hiç taşımasın ki SQL çalıştırılmadan onların kaydı etkilenmesin.
       ...((editForm.kdvOrani || "") !== "" || (product.kdvOrani != null && product.kdvOrani !== "")
         ? { kdvOrani: (editForm.kdvOrani || "") === "" ? null : Number(editForm.kdvOrani) } : {}),
-      alisFiyati: Math.max(0, parseFloat(editForm.alisFiyati) || 0),
+      alisFiyati: duzenlenenAlis.deger,
       alisParaBirimi: editForm.alisParaBirimi,
       satisParaBirimi: editForm.satisParaBirimi,
       satisFiyati: Math.max(0, parseFloat(editForm.satisFiyati) || 0),
@@ -1702,7 +1708,7 @@ function ProductMatrixCard({
                     <input
                       type="number" step="any" min="0"
                       value={editForm.alisFiyati} disabled={!((typeof window !== "undefined" && window.__fiyatYetki) || { alis: true }).alis} title={((typeof window !== "undefined" && window.__fiyatYetki) || { alis: true }).alis ? undefined : "Alış fiyatını değiştirme yetkiniz yok (muhasebe: düzenleme)"}
-                      onChange={(e) => setEditForm({ ...editForm, alisFiyati: e.target.value })}
+                      data-urun-alis-girdi="1" onChange={(e) => setEditForm({ ...editForm, alisFiyati: e.target.value })}
                       className="mono"
                       style={{ ...inputStyle, width: 74, padding: "4px 6px" }}
                     />
@@ -1788,7 +1794,7 @@ function ProductMatrixCard({
               ) : (
                 <>
                   <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                    Alış: <span className="mono" style={{ fontWeight: 600 }}>{alisFiyati.toFixed(2)} {product.alisParaBirimi || "₺"}</span>
+                    Alış: <span className="mono" data-urun-alis-goster="1" style={{ fontWeight: 600 }}>{alisEksik ? EKSIK_HUCRE : `${alisFiyati.toFixed(2)} ${product.alisParaBirimi || "₺"}`}</span>
                   </span>
                   <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
                     Satış: <span className="mono" style={{ fontWeight: 600 }}>{satisFiyati.toFixed(2)} {satisBirimi}</span>
@@ -1842,7 +1848,7 @@ function ProductMatrixCard({
                     <input
                       type="number" step="any" min="0"
                       value={editForm.alisFiyati} disabled={!((typeof window !== "undefined" && window.__fiyatYetki) || { alis: true }).alis} title={((typeof window !== "undefined" && window.__fiyatYetki) || { alis: true }).alis ? undefined : "Alış fiyatını değiştirme yetkiniz yok (muhasebe: düzenleme)"}
-                      onChange={(e) => setEditForm({ ...editForm, alisFiyati: e.target.value })}
+                      data-urun-alis-girdi="1" onChange={(e) => setEditForm({ ...editForm, alisFiyati: e.target.value })}
                       className="mono"
                       style={{ ...inputStyle, width: 74, padding: "4px 6px" }}
                     />
@@ -1968,7 +1974,7 @@ function ProductMatrixCard({
               ) : (
                 <>
                   <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                    Alış: <span className="mono" style={{ fontWeight: 600 }}>{alisFiyati.toFixed(2)} {product.alisParaBirimi || "₺"}</span>
+                    Alış: <span className="mono" data-urun-alis-goster="1" style={{ fontWeight: 600 }}>{alisEksik ? EKSIK_HUCRE : `${alisFiyati.toFixed(2)} ${product.alisParaBirimi || "₺"}`}</span>
                   </span>
                   {/* Satış YALNIZCA GİRİLMİŞSE gösteriliyor. Çoğu hammadde satılmıyor; her satırda
                       "Satış: 0,00 ₺" taşımak, bilgi vermeyen bir gürültü olurdu. */}

@@ -33,6 +33,12 @@
 --   * M7b2 yazma kapısı bu işlevin içinden gelen yazmaları denetlemez (çağrı yığınıyla tanınır; uretim_planla / teklif_siparise_cevir ile
 --     aynı yöntem) — çünkü fiyat burada istemciden değil sunucudaki satırdan kopyalanır, alış fiyatı izni de işlev içinde aranır.
 --     Genel alt_yaz'a HİÇBİR ayrıcalık eklenmedi.
+--   * SAHİPLİK (B-1c, 17 Aralık; kullanıcı: "Aynı istekle doğrulama/yeniden denemede tek alış oluştuğunu ve başka kullanıcının
+--     gönderemediğini ölç"): istek kaydı yazan kullanıcıyla (`auth.uid()`) saklanır; kayıtlı sonuç YALNIZ ona döner. Başka kullanıcı aynı
+--     istek kimliğini (aynı gövdeyle bile) gönderirse sonuç döndürülmez, kayıt yapılmaz → M2426 (M4 `stk2_a4_istek` kuralının aynısı; yeni
+--     kural değil). `pln_istek.kullanici` sütunu eklenir (boş olabilir: 174 `uretim_planla` doldurmaz, onun davranışı DEĞİŞMEDİ).
+--     Oturumsuz çağrı (auth.uid() boş — sınama / bakım) bu denetimden muaf (M4 ile aynı). Bu sütun olmadan yazılmış eski satınalma istek
+--     kaydı (yalnız yerel ölçüm tabanlarında olur) oturumlu çağırana DÖNMEZ (sahibi bilinmiyor → M2426; güvenli taraf).
 
 -- 0) ÖNKOŞUL — hiçbir şey değişmeden durur.
 do $$
@@ -49,6 +55,9 @@ begin
     raise exception 'M7b2b önkoşulu: mg__siparis_yazma_denetlenir M7b3 hâlinden farklı (md5 %). Hiçbir şey değişmedi.', v_md5 using errcode = '55000';
   end if;
 end $$;
+
+-- 0b) İSTEK SAHİBİ SÜTUNU (B-1c). Geri almada KALIR (veri sütunu; kaldırmak kayıtlı sahipliği silerdi — geri al betiği notu).
+alter table public.pln_istek add column if not exists kullanici uuid;
 
 -- 1) YAZMA KAPISI — bu işlevin içinden gelen sipariş / kalem yazması da muaf (M7b3 listesine bir ad).
 create or replace function public.mg__siparis_yazma_denetlenir()
@@ -79,6 +88,7 @@ declare
   v_onceki jsonb;
   v_onceki_islem text;
   v_onceki_ozet text;
+  v_onceki_kullanici uuid;
   v_hata text;
   v_idler text[];
   v_yeni_idler text[];
@@ -108,8 +118,12 @@ begin
   perform public.stk_yetki(array['siparis'], 'kaydetme');
   -- KİLİT SIRASI 1 — aynı istek eşzamanlı: ikincisi birinciyi bekler, sonra onun sonucunu alır.
   perform pg_advisory_xact_lock(hashtext('satinalma_planla:' || v_istek));
-  select islem, sonuc, ozet into v_onceki_islem, v_onceki, v_onceki_ozet from public.pln_istek where istek = v_istek;
+  select islem, sonuc, ozet, kullanici into v_onceki_islem, v_onceki, v_onceki_ozet, v_onceki_kullanici from public.pln_istek where istek = v_istek;
   if found then
+    -- SAHİPLİK ÖNCE (B-1c): başkasının istek kimliğiyle ne sonuç ne içerik bilgisi döner (KR132 "farklı içerik" bile sızıntıdır).
+    if auth.uid() is not null and v_onceki_kullanici is distinct from auth.uid() then
+      raise exception 'M2426: Bu istek kimliği başka bir kullanıcıya ait — sonuç döndürülmedi, kayıt yapılmadı' using errcode = 'M2426';
+    end if;
     if v_onceki_islem is distinct from 'satinalma_planla' or v_onceki_ozet is distinct from v_ozet then
       raise exception 'KR132: Aynı istek kimliği farklı içerikle gönderildi — hiçbir kayıt değişmedi' using errcode = 'KR132';
     end if;
@@ -275,7 +289,7 @@ begin
   v_sonuc := jsonb_build_object('zatenVar', false, 'numaralar', v_harita,
     'alisIdler', (select coalesce(jsonb_agg(a -> 'id'), '[]'::jsonb) from jsonb_array_elements(v_alislar) a),
     'kalemler', v_kalem_sonuc);
-  insert into public.pln_istek (istek, islem, sonuc, ozet) values (v_istek, 'satinalma_planla', v_sonuc, v_ozet);
+  insert into public.pln_istek (istek, islem, sonuc, ozet, kullanici) values (v_istek, 'satinalma_planla', v_sonuc, v_ozet, auth.uid());
   return v_sonuc;
 end $$;
 revoke all on function public.satinalma_planla(jsonb) from public, anon;

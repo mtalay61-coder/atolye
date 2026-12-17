@@ -1,3 +1,49 @@
+// SONUCU BELİRSİZ SATIN ALMA İSTEĞİ ŞERİDİ (B-1c, 1.744.951; kayıt 078 `satinalmaBelirsizOku`, 158 sahip kovası). Sipariş listesinin ve
+// planlama bölümünün başında. Yalnız BU oturumun (firma + kullanıcı) kaydını gösterir; başkasınınkini yalnız sayıyla. KENDİLİĞİNDEN
+// GÖNDERMEZ: tek eylem "Aynı isteği gönder" (aynı kimlik + gövde, 078 aynı parmak iziyle kayıttaki yükü kullanır). Silme / vazgeç düğmesi
+// YOK (seçim): kayıt yalnız sunucunun kesin yanıtıyla kalkar — elle silinip yeni istek açılırsa ilk gönderim yazılmışsa bilinmeden kalırdı.
+function SatinalmaBelirsizSerit({ onPlanlaSatinAlma }) {
+  const [, setSayac] = useState(0);
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  useEffect(() => {
+    const yenile = () => setSayac((n) => n + 1);
+    window.addEventListener(SATINALMA_BELIRSIZ_OLAY, yenile);
+    window.addEventListener("storage", yenile);
+    return () => { window.removeEventListener(SATINALMA_BELIRSIZ_OLAY, yenile); window.removeEventListener("storage", yenile); };
+  }, []);
+  const k = satinalmaBelirsizOku();
+  const diger = satinalmaBelirsizDigerSayisi();
+  if (!k && !diger) return null;
+  const gonder = async () => {
+    if (!k || gonderiliyor || !onPlanlaSatinAlma) return;
+    setGonderiliyor(true);
+    try { await onPlanlaSatinAlma(k.satisSiparisId, k.girdiListesi, k.cariId, { ayriAyri: k.ayriAyri }); }
+    finally { setGonderiliyor(false); }
+  };
+  return (
+    <div data-satinalma-belirsiz="1" style={{ margin: "0 0 10px", padding: "8px 12px", borderRadius: 8, fontSize: 12.5, lineHeight: 1.5,
+      background: "var(--erp-warn-soft, rgba(255,170,0,.10))", border: "1px solid var(--erp-warn, #c80)" }}>
+      {k && (
+        <div data-satinalma-belirsiz-kendi="1" data-istek={k.yuk.istek}>
+          <b>Sonucu belirsiz satın alma isteği:</b> {k.siparisNo || k.satisSiparisId} — {k.kalemSayisi} kalem ({k.kalemMetni}).
+          Sunucuya yazıldı ya da hiç yazılmadı; bilinmiyor. Kendiliğinden gönderilmez. Çözülene kadar yeni satın alma planlaması yapılmaz.{" "}
+          <button type="button" data-satinalma-belirsiz-gonder="1" disabled={gonderiliyor} onClick={gonder}
+            style={{ marginLeft: 6, padding: "3px 10px", borderRadius: 6, cursor: gonderiliyor ? "wait" : "pointer" }}>
+            {gonderiliyor ? "Gönderiliyor…" : "Aynı isteği gönder"}
+          </button>
+          <div style={{ fontSize: 11.5, opacity: 0.85 }}>Aynı istek kimliği ve aynı içerik gider: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz.</div>
+        </div>
+      )}
+      {diger > 0 && (
+        <div data-satinalma-belirsiz-diger={diger}>
+          Bu cihazda başka bir kullanıcıya / firmaya ait {diger} sonucu belirsiz satın alma isteği var. İçeriği gösterilmez, bu oturumla
+          gönderilmez ve silinmez — sahibi bu cihazda oturum açınca kendi ekranında görür.
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PlanlamaBolumu({ siparis, stok, cariler, tumSiparisler, uretimSiparisleri, onPlanlaUretim, onPlanlaSatinAlma, onSiparisGit, onGoToUretim, onFiseGitNo, onPlanlamaTemizle, asortiler, varsayilanTip, sonrasindaYonlendir, firmaBilgileri, showToast }) {
   const planlanacaklar = siparis.kalemler.filter((k) => k.miktar - (k.karsilanan || 0) > 0);
   // ÇOKLU SEÇİM (v1.532.0 — kullanıcı: "Tedarik planlama çoktan seçmeli yapalım, çoklu halde alış veya üretime
@@ -75,6 +121,7 @@ function PlanlamaBolumu({ siparis, stok, cariler, tumSiparisler, uretimSiparisle
 
   return (
     <div style={{ marginTop: 16 }}>
+      <SatinalmaBelirsizSerit onPlanlaSatinAlma={onPlanlaSatinAlma} />
       <StitchDivider color="#C97B3D" />
       <div style={{ border: "1.5px solid #C97B3D", borderRadius: "var(--erp-r-md)", overflow: "hidden", background: "var(--erp-hover)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 12px", borderBottom: "1px solid #E8D4BE" }}>

@@ -1,4 +1,4 @@
-# K21 — B-1b ekran ölçümü (alış fiyatı yok/0/pozitif, çok kalemli planlama, paket yok, ağ / yanıt kaybı, liste ve yazdırma); uygulama 1.744.950; taban taze kur.sh
+# K21 — B-1b ekran ölçümü (alış fiyatı yok/0/pozitif, çok kalemli planlama, paket yok, ağ / yanıt kaybı, liste ve yazdırma); uygulama 1.744.951; taban taze kur.sh
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H ürün alış fiyatları sunucuda: yok=NULL, sif=0, poz=25.5] "u-ham=5,u-mix=12,u-poz=25.5,u-sif=0,u-yok=null"
   · [H varyant sayısı] 10
@@ -14,7 +14,7 @@
 
 ■ L · Alış Siparişi listesi (330): fiyatı eksik alış 'fiyat eksik', 0 ve 25,5 rakam
   · [L listedeki satırlar / sekmeler] {"satir":["SS-A(gizli)","SS-B(gizli)","SS-C(gizli)","SS-D(gizli)","SS-E(gizli)","ALS-1003","ALS-1002","ALS-1001"],"dugme":["Tümü (3)"],"pencere":0}
-  · [L satırlar (eksik / 0 / 25,5)] ["K21 Tedarikçi ALS-1001 1 not 17.12.2026 13:30 Satış: SS-A Rezerve: SS-A 1 kalem · 10 adet Teslim: — Bekliyor fiyat eksik","K21 Tedarikçi ALS-1002 1 not 17.12.2026 13:30 Satış: SS-A Rezerve: SS-A 1 kalem · 5 adet Teslim: — Bekliyor 0 ₺","K21 Tedarikçi ALS-1003 1 not 17.12.2026 13:30 Satış: SS-A Rezerve: SS-A 1 kalem · 12 adet Teslim: — Bekliyor 306 ₺"]
+  · [L satırlar (eksik / 0 / 25,5)] ["K21 Tedarikçi ALS-1001 1 not 17.12.2026 14:11 Satış: SS-A Rezerve: SS-A 1 kalem · 10 adet Teslim: — Bekliyor fiyat eksik","K21 Tedarikçi ALS-1002 1 not 17.12.2026 14:11 Satış: SS-A Rezerve: SS-A 1 kalem · 5 adet Teslim: — Bekliyor 0 ₺","K21 Tedarikçi ALS-1003 1 not 17.12.2026 14:11 Satış: SS-A Rezerve: SS-A 1 kalem · 12 adet Teslim: — Bekliyor 306 ₺"]
   ✓ [L fiyatı eksik alış satırı: 'fiyat eksik', 0,00 yok, NaN yok] [true,false,false]
   ✓ [L açık 0 alış satırı: 'fiyat eksik' YOK, '0 ₺' (gerçek sıfır)] [false,true]
   ✓ [L 25,5 alış satırı: 12 × 25,5 = '306 ₺', 'fiyat eksik' yok] [true,false]
@@ -33,9 +33,9 @@
   ✓ [B1 seçim korundu (toplu çubuğunda 2 satır)] 2
 
 ■ B2 · SS-B istek kaybı: bütün denemeler sunucuya ulaşmadan düşer, sonra aynı seçimle yeniden
-  · [B2 ileti] "Satın alma planlama: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz. Bu onaydaki 2 kalem (Siyah 40 × 6, Siyah 41 × 3) birlikte yazıldı ya da hiçbiri yazılmadı. Aynı seçimle yeniden Onayla'ya basarsanız aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz."
+  · [B2 ileti] "Satın alma planlama: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz. Bu onaydaki 2 kalem (Siyah 40 × 6, Siyah 41 × 3) birlikte yazıldı ya da hiçbiri yazılmadı — sonuç BİLİNMİYOR. İstek bu cihazda sizin adınıza saklandı (sayfa yenilense de kalır, kendiliğinden gönderilmez). \"Aynı isteği gönder\" ile aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz. Çözülene kadar yeni satın alma planlaması yapılmaz."
   · [B2 ağ olayları] ["istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü"]
-  ✓ [B2 ileti: sonuç BİLİNMİYOR + 2 kalem birlikte + aynı seçimle yeniden Onayla] [true,true,true]
+  ✓ [B2 ileti: sonuç BİLİNMİYOR + 2 kalem birlikte + 'Aynı isteği gönder'] [true,true,true]
   ✓ [B2 sunucu: alış yok] "0"
   ✓ [B2 seçim korundu] 2
   · [B2 yeniden deneme iletisi] "2 alış siparişi oluşturuldu (ALS-1004 – ALS-1005)"
@@ -50,7 +50,7 @@
   ✓ [C1 ileti: başarı + 'önceki gönderim sunucuda yazılmıştı'] [true,true]
 
 ■ C2 · SS-E bütün denemelerde yanıt kaybı (ilk deneme yazılır), sonra aynı seçimle yeniden
-  · [C2 ileti] "Satın alma planlama: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz. Bu onaydaki 2 kalem (Siyah 41 × 9, Siyah 40 × 1) birlikte yazıldı ya da hiçbiri yazılmadı. Aynı seçimle yeniden Onayla'ya basarsanız aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz."
+  · [C2 ileti] "Satın alma planlama: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz. Bu onaydaki 2 kalem (Siyah 41 × 9, Siyah 40 × 1) birlikte yazıldı ya da hiçbiri yazılmadı — sonuç BİLİNMİYOR. İstek bu cihazda sizin adınıza saklandı (sayfa yenilense de kalır, kendiliğinden gönderilmez). \"Aynı isteği gönder\" ile aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz. Çözülene kadar yeni satın alma planlaması yapılmaz."
   · [C2 ağ olayları] ["yanıt kaybı: sunucu 200 döndü, tarayıcıya ulaşmadı","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü"]
   ✓ [C2 ileti: sonuç BİLİNMİYOR + yeniden deneme yolu] [true,true]
   ✓ [C2 sunucu: alışlar YAZILMIŞ (2), satış bağlı — ekran bilmiyor] ["2","e-poz:9|Satınalma,e-yok:1|Satınalma"]
