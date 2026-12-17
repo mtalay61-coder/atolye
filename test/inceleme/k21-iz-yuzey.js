@@ -20,6 +20,7 @@ const OKUMA_ISLEVLERI = [
   ["cari_hareketleri_oku", "select public.cari_hareketleri_oku(1000, 0) r"],
   ["lst_belge teklifler", "select public.lst_belge('teklifler') r"],
   ["lst_belge faturalar", "select public.lst_belge('faturalar') r"],
+  ["tanimlar_oku", "select public.tanimlar_oku() r"],   // 948: kullanıcı listesi (tanimlar.veri doğrudan okunmaz)
 ];
 async function tohumla(pg) {
   const tab = (await pg.query(`select c.oid::regclass::text t from pg_class c join pg_namespace n on n.oid = c.relnamespace

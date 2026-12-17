@@ -334,6 +334,81 @@ async function bekleyenOlc(tur, kip) {
   }
 }
 
+// L: KULLANICI LİSTESİ + ORTAK CİHAZDA GİRİŞ (948, M7b4 §10). Kullanıcı (17 Aralık): "Yönetici tam kullanıcı listesini görsün; diğer kullanıcıya
+// uygulamanın çalışması için gereken en az bilgi dönsün. E-posta gerekmeyen yanıtlarda bulunmasın. Giriş ve yetki çözümlemesini bozmayacak dar
+// çözüm." Ölçülen: Yönetici olmayanın cihazındaki liste (başkasının e-postası yok), maskeli listeyle Tanımlar kaydı (sunucudaki e-postalar
+// korunur), aynı cihazda başka kullanıcının adla girişi (türetilmiş e-posta) ve türetilmemiş e-postalı kişinin e-postayla girişi.
+async function girisOlc() {
+  console.log(`\n── L kullanıcı listesi + ortak cihazda giriş (948) ──`);
+  const OZ = { id: "k22-oz", ad: "Özel Kişi", kullaniciAdi: "k22oz", eposta: "k22oz@ornek.local", rol: "Kullanıcı", yetkiler: yetki(), bulutHesabi: true };
+  // Listede bir Yönetici olmalı (gerçek kurulum gibi): yoksa uygulama "Yönetici kalmadı" korumasıyla oturumdaki kişiyi Yönetici yapıp
+  // listeyi yazmaya çalışır (ölçüldü: sunucu kullanıcı korumasıyla reddeder) — o, maskeli liste değil fikstür eksikliğidir.
+  const YN = { id: "k22-y", ad: "Yönetici Kişi", kullaniciAdi: "k22y", eposta: "k22y@atolye.local", rol: "Yönetici", yetkiler: {}, bulutHesabi: true };
+  const TN = { id: "k22-tn", ad: "Tanım Kişi", kullaniciAdi: "k22tn", eposta: "k22tn@atolye.local", rol: "Kullanıcı",
+    yetkiler: { ...yetki(), tanimlar: { goruntuleme: true, duzenleme: true } }, bulutHesabi: true };
+  K.oz = OZ; K.tn = TN; K.y = YN;
+  const D = dbKur("l");   // (küçük harf: veritabanı adı) dbKur listeyi Object.values(K) ile kurar → oz ve tn dahil
+  const liste = () => D.sql("select string_agg((k ->> 'id') || ':' || coalesce(k ->> 'rol', '') || ':' || coalesce(k ->> 'eposta', '-'), ',' order by k ->> 'id') from public.tanimlar t, jsonb_array_elements(t.veri -> 'kullanicilar') k where t.id = 'tekil'");
+  const l0 = liste();
+  const ag = { cevir: [], gunlukPost: [], lstYaz: [] };
+  const { k, tarayici, sayfa, hatalar } = await ac(D, ag);
+  const tanYanit = [];
+  sayfa.on("response", async (y) => { const u = y.url(); if (/\/rest\/v1\/(tanimlar|rpc\/tanimlar_oku)/.test(u) && y.request().method() !== "GET" || /rpc\/tanimlar_oku/.test(u)) {
+    let g = ""; try { g = (await y.text()).slice(0, 160); } catch (e) { /* */ } tanYanit.push(`${y.request().method()} ${u.replace(/^.*\/rest\/v1\//, "")} ${y.status()} ${y.status() >= 400 ? g : ""}`); } });
+  const govde = []; sayfa.on("request", (q) => { if (q.method() === "PATCH" && /\/rest\/v1\/tanimlar/.test(q.url())) { try { govde.push(JSON.parse(q.postData()).veri.kullanicilar); } catch (e) { /* */ } } });
+  const konsol = []; sayfa.on("console", (m) => { const x = m.text(); if (/Tanımlar|tanimlar|42501|yetki/i.test(x)) konsol.push(x.slice(0, 200)); });
+  try {
+    k_("L1 tn (Yönetici değil, Tanımlar düzenler) adla giriş", await gir(sayfa, "tn"), "hazir");
+    const yerel = JSON.parse((await depo(sayfa, "tanimlar:data")) || "{}");
+    const yk = yerel.kullanicilar || [];
+    k_("L2 cihazdaki listede başkasının e-postası / yetkisi yok, kendi kaydı tam", {
+      sayi: yk.length, otekiEposta: yk.filter((u) => u.id !== "k22-tn" && (u.eposta || u.yetkiler)).length, ben: (yk.find((u) => u.id === "k22-tn") || {}).eposta || null,
+      ozGizli: !!(yk.find((u) => u.id === "k22-oz") || {}).epostaGizli },
+      { sayi: Object.keys(K).length, otekiEposta: 0, ben: TN.eposta, ozGizli: true });
+    // Maskeli listeyle Tanımlar kaydı EKRANDAN (Tanımlar / Ayarlar › Ürün › Renk; ekran-tanim-tazele ile aynı adımlar): uygulama kendi yolundan
+    // yazar (tekilYaz → tanimSurumlu: tanimlar_oku → birleştir → sürümlü PATCH, dönüş yalnız id / surum).
+    let r = "sekme yok";
+    const dugme = sayfa.getByRole("button", { name: "Tanımlar / Ayarlar", exact: true }).first();
+    if (await dugme.count()) {
+      await dugme.click(); await sayfa.waitForTimeout(600);
+      await sayfa.locator('[data-tanim-sekme="urun"]').first().click(); await sayfa.waitForTimeout(300);
+      await sayfa.evaluate(() => { const b = document.querySelector('[data-urun-alt="renk"]'); if (b) b.click(); }); await sayfa.waitForTimeout(600);
+      const kutu = sayfa.locator('input[placeholder="Örn. Ham Bej"]').first();
+      if (await kutu.count()) { await kutu.fill("K22 Lacivert"); await kutu.press("Enter"); r = "tamam"; } else r = "renk kutusu yok";
+    }
+    for (let i = 0; i < 30 && D.sql("select (veri -> 'renkler') @> '[{\"ad\":\"K22 Lacivert\"}]' from public.tanimlar where id='tekil'") !== "t"; i++) await sayfa.waitForTimeout(500);
+    k_("L3 maskeli listeyle Tanımlar kaydı (ekrandan renk) sunucuya yazıldı", { r, renk: D.sql("select (veri -> 'renkler') @> '[{\"ad\":\"K22 Lacivert\"}]' from public.tanimlar where id='tekil'") }, { r: "tamam", renk: "t" });
+    if (process.env.K22_TANI) gozlem("L3 PATCH gövdesi kullanicilar (ilk)", govde[0]);
+    gozlem("L3 Tanımlar istekleri (yazma + tanimlar_oku)", tanYanit.slice(-12)); gozlem("L3 konsol", konsol.slice(-8));
+    k_("L3 sunucudaki kullanıcı listesi (id / rol / e-posta) aynen korundu", liste(), l0);
+    k_("L3 sunucuda islem_izi satırı tn adına", D.sql("select count(*) from public.islem_izi where kullanici_id = 'k22-tn' and tablolar ? 'tanimlar'") !== "0", true);
+    await cikis(sayfa);
+    k_("L4 aynı cihazda t adla giriş (türetilmiş e-posta, maskeli liste)", await gir(sayfa, "t"), "hazir");
+    await cikis(sayfa); await bekleHazir(sayfa, 8);
+    // Bildirim (toast) giriş ekranında kısa görünür: metin değişiklikleri yakalanır.
+    await sayfa.evaluate(() => { window.__k22Metin = []; const g = new MutationObserver(() => { const x = document.body.innerText;
+      if (/e-posta adresinizle|Tanımlar'da bu kullanıcı yok|hatalı/.test(x)) window.__k22Metin.push(x.replace(/\s+/g, " ").slice(0, 400)); });
+      g.observe(document.body, { childList: true, subtree: true, characterData: true }); });
+    await girisYap(sayfa, OZ.kullaniciAdi); await sayfa.waitForTimeout(1500);
+    const m = (await metin(sayfa)) + " " + (await sayfa.evaluate(() => (window.__k22Metin || []).join(" | ")));
+    gozlem("L5 ekran / bildirim metni (kısa)", m.slice(0, 400));
+    // Çıkıştan sonra veri okunamaz → bulut ön giriş ekranı (BulutGirisEkrani) ya da giriş ekranı. Adla giriş türetilmiş adresi dener: gerçek
+    // Supabase'te o hesap yoksa reddedilir; sınama köprüsü her adresi kabul eder → oturum o hesapla açılır, liste maskeli gelir. Beklenen: ad
+    // eşleşmesi maskeli kayda BAĞLANMAZ (100 bulut ön giriş eşleşmesi, 948), kullanıcı içeri alınmaz ve uyarılır.
+    // Uyarı ölçütü DEĞİL (gözlem): köprüde türetilmiş adres de "var" sayıldığından ret iletisi gelmez; bulut ön giriş eşleşmesinin
+    // "Tanımlar'da bu kullanıcı yok" bildirimi giriş ekranında çizilmez (bildirim alanı ana düzende — 948 öncesinden, ayrı UX sınırı).
+    k_("L5 türetilmemiş e-postalı kişi adla: başka hesabın oturumu maskeli kayda BAĞLANMADI (içeri alınmadı)", { menu: await sayfa.evaluate(() => document.querySelectorAll("[data-nav]").length),
+      oturumKisi: await sayfa.evaluate(() => { try { return (JSON.parse(localStorage.getItem("oturum:aktif") || "null") || {}).kullaniciId || null; } catch (e) { return null; } }) }, { menu: 0, oturumKisi: null });
+    await girisYap(sayfa, OZ.eposta); 
+    k_("L5 aynı kişi e-postasıyla giriş", await bekleHazir(sayfa), "hazir");
+    const ben = await sayfa.evaluate(() => { try { return JSON.parse(localStorage.getItem("atolye:oturum") || "{}").email || null; } catch (e) { return null; } });
+    k_("L5 oturum kendi e-postasıyla", ben, OZ.eposta);
+    k_("L sayfa hatası yok", hatalar, []);
+  } catch (e) { k_("L beklenmeyen hata", String(e && e.message || e).split("\n")[0], null); } finally {
+    await tarayici.close().catch(() => {}); if (k.kapat) await k.kapat().catch(() => {}); D.sil(); delete K.oz; delete K.tn; delete K.y;
+  }
+}
+
 (async () => {
   console.log(`# K22 — işlem izi + 7b-3 kalan ölçümler, gerçek istemci; şablon ${SABLON}; 'teklif' bayrağı açık (yalnız k22_<rol>_<pid> kopyaları)`);
   try {
@@ -344,6 +419,7 @@ async function bekleyenOlc(tur, kip) {
     const F_TUM = [["fatura", "kes"], ["fatura", "kayip"], ["fatura", "daralma"], ["teklif", "kes"], ["teklif", "daralma"]];
     const fSec = arg.filter((a) => a.startsWith("F:")).map((a) => a.split(":").slice(1));
     for (const [tur, kip] of (fSec.length ? fSec : (!arg.length || arg.includes("F") ? F_TUM : []))) await bekleyenOlc(tur, kip);
+    if (!arg.length || arg.includes("L")) await girisOlc();
   } catch (e) { console.error(e); kalan += 1; }
   console.log(`\n# özet: geçen ${gecen} · kalan ${kalan}`);
   process.exit(kalan ? 2 : 0);

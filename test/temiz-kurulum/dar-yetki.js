@@ -53,7 +53,7 @@ async function main() {
   const kurCikti = execFileSync(KUR, [DB], { env: { ...process.env, YONETICI_EPOSTA: YON }, stdio: ["ignore", "pipe", "pipe"], maxBuffer: 1 << 28 }).toString();
   c = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
   await c.connect();
-  const r0 = await oturum(YON, "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
+  const r0 = await oturum(YON, "update tanimlar set veri = jsonb_set((public.tanimlar_oku() -> 0 -> 'veri'), '{kullanicilar}', ((public.tanimlar_oku() -> 0 -> 'veri') -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
     [JSON.stringify([{ id: "u-dar", kullaniciAdi: "Dar", eposta: DAR, rol: "Personel", yetkiler: { stok: { goruntuleme: true } } }])]);
   ok("D-0 dar kullanıcı (yalnız stok görüntüleme) tanımlandı", r0.ok, r0.ok ? "" : `${r0.kod} ${kisa(r0.ileti)}`);
 
@@ -65,7 +65,11 @@ async function main() {
   const imza0 = await satirImzasi();
   // Bütün public fonksiyonlar: imza, güvenlik, yazma içeriği, oturumlu kullanıcı hakkı.
   const fonk = (await c.query(`select p.oid::regprocedure::text imza, p.proname ad, p.prosecdef sd, p.prorettype = 'trigger'::regtype tetik,
-      p.prosrc ~* '\\m(insert|update|delete)\\M' yazar, has_function_privilege('authenticated', p.oid, 'execute') auth,
+      p.prosrc ~* '\\m(insert|update|delete)\\M' yazar,
+      -- 948 D-3s: gövdesinde yazma sözcüğü olmayan ama yeniden adlandırılmış YAZAN asıl işlevi (ad__mN…) çağıran sarmalayıcı
+      -- (M7b1 kas_yaz / alt_yaz, M7b4 mali_gizlilik_ayarla …). D-3 süzgeci bunları görmüyordu; ayrı ölçülür.
+      exists (select 1 from pg_proc q where q.pronamespace = 'public'::regnamespace and q.proname ~ '__m[0-9]'
+        and q.prosrc ~* '\\m(insert|update|delete)\\M' and p.prosrc ~ ('\\m' || q.proname || '\\(')) sarmalayici, has_function_privilege('authenticated', p.oid, 'execute') auth,
       (select array_agg(format_type(t, null)) from unnest(p.proargtypes) t) tipler, p.pronargdefaults varsayilan, p.pronargs n
     from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prokind = 'f' order by 1`)).rows;
   const cagir = async (f) => {
@@ -119,6 +123,13 @@ async function main() {
   const imza3 = await satirImzasi();
   ok("D-3 dar kullanıcının yazan fonksiyon çağrılarından hiçbiri kabul edilip yazmadı", sinif.kabul.length === 0 && imza3 === imza0,
     sinif.kabul.length ? sinif.kabul.join(" · ") : "kabul 0");
+  // D-3s (948): yazan asıl işlevin sarmalayıcıları. Boş / varsayılan yükle "kabul" (ör. boş liste → {}) yazma değildir; ölçüt:
+  // dar çağrıdan sonra public tablolarının satır imzası değişmez. Sonuç sınıfı bilgi olarak yazılır (yetki reddi mi, boş kabul mü).
+  const sarm = fonk.filter((f) => f.auth && !f.tetik && !f.yazar && f.sarmalayici);
+  const sOz = [];
+  for (const f of sarm) { const r = await cagir(f); sOz.push(`${f.ad}→${r.ok ? "kabul " + JSON.stringify(r.d ?? null).slice(0, 40) : (r.kod || "ret")}`); }
+  const imzaS = await satirImzasi();
+  ok(`D-3s yazan asıl işlevi çağıran ${sarm.length} sarmalayıcının dar çağrısı hiçbir tabloyu değiştirmedi`, sarm.length > 0 && imzaS === imza0, sOz.join(" · "));
   ok("D-4 bütün çağrılardan sonra public tablolarının satır sayıları değişmedi", imza3 === imza0, imza3 === imza0 ? "aynı" : "FARKLI");
 
   // D-5 yetki denetimine ilk yükte varmayan uçlar: GEÇERLİ yükle (önce Yönetici aynı biçimle kabul alır = yük geçerli) dar kullanıcı.
@@ -142,7 +153,7 @@ async function main() {
     hz.every((h) => h.endsWith(":ok")) && d5.every((x) => x.gecerli && x.yetki) && adSon === "Yönetici adı", `${hz.join(" · ")} · ad ${adSon}`);
   // D-7 başka modülde yazma yetkisi olan kullanıcı (yalnız cari görüntüleme + kaydetme) aynı uçlardan ÜRÜN kartını değiştirebilir mi?
   const CAR = "tk-cari@atolye.local";
-  await oturum(YON, "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
+  await oturum(YON, "update tanimlar set veri = jsonb_set((public.tanimlar_oku() -> 0 -> 'veri'), '{kullanicilar}', ((public.tanimlar_oku() -> 0 -> 'veri') -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
     [JSON.stringify([{ id: "u-cari", kullaniciAdi: "Cari", eposta: CAR, rol: "Personel", yetkiler: { cari: { goruntuleme: true, kaydetme: true } } }])]);
   // D-7 KARARI (17 Aralık, 241 §10.5 YÖ-4): yalnız cari yazma yetkisi ürün kartını değiştirmeye yetmez; stok · düzenleme aranır (Tanımlar'ın
   // toplu kart işlemleri için tanımlar · düzenleme de — seçim, d7-urun-karti-yetkisi.sql başlığı). Yeni izin ailesi yok. Öncesi: iki uç KABUL.
@@ -150,7 +161,7 @@ async function main() {
     ["u-tan", "tk-tan@atolye.local", { tanimlar: { goruntuleme: true, duzenleme: true } }],
     ["u-kay", "tk-kay@atolye.local", { stok: { goruntuleme: true, kaydetme: true } }],
     ["u-urt", "tk-urt@atolye.local", { uretim: { goruntuleme: true, kaydetme: true, duzenleme: true } }]];
-  await oturum(YON, "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
+  await oturum(YON, "update tanimlar set veri = jsonb_set((public.tanimlar_oku() -> 0 -> 'veri'), '{kullanicilar}', ((public.tanimlar_oku() -> 0 -> 'veri') -> 'kullanicilar') || $1::jsonb) where id = 'tekil'",
     [JSON.stringify(EK.map(([id, eposta, yetkiler]) => ({ id, kullaniciAdi: id, eposta, rol: "Personel", yetkiler })))]);
   const [STK, TAN, KAY, URT] = EK.map((x) => x[1]);
   const kart = async () => (await c.query("select ad, kategori, olcu_kullanimi, ozel_kodlar, satis_fiyati, recete_gerceklesme from urunler where id = 'u-ham'")).rows[0];

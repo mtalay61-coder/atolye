@@ -1010,9 +1010,13 @@ function AtolyeUygulamasi() {
   useEffect(() => {
     if (!bulutOnGiris || loading || aktifKullanici) return;
     const ad = bulutOnGiris.kullaniciAdi.toLocaleLowerCase("tr-TR");
-    const k = (tanimlar.kullanicilar || []).find((x) =>
-      (x.eposta && x.eposta.toLowerCase() === bulutOnGiris.eposta) ||
-      String(x.kullaniciAdi || "").toLocaleLowerCase("tr-TR") === ad);
+    // MASKELİ KAYITLA EŞLEŞME YOK (948, sunucu M7b4 §10 — K22 L5 ölçümü): Yönetici olmayan oturuma öteki kullanıcılar `epostaGizli` ile
+    // (e-postasız, yetkisiz) gelir; yalnız KENDİ kaydı tamdır. Ad eşleşmesi maskeli kayda düşerse oturum başka bir hesabın kaydına
+    // bağlanırdı (ölçülen: türetilmiş adresle açılan başka hesap, aynı kullanıcı adlı kişinin maskeli kaydıyla içeri alındı). Önce e-posta,
+    // sonra ad — ikisi de yalnız maskesiz kayıtta. Yönetici tam listeyi aldığından onun için davranış değişmedi.
+    const liste = (tanimlar.kullanicilar || []).filter((x) => x && !x.epostaGizli);
+    const k = liste.find((x) => x.eposta && x.eposta.toLowerCase() === bulutOnGiris.eposta)
+      || liste.find((x) => String(x.kullaniciAdi || "").toLocaleLowerCase("tr-TR") === ad);
     setBulutOnGiris(null);
     if (!k) { showToast("Bulut hesabı var ama Tanımlar'da bu kullanıcı yok — yöneticiye başvurun"); return; }
     setAktifKullanici(k);
@@ -1507,7 +1511,10 @@ function AtolyeUygulamasi() {
   useEffect(() => {
     if (!aktifKullanici || aktifKullanici.id === "test-modu") return;
     const guncel = (tanimlar.kullanicilar || []).find((k) => k.id === aktifKullanici.id);
-    if (!guncel) return;
+    // 948 (M7b4 §10): bellekteki liste başka kullanıcının MASKELİ görüşü olabilir (aynı cihazda kullanıcı değişimi, sunucu okuması
+    // gelmeden): kendi kaydı maskeliyse yetkiler bundan alınmaz (yetkisi boş görünür ve oturum yetkileri silinirdi). Sunucu okuması
+    // gelince kendi tam kaydı gelir.
+    if (!guncel || guncel.epostaGizli) return;
     if (guncel.pasif) { setAktifKullanici(null); showToast("Hesabınız pasif yapıldı — oturum kapatıldı"); return; }
     if (guncel.rol !== aktifKullanici.rol || JSON.stringify(guncel.yetkiler || {}) !== JSON.stringify(aktifKullanici.yetkiler || {})) {
       setAktifKullanici((a) => (a ? { ...a, rol: guncel.rol, yetkiler: guncel.yetkiler } : a));
@@ -5027,7 +5034,8 @@ function AtolyeUygulamasi() {
     setOturumDenetlendi(true);
     const kayit = oturumOku();
     if (!kayit) return;
-    const kullanici = liste.find((k) => k.id === kayit.kullaniciId && !k.pasif);
+    // 948: maskeli kayıt (`epostaGizli`) bu oturumun sahibi değildir — sunucu yalnız oturum sahibinin kaydını tam döner (M7b4 §10).
+    const kullanici = liste.find((k) => k.id === kayit.kullaniciId && !k.pasif && !k.epostaGizli);
     if (!kullanici) { oturumTemizle(); return; }
     setAktifKullanici(kullanici);
     setBulutKimligi(!!kayit.bulut);

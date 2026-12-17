@@ -1,4 +1,4 @@
-# E-8 / Z-15 satış zinciri — uygulama sürümü 1.744.943; zincir stok-v2/temiz-kurulum/kur.sh
+# E-8 / Z-15 satış zinciri — uygulama sürümü 1.744.948; zincir stok-v2/temiz-kurulum/kur.sh
 # taban: taze kurulum (kur.sh)
 GEÇTİ H-0 hazırlık: 5 dar kullanıcı, ürün + varyant, depo, birim, giriş 50, cari
 GEÇTİ Z-0 başlangıç: depo 50, ayrılmış 0, cari bakiye 0 — {"stok":"50","ayr":"0","bakiye":"0"}

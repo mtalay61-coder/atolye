@@ -1,4 +1,4 @@
-# K22 — işlem izi + 7b-3 kalan ölçümler, gerçek istemci; şablon tk_m7b4z; 'teklif' bayrağı açık (yalnız k22_<rol>_<pid> kopyaları)
+# K22 — işlem izi + 7b-3 kalan ölçümler, gerçek istemci; şablon tk_m7b4z_948; 'teklif' bayrağı açık (yalnız k22_<rol>_<pid> kopyaları)
 
 ── g (geçmiş görme VAR; teklif / fatura tutarını görmez) ──
   ✓ [g giriş] "hazir"
@@ -73,13 +73,13 @@
   · [E1 teklif sunucuda durumu] "Gönderildi"
   ✓ [E1 gören kullanıcının yerel kopyasında teklif var (kopya kullanılıyor)] true
   ✓ [E2 g girdi] "hazir"
-  · [E2 görmeyene geçişten sonra (g) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22tg@atolye.local#1797493613077"]}
+  · [E2 görmeyene geçişten sonra (g) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22tg@atolye.local#1797496698752"]}
   ✓ [E2 kullanıcı değişince önceki kullanıcının tutar / not tohumu yerel kopyada KALMADI] []
   ✓ [E2 görmeyen ekranında tohum yok] []
   ✓ [E3 tg yeniden girdi] "hazir"
-  · [E3 tg yeniden, yazmadan sonra (kopya sahipli) yerel] {"teklifBayt":1029,"faturaBayt":0,"tutarVar":true,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797493626825","teklif:data"]}
+  · [E3 tg yeniden, yazmadan sonra (kopya sahipli) yerel] {"teklifBayt":1029,"faturaBayt":0,"tutarVar":true,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797496712519","teklif:data"]}
   ✓ [E3 daraltmadan ÖNCE yerel kopya var (ölçüm anlamlı)] true
-  · [E4 yetki daraldıktan sonra (tg) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797493626825"]}
+  · [E4 yetki daraldıktan sonra (tg) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797496712519"]}
   ✓ [E4 yetki daralınca yerel kopyada tutar / not tohumu KALMADI] []
   ✓ [E4 ekranda tohum yok] []
   ✓ [E sayfa hatası yok] []
@@ -99,7 +99,7 @@
   ✓ [F fatura/kes 2 canlı yerel kopyada tohum yok] []
   ✓ [F fatura/kes 2 ekranda tohum yok] []
   ✓ [F fatura/kes 3 tg yeniden girdi] "hazir"
-  · [F fatura/kes 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22g@atolye.local#<damga>","bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0,"sunucu":"ilk hâl","tgGonderim":0}
+  · [F fatura/kes 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>","bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0,"sunucu":"ilk hâl","tgGonderim":0}
   · [F fatura/kes 3b sahibin ikinci açılışı] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":false,"canliTohum":["GIZLI-NOT-K22","FATURA-GIZLI-NOT-K22"],"canliBayt":293,"sunucu":"değişti","tgGonderim":1}
   · [F fatura/kes 3 gönderim kaçıncı açılışta] 2
   ✓ [F fatura/kes 3 KAYBOLMADI: sunucuya ulaştı ya da incelemede / parkta duruyor] true
@@ -118,11 +118,11 @@
   ✓ [F fatura/kayip 2 bekleyen SİLİNMEDİ: sahibine bağlı park edildi] [true,true]
   ✓ [F fatura/kayip 2 canlı defterde fatura bekleyeni yok (başkası / daralmış yetki gönderemez)] false
   ✓ [F fatura/kayip 2 g oturumuyla fatura yazması GİTMEDİ] 0
-  ✓ [F fatura/kayip 2 sunucu aynı (park gönderilmedi)] "c2cac975d1c8d923b471692cf801388e"
+  ✓ [F fatura/kayip 2 sunucu aynı (park gönderilmedi)] "a8fcc18eea0186a99ac408ee2eade2e6"
   ✓ [F fatura/kayip 2 canlı yerel kopyada tohum yok] []
   ✓ [F fatura/kayip 2 ekranda tohum yok] []
   ✓ [F fatura/kayip 3 tg yeniden girdi] "hazir"
-  · [F fatura/kayip 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>","bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0,"sunucu":"değişti","tgGonderim":0}
+  · [F fatura/kayip 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22g@atolye.local#<damga>","bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0,"sunucu":"değişti","tgGonderim":0}
   · [F fatura/kayip 3b sahibin ikinci açılışı] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":false,"canliTohum":["GIZLI-NOT-K22","FATURA-GIZLI-NOT-K22"],"canliBayt":293,"sunucu":"değişti","tgGonderim":1}
   · [F fatura/kayip 3 gönderim kaçıncı açılışta] 2
   ✓ [F fatura/kayip 3 KAYBOLMADI: sunucuya ulaştı ya da incelemede / parkta duruyor] true
@@ -199,4 +199,19 @@
   ✓ [F teklif/daralma 3 sahibinin parkı çözüldü (bekleyen belirsiz iş kalmadı ya da incelemede)] true
   ✓ [F teklif/daralma sayfa hatası yok] []
 
-# özet: geçen 147 · kalan 0
+── L kullanıcı listesi + ortak cihazda giriş (948) ──
+  ✓ [L1 tn (Yönetici değil, Tanımlar düzenler) adla giriş] "hazir"
+  ✓ [L2 cihazdaki listede başkasının e-postası / yetkisi yok, kendi kaydı tam] {"sayi":7,"otekiEposta":0,"ben":"k22tn@atolye.local","ozGizli":true}
+  ✓ [L3 maskeli listeyle Tanımlar kaydı (ekrandan renk) sunucuya yazıldı] {"r":"tamam","renk":"t"}
+  · [L3 Tanımlar istekleri (yazma + tanimlar_oku)] ["POST rpc/tanimlar_oku 200 ","POST rpc/tanimlar_oku 200 ","POST rpc/tanimlar_oku 200 ","POST rpc/tanimlar_oku 200 ","PATCH tanimlar?id=eq.tekil&surum=eq.3&select=id,surum 200 ","POST rpc/tanimlar_oku 200 ","PATCH tanimlar?id=eq.tekil&surum=eq.4&select=id,surum 200 "]
+  · [L3 konsol] ["`surum` sütunu bulunamadı — iyimser kilitleme kapalı. surum-sutunu.sql çalıştırılmalı. Error: Buluta yazma yetkisi yok (urunler) — kimlik koruması açık ama giriş yapılmamış. Sağ üstten kullanıcı giriş","Supabase yazma hatası: tanimlar Error: Oturum kapalı — sunucuya yazılmadı (giriş yapınca gönderilir) — PATCH tanimlar\n    at supabaseIstek (https://atolye-test.invalid/test.html:40087:23)\n    at tanim","Tanımlar bulutla birleştirildi (bekleyen kayıt yeniden gönderme): fark yok","Tanımlar bulutla birleştirildi (kayıt): 6 öğede sunucudaki değişiklik korundu (birimler 6)"]
+  ✓ [L3 sunucudaki kullanıcı listesi (id / rol / e-posta) aynen korundu] "k22-e:Kullanıcı:k22e@atolye.local,k22-g:Kullanıcı:k22g@atolye.local,k22-oz:Kullanıcı:k22oz@ornek.local,k22-t:Kullanıcı:k22t@atolye.local,k22-tg:Kullanıcı:k22tg@atolye.local,k22-tn:Kullanıcı:k22tn@atolye.local,k22-y:Yönetici:k22y@atolye.local"
+  ✓ [L3 sunucuda islem_izi satırı tn adına] true
+  ✓ [L4 aynı cihazda t adla giriş (türetilmiş e-posta, maskeli liste)] "hazir"
+  · [L5 ekran / bildirim metni (kısa)] "Atölye ERP Kullanıcı Adı Şifre Giriş Yap Firma: nds Değiştir "
+  ✓ [L5 türetilmemiş e-postalı kişi adla: başka hesabın oturumu maskeli kayda BAĞLANMADI (içeri alınmadı)] {"menu":0,"oturumKisi":null}
+  ✓ [L5 aynı kişi e-postasıyla giriş] "hazir"
+  ✓ [L5 oturum kendi e-postasıyla] "k22oz@ornek.local"
+  ✓ [L sayfa hatası yok] []
+
+# özet: geçen 157 · kalan 0

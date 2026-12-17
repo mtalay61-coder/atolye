@@ -711,6 +711,12 @@ begin
     end if;
     if r.t = 'gunluk' then dig := array(select quote_ident(a.attname) from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
                                          and a.attname not in ('kullanici_id', 'kullanici_ad') order by a.attnum); end if;
+    -- tanimlar.veri (948 §10): kullanıcı listesi (e-posta, yetkiler) — doğrudan okunmaz; okuma tanimlar_oku (Yönetici tam, öteki en az bilgi).
+    if r.t = 'tanimlar' then
+      kim := array['veri'];
+      dig := array(select quote_ident(a.attname) from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
+                    and a.attname <> 'veri' order by a.attnum);
+    end if;
     if coalesce(cardinality(kim), 0) = 0 then continue; end if;
     foreach rol in array array['authenticated', 'anon'] loop
       tablo_h := has_table_privilege(rol, r.oid, 'SELECT');
@@ -918,38 +924,90 @@ drop trigger if exists iz_cop_silen_zorla on public.cop;
 create trigger iz_cop_silen_zorla before insert or update on public.cop for each row execute function public.iz_cop_silen_zorla();
 
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
--- 9) ZORUNLU İŞLEM İZİ (gunlukYaz sınıflaması: stok-v2/model2/gunluk-cagri-siniflari.tsv). Z sınıfı olup sunucuda izi OLMAYAN 27 çağrının
---    yazdığı tablolarda, yazmayla AYNI işlemde (AFTER STATEMENT, geçiş tablosu) tek iz satırı: tablo, işlem, değişen satır kimlikleri, sunucu
---    kimliği. Tutar / açıklama / satır içeriği YOK. Mevcut sunucu izleri yeniden üretilmez: silme (silinen_arsiv), olusturan varsayılanlı
---    ekleme (stk_fis / car_hareket / kas_* / lst_kayit) ve iptal_eden'in dolduğu güncelleme (fis_iptal / lst_yaz iptal) burada izlenmez.
---    service_role / JWT'siz yazma izlenmez (sunucu işleri). İstemcinin gunlukYaz çağrıları DEĞİŞMEZ (bilgilendirme olarak kalır).
---    Okuma ekranı YOK (yalnız sunucu tarafı; authenticated okuyamaz) — açık, bkz. DEVAM-NOTU.
+-- 9) ZORUNLU İŞLEM İZİ (gunlukYaz sınıflaması: stok-v2/model2/gunluk-cagri-siniflari.tsv; ölçüm test/inceleme/k23-iz-yollari.js).
+--    Z sınıfı olup sunucuda izi OLMAYAN çağrıların yazdığı tablolarda, yazmayla AYNI işlemde (AFTER STATEMENT, geçiş tabloları).
+--    948 (kullanıcı, 17 Aralık: "başarılı işlemde tek kayıt, işlem reddedildiğinde / geri alındığında sıfır kayıt ve aynı istek tekrarında
+--    ikinci iz oluşmaması"):
+--      · TEK KAYIT: bir sunucu işlemi (txid) = bir iz satırı. Aynı işlemdeki öteki deyimler / tablolar o satıra eklenir (islem_no tekil,
+--        upsert). İstemcinin birden çok isteğe böldüğü bir ekran işlemi her istek için ayrı satır üretir (istek = sunucu işlemi; sınır).
+--      · RET / GERİ ALMA: iz yazmayla aynı işlemde → işlem geri alınınca iz de yok.
+--      · TEKRAR: yalnız İÇERİĞİ değişen satır izlenir; `surum` / `guncelleme` (sunucunun her yazmada artırdığı damgalar) karşılaştırmaya
+--        girmez → aynı içeriğin yeniden gönderimi iz üretmez. Ekleme tekrarı çakışmada (on conflict) satır üretmez.
+--      · MEVCUT SUNUCU İZİ ÇOĞALTILMAZ: silme (silinen_arsiv), olusturan varsayılanlı ekleme (stk_fis / car_hareket / kas_* / lst_kayit),
+--        iptal_eden'in dolduğu güncelleme ve AŞAĞIDAKİ kendi izini yazan sunucu işlevlerinin İÇİNDE yapılan değişiklikler (deyim bağlamı
+--        PG_CONTEXT ile) izlenmez. Liste: fiş kesme / iptal (stk_fis.olusturan / iptal_eden), üretim silme / plan geri alma (fiş iptali +
+--        silinen_arsiv), iş verme iptali (uis_istek.kullanici), renk adı değiştirme (tanim_ad_gecmisi.eposta), teklif dönüşümü (gunluk
+--        sunucu izi), model-2 işlevleri (stk2_*: tetikleyicili tabloya yazan giriş noktalarının hepsi kimliği stk2_istek.kullanici / *.olusturan = auth.uid()
+--        ya da hazirlayan / onaylayan ile zaten tutuyor — 948'de kaynakla tek tek doğrulandı: a3_durum_yaz'ı çağıran 6 işlev, a4d / a4o / m8 / m9,
+--        recete_dogrula). Genel yazıcılar (stk_yaz, car_yaz, kas_yaz,
+--        alt_yaz, lst_yaz, korumali_yaz) LİSTEDE DEĞİL: bunlarda olusturan yalnız YENİ fiş / hareket satırındadır, öteki değişiklikler izlenir.
+--    Tutar / açıklama / satır içeriği YOK: tablo → işlem → değişen satır anahtarları. service_role / JWT'siz yazma izlenmez.
+--    Okuma ekranı YOK (yeni geçmiş ekranı açılmadı — kullanıcı kararı); authenticated okuyamaz. Mevcut ekranlara bağlı olmayan iz okuması
+--    ayrı sınır olarak kayıtlı (DEVAM-NOTU devamı 46).
 -- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+do $$
+begin
+  -- 947 ara biçimi (tablo / islem / satirlar sütunlu, işlem başına çok satır) yalnız yerel kurulumlarda vardı. BOŞSA yeni biçimle yeniden
+  -- kurulur; DOLUYSA iz silinmez — kurulum durur (elle karar).
+  if to_regclass('public.islem_izi') is not null
+     and not exists (select 1 from pg_attribute where attrelid = to_regclass('public.islem_izi') and attname = 'tablolar' and not attisdropped) then
+    if exists (select 1 from public.islem_izi) then
+      raise exception 'islem_izi eski biçimde ve dolu — iz silinmez; M7b4 948 kurulumu durdu (elle karar gerekir)';
+    end if;
+    drop table public.islem_izi;
+  end if;
+end $$;
 create table if not exists public.islem_izi (
   id bigserial primary key, zaman timestamptz not null default now(), islem_no bigint not null default txid_current(),
-  tablo text not null, islem text not null, sayi integer not null, satirlar text[] not null,
-  kullanici_id text, kullanici_ad text);
+  kullanici_id text, kullanici_ad text, sayi integer not null, tablolar jsonb not null);
+create unique index if not exists islem_izi_islem_no on public.islem_izi (islem_no);
 alter table public.islem_izi enable row level security;
 revoke all on public.islem_izi from public, anon, authenticated;
 revoke all on sequence public.islem_izi_id_seq from public, anon, authenticated;
 
+-- Kendi izini yazan sunucu işlevleri (yukarıdaki liste). Ad eşleşmesi PG_CONTEXT satırlarındaki "function [public.]<ad>(" ile.
+create or replace function public.iz__kendi_izli_baglam()
+returns boolean language plpgsql stable set search_path = public as $f$
+declare b text;
+begin
+  get diagnostics b = pg_context;
+  -- PG_CONTEXT adı arama yolunda görünen işlevde ŞEMASIZ yazar ("PL/pgSQL function fis_kes(jsonb) line …"; işlevlerin hepsi
+  -- search_path = public) — 948 K23 B2 ölçümü: yalnız "public." aranınca hiçbir bağlam eşleşmiyordu (kendi izli yolda ikinci iz). Şema
+  -- öneki isteğe bağlı; başka şemadaki aynı adlı işlev ("pg_temp_3.fis_kes(") eşleşmez.
+  return b ~ ('function (public\.)?(fis_kes|fis_kes_rez|fis_tek_kes|fis_iptal|fis_iptal__m7b1fk|fis_iptal_toplu|fis_iptal_rez|stk_fis_iptal|stk_fis_kaydet'
+              || '|fis_kalem_karsilanan_yenile|uretim_sil|uretim_plan_geri_al|is_verme_iptal|tanim_renk_ad_degistir|teklif_siparise_cevir'
+              || '|stk2_[a-z0-9_]+)\(');
+end $f$;
+revoke all on function public.iz__kendi_izli_baglam() from public, anon, authenticated;
+
 create or replace function public.iz_islem_yaz()
 returns trigger language plpgsql security definer set search_path = public as $f$
-declare s text[]; z jsonb;
+declare s text[]; z jsonb; op text := case tg_op when 'INSERT' then 'ekleme' else 'guncelleme' end; ek jsonb;
 begin
   if auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') <> 'authenticated' then return null; end if;
+  if public.iz__kendi_izli_baglam() then return null; end if;
   if tg_op = 'INSERT' then
-    select array_agg(coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek', '?')) into s from yeni_satir n;
+    select array_agg(distinct coalesce((to_jsonb(n) ->> 'tablo') || '/', '') || coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek', '?')) into s from yeni_satir n;
   else
-    select array_agg(coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek', '?')) into s
-      from yeni_satir n join eski_satir o on coalesce(to_jsonb(o) ->> 'id', to_jsonb(o) ->> 'istek') = coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek')
-     where to_jsonb(n) is distinct from to_jsonb(o)
+    select array_agg(distinct coalesce((to_jsonb(n) ->> 'tablo') || '/', '') || coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek', '?')) into s
+      from yeni_satir n join eski_satir o
+        on coalesce((to_jsonb(o) ->> 'tablo') || '/', '') || coalesce(to_jsonb(o) ->> 'id', to_jsonb(o) ->> 'istek')
+         = coalesce((to_jsonb(n) ->> 'tablo') || '/', '') || coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek')
+     where (to_jsonb(n) - array['surum', 'guncelleme']) is distinct from (to_jsonb(o) - array['surum', 'guncelleme'])
        and not ((to_jsonb(o) ->> 'iptal_eden') is null and (to_jsonb(n) ->> 'iptal_eden') is not null);
   end if;
   if coalesce(cardinality(s), 0) = 0 then return null; end if;
   z := public.iz_kisi();
-  insert into public.islem_izi (tablo, islem, sayi, satirlar, kullanici_id, kullanici_ad)
-  values (tg_table_name, lower(tg_op), cardinality(s), s, z ->> 'id', z ->> 'ad');
+  ek := jsonb_build_object(tg_table_name, jsonb_build_object(op, to_jsonb(s)));
+  insert into public.islem_izi as i (kullanici_id, kullanici_ad, sayi, tablolar)
+  values (z ->> 'id', z ->> 'ad', cardinality(s), ek)
+  on conflict (islem_no) do update
+    set tablolar = i.tablolar || jsonb_build_object(tg_table_name,
+          coalesce(i.tablolar -> tg_table_name, '{}'::jsonb) || jsonb_build_object(op,
+            (select jsonb_agg(distinct x) from jsonb_array_elements(coalesce(i.tablolar -> tg_table_name -> op, '[]'::jsonb) || to_jsonb(s)) x)));
+  update public.islem_izi i
+     set sayi = (select count(*) from jsonb_each(i.tablolar) t, jsonb_each(t.value) o, jsonb_array_elements(o.value) x)
+   where i.islem_no = txid_current();
   return null;
 end $f$;
 revoke all on function public.iz_islem_yaz() from public, anon, authenticated;
@@ -974,5 +1032,76 @@ begin
   end loop;
 end $$;
 
--- Hakları en sonda uygula (yukarıdaki yeni tablolar dahil).
+-- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+-- 10) KULLANICI LİSTESİ (948; kullanıcı, 17 Aralık: "Yönetici tam kullanıcı listesini görsün; diğer kullanıcıya uygulamanın çalışması için
+--     gereken en az bilgi dönsün. E-posta gerekmeyen yanıtlarda bulunmasın. Giriş ve yetki çözümlemesini bozmayacak dar çözüm.")
+--     · tanimlar.veri doğrudan okunmaz (sütun hakkı, §8 iz_haklari_uygula — bayraktan bağımsız); okuma `tanimlar_oku()`.
+--     · Yönetici: satır olduğu gibi. Öteki: KENDİ kaydı tam (giriş / yetki çözümlemesi kendi e-postası ve yetkileriyle — kendi bilgisi);
+--       ÖTEKİ kullanıcılar yalnız id, kullaniciAdi, ad, rol, pasif + `epostaGizli: true` (yetkiler, e-posta, öteki alanlar YOK).
+--       Neden bu alanlar: giriş ekranı kullanıcı adıyla arar (065), görev / sohbet / uyarı alıcıları id + ad + rol (370 / 372 / 100 toplu
+--       silme uyarısı "Yönetici"lere), oturum geri yüklemesi id + pasif (100).
+--     · YAZMA: Yönetici olmayanın istemcisi maskeli listeyi geri gönderir. Gelen liste, ÇAĞIRANA dönen maskeli hâlle AYNIYSA sunucu saklı
+--       listeyi korur (`a0_kullanici_maske_geri`, tanimlar_kullanici_koruma'dan önce); farklıysa koruma eskisi gibi reddeder.
+--     · Sunucu işlevleri (gorebilir, yonetici_mi, iz_kisi, gün sonu…) tabloyu tanımlayıcı haklarıyla okur → etkilenmez.
+-- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+create or replace function public.iz__kullanicilar_maskele(p_liste jsonb)
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+declare ben text := (public.iz_kisi() ->> 'id');
+begin
+  if jsonb_typeof(p_liste) is distinct from 'array' then return p_liste; end if;
+  if public.yonetici_mi() then return p_liste; end if;
+  return coalesce((select jsonb_agg(
+           case when jsonb_typeof(k) <> 'object' then k
+                when ben is not null and k ->> 'id' = ben then k
+                else jsonb_strip_nulls(jsonb_build_object('id', k -> 'id', 'kullaniciAdi', k -> 'kullaniciAdi', 'ad', k -> 'ad', 'rol', k -> 'rol',
+                                                          'pasif', k -> 'pasif', 'epostaGizli', true,
+                                                          -- Giriş ekranı (065) kullanıcı adından adres türetir (030 kullaniciEposta). Adres türetilenle
+                                                          -- AYNIYSA (ya da boşsa) yalnız bu bayrak döner — adresin kendisi değil; değilse giriş ekranı
+                                                          -- e-posta ister (seçim: türetilebilir bilgi dışında e-posta bilgisi yok).
+                                                          'epostaTuretilmis', case when coalesce(k ->> 'eposta', '') = ''
+                                                            or lower(k ->> 'eposta') = regexp_replace(lower(translate(coalesce(k ->> 'kullaniciAdi', ''), 'ÇĞIİÖŞÜçğıöşü', 'CGIIOSUcgiosu')), '[^a-z0-9._-]', '', 'g') || '@atolye.local'
+                                                            then true end)) end order by n)
+           from jsonb_array_elements(p_liste) with ordinality e(k, n)), '[]'::jsonb);
+end $f$;
+revoke all on function public.iz__kullanicilar_maskele(jsonb) from public, anon, authenticated;
+
+create or replace function public.tanimlar_oku()
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+begin
+  if auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') <> 'authenticated' then
+    raise exception 'Tanımlar yalnız oturumla okunur' using errcode = '42501';
+  end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'surum', t.surum,
+           'veri', case when jsonb_typeof(t.veri) = 'object' and t.veri ? 'kullanicilar'
+                        then jsonb_set(t.veri, '{kullanicilar}', public.iz__kullanicilar_maskele(t.veri -> 'kullanicilar')) else t.veri end) order by t.id)
+           from public.tanimlar t), '[]'::jsonb);
+end $f$;
+revoke all on function public.tanimlar_oku() from public, anon;
+grant execute on function public.tanimlar_oku() to authenticated;
+
+create or replace function public.a0_kullanici_maske_geri()
+returns trigger language plpgsql security definer set search_path = public as $f$
+declare m jsonb; n jsonb; o jsonb;
+begin
+  if auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') <> 'authenticated' then return new; end if;
+  if jsonb_typeof(new.veri) <> 'object' or jsonb_typeof(old.veri) <> 'object' then return new; end if;
+  if public.yonetici_mi() then return new; end if;
+  -- Öğe öğe: her kullanıcı ya saklı hâliyle ya maskeli hâliyle aynıysa (aynı sıra, aynı sayı) liste değişmemiş sayılır, saklı liste
+  -- korunur. Karışık hâl (948 öncesi önbellekte tam liste, sonra maskeli okuma — üç yönlü birleştirme ikisini karıştırabilir) de
+  -- böylece kayıtsız reddedilmez; gerçek bir değişiklik (eklenen / çıkarılan / ad, rol, yetki farkı) korumaya kalır ve reddedilir.
+  m := public.iz__kullanicilar_maskele(old.veri -> 'kullanicilar');
+  n := new.veri -> 'kullanicilar'; o := old.veri -> 'kullanicilar';
+  if n is not distinct from m
+     or (jsonb_typeof(n) = 'array' and jsonb_typeof(o) = 'array' and jsonb_array_length(n) = jsonb_array_length(o)
+         and not exists (select 1 from generate_series(0, jsonb_array_length(o) - 1) i
+                         where (n -> i) is distinct from (o -> i) and (n -> i) is distinct from (m -> i))) then
+    new.veri := case when old.veri ? 'kullanicilar' then jsonb_set(new.veri, '{kullanicilar}', o) else new.veri - 'kullanicilar' end;
+  end if;
+  return new;
+end $f$;
+revoke all on function public.a0_kullanici_maske_geri() from public, anon, authenticated;
+drop trigger if exists a0_kullanici_maske_geri on public.tanimlar;
+create trigger a0_kullanici_maske_geri before update on public.tanimlar for each row execute function public.a0_kullanici_maske_geri();
+
+-- Hakları en sonda uygula (yukarıdaki yeni tablolar ve tanimlar.veri dahil).
 select public.iz_haklari_uygula();

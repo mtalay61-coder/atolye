@@ -1,0 +1,63 @@
+# K23 — dilim 6 işlem izi gerçek yazma yollarıyla; uygulama sürümü 1.744.948; zincir stok-v2/temiz-kurulum/kur.sh (M7b4 dahil)
+# Ölçü birimi: SUNUCU İŞLEMİ (bir REST isteği / bir RPC çağrısı = bir işlem). İstemcinin bir ekran işlemini birden çok isteğe bölmesi
+# istek başına ayrı iz satırı üretir (sınır; aşağıda S-1).
+# taban: taze kurulum (kur.sh)
+GEÇTİ H-0 hazırlık — 9 adım
+BİLGİ H-1 iz_kisi adları (oturumdan) — yönetici Yönetici · personel k23per · dar k23dar
+GEÇTİ A1 REST ekle (upsert) siparisler: başarı → 1 iz (kişi, tablolar) — kabul · +1 · kişi Yönetici · siparisler{ekleme:1}
+GEÇTİ A1 REST ekle (upsert) siparisler: aynı istek tekrarı → 0 iz — kabul · +0
+GEÇTİ A1 REST ekle (upsert) siparisler: geri alınan işlem → 0 iz — kabul (rollback) · +0
+GEÇTİ A1 REST ekle (upsert) siparisler: reddedilen işlem → 0 iz — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo siparisler, INSERT). Hiçbir şey değişmedi. · +0
+GEÇTİ A2 REST sürüm koşullu güncelle siparisler: başarı → 1 iz (kişi, tablolar) — kabul · +1 · kişi k23per · siparisler{guncelleme:1}
+GEÇTİ A2 REST sürüm koşullu güncelle siparisler: aynı istek tekrarı → 0 iz — kabul · +0
+GEÇTİ A2 REST sürüm koşullu güncelle siparisler: geri alınan işlem → 0 iz — kabul (rollback) · +0
+GEÇTİ A2 REST sürüm koşullu güncelle siparisler: reddedilen işlem → 0 iz — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo siparisler, UPDATE). Hiçbir şey değişmedi. · +0
+GEÇTİ A2b içeriği aynı güncelleme (yalnız sürüm damgası) → 0 iz — kabul · 1 satır · +0
+GEÇTİ A3 korumali_yaz urunler: başarı → 1 iz (kişi, tablolar) — kabul · +1 · kişi Yönetici · urunler{guncelleme:1}
+GEÇTİ A3 korumali_yaz urunler: aynı istek tekrarı → 0 iz — kabul · +0
+GEÇTİ A3 korumali_yaz urunler: geri alınan işlem → 0 iz — kabul (rollback) · +0
+GEÇTİ A3 korumali_yaz urunler: reddedilen işlem → 0 iz — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo urunler, UPDATE). Hiçbir şey değişmedi. · +0
+GEÇTİ A4 Tanımlar PATCH (yönetici): başarı → 1 iz (kişi, tablolar) — kabul · +1 · kişi Yönetici · tanimlar{guncelleme:1}
+GEÇTİ A4 Tanımlar PATCH (yönetici): aynı istek tekrarı → 0 iz — kabul · +0
+GEÇTİ A4 Tanımlar PATCH (yönetici): geri alınan işlem → 0 iz — kabul (rollback) · +0
+GEÇTİ A5 Tanımlar PATCH (personel, maskeli liste): başarı → 1 iz (kişi, tablolar) — kabul · +1 · kişi k23per · tanimlar{guncelleme:1}
+GEÇTİ A5 Tanımlar PATCH (personel, maskeli liste): aynı istek tekrarı → 0 iz — kabul · +0
+GEÇTİ A5 Tanımlar PATCH (personel, maskeli liste): reddedilen işlem → 0 iz — ret KR040 Bu değişiklik için yetkiniz yok: renkler listesinden öğe silme (1) (gereken: tanımlar: silme). Hiçbir şey kaydedilmedi. · +0
+GEÇTİ A5b maskeli listeyle kayıt: saklı e-postalar korundu, değişiklik (renk) yazıldı — e-postalı kayıt 3 → 3 · renk true
+GEÇTİ A6a lst_yaz yeni kayıt → islem_izi 0 (mevcut iz: lst_kayit.olusturan) — kabul · +0 · olusturan dolu true
+GEÇTİ A6 lst_yaz güncelleme: başarı → 1 iz (kişi, tablolar) — kabul · +1 · kişi Yönetici · lst_kayit{guncelleme:1}
+GEÇTİ A6 lst_yaz güncelleme: aynı istek tekrarı → 0 iz — kabul · +0
+GEÇTİ A6 lst_yaz güncelleme: geri alınan işlem → 0 iz — kabul (rollback) · +0
+GEÇTİ A7 stk_yaz varyantAc: başarı → 1 iz (kişi, tablolar) — kabul · +1 · kişi Yönetici · stk_varyant{ekleme:1}
+GEÇTİ A7 stk_yaz varyantAc: aynı istek tekrarı → 0 iz — kabul · +0
+GEÇTİ A7 stk_yaz varyantAc: geri alınan işlem → 0 iz — kabul (rollback) · +0
+GEÇTİ B4 fis_kes (para fişi) → islem_izi 0, mevcut iz (car_hareket / stk_fis olusturan); doğrudan car_yaz eklemesi kapalı — car_yaz ekleme ret KR009 Hareket yalnız fiş kesilerek yazılır (car_hareket k23-car-x) — eski yazma yolu kapalı · fis_kes kabul · islem_izi +0 · olusturanlı 1
+GEÇTİ A8 car_yaz ile fişli hareketi güncelleme kapalı (ret) → 0 iz — ret KR009 Hareket yalnız fiş kesilerek yazılır (car_hareket k23-car-1) — eski yazma yolu kapalı · +0
+GEÇTİ B5 fis_iptal → islem_izi 0, mevcut iz (stk_fis.iptal_eden) — kabul · islem_izi +0 · iptal_eden dolu 1
+GEÇTİ A9 alt_yaz siparis_kalemleri: başarı → 1 iz (kişi, tablolar) — kabul · +1 · kişi Yönetici · siparis_kalemleri{ekleme:1}
+GEÇTİ A9 alt_yaz siparis_kalemleri: aynı istek tekrarı → 0 iz — kabul · +0
+GEÇTİ A9 alt_yaz siparis_kalemleri: geri alınan işlem → 0 iz — kabul (rollback) · +0
+GEÇTİ A10 uretim_planla (siparişe bağlı) D1'de kapalı (ret) → 0 iz — ret M2130 Eski yol kapalı: açık dönem D1 (yeni model). Üretimin rezervasyon bağı eski yoldan eklenemez — kayıt yapılmadı (yeni modelde ayırma tahsis kaydıyla yapılır) · +0
+GEÇTİ B1 uretim_sil → islem_izi 0, mevcut iz (silinen_arsiv) yazıldı — kabul · islem_izi +0 · silinen_arsiv +1
+GEÇTİ B2 tanim_renk_ad_degistir → islem_izi 0, mevcut iz (tanim_ad_gecmisi) yazıldı — kabul · islem_izi +0 · tanim_ad_gecmisi +1
+GEÇTİ B3 stk2_fis_yaz (giriş fişi) → islem_izi 0, mevcut iz (stk_fis.olusturan) — kabul · islem_izi +0 · olusturanlı fiş 1
+GEÇTİ C1 tek işlemde 3 deyim / 2 tablo → 1 iz satırı (tablolar birleşti, anahtarlar tekil) — +1 · urunler{guncelleme:1} siparisler{ekleme:2} · sayı 3
+GEÇTİ C2 aynı çok deyimli işlem geri alındı → 0 iz — +0
+GEÇTİ C3 ilk deyimi yazıp sonra hata veren işlem → 0 iz — ret 22012 division by zero · +0
+GEÇTİ D-yönetici islem_izi okunamaz ve elle yazılamaz (42501) — okuma ret 42501 permission denied for table islem_izi · yazma ret 42501 permission denied for table islem_izi
+GEÇTİ D-personel islem_izi okunamaz ve elle yazılamaz (42501) — okuma ret 42501 permission denied for table islem_izi · yazma ret 42501 permission denied for table islem_izi
+GEÇTİ D-3 bütün iz satırlarında kişi dolu, e-posta yok — kişisiz 0 · e-postalı 0
+
+# ÖLÇÜM TABLOSU (kod · giriş noktası · başarı +iz · tekrar +iz · geri alınan +iz · reddedilen +iz · tablolar)
+#  A1	REST ekle (upsert) siparisler	1	0	0	0	siparisler
+#  A2	REST sürüm koşullu güncelle siparisler	1	0	0	0	siparisler
+#  A3	korumali_yaz urunler	1	0	0	0	urunler
+#  A4	Tanımlar PATCH (yönetici)	1	0	0	-	tanimlar
+#  A5	Tanımlar PATCH (personel, maskeli liste)	1	0	-	0	tanimlar
+#  A6	lst_yaz güncelleme	1	0	0	-	lst_kayit
+#  A7	stk_yaz varyantAc	1	0	0	-	stk_varyant
+#  A8	car_yaz güncelleme (kapalı yol)	ret	-	-	0	-
+#  A9	alt_yaz siparis_kalemleri	1	0	0	-	siparis_kalemleri
+#  A10	uretim_planla (D1'de kapalı)	ret	-	-	0	-
+# S-1 SINIR: istemcinin tek ekran işlemi birden çok isteğe bölündüğünde (ör. 040 tablo başına ayrı istek) iz istek başına ayrı satırdır.
+# Toplam: 44 geçti, 0 kaldı

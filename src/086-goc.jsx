@@ -33,11 +33,25 @@ const supabaseyeGoc = useCallback(async () => {
   // Fark belleği sıfırlanır ki her kayıt "yeni" sayılsın ve tamamı gönderilsin.
   const adimlar = [
     { ad: "Tanımlar", calistir: async () => {
-        await supabaseIstek("tanimlar", {
-          method: "POST",
-          headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-          body: JSON.stringify([{ id: "tekil", veri: tanimlar }]),
-        });
+        // 948 (M7b4 §10): `tanimlar.veri` okunamadığından upsert (`merge-duplicates` → on conflict do update set veri = excluded.veri)
+        // sunucuda 42501 verir. Aynı sonuç adım adım: sürüm (okunabilir sütun) okunur, satır varsa O sürüme koşullu güncellenir
+        // (sürüm denetimi 10: koşulsuz PATCH başka cihazın kaydını ezerdi), yoksa eklenir. Koşul tutmazsa hata — göç sessizce ezmez.
+        const mevcut = await supabaseIstek("tanimlar?id=eq.tekil&select=surum");
+        if (Array.isArray(mevcut) && mevcut.length) {
+          const s = Number(mevcut[0].surum) || 0;
+          const donen = await supabaseIstek(`tanimlar?id=eq.tekil&surum=eq.${s}&select=id`, {
+            method: "PATCH",
+            headers: { Prefer: "return=representation" },
+            body: JSON.stringify({ veri: tanimlar }),
+          });
+          if (!Array.isArray(donen) || donen.length === 0) throw new Error("Tanımlar bu sırada başka cihazda değişti — aktarımı yeniden başlatın.");
+        } else {
+          await supabaseIstek("tanimlar", {
+            method: "POST",
+            headers: { Prefer: "return=minimal" },
+            body: JSON.stringify([{ id: "tekil", veri: tanimlar }]),
+          });
+        }
       } },
     { ad: "Cariler", tablo: "cariler", veri: cariler },
     { ad: "Ürünler ve stok", tablo: "urunler", veri: stok },

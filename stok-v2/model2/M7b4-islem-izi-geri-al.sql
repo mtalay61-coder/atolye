@@ -158,6 +158,11 @@ begin
   end loop;
 end $$;
 drop function if exists public.iz_islem_yaz();
+drop function if exists public.iz__kendi_izli_baglam();
+drop trigger if exists a0_kullanici_maske_geri on public.tanimlar;
+drop function if exists public.a0_kullanici_maske_geri();
+drop function if exists public.tanimlar_oku();
+drop function if exists public.iz__kullanicilar_maskele(jsonb);
 drop policy if exists iz_teklif_dogrudan on public.lst_kayit;
 -- islem_izi tablosu ve satırları KALIR (iz silinmez); yeniden kurulum "if not exists" ile aynı tabloyu kullanır.
 drop trigger if exists iz_cop_silen_zorla on public.cop;

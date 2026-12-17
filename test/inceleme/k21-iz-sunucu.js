@@ -240,10 +240,14 @@ async function main() {
         } catch (e) { hata = String(e.message).slice(0, 140); }
         await pg.query("rollback");
         if (hata) { kayit({ grup: "İ1", bayrak, kim, ad: "tohum taraması kurulamadı", hata }, false); continue; }
-        // BİLİNEN AÇIK (iz kapsamı dışı, ayrı karar): kullanıcı rehberi tanimlar.veri.kullanicilar (e-posta + ad) her oturumlu kullanıcıya açık;
-        // tohum kullanıcı oraya eklendiği için orada görünür. Bu yol ayrı kayıtla (İ0) BİREBİR izlenir; başka her yol sızıntı sayılır.
-        console.log(JSON.stringify({ grup: "İ0", bilgi: "SAYILMAZ — BİLİNEN AÇIK (çözülmedi): kullanıcı rehberi (tablo tanimlar) e-posta + ad taşır; iz kapsamı dışı", bayrak, kim, yollar: t.cikti.filter((c) => c.yol === "tablo tanimlar") }));
-        t.cikti = t.cikti.filter((c) => c.yol !== "tablo tanimlar");
+        // 948 (kullanıcı, 17 Aralık: "Yönetici tam kullanıcı listesini görsün; diğer kullanıcıya uygulamanın çalışması için gereken en az bilgi
+        // dönsün. E-posta gerekmeyen yanıtlarda bulunmasın."): 947'deki BİLİNEN AÇIK (İ0: tablo tanimlar e-posta + ad) KAPANDI. Kullanıcı
+        // listesi yalnız tanimlar_oku ile; tohum kullanıcının e-postası YALNIZ Yönetici'nin tanimlar_oku yanıtında olabilir (karar), adı orada
+        // her role döner (görev / sohbet alıcısı için en az bilgi — kimlik izi değil, kullanıcı listesi). Bu iki istisna dışında her yol sızıntı.
+        const rehber = t.cikti.filter((c) => c.yol === "işlev tanimlar_oku");
+        kayit({ grup: "İ0", bayrak, kim, ad: "kullanıcı listesi: tablo tanimlar tohum taşımaz; tanimlar_oku e-postayı yalnız Yönetici'ye verir", rehber, tabloTanimlar: t.cikti.filter((c) => c.yol === "tablo tanimlar") },
+          !t.cikti.some((c) => c.yol === "tablo tanimlar") && rehber.every((c) => kim === "yon" || !c.tohum.includes("eposta")) && !t.hata["işlev tanimlar_oku"]);
+        t.cikti = t.cikti.map((c) => (c.yol === "işlev tanimlar_oku" ? { ...c, tohum: c.tohum.filter((x) => x !== "ad" && (kim !== "yon" || x !== "eposta")) } : c)).filter((c) => c.tohum.length);
         const ep = t.cikti.filter((c) => c.tohum.includes("eposta")).map((c) => c.yol);
         const uu = t.cikti.filter((c) => c.tohum.includes("uuid")).map((c) => c.yol);
         const ad = t.cikti.filter((c) => c.tohum.includes("ad")).map((c) => c.yol);
@@ -292,31 +296,105 @@ async function main() {
         await pg.query("commit");
         const r = (await q1(`select has_column_privilege('authenticated', 'public.gunluk', 'kullanici_ad', 'SELECT') g, has_column_privilege('authenticated', 'public.stk_fis', 'iptal_eden', 'SELECT') f,
           has_column_privilege('authenticated', 'public.cop', 'silen', 'SELECT') c, has_column_privilege('authenticated', 'public.car_hareket', 'iptal_eden', 'SELECT') h,
-          has_column_privilege('authenticated', 'public.gunluk', 'eylem', 'SELECT') e, has_column_privilege('authenticated', 'public.car_hareket', 'tutar', 'SELECT') t`))[0];
+          has_column_privilege('authenticated', 'public.gunluk', 'eylem', 'SELECT') e, has_column_privilege('authenticated', 'public.car_hareket', 'tutar', 'SELECT') t,
+          has_column_privilege('authenticated', 'public.tanimlar', 'veri', 'SELECT') v, has_column_privilege('authenticated', 'public.tanimlar', 'surum', 'SELECT') vs`))[0];
         sonuc[sonuc.ilk ? (sonuc.iki ? "uc" : "iki") : "ilk"] = { bayrak, ...r };
       }
       const v = Object.values(sonuc);
-      kayit({ grup: "İ4", ad: "bayrak kapalı → açık → kapalı: kimlik sütunu hakkı hep kapalı; kapalıyken öteki sütunlar açık (car_hareket.tutar; gunluk.eylem M7-0b1'de zaten doğrudan kapalı, bilgi)", sonuc },
-        v.every((x) => !x.g && !x.f && !x.c && !x.h) && v.filter((x) => !x.bayrak).every((x) => x.t));
+      kayit({ grup: "İ4", ad: "bayrak kapalı → açık → kapalı: kimlik sütunu hakkı hep kapalı (948: tanimlar.veri dahil, tanimlar.surum açık); kapalıyken öteki sütunlar açık (car_hareket.tutar; gunluk.eylem M7-0b1'de zaten doğrudan kapalı, bilgi)", sonuc },
+        v.every((x) => !x.g && !x.f && !x.c && !x.h && !x.v && x.vs) && v.filter((x) => !x.bayrak).every((x) => x.t));
     }
     // İ5: zorunlu iz (islem_izi) — yazmayla aynı işlemde, sunucu kimliğiyle; iptal_eden'in dolduğu güncelleme (mevcut iz) yeniden üretilmez; hata → iz de yok.
     {
-      const iz = () => q1("select tablo, islem, sayi, satirlar, kullanici_ad from public.islem_izi order by id");
+      // 948 biçimi: işlem başına tek satır, tablolar = {tablo: {ekleme|guncelleme: [anahtar]}} (lst_kayit anahtarı "tablo/id").
+      const iz = () => q1("select kullanici_id, kullanici_ad, sayi, tablolar from public.islem_izi order by id");
       const a = await dene("tg", () => rpc("lst_yaz", { tablo: "teklifler", kayitlar: [{ id: "t2", veri: teklif("t2", { not: "IZ-DEGISTI" }) }] }), iz);
       kayit({ grup: "İ5", ad: "teklif güncellemesi: tek iz satırı, sunucu adı, tutar yok", tamam: a.tamam, kod: a.kod, ileti: a.ileti, iz: a.olcum },
-        a.tamam && a.olcum.length === 1 && a.olcum[0].tablo === "lst_kayit" && a.olcum[0].islem === "update" && a.olcum[0].kullanici_ad === K.tg.kullaniciAdi
-        && a.olcum[0].satirlar.includes("t2") && !icerir(a.olcum, FIYAT, "IZ-DEGISTI"));
+        a.tamam && a.olcum.length === 1 && JSON.stringify(a.olcum[0].tablolar) === JSON.stringify({ lst_kayit: { guncelleme: ["teklifler/t2"] } })
+        && a.olcum[0].kullanici_ad === K.tg.kullaniciAdi && a.olcum[0].kullanici_id === K.tg.id && a.olcum[0].sayi === 1 && !icerir(a.olcum, FIYAT, "IZ-DEGISTI"));
       const b = await dene("tg", () => rpc("lst_yaz", { tablo: "teklifler", kayitlar: [], iptal: ["t2"] }), async () => ({ iz: await iz(), ie: (await q1("select iptal, iptal_eden from public.lst_kayit where tablo='teklifler' and id='t2'"))[0] }));
       kayit({ grup: "İ5", ad: "teklif silme: iptal_eden (mevcut iz) yazılır, islem_izi'ne ikinci iz yazılmaz", tamam: b.tamam, kod: b.kod, ileti: b.ileti, olcum: b.olcum },
         b.tamam && b.olcum.ie && b.olcum.ie.iptal === true && b.olcum.ie.iptal_eden && b.olcum.iz.length === 0);
-      const c = await dene("yon", async () => { await q1("update public.tanimlar set veri = jsonb_set(veri, '{k21IzDeneme}', '1') where id = 'tekil'"); return 1; }, iz);
+      // 948: tanimlar.veri doğrudan okunmaz (Yönetici dahil) → yazılacak değer tanimlar_oku'dan kurulur (istemci de tam değeri gönderir).
+      const TV = "(public.tanimlar_oku() -> 0 -> 'veri')";
+      const c = await dene("yon", async () => { await q1(`update public.tanimlar set veri = jsonb_set(${TV}, '{k21IzDeneme}', '1') where id = 'tekil'`); return 1; }, iz);
       kayit({ grup: "İ5", ad: "tanımlar güncellemesi (Yönetici): iz satırı", tamam: c.tamam, kod: c.kod, ileti: c.ileti, iz: c.olcum },
-        c.tamam && c.olcum.length === 1 && c.olcum[0].tablo === "tanimlar" && c.olcum[0].kullanici_ad === K.yon.kullaniciAdi);
-      const h = await dene("tg", async () => { await q1("update public.tanimlar set veri = jsonb_set(veri, '{k21IzDeneme}', '1') where id = 'tekil'"); return 1; }, iz);
+        c.tamam && c.olcum.length === 1 && JSON.stringify(c.olcum[0].tablolar) === JSON.stringify({ tanimlar: { guncelleme: ["tekil"] } }) && c.olcum[0].kullanici_ad === K.yon.kullaniciAdi);
+      const h = await dene("tg", async () => { await q1(`update public.tanimlar set veri = jsonb_set(${TV}, '{k21IzDeneme}', '1') where id = 'tekil'`); return 1; }, iz);
       kayit({ grup: "İ5", ad: "reddedilen yazma (KR040): iz de yazılmaz (aynı işlem)", tamam: h.tamam, kod: h.kod }, !h.tamam && h.kod === "KR040");
       const e = await dene(null, async () => { await q1("update public.tanimlar set veri = jsonb_set(veri, '{k21IzDeneme}', '2') where id = 'tekil'"); return 1; }, iz);
       kayit({ grup: "İ5", ad: "sunucu (JWT'siz) yazma izlenmez", tamam: e.tamam, iz: e.olcum }, e.tamam && e.olcum.length === 0);
     }
+  }
+  // İ6: KULLANICI LİSTESİ (948, M7b4 §10). Kullanıcı (17 Aralık): "Yönetici tam kullanıcı listesini görsün; diğer kullanıcıya uygulamanın
+  // çalışması için gereken en az bilgi dönsün. E-posta gerekmeyen yanıtlarda bulunmasın. Giriş ve yetki çözümlemesini bozmayacak dar çözüm."
+  {
+    const IZIN = ["id", "kullaniciAdi", "ad", "rol", "pasif", "epostaGizli", "epostaTuretilmis"];
+    const kanon = (x) => JSON.stringify(x, (k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((y) => [y, v[y]])) : v));
+    for (const kim of SIR) {
+      const d = await dene(kim, async () => (await q1("select public.tanimlar_oku() r"))[0].r);
+      const liste = d.tamam ? (((d.r || [])[0] || {}).veri || {}).kullanicilar || [] : [];
+      const ben = liste.find((u) => u.id === K[kim].id) || {};
+      const oteki = liste.filter((u) => u.id !== K[kim].id);
+      const ok = kim === "yon"
+        ? liste.length === SIR.length && liste.every((u) => u.eposta && u.yetkiler)
+        : ben.eposta === K[kim].eposta && kanon(ben.yetkiler) === kanon(K[kim].yetkiler)   // jsonb anahtar sırasını değiştirir
+          && oteki.length === SIR.length - 1 && oteki.every((u) => Object.keys(u).every((k) => IZIN.includes(k)) && u.epostaGizli === true && u.kullaniciAdi && u.rol && !u.yetkiler)
+          && !icerir(oteki, "@");
+      kayit({ grup: "İ6a", kim, ad: kim === "yon" ? "tanimlar_oku: Yönetici tam liste (e-posta + yetkiler)" : "tanimlar_oku: kendi kaydı tam; öteki yalnız id / ad / rol / pasif, e-posta yok",
+        tamam: d.tamam, kod: d.kod, sayi: liste.length, otekiAlanlar: [...new Set(oteki.flatMap((u) => Object.keys(u)))].sort() }, d.tamam && ok);
+    }
+    for (const kim of ["yon", "t"]) {
+      const o = {};
+      for (const [ad, q] of [["veri", "select veri from public.tanimlar"], ["*", "select * from public.tanimlar"], ["id,surum", "select id, surum from public.tanimlar"]]) {
+        const d = await dene(kim, () => q1(q)); o[ad] = d.tamam ? "okundu" : d.kod;
+      }
+      kayit({ grup: "İ6b", kim, ad: "tablo tanimlar: veri / * doğrudan okunmaz (Yönetici dahil), id / surum okunur", o }, o.veri === "42501" && o["*"] === "42501" && o["id,surum"] === "okundu");
+    }
+    {
+      const d = await dene(null, async () => { await pg.query("set local role anon"); return q1("select public.tanimlar_oku() r"); });
+      kayit({ grup: "İ6b", ad: "anon tanimlar_oku çağıramaz", tamam: d.tamam, kod: d.kod }, !d.tamam && d.kod === "42501");
+    }
+    // Yönetici olmayan, Tanımlar düzenleme yetkili kullanıcı (yalnız bu işlemlerde eklenir): istemcinin gönderdiği hâllerle PATCH.
+    const TAN = { id: "k21-tan", ad: "Tanım Kişi", kullaniciAdi: "Tanım Kişi", eposta: "k21tan@atolye.local", rol: "Kullanıcı",
+      yetkiler: { ...yetki(), tanimlar: { goruntuleme: true, duzenleme: true } } };
+    const yaz6 = async (fn, olc) => {
+      await pg.query("begin");
+      let s; let m = null;
+      try {
+        await pg.query("update public.tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'", [JSON.stringify([TAN])]);
+        await pg.query("select set_config('request.jwt.claims', $1, true), set_config('request.headers', $2, true)",
+          [JSON.stringify({ role: "authenticated", email: TAN.eposta, sub: "00000000-0000-0000-0000-000000002199" }), JSON.stringify({ "x-atolye-surum": SURUM })]);
+        await pg.query("set local role authenticated");
+        const v = (await q1("select public.tanimlar_oku() r"))[0].r[0];
+        s = { tamam: true, r: await fn(v) };
+      } catch (e) { s = { tamam: false, kod: e.code, ileti: String(e.message).slice(0, 140) }; }
+      try { if (s.tamam && olc) { await pg.query("reset role"); m = await olc(); } } catch (e) { m = { olcumHatasi: String(e.message).slice(0, 120) }; }
+      await pg.query("rollback");
+      return { ...s, olcum: m };
+    };
+    const sakli = async () => (await q1(`select (select count(*) from jsonb_array_elements(veri -> 'kullanicilar') k where k ->> 'eposta' like '%@atolye.local')::int e,
+      (select string_agg(k ->> 'id' || ':' || coalesce(k ->> 'rol', ''), ',' order by k ->> 'id') from jsonb_array_elements(veri -> 'kullanicilar') k) r,
+      veri -> 'renkler' @> '[{"id":"r-k21"}]' renk from public.tanimlar where id = 'tekil'`))[0];
+    const once = await (async () => { await pg.query("begin"); await pg.query("update public.tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'", [JSON.stringify([TAN])]);
+      const x = await sakli(); await pg.query("rollback"); return x; })();
+    const patch = (v, veri, donus = "id, surum") => q1(`update public.tanimlar set veri = $1::jsonb where id = 'tekil' and surum = $2 returning ${donus}`, [JSON.stringify(veri), v.surum]);
+    const renkli = (veri) => ({ ...veri, renkler: [...(veri.renkler || []), { id: "r-k21", ad: "K21" }] });
+    const a = await dene6("maskeli liste + renk", (v) => patch(v, renkli(v.veri)));
+    async function dene6(ad, fn) { return yaz6(fn, sakli); }
+    kayit({ grup: "İ6c", ad: "maskeli listeyle Tanımlar kaydı (renk): kabul; saklı e-postalar ve roller aynen, renk yazıldı", tamam: a.tamam, kod: a.kod, ileti: a.ileti, once, sonra: a.olcum },
+      a.tamam && a.olcum.e === once.e && a.olcum.r === once.r && a.olcum.renk === true);
+    const b = await dene6("karışık", (v) => patch(v, renkli({ ...v.veri, kullanicilar: v.veri.kullanicilar.map((u) => (u.id === "k21-s" ? K.s : u)) })));
+    kayit({ grup: "İ6c", ad: "karışık liste (bir öteki kullanıcı önbellekten TAM hâliyle): kabul, saklı liste korunur", tamam: b.tamam, kod: b.kod, ileti: b.ileti, sonra: b.olcum },
+      b.tamam && b.olcum.e === once.e && b.olcum.r === once.r && b.olcum.renk === true);
+    const c = await dene6("rol değişimi", (v) => patch(v, { ...v.veri, kullanicilar: v.veri.kullanicilar.map((u) => (u.id === "k21-s" ? { ...u, rol: "Yönetici" } : u)) }));
+    kayit({ grup: "İ6c", ad: "maskeli listede başkasının rolü değişmiş: RET (kullanıcı koruması)", tamam: c.tamam, kod: c.kod, ileti: c.ileti }, !c.tamam);
+    const e = await dene6("eposta uydurma", (v) => patch(v, { ...v.veri, kullanicilar: v.veri.kullanicilar.map((u) => (u.id === "k21-s" ? { ...u, epostaGizli: undefined, eposta: "uydurma@atolye.local" } : u)) }));
+    kayit({ grup: "İ6c", ad: "başkasının e-postası değiştirilmiş: RET", tamam: e.tamam, kod: e.kod, ileti: e.ileti }, !e.tamam);
+    const f = await dene6("upsert", (v) => q1("insert into public.tanimlar (id, veri) values ('tekil', $1::jsonb) on conflict (id) do update set veri = excluded.veri", [JSON.stringify(renkli(v.veri))]));
+    kayit({ grup: "İ6c", ad: "upsert (merge-duplicates eşleniği) 42501 — istemci bu yolu kullanmaz (030 / 086 948)", tamam: f.tamam, kod: f.kod }, !f.tamam && f.kod === "42501");
+    const g = await dene6("returning *", (v) => patch(v, renkli(v.veri), "*"));
+    kayit({ grup: "İ6c", ad: "PATCH returning * 42501 (veri döndürülemez); returning id, surum kabul (İ6c-1)", tamam: g.tamam, kod: g.kod }, !g.tamam && g.kod === "42501");
   }
   await pg.end();
   execSync(`${PSQL} -d postgres -c ${JSON.stringify(`drop database ${DB}`)}`);

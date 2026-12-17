@@ -84,11 +84,13 @@ async function main() {
   ok("K-2 iki kurulumun şeması birebir aynı (pg_dump --schema-only md5)", m1 === m2, `${m1} / ${m2}`);
   const isVerisi = psql(DB1, `select coalesce(sum(n), 0) from (select (xpath('/row/n/text()', query_to_xml(format('select count(*) n from public.%I', tablename), false, true, '')))[1]::text::int n
     from pg_tables where schemaname = 'public' and tablename not in ('degisiklik','kas_ayar','stk_ayar','stk2_ayar','stk2_donem','mali_gizlilik','tanimlar',
-      'stk2_a3_b3a_yedek','stk2_a4o_yedek','stk2_a4d_yedek','stk2_m9_yedek','fis_sayac','stk2_neden','birim','silinen_arsiv','mali_gizlilik_gunluk')) x`);
+      'stk2_a3_b3a_yedek','stk2_a4o_yedek','stk2_a4d_yedek','stk2_m9_yedek','fis_sayac','stk2_neden','birim','silinen_arsiv','mali_gizlilik_gunluk','iz_hak_degisiklik')) x`);
   // İki günlük tablosu kurulumun KENDİ izini taşır; ne olduğu ayrıca doğrulanır (iş verisi sayılmaz, ama içerikleri sabit olmalı):
-  // silinen_arsiv = ilk Yönetici yazılırken boş tanimlar satırının görüntüsü; mali_gizlilik_gunluk = üç bayrağın açılışı (değiştiren 'sunucu').
-  const iz = psql(DB1, `select (select string_agg(tablo || ':' || islem || ':' || satir_id, ',') from silinen_arsiv) || ' | ' || (select string_agg(tablo || '=' || etkin || ':' || degistiren, ',' order by id) from mali_gizlilik_gunluk)`);
-  ok("K-3 kurulum iş verisi taşımaz (ayar tabloları ve kurulum izi dışında satır yok)", isVerisi === "0" && iz === "tanimlar:GORUNTU:tekil | urunler=true:sunucu,cari=true:sunucu,siparis=true:sunucu", `satır ${isVerisi} · iz ${iz}`);
+  // silinen_arsiv = ilk Yönetici yazılırken boş tanimlar satırının görüntüsü; mali_gizlilik_gunluk = dört bayrağın açılışı (değiştiren 'sunucu').
+  // 948: iz_hak_degisiklik = M7b4'ün kurulumda aldığı hak değişikliği defteri (geri alma bunu okur; 947'den beri) — iş verisi değil, satır sayısı
+  // sabit olmalı (iki kurulumda aynı). islem_izi bilerek listede KALIR: kurulum (JWT'siz) hiç işlem izi yazmamalı.
+  const iz = psql(DB1, `select (select string_agg(tablo || ':' || islem || ':' || satir_id, ',') from silinen_arsiv) || ' | ' || (select string_agg(tablo || '=' || etkin || ':' || degistiren, ',' order by id) from mali_gizlilik_gunluk) || ' | hak ' || (select count(*) from iz_hak_degisiklik)`);
+  ok("K-3 kurulum iş verisi taşımaz (ayar tabloları ve kurulum izi dışında satır yok)", isVerisi === "0" && iz === `tanimlar:GORUNTU:tekil | urunler=true:sunucu,cari=true:sunucu,siparis=true:sunucu,teklif=true:sunucu | hak ${psql(DB2, "select count(*) from iz_hak_degisiklik")}`, `satır ${isVerisi} · iz ${iz}`);
 
   c = new Client({ host: "127.0.0.1", database: DB1, user: "postgres" });
   await c.connect();
@@ -96,7 +98,7 @@ async function main() {
   // ── D: D1 + sürüm kapısı ──
   const donem = await deger("select acik_donem from stk2_ayar");
   ok("D-1 açık dönem D1", donem === "D1", `açık dönem ${donem}`);
-  const tUpd = "update tanimlar set veri = jsonb_set(veri, '{sinamaNotu}', to_jsonb($1::text)) where id = 'tekil'";
+  const tUpd = "update tanimlar set veri = jsonb_set((public.tanimlar_oku() -> 0 -> 'veri'), '{sinamaNotu}', to_jsonb($1::text)) where id = 'tekil'";
   let r = await oturum(KUL.yon, tUpd, ["eski"], { surum: "1.744.1" });
   ok("D-2 sürüm kapısı eski uygulamayı reddeder (1.744.1)", !r.ok && r.kod === "AT001", sonuc(r));
   r = await oturum(KUL.yon, tUpd, ["başlıksız"], { surum: null });
@@ -104,7 +106,7 @@ async function main() {
   r = await oturum(KUL.yon, tUpd, ["güncel"]);
   ok(`D-4 güncel uygulama (${SURUM}) yazabilir`, r.ok, sonuc(r));
   const giz = await deger("select string_agg(tablo || '=' || etkin, ' ' order by tablo) from mali_gizlilik");
-  ok("D-5 üç gizlilik bayrağı açık", giz === "cari=true siparis=true urunler=true", giz);
+  ok("D-5 dört gizlilik bayrağı açık", giz === "cari=true siparis=true teklif=true urunler=true", giz);
 
   // ── Y: kullanıcı / yetki ──
   const yeni = [
@@ -113,7 +115,7 @@ async function main() {
     { id: "u-muh", kullaniciAdi: "Muhasebe", eposta: KUL.muh, rol: "Personel", yetkiler: { cari: { goruntuleme: true, kaydetme: true }, fisler: { goruntuleme: true, kaydetme: true }, fiyat: { cariGor: true, alisGor: true, satisGor: true } } },
     { id: "u-dar", kullaniciAdi: "Dar", eposta: KUL.dar, rol: "Personel", yetkiler: { stok: { goruntuleme: true } } },
   ];
-  const kulEkle = "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'";
+  const kulEkle = "update tanimlar set veri = jsonb_set((public.tanimlar_oku() -> 0 -> 'veri'), '{kullanicilar}', ((public.tanimlar_oku() -> 0 -> 'veri') -> 'kullanicilar') || $1::jsonb) where id = 'tekil'";
   r = await oturum(KUL.dar, kulEkle, [JSON.stringify([{ id: "u-sahte", kullaniciAdi: "Sahte", eposta: "tk-sahte@atolye.local", rol: "Yönetici" }])]);
   ok("Y-1 Yönetici olmayan kullanıcı listesine yazamaz", !r.ok && r.kod === "42501", sonuc(r));
   r = await oturum("tk-yabanci@atolye.local", kulEkle, [JSON.stringify([{ id: "u-sahte", kullaniciAdi: "Sahte", eposta: "tk-sahte@atolye.local", rol: "Yönetici" }])]);
@@ -124,7 +126,7 @@ async function main() {
   ok("Y-4 tanımlı kullanıcı sayısı 5 (Yönetici + 4)", Number(kulSay) === 5, `sayı ${kulSay}`);
 
   // ── T: tanım + ürün + varyant + model 2 kurulum ayarları ──
-  const renkTanim = "update tanimlar set veri = veri || $1::jsonb where id = 'tekil'";
+  const renkTanim = "update tanimlar set veri = (public.tanimlar_oku() -> 0 -> 'veri') || $1::jsonb where id = 'tekil'";
   r = await oturum(KUL.yon, renkTanim, [JSON.stringify({ renkler: [{ id: "r-siyah", ad: "Siyah" }, { id: "r-taba", ad: "Taba" }], bedenler: [{ id: "b-40", ad: "40", tip: "Beden" }, { id: "b-41", ad: "41", tip: "Beden" }] })]);
   const ayna = await deger("select (select count(*) from stk_renk where aktif) || '/' || (select count(*) from stk_olcu where aktif)");
   ok("T-1 Yönetici renk / beden tanımlar; sunucu aynası (stk_renk / stk_olcu) dolar", r.ok && ayna === "2/2", `${sonuc(r)} · renk/ölçü ${ayna}`);

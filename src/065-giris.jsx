@@ -90,18 +90,40 @@ function GirisEkrani({ kullanicilar, onGiris, showToast }) {
     if (bekliyor) return;
     const ad = kullaniciAdi.trim();
     if (!ad || !sifre) { setHata("Kullanıcı adı ve şifre gerekli"); return; }
-    const bulunan = kullanicilar.find(
-      (k) => k.kullaniciAdi.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR")
-    );
+    // KULLANICI LİSTESİ MASKELİ (948, sunucu M7b4 §10): bu cihazda en son Yönetici olmayan biri girdiyse yerel listede ÖTEKİ kullanıcıların
+    // e-postası ve yetkileri yoktur (`epostaGizli`). Adres kullanıcı adından türetilmişse (`epostaTuretilmis` — sunucu yalnız bu bayrağı
+    // verir, adresin kendisini değil) giriş eskisi gibi kullanıcı adıyla; değilse kullanıcı e-posta adresini yazar. "@" içeren giriş
+    // doğrudan e-posta sayılır. Doğrulamadan sonra kayıt maskeliyse (ya da yerelde yoksa) kişinin KENDİ tam kaydı sunucudan okunur
+    // (tanimlar_oku kendi kaydını tam döner) — maskeli kayıtla (yetkisiz) oturum açılmaz.
+    const epostaGirisi = ad.includes("@");
+    let bulunan = epostaGirisi
+      ? (kullanicilar.find((k) => String(k.eposta || "").toLowerCase() === ad.toLowerCase()) || null)
+      : kullanicilar.find((k) => k.kullaniciAdi.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"));
+    if (!epostaGirisi && bulunan && bulunan.epostaGizli && !bulunan.epostaTuretilmis) {
+      setHata("Bu cihazda e-posta adresinizle giriş yapın (Kullanıcı Adı alanına e-postanızı yazın)");
+      return;
+    }
     // Kullanıcı adı bulunamadığında da şifre hatalıymış gibi davranılıyor: hangi kullanıcı
     // adlarının var olduğunu deneme yanılmayla öğrenmeyi zorlaştırır.
-    if (!bulunan) { setHata("Kullanıcı adı veya şifre hatalı"); showToast("Kullanıcı adı veya şifre hatalı"); return; }
+    if (!bulunan && !epostaGirisi) { setHata("Kullanıcı adı veya şifre hatalı"); showToast("Kullanıcı adı veya şifre hatalı"); return; }
 
     setBekliyor(true); setHata(null);
-    const eposta = kullaniciEposta(bulunan);
+    const eposta = epostaGirisi ? ad.toLowerCase() : kullaniciEposta(bulunan);
     try {
       // DOĞRULAMA YALNIZ BURADA: şifre sunucuda kontrol ediliyor, tarayıcıya hiç inmiyor.
       await supabaseGiris(eposta, sifre);
+      if (!bulunan || bulunan.epostaGizli) {
+        const r = await supabaseIstek("tanimlar?id=eq.tekil&select=veri");
+        const liste = (Array.isArray(r) && r[0] && r[0].veri && Array.isArray(r[0].veri.kullanicilar)) ? r[0].veri.kullanicilar : [];
+        const ben = liste.find((k) => k && !k.epostaGizli && String(kullaniciEposta(k)).toLowerCase() === eposta.toLowerCase());
+        if (!ben) {
+          supabaseCikis();
+          setBekliyor(false);
+          setHata("Bulut hesabı var ama Tanımlar'da bu kullanıcı yok — yöneticiye başvurun");
+          return;
+        }
+        bulunan = ben;
+      }
       setBekliyor(false);
       onGiris(bulunan, true);
     } catch (e) {

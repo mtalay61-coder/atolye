@@ -64,9 +64,9 @@ const turDugmeleri = (s) => s.evaluate(() => [...document.querySelectorAll("[dat
   await c.connect();
   const hz = [];
   const adim = async (ad, e, sql, p) => { const y = await oturum(e, sql, p); hz.push(`${ad}:${y.ok ? "ok" : `${y.kod} ${kisa(y.ileti, 120)}`}`); return y; };
-  await adim("kullanıcı", YON, "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'", [JSON.stringify([
+  await adim("kullanıcı", YON, "update tanimlar set veri = jsonb_set((public.tanimlar_oku() -> 0 -> 'veri'), '{kullanicilar}', ((public.tanimlar_oku() -> 0 -> 'veri') -> 'kullanicilar') || $1::jsonb) where id = 'tekil'", [JSON.stringify([
     { id: "u-depo", ad: "Depo", kullaniciAdi: "Depo", eposta: DEPO, rol: "Personel", bulutHesabi: true, yetkiler: { stok: { goruntuleme: true, kaydetme: true } } }])]);
-  await adim("renk/beden", YON, "update tanimlar set veri = veri || $1::jsonb where id = 'tekil'", [JSON.stringify({ renkler: [{ id: "r-siyah", ad: "Siyah" }], bedenler: [{ id: "b-40", ad: "40", tip: "Beden" }] })]);
+  await adim("renk/beden", YON, "update tanimlar set veri = (public.tanimlar_oku() -> 0 -> 'veri') || $1::jsonb where id = 'tekil'", [JSON.stringify({ renkler: [{ id: "r-siyah", ad: "Siyah" }], bedenler: [{ id: "b-40", ad: "40", tip: "Beden" }] })]);
   await adim("ürün", YON, `insert into urunler (id, ad, kategori, birim, olcu_tipi, alis_fiyati, alis_para_birimi, satis_fiyati, satis_para_birimi, kdv_orani)
     values ('u-acl', 'Açılış Ayakkabı', 'Mamul', 'Çift', 'Beden', 100, 'TRY', 250, 'TRY', 20)`);
   await adim("varyant", YON, "select stk_yaz($1::jsonb) r", [JSON.stringify({ varyantAc: [{ urunId: "u-acl", renkId: "r-siyah", renk: "Siyah", olcuId: "b-40", olcu: "40" }] })]);

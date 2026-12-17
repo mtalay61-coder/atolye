@@ -1,0 +1,14 @@
+# K23-GA — M7b4 geri alma + yeniden kurulum; kaynak: M7b4 kurulu dolu taban; referans: M7b3 zincir şablonu (M7b4 öncesi)
+GEÇTİ G1-0 geri alma betiği hatasız — rc=0 
+GEÇTİ G1-1 islem_izi korundu (satır sayısı aynı, iz silinmez) — önce 15 · sonra 15
+GEÇTİ G1-2 kalan islem_izi: RLS açık, politika yok, anon / authenticated / public hakkı yok (tablo + dizi) — true {postgres=arwdDxt/postgres} 0 false false
+GEÇTİ G1-3 iz tetikleyicileri ve 948 işlevleri kaldırıldı (yeni yazma iz üretmez) — tetikleyici 0 · işlev 0
+GEÇTİ G1-4 tanimlar okuma hakkı geri geldi (tablo düzeyi; veri sütunu okunur) — true true
+GEÇTİ G1-5 geri alınmış parmak izi = M7b3 referansı + yalnız islem_izi (tablo, dizi, iki dizin) — fark satırı 4 · beklenmeyen: 
+GEÇTİ G2-1 geri almadan sonra yeniden kurulum hatasız; dolu islem_izi korunur — rc=0 · satır 15 
+GEÇTİ G2-2 yeniden kurulan parmak izi = ilk kurulum (kaynak taban) — fark 0
+GEÇTİ G2-3 ikinci kurulum (üst üste) hatasız, parmak izi ve satır sayısı aynı — rc=0 · fark 0 · satır 15
+GEÇTİ G2-4 yeniden kurulumda tanimlar.veri yine kapalı, surum açık — false true
+GEÇTİ G3-1 947 biçimi BOŞ: kurulum hatasız, tablo yeni biçimde — rc=0 · eski sütun 0
+GEÇTİ G3-2 947 biçimi DOLU: kurulum durur (rc≠0), eski iz satırı yerinde — rc=3 · eski sütun 1 · satır 1
+# Toplam: 12 geçti, 0 kaldı

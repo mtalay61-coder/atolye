@@ -37,7 +37,9 @@ function maskeliOkumaKullaniliyorMu(tablo) { return _maskeliOkuma.has(tablo); }
 // 7b-3 (17 Aralık, M7b3): `teklifler` / `faturalar` — 'teklif' bayrağı açıkken `lst_belge` (görünüm) görmeyene de Yönetici dahil herkese 42501
 // verir; okuma `teklif_oku` (görene tam belge, görmeyene maskeli: kalem fiyatı / KDV / not / kur yok, `gizliAlanlar`). Yanıttaki `imzalar`
 // (kayıt başına sunucu imzası) `_teklifImzalari`nda tutulur: siparişe dönüşümde "okuduğum hâl hâlâ güncel mi" denetimi için sunucuya gider.
-const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri", "teklifler", "faturalar"]);
+// 948 (M7b4 §10): `tanimlar` — kullanıcı listesi. `veri` sütunu doğrudan okunmaz (bayraktan bağımsız, Yönetici dahil); okuma `tanimlar_oku`
+// (030 `tanimlarIslevleOku`; Yönetici tam liste, öteki kendi kaydı tam + ötekilerin yalnız id / ad / rol / pasif, e-posta yok).
+const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri", "teklifler", "faturalar", "tanimlar"]);
 let _teklifImzalari = {};
 function teklifImzasi(id) { return _teklifImzalari[id] || null; }
 function teklifImzalariniBirlestir(yeni) { if (yeni && typeof yeni === "object") _teklifImzalari = { ..._teklifImzalari, ...yeni }; }
@@ -89,6 +91,10 @@ async function maskeliTumSatirlar(tablo, sorgu) {
     const dizi = Array.isArray(r) ? r : [];
     if (tablo === "teklifler") _teklifImzalari = (dizi[0] && dizi[0].imzalar && typeof dizi[0].imzalar === "object") ? { ...dizi[0].imzalar } : {};
     return dizi.map((s) => ({ id: s.id, veri: s.veri }));
+  }
+  if (tablo === "tanimlar") {
+    _tanimlarIslevle = true;
+    return tanimlarIslevleOku(`tanimlar?${String(sorgu || "select=*")}`);
   }
   if (tablo === "cop") {
     const r = await supabaseIstek("rpc/cop_oku", { method: "POST", body: "{}" });

@@ -455,7 +455,7 @@ function yazmaOturumuAcikMi() {
 }
 // Mali gizlilik maskeli OKUMA işlevleri (1.744.925, 7-0b-1, 045 `maskeliTumSatirlar` / 025 `gunlukOku` / 130 arşiv): POST ama yazmaz —
 // kapıya takılınca giriş sonrası yükleme ("bilinmiyor" + giriş ipucu) maskeli okumayı reddedip yerel kopyaya düşüyordu (Ö-4 ölçümü).
-const YAZMA_KAPISI_MUAF_RPC = /^rpc\/(?:site_hesap_bilgi|site_kayit_listesi|site_raporu|kurulum_betigi|urunler_oku|cop_oku|gunluk_oku|arsiv_oku|cari_hareketleri_oku|cari_bakiye_oku|fis_listesi_oku|muhasebe_oku|fis_defteri_oku|siparis_kalemleri_oku|teklif_oku)(?:\?|$)/;   // 7b-2: siparis_kalemleri_oku salt okuma
+const YAZMA_KAPISI_MUAF_RPC = /^rpc\/(?:site_hesap_bilgi|site_kayit_listesi|site_raporu|kurulum_betigi|urunler_oku|cop_oku|gunluk_oku|arsiv_oku|cari_hareketleri_oku|cari_bakiye_oku|fis_listesi_oku|muhasebe_oku|fis_defteri_oku|siparis_kalemleri_oku|teklif_oku|tanimlar_oku)(?:\?|$)/;   // 7b-2: siparis_kalemleri_oku salt okuma
 function yazmaKapisiMuafMi(yol, yontem) {
   if (YAZMA_KAPISI_MUAF_RPC.test(String(yol))) return true;
   return /^POST$/i.test(yontem) && /^gunluk(?:\?|$)/.test(String(yol));
@@ -508,6 +508,29 @@ if (typeof window !== "undefined" && window.addEventListener) {
   }
 }
 
+// Tanım satırı okuması mı (`tanimlar?…`; seçilen sütunlar `veri` içeriyor ya da `*` / seçimsiz). `select=id` gibi veri istemeyen yoklama
+// (100 `tanimlar?select=id&limit=1`) doğrudan gider — `id` sütunu herkese okunur.
+let _tanimlarIslevle = false;
+function tanimSatirOkumasiMi(yol) {
+  const y = String(yol);
+  if (!/^tanimlar(?:\?|$)/.test(y)) return false;
+  const m = y.match(/[?&]select=([^&]*)/);
+  if (!m) return true;
+  const sutunlar = decodeURIComponent(m[1]).split(",").map((x) => x.trim());
+  return sutunlar.includes("*") || sutunlar.includes("veri");
+}
+// İşlev yanıtı istenen sütunlara ve `id=eq.` süzgecine indirilir (istemcinin bütün tanım okumaları tek satırlık `tekil`).
+async function tanimlarIslevleOku(yol) {
+  const r = await supabaseIstek("rpc/tanimlar_oku", { method: "POST", body: "{}" });
+  const dizi = Array.isArray(r) ? r : [];
+  const y = String(yol);
+  const idM = y.match(/[?&]id=eq\.([^&]*)/);
+  const selM = y.match(/[?&]select=([^&]*)/);
+  const sutunlar = selM ? decodeURIComponent(selM[1]).split(",").map((x) => x.trim()) : ["*"];
+  return dizi.filter((x) => !idM || x.id === decodeURIComponent(idM[1]))
+    .map((x) => (sutunlar.includes("*") ? x : Object.fromEntries(sutunlar.filter((k) => k in x).map((k) => [k, x[k]]))));
+}
+
 async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDenemesi = 0) {
   // YAZMA KAPISI (yukarıda): gönderilecek yazma bu anda sorulur — kuyrukta beklerken oturum kapandıysa burada durur.
   const yontem = String(secenekler.method || "GET").toUpperCase();
@@ -519,6 +542,10 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
       throw e;
     }
   }
+  // KULLANICI LİSTESİ (948, sunucu M7b4 §10): `tanimlar.veri` doğrudan okunmaz (sütun hakkı, Yönetici dahil); okuma `tanimlar_oku`
+  // (Yönetici tam liste; öteki kullanıcı KENDİ kaydını tam, ötekileri yalnız id / ad / rol / pasif — e-posta ve yetkiler yok). İlk 42501'de
+  // öğrenilir (aşağıda), sonraki tanım okumaları doğrudan işleve gider; dönen satır görünümle aynı biçim ([{ id, surum, veri }]).
+  if (yontem === "GET" && _tanimlarIslevle && tanimSatirOkumasiMi(yol)) return tanimlarIslevleOku(yol);
   let yanit;
   for (let deneme = 0; ; deneme++) {
     try {
@@ -565,6 +592,10 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
   }
   if (!yanit.ok) {
     const metin = await yanit.text().catch(() => "");
+    if (yontem === "GET" && !_tanimlarIslevle && tanimSatirOkumasiMi(yol) && _oturum && /42501|permission denied/i.test(metin)) {
+      _tanimlarIslevle = true;
+      return tanimlarIslevleOku(yol);
+    }
     let islemKodu = null;
     try { islemKodu = JSON.parse(metin).code; } catch (e) { /* geçersiz yanıt: normal hata */ }
     // Bu SQLSTATE'lerde transaction tamamen geri alınmıştır. Aynı istek kimliğiyle sınırlı tekrar güvenlidir.
@@ -1117,7 +1148,7 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
         if (typeof window !== "undefined" && window.__tanimKodlariAyrildi) window.__tanimKodlariAyrildi(ka.degisenler);
       }
       if (satir && Number.isFinite(surum)) {
-        const yazilan = await supabaseIstek(`tanimlar?id=eq.tekil&surum=eq.${surum}`, {
+        const yazilan = await supabaseIstek(`tanimlar?id=eq.tekil&surum=eq.${surum}&select=id,surum`, {   // 948: dönüş yalnız id / surum (veri sütunu okunmaz)
           method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ veri: v }),
         });
         if (!Array.isArray(yazilan) || yazilan.length === 0) {   // arada başka yazma → yeniden oku-birleştir
@@ -1132,14 +1163,15 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
         // gidiyordu). Artık `resolution=ignore-duplicates`: kayıt yoksa oluşur, varsa sunucu DOKUNMAZ (`on conflict do nothing`) ve
         // `return=representation` boş dizi döner. Boş dönüş = "sunucuda kayıt var ama okuma göremedi" → işaret konur, döngü yeniden okur;
         // okuma yine satırsızsa 931 kapısı (`tanimIlkYazmaSerbestMi`) yazmayı TABAN_DOGRULANAMADI ile durdurur, kayıt bekleyen defterde kalır.
-        const olusan = await supabaseIstek("tanimlar", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify([{ id: "tekil", veri: v }]) });
+        const olusan = await supabaseIstek("tanimlar?select=id", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" }, body: JSON.stringify([{ id: "tekil", veri: v }]) });
         if (!Array.isArray(olusan) || olusan.length === 0) {
           tanimSunucudaGoruldu();
           console.warn("Tanımlar: okuma satırsız döndü ama sunucuda kayıt VAR — ilk oluşturma yapılmadı (mevcut kayıt değişmedi); yeniden okunuyor");
           continue;
         }
       } else {
-        // Satır var ama sürüm sütunu yok (eski şema): birleşik hâl yazılır.
+        // Satır var ama sürüm sütunu yok (eski şema): birleşik hâl yazılır. (948: M7b4 kurulu zincirde bu dala girilmez — `surum` hep
+        // vardır; `merge-duplicates` orada `tanimlar.veri` okunamadığı için 42501 verirdi, K21 İ6c. Yalnız sürüm sütunsuz eski şema için.)
         await supabaseIstek("tanimlar", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify([{ id: "tekil", veri: v }]) });
       }
       if (u.toplam !== 0 || v !== u.tanimlar) {

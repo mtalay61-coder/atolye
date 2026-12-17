@@ -61,10 +61,10 @@ async function main() {
   // ── HAZIRLIK (sınamanın kendi verisi, Yönetici oturumuyla; her adım doğrulanır) ──
   const hz = [];
   const adim = async (ad, sql, p) => { const x = await oturum(KUL.yon, sql, p); hz.push(`${ad}:${x.ok ? "ok" : `${x.kod} ${kisa(x.ileti, 120)}`}`); return x; };
-  await adim("kullanıcılar", "update tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (veri -> 'kullanicilar') || $1::jsonb) where id = 'tekil'", [JSON.stringify([
+  await adim("kullanıcılar", "update tanimlar set veri = jsonb_set((public.tanimlar_oku() -> 0 -> 'veri'), '{kullanicilar}', ((public.tanimlar_oku() -> 0 -> 'veri') -> 'kullanicilar') || $1::jsonb) where id = 'tekil'", [JSON.stringify([
     { id: "u-ali", kullaniciAdi: "Ali", eposta: KUL.ali, rol: "Yönetici" },
     { id: "u-sevkci", kullaniciAdi: "Sevkci", eposta: KUL.sevkci, rol: "Personel", yetkiler: { stok: { goruntuleme: true, sevk: true, ayirma: true, silme: true } } }])]);
-  await adim("renk/beden", "update tanimlar set veri = veri || $1::jsonb where id = 'tekil'", [JSON.stringify({ renkler: [{ id: "r-siyah", ad: "Siyah" }], bedenler: [{ id: "b-40", ad: "40", tip: "Beden" }, { id: "b-41", ad: "41", tip: "Beden" }] })]);
+  await adim("renk/beden", "update tanimlar set veri = (public.tanimlar_oku() -> 0 -> 'veri') || $1::jsonb where id = 'tekil'", [JSON.stringify({ renkler: [{ id: "r-siyah", ad: "Siyah" }], bedenler: [{ id: "b-40", ad: "40", tip: "Beden" }, { id: "b-41", ad: "41", tip: "Beden" }] })]);
   await adim("ürün", `insert into urunler (id, ad, kategori, birim, olcu_tipi, alis_fiyati, alis_para_birimi, satis_fiyati, satis_para_birimi, kdv_orani)
     values ('u-mamul', 'Sınama Ayakkabı', 'Mamul', 'Çift', 'Beden', 100, 'TRY', 987.65, 'TRY', 20)`);
   await adim("varyant", "select stk_yaz($1::jsonb) r", [JSON.stringify({ varyantAc: [
