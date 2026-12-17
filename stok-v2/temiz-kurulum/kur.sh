@@ -201,6 +201,10 @@ echo "── 4e. İşlem izi (M7b4; dilim 6) — EN SONDA: stk2 fatura görünü
 # 17 Aralık (dar kapanış): M7b3'ün hemen ardındayken M8 / M9 sonradan kurulduğundan stk2_fatura_v / _duzeltme_v / _iade_v e-posta sütunlarını geri getirirdi.
 ver lf $M/M7b4-islem-izi.sql   # işlemi yapan sunucu kimliğinden; gecmis izni bayraktan bağımsız; e-posta / uuid okuma yanıtlarında yok; zorunlu iz (islem_izi) aynı işlemde
 
+echo "── 4f. Eski fatura arşivi (eski_faturalar) uygulama rollerine yazmaya kapalı (E-7 / 5-K1 açığı; kullanıcı kararı 17 Aralık) — tablo / veri / okuma aynen"
+# Hak düzenlemesi olduğundan hak yeniden kuran adımların (4c sıkılaştırma, 4e M7b4) ARDINDA. İstemci bu tabloyu kullanmaz (faturalar → lst_kayit).
+ver lf stok-v2/temiz-kurulum/eski-faturalar-yazma-kapat.sql
+
 echo "── 5. Başlangıç: ilk Yönetici, D1, sürüm kapısı, gizlilik bayrakları"
 # Tanımlar: yalnız ilk Yönetici + giriş açık (öteki tanımlar uygulamadan girilir — 241 Z-6). Hesap ve yetkiler açıkça atanır (K-T4).
 sql "ilk Yönetici + giriş açık" "insert into public.tanimlar (id, veri) values ('tekil', '{}'::jsonb) on conflict (id) do nothing;

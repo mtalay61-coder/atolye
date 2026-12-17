@@ -1,0 +1,19 @@
+# E-7 / 5-K1 açığı: eski_faturalar uygulama rollerine yazmaya kapalı — uygulama sürümü 1.744.948; zincir stok-v2/temiz-kurulum/kur.sh (§4f)
+# taban: taze kurulum (kur.sh)
+GEÇTİ H-1 authenticated / anon: INSERT · UPDATE · DELETE · TRUNCATE yok; authenticated SELECT var; sahip (postgres) tam — authenticated: SELECT · postgres: DELETE,INSERT,SELECT,TRUNCATE,UPDATE
+GEÇTİ H-2 tablo / politika / tetikleyiciler / satır güvenliği yerinde (kapatma yalnız hak değiştirdi) — politika 1 · rls true · tetikleyiciler arsiv_goruntu,arsiv_silinen,degisiklik_izle,stk_istemci_koru
+BİLGİ öteki eski_* arşiv tabloları (kapsam dışı — karar yok, dokunulmadı): oturumlu yazma hakkı açık 10: eski_cari_hareketleri, eski_fis_defteri, eski_gorevler, eski_koliler, eski_mesajlar, eski_modeller, eski_muhasebe, eski_stok_hareketleri, eski_teklifler, eski_varyantlar
+GEÇTİ H-3 hazırlık: kullanıcılar (Yönetici, muhasebe: fişler / muhasebe kaydetme + fiyat görme, dar) — kabul (1 satır)
+GEÇTİ Y-1 sahip bağlantısı (SQL Editor / yönetim eşleniği) ekler, günceller, siler — ekle 3 · güncelle 1 · sil 1 → 2 satır
+GEÇTİ R Yönetici: doğrudan INSERT / UPDATE / DELETE → 42501; okuma açık — ekle ret 42501 permission denied for table eski_faturalar · güncelle ret 42501 permission denied for table eski_faturalar · sil ret 42501 permission denied for table eski_faturalar · okuma 2 satır
+GEÇTİ R muhasebe (fatura yazma yetkili): doğrudan INSERT / UPDATE / DELETE → 42501; okuma açık — ekle ret 42501 permission denied for table eski_faturalar · güncelle ret 42501 permission denied for table eski_faturalar · sil ret 42501 permission denied for table eski_faturalar · okuma 2 satır
+GEÇTİ R-3 satırlar değişmedi (içerik özeti aynı) — 6199648c97488d8fc1bf09613efb6cb0 / 2 → 6199648c97488d8fc1bf09613efb6cb0 / 2
+GEÇTİ R-4 Yönetici upsert (REST PATCH/POST eşleniği) → 42501 — ret 42501 permission denied for table eski_faturalar
+GEÇTİ L-1 lst_yaz('faturalar'): muhasebe yeni 2 kayıt + güncelleme, Yönetici iptal → kabul; lst_kayit'te doğru durum — kabul (1 satır) · kabul (1 satır) · kabul (1 satır) · fl-1:550 fl-2:700(iptal)
+GEÇTİ L-2 teklif_oku('faturalar') (istemcinin okuma yolu, bayrak açık): görebilen kullanıcıya iptal edilmemiş kayıt maskesiz — [{"id":"fl-1","no":"F-fl-1","not":"düzeltildi","tutar":550,"cariId":"c-x"}]
+GEÇTİ L-3 lst_belge('faturalar') bayrak açıkken doğrudan dönmez (7b-3 kararı; bu adımla değişmedi) — ret 42501 permission denied: faturalar maskeli okunur (teklif_oku)
+GEÇTİ L-4 yetkisiz kullanıcı lst_yaz('faturalar') → ret (fişler / muhasebe kaydetme koşulu aynen) — ret 42501 Bu işlem için yetkiniz yok: bu işlem (gereken: fişler, muhasebe modüllerinden birinde kaydetme)
+GEÇTİ L-5 lst_kayit yolu eski_faturalar'a dokunmadı — 6199648c97488d8fc1bf09613efb6cb0 / 2
+GEÇTİ G-1 geri-al hakları geri verir; aynı doğrudan yazma bu kez kabul (ret yalnız haktan geliyordu — olumlu denetim) — geri-al ok · authenticated: DELETE,INSERT,SELECT,UPDATE · postgres: DELETE,INSERT,SELECT,TRUNCATE,UPDATE · kabul (1 satır)
+GEÇTİ G-2 kapatma iki kez çalışır (idempotent); son durum kapalı, doğrudan silme → 42501 — 2× ok · authenticated: SELECT · postgres: DELETE,INSERT,SELECT,TRUNCATE,UPDATE · ret 42501 permission denied for table eski_faturalar
+# SONUÇ: 15 geçti / 0 kaldı
