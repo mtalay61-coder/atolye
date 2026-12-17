@@ -308,3 +308,32 @@ kullanıcı yazar. Mevcut davranış, değiştirilmedi.
 
 **Ölçülmedi:** tam kosu.sh; K16 / K17 / K20 / e8 / dar-yetki 953 ile; elle açılan bağsız emrin D1'de ekrandan başlatılması;
 hurda telafi; çok cihazda eşzamanlı belirsiz kayıt; canlı.
+
+### 11.6 YEREL KABUL KAYDI (kullanıcı, 17 Aralık) + 954
+
+**Kullanıcı: "Sipariş → üretim akışını 953'te sunulan ölçülmüş kapsamıyla yerelde kabul edildi olarak kaydet."** → D1 sipariş → üretim
+akışı (M10 sunucu + istemci 953 / 954) **YERELDE KABUL EDİLDİ**, §11.4 + §11.5'teki ölçülmüş kapsamla: planlama (köken bağı, ayırma
+sayılmaz, atomik karışık onay), yeni modelde başlatma, İşi Ver, kısmi teslim + kaynak siparişe ayırma (tek işlem), sevk, plan geri
+alma (ekran + sunucu retleri), sonucu belirsiz planlama isteği (sahipli kalıcı kayıt, aynı istekle sonuç / tamamlama). Kabul canlı,
+yayın, genel kullanım ya da genel stok denetimi kabulü DEĞİLDİR; M10 canlıya kurulu değildir.
+
+**954 (istemci, yalnız metin):** şerit düğmesi "Sonucu sunucudan öğren" → **"Aynı isteği gönder (sonucu getir ya da tamamla)"**; şerit
+açıklaması ve iletiler: düğme sorgu değil, AYNI isteğin yeniden gönderimidir — ilk istek yazıldıysa sonucu gelir (ikinci emir yok), hiç
+ulaşmadıysa işlem şimdi tamamlanır. İdempotent mekanizma değişmedi.
+
+**Ölçüm (954):** `su-uctan-uca.js` taze kur.sh **22 / 0** (953 kapsamı 20 + B-1 / B-2; Y-1 düğme adını ve "şimdi tamamlanır" iletisini denetler). Eklenen B grubu (953 düzeltmesinin
+ikinci yolu): Üretim › Yeni Üretim Siparişi ile siparişe bağsız emir (köken yok, ilerleme boş) Stok (yeni model) › Üretim'de başlatıldı.
+
+**§11.5 "Ölçülmedi" listesinin sınıflaması (954):**
+
+| Madde | Güncel değişiklikten etkilenir mi | Sınıf |
+|---|---|---|
+| Elle açılan bağsız emrin D1'de başlatılması | EVET (080 / 300) | **ölçüldü** (B-1 / B-2) — kapandı |
+| K16 (sipariş fiyatı sunucu koruması) M10'lu tabanda | M10 (952) sunucuya sipariş kalemi yazan yeni işlev ekledi; K16 son kez 951'de, M10'suz tabanda | **gerçek eksik** — son adayın kabul koşularına girer (7b-2 kapanışının koşulu) |
+| K17 / K20 / K21 / K24 / su-ekran | 953-954 istemci değişikliği planlama ekranına dokundu | K21 40/0, K24 46/0, su-ekran 10/0 953'te yeniden ölçüldü; K17 / K20 952 kanıtı geçerli, son tam koşuda tekrar |
+| e8-birlesik / dar-yetki | Hayır (sunucu fikstürü / sunucu yetki yolları; 953-954 yalnız istemci) | önceki kanıt geçerli |
+| Hurda telafisi (084) | Dolaylı (uretimIlkIlerleme'yi KULLANMIYOR; eski adım şablonu yazar) | Düğme eski modelin atama kayıtlarındaki hurdadan çıkar; D1'de yeni modelde bu kayıtlar oluşmaz → D1'de erişilemez (**kod okuması, ölçülmedi**). Pilot engeli değil |
+| Çok cihazda aynı kullanıcıyla eşzamanlı belirsiz kayıt | Hayır | Sınır: kayıt cihaza özgü; sunucu aynı kalemi ikinci kez planlamaz. Pilot engeli değil |
+| a3 takımı M10'u kurmuyor | Hayır | M10'un teslim etkisi siparis-uretim B / Z + su-ekran + su-uctan-uca ile ölçülü; tam takım son koşuda |
+| Tam regresyon | — | son adayda (planlı) |
+| Canlı | — | kapsam dışı |

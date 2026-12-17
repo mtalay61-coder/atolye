@@ -713,6 +713,79 @@ Kullanıcı: "mevcut E-2…E-10 bitiş listesini tek tabloda güncelle … Yeni 
 
 **(Önceki plan) Sıradaki zorunlu yerel iş: E-7 5-K1.** Plan: taze kur.sh tabanında `car_hareket` / `kas_hareket` yazan 12 açık + 13 iç yazıcının geçişli taraması → yazıcı başına A / B / C / D sınıfı ve gerekçesi (üretilen tablo), her yazıcı için sınıf ölçütünün sınaması (A: kapıyı atlayan bağlı satır 0 — 5-K4; B: bağ kabul eden 0 — 5-K6; C: mali yazmadığı), `kas_yaz` ve `fis_kes_rez` için D1 / ret atomikliği / aynı istek tekrarı. Ürün kodu ancak sınama bir açık bulursa değişir; o durumda düzeltme önerisi kodlamadan önce sunulur.
 
+### 10.10 Güncel bitiş tablosu ve pilotu engelleyen kalan işler (17 Aralık, istemci 1.744.954 adayı; YALNIZ YEREL — canlı / main / yayın / proje kurulumu / silme YOK)
+
+Kullanıcı: "Sipariş → üretim akışını 953'te sunulan ölçülmüş kapsamıyla yerelde kabul edildi olarak kaydet. … 'Ölçülmedi' listesindeki her
+maddeyi otomatik pilot engeli sayma. Önceki geçerli kanıtları koru; yalnız güncel değişiklikten etkilenen gerçek eksikleri ayır. Ardından mevcut
+bitiş tablosunu güncelle ve pilotu gerçekten engelleyen kalan işleri somut olarak sun. Özellikle 7b-2 kabul kapanışı, maaş/ücret gizliliği ve
+S-3'ün kalanlarını göster. Yeni özellik açma, kapanmış takımları tekrar tekrar çalıştırma. Son aday belirlenince tek temiz kurulum, gerekli
+kabul koşuları ve tam regresyon yapılacak."
+
+Okuma: "kabul" = kullanıcının yerel kabul kaydı; "ölçüldü" = yerel ölçüm, kabul kaydı yok. **Pilot engeli** sütunu SEÇİM (gerekçeli) —
+karar kullanıcının. §10.9'daki kanıtlar ve kabuller aynen geçerli; bu tablo yalnız değişeni ve kalanı gösterir.
+
+| No | Durum (954) | Pilotu engelleyen kalan (yerel) | Pilot engeli DEĞİL (gerekçe) | Canlı / ayrı onay |
+|---|---|---|---|---|
+| E-1 | **kabul** (değişmedi) | — | düzeltme belgesi yazdırma yok | M9 canlı kurulumu |
+| E-2 | ölçüldü (değişmedi) | — | — | Realtime + eski istemci dışlama deneme projesinde |
+| E-3 | ölçüldü (değişmedi) | — | — | Supabase kurulum provası, O-4, sıfırlama |
+| E-4 / 7b-2 | B-1 / B-1b / B-1c düzeltildi ve ölçüldü; park **kabul** (944); 7b-3 dönüşüm koruması ölçüldü; **kesin kabul kapsamı aşağıda (§10.10.1) ilk kez sunuluyor** | K16'nın M10'lu tabanda koşulması (son kabul koşularında); ardından kullanıcının 7b-2 kesin kabul kararı | — | M7b2 / M7b2b canlı kurulumu |
+| E-5 / 7a | 943: gizli maaş dökümde 0 sayılmaz (birim) — **7a başlanmadı** | §10.10.2 (karar + iş) | — | — |
+| E-6 | **kabul** (944) | — | — | "7-0b açılabilir" kararı |
+| E-7 / S-3 | 5-K1 **kabul**, M4-5b **kabul**, eski_faturalar kapatıldı | §10.10.3'te "engel" işaretli olanlar | §10.10.3'te "engel değil" işaretli olanlar | M4-5b / eski_faturalar canlı |
+| E-8 | birleşik zincir **kabul**; **D1 sipariş → üretim KABUL** (17 Aralık, 246 §11.6: M10 + 953 / 954, ölçülmüş kapsamla) | — | ürün kartı yazma düğmeleri yetkisize gizlenmiyor (sunucu KR040 reddeder) | M10 canlı kurulumu |
+| E-9 | dilim 6 **kabul**; 7b-3 ölçüldü | 7b-3 kabul kararı (kullanıcı); açıkları: görmeyenin teklif durumu değiştirmesi, `teklif:data` park, "Cari kartları" bekleyen nedeni | dilim 6 ölçülmeyen yollar (kas_yaz, fis_bag_coz, stk_renk_tasi, M10 planla / geri al izi — `uretim` / `siparis_kalemleri` iz tetikleyicisi var, işlem başına tek iz ölçülmedi): son kabul koşusunda tek satır sayımıyla bakılır; S-1, iz okuma ekranı yok | M7b3 / M7b4 canlı |
+| E-10 | ölçüldü (değişmedi) | — | — | — |
+| Son | — | **son aday** (§10.10.4): tek temiz kurulum + kabul koşuları + tam regresyon | — | "kurulum kabul edildi" kararı |
+
+#### 10.10.1 7b-2 kesin kabul kapsamı (sunum — kabul kullanıcının; "sipariş fiyatı gizli" / "Sipariş yazma koruması hazır" DENMEZ)
+
+Kapsam (7b-2 = sipariş kalem fiyatının sunucu yazma / okuma koruması ve ona bağlı istemci yolları):
+- Sunucu M7b2 (yazma / okuma koruması, KR168) + M7b2b `satinalma_planla` (kısmi planlamada kalan parça fiyatı sunucudaki satırdan; alış + bağ +
+  kalan tek işlem; eksik alış fiyatı NULL, açık 0 korunur; `pln_istek` sahipliği M2426) — K16 234/0 (951, M10'suz taban), `satinalma-planla.js` 119/0 (951).
+- İstemci: K17 84/0 (952), K20 fiyatsız 55/0 + teklif-fatura 89/0 (952), K21 40/0 ve K24 46/0 (953), park K18 30/22/23/19 (944 **kabul**),
+  teklif → sipariş dönüşüm koruması (943 birim + 7b-3 K19 95/0 / K20 89/0).
+- **Tek gerçek eksik:** K16'nın M10'lu tabanda koşusu (M10 sipariş kalemi yazan yeni sunucu işlevi ekledi). Son kabul koşularına girer; yeni özellik değil.
+- Kapsam DIŞI (7b-2'ye dahil değil, ayrı kalemler): teklif / fatura görme (7b-3, E-9), maliyet / indirim / kâr (7c), maaş (7a), canlı.
+
+#### 10.10.2 Maaş / ücret gizliliği (7a) — pilot engeli olup olmadığı pilotun kullanıcı kümesine bağlı (KARAR)
+
+Bugünkü durum (238 §3.2; ölçülmüş): ücret / maaş alanları — `urunler.proses_ucretleri`, `urunler.ek.araProsesUcretleri`,
+`tanimlar.veri.araProsesler[].ucret`, `tanimlar.veri.receteSablonlari[].iscilik`, `tanimlar.veri.bolumler[].personel[].maas`,
+`uretim.ek.bolumTahakkuklari` — oturum açmış her kullanıcıya OKUNUR (`ucret.gor` sunucuda uygulanmıyor). Maaş yazma yetkisi B6 açık.
+Model 2 ücret / hakediş tabloları zaten kapalı doğdu (değişmez). 943 yalnız dökümde gizli maaşın 0 sayılmamasını sağladı (istemci).
+
+- **Engel** (seçim): pilotta ücret / maaş görmemesi gereken bir kullanıcı olacaksa 7a tamamlanmadan pilot açılamaz.
+- **Engel değil**: pilot yalnız ücret / maaşı zaten görebilecek kişilerle (ör. yönetici) yapılırsa; bu durumda risk yazılı kabul edilir.
+- 7a işi (somut, 238 §3.2 / 240 §752'den, yeni tasarım turu yok): (1) maaş tahakkukunun sunucu işlevine taşınması (bugün istemcide, herhangi
+  bir oturumda — `100-app` maaş tahakkuku; D1'de bu yolun durumu **ölçülmedi**); (2) yukarıdaki alanların `ucret.gor` ile maskeli okunması
+  (7-0b deseni: alan kaldırılır + `gizli_alanlar`) ve yazma koruması (7-0a deseni, jsonb anahtar düzeyi); (3) B6 maaş yazma reddi;
+  (4) ekran ölçümü (personel, kâr-zarar, Tanımlar, ürün kartı ücret sütunu, reçete şablonu). Model 1 teslim tahakkuku D1'de kapalı (X-8).
+
+#### 10.10.3 S-3 kalanları — sınıflama
+
+| Kalan | Pilot engeli? (seçim) | Gerekçe / iş |
+|---|---|---|
+| 5-K2 gerçek A1 faturalı sevkte yetersiz stok / kapalı dönem reddi | **engel (ölçüm)** | Ret kuralı sınama yazıcısında ölçülü; gerçek A1 yazıcıda atomik ret (fatura da yazılmaz) ölçülmeli — f8 deseninde 2 dal, yeni özellik değil |
+| 5-K3 gerçek A1'de pasif cari reddi | **engel (ölçüm)** | aynı; 1 dal |
+| `fis_bag_coz` / `fis_iptal_rez`'in S-3 bağ / fatura etkisi | **engel (önce erişilebilirlik)** | D1'de faturaya bağlı satırda bu iki işleve kullanıcı yolu var mı? Varsa bağ / fatura bütünlüğü ölçülür; yoksa (D1 reddi) sınıflanıp kapanır |
+| 5-K13 regresyon | **engel** | son adayın tam regresyonu (§10.10.4) |
+| O-B8 (a4o ilk koşu ayna farkı, kök neden yok) | **karar** | yalnız bir kez görüldü, sonraki koşular temiz; son kabul koşusunda a4o koşar — tekrar ederse engel, etmezse kullanıcı riski yazılı kabul eder |
+| Pasif varyantın SAY / ACL / ACD / MAM / KAP fire / YCZ yazıcı yolu | engel değil | M4-5b kuralı dört defterin BEFORE INSERT katmanında (yazıcıdan bağımsız) ve **kabul**; yazıcı başına ölçüm kanıt güçlendirmesi |
+| Model 1 kilit zamanlaması yük altında; canlıya hizalı taban | engel değil (yerel) | Supabase / canlı ölçümü — ayrı onay |
+| 5-K4 başka firma | engel değil | tek firmalı sistem |
+
+#### 10.10.4 Son aday — sıra (yeni özellik yok; kapanmış takımlar yalnız bu tek koşuda)
+
+1. Yukarıdaki yerel engeller: 7b-2 için K16 M10'lu tabanda (yalnız koşu); S-3 5-K2 / 5-K3 gerçek A1 dalları ve `fis_bag_coz` / `fis_iptal_rez`
+   erişilebilirlik sınıflaması (ölçüm; ürün açığı çıkarsa önce sunulur); 7a kararı (pilot kullanıcı kümesi) ve karara göre 7a işi; 7b-3 kabul kararı.
+2. Son aday sürümü belirlenir (sürüm artırılır, `surum.json` / main / yayın YOK).
+3. **Tek temiz kurulum** (taze `kur.sh`) üstünde **kabul koşuları**: sina, dar-yetki, k208, s3-yazicilar, eski-faturalar, e1-kapanis, f8, a5,
+   e8-birlesik, siparis-uretim, su-ekran, su-uctan-uca, satinalma-planla, K16–K24, birleşik a1–a4 + a4o / a4d / a4s3 (O-B8 izlenir),
+   dilim 6 iz sayımı (M10 dahil).
+4. **Tam regresyon** (`./yap.sh` + `test/kosu.sh`).
+5. Sonuç tek tabloda sunulur; "kurulum kabul edildi" kararı kullanıcının. Canlı / main / yayın / proje kurulumu / silme bu adımlarda YOK.
+
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
 Önceki "2–4 hafta" bu ölçümden önceydi; satış sevki ve fatura eksikleri o zaman net değildi. Şimdiki tahmin, oturum başına bir iş
