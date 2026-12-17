@@ -350,3 +350,9 @@ K-9…K-14 (7-0a uygulamasından önce).
 Yetki kaydı ölçüldü (açık yok, yeni koruma gerekmedi). Ürün alış/satış kart fiyatı için M7-0b1 + istemci 1.744.925 yerelde kuruldu ve
 bayrak yalnız sınama kopyasında açıldı: ölçülen yollarda sızıntı 0, Y7 işlem belgeleri AÇIK. "Fiyat gizli" denmez; canlı bayrak ayrı
 onay; B6 7a'ya kadar açık.
+
+### 11.5 7a yerel uygulama (17 Aralık — 247 §5)
+Kullanıcı: pilot yalnız Yönetici ile sınırlı değil → 7a pilot öncesi. M11 (ayrı kapalı tablo, maskeli okuma, sunucuda maaş tahakkuku) +
+istemci 1.744.955 yerelde kuruldu ve ölçüldü. **B6 yerelde kapandı**: maaş / ücret / işçilik değiştirme doğrudan sunucu yollarıyla (REST PATCH,
+korumali_yaz, RPC) ücret · tanımlama + görme olmadan 42501, satır aynı (7a.js). "7a tamamlandı" denmez: yerel kabul kararı, son aday koşusu ve
+247 §5.4'teki ölçülmeyenler kalır. Canlıya kurulum ayrı onay.

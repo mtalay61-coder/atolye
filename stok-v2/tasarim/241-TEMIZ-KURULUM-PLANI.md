@@ -163,7 +163,7 @@ Sıra bağımlılığa göredir. Hiçbir madde canlı onayı değildir; canlı k
 | B-2 | Z-1 tek zincir kurulum + tam takım | paketler ayrı şablonlarda sınandı; birlikte kurulmadı | tek betik, ilk hatada durur; A1–A4 + gizlilik ölçümleri + `kosu.sh` AYNI |
 | B-3 | Z-11 7b-2 kapanışı (§6 kalanları) → 7b-2 dar yerel kabul | 7b-2 yerel, kabul verilmedi | kullanıcı kabulü |
 | B-4 | Z-11 7b-3 teklif / fatura | kod yok (240 §29.2 plan) | yerel kabul |
-| B-5 | Z-12 7a ücret / maaş | başlanmadı | yerel kabul; gizli maaş sıfır sayılmaz |
+| B-5 | Z-12 7a ücret / maaş | **yerel uygulandı ve ölçüldü** (955, M11 — 247 §5; kabul verilmedi) | yerel kabul; gizli maaş sıfır sayılmaz |
 | B-6 | Z-13 dilim 6 iz | başlanmadı | A4-O4 rol rol ölçüm |
 | B-7 | Z-7 satış sevki (en küçük kapsam) | A5 başlanmadı; kapsam belgesi yok | kapsam belgesi + yerel kabul |
 | B-8 | Z-8 fatura (dilim 8) | başlanmadı; kapsam belgesi yok | kapsam + MB-8 + fiyat kuralı ölçümü + yerel kabul |
@@ -457,7 +457,7 @@ Güncel durum (8. tur): §10.8.
 | E-2 | B-13: Supabase / Realtime önkoşulları + eski istemci dışlamanın gerçek ortamda ölçümü (Z-2, Z-4) | açık — deneme projesi ayrı onay; yalnız yerel taklitle ölçüldü |
 | E-3 | B-15: §8 sıfırlama / kurulum provası (yedek, salt okur envanter, Supabase'de kurulum sırası) | açık — plan var, prova yapılmadı |
 | E-4 | B-3: 7b-2 kapanışı (görev 13: teslim sunucu fiyatıyla, park kilidi, ekran ölçümleri, KDV gerekçesi) ve dar kabul | açık |
-| E-5 | B-5: 7a ücret / maaş gizliliği | açık (maaş engeli 7a'da) |
+| E-5 | B-5: 7a ücret / maaş gizliliği | yerel uygulandı ve ölçüldü (955; 7a.js 58/0, 7a-ekran 19/0, geri-al 3/0 — 247 §5); yerel kabul kararı bekliyor |
 | E-6 | B-14: o4 14/1, 7-0b-1 kapanışı | açık — yerel kabul ya da kararla kapsam dışı |
 | E-7 | B-9: S-3 kalanı (S3a–d gerçek yazıcılarla; takımın kendi ⚠ satırı "S-3 TAMAMLANMADI") | açık |
 | E-8 | B-10 / B-11 / B-12: istemcide D1 dışı yolların kapanması + sıfırlama düğmesi, ilk kurulum verisi / açılış stoğu kararı, uçtan uca zincir | bu turda yeniden ölçülmedi; §7'deki durum geçerli sayılmaz, yeniden sınıflanmalı |
@@ -591,6 +591,10 @@ Bu bir kapanış iddiası DEĞİL: kip, bayrak sonradan kapatılırsa yine oluş
   gizli); sezon maliyeti ve "dağıtılamayan maaş" da gizli kalır (`247-karzarar` ayrı açıklama satırı). Bozuk tutar 0 (gizli ≠ bozuk).
   `birim-bolum-sezon-maliyet` 7 yeni denetim. Ekran ölçümü **ölçülmedi**.
 - Kalan 7a (maaş engeli, ücret tanımları) belgelenen durumda; "7a tamamlandı" denmez.
+- **955 (17 Aralık, kullanıcı: "pilot yalnız Yönetici ile sınırlı olmayacak … 7a'yı pilot öncesi tamamla"):** M11 sunucu paketi (ayrı kapalı
+  tablo, maskeli okuma, B6 yazma reddi, sunucuda maaş tahakkuku) + istemci 1.744.955. Ölçüm taze kur.sh üstünde: `7a.js` 58/0, `7a-ekran.js`
+  19/0, `m11-geri-al.sh` 3/0, `s3-yazicilar` 44/0, `dar-yetki` 18/0. Ayrıntı, sınıflamalar ve ölçülmeyenler: 247 §5. Yerel kabul kararı
+  kullanıcıda; "7a tamamlandı" denmez.
 
 #### 10.8.7 E-7 — S-3 kalanı
 §10.7'deki "S3a–d gerçek yazıcılarla (donanım)" ifadesi YANLIŞTI: S3a–d sunucudaki mali **yazıcı işlevlerin** sınıflaması ve atomikliğidir
@@ -730,7 +734,7 @@ karar kullanıcının. §10.9'daki kanıtlar ve kabuller aynen geçerli; bu tabl
 | E-2 | ölçüldü (değişmedi) | — | — | Realtime + eski istemci dışlama deneme projesinde |
 | E-3 | ölçüldü (değişmedi) | — | — | Supabase kurulum provası, O-4, sıfırlama |
 | E-4 / 7b-2 | B-1 / B-1b / B-1c düzeltildi ve ölçüldü; park **kabul** (944); 7b-3 dönüşüm koruması ölçüldü; **kesin kabul kapsamı aşağıda (§10.10.1) ilk kez sunuluyor** | K16'nın M10'lu tabanda koşulması (son kabul koşularında); ardından kullanıcının 7b-2 kesin kabul kararı | — | M7b2 / M7b2b canlı kurulumu |
-| E-5 / 7a | 943: gizli maaş dökümde 0 sayılmaz (birim) — **7a başlanmadı** | §10.10.2 (karar + iş) | — | — |
+| E-5 / 7a | 943 + **955 M11 yerel uygulandı ve ölçüldü** (247 §5) | kullanıcının 7a yerel kabul kararı; son adayda tek temiz kurulumda 7a / 7a-ekran yeniden | — | M11 canlı kurulumu |
 | E-6 | **kabul** (944) | — | — | "7-0b açılabilir" kararı |
 | E-7 / S-3 | 5-K1 **kabul**, M4-5b **kabul**, eski_faturalar kapatıldı | §10.10.3'te "engel" işaretli olanlar | §10.10.3'te "engel değil" işaretli olanlar | M4-5b / eski_faturalar canlı |
 | E-8 | birleşik zincir **kabul**; **D1 sipariş → üretim KABUL** (17 Aralık, 246 §11.6: M10 + 953 / 954, ölçülmüş kapsamla) | — | ürün kartı yazma düğmeleri yetkisize gizlenmiyor (sunucu KR040 reddeder) | M10 canlı kurulumu |
@@ -761,6 +765,9 @@ Model 2 ücret / hakediş tabloları zaten kapalı doğdu (değişmez). 943 yaln
   bir oturumda — `100-app` maaş tahakkuku; D1'de bu yolun durumu **ölçülmedi**); (2) yukarıdaki alanların `ucret.gor` ile maskeli okunması
   (7-0b deseni: alan kaldırılır + `gizli_alanlar`) ve yazma koruması (7-0a deseni, jsonb anahtar düzeyi); (3) B6 maaş yazma reddi;
   (4) ekran ölçümü (personel, kâr-zarar, Tanımlar, ürün kartı ücret sütunu, reçete şablonu). Model 1 teslim tahakkuku D1'de kapalı (X-8).
+- **Karar verildi (17 Aralık):** pilot yalnız Yönetici ile sınırlı değil → 7a pilot öncesi. **955'te (1)–(4) yerelde uygulandı ve ölçüldü**
+  (247 §5: M11, 1.744.955; 7a.js 58/0, 7a-ekran 19/0). Bu bölümün "Bugünkü durum" paragrafı 955 öncesini anlatır. Kalan: kullanıcının yerel
+  kabul kararı, son adayda yeniden koşu; 247 §5.4'teki ölçülmeyenler.
 
 #### 10.10.3 S-3 kalanları — sınıflama
 
