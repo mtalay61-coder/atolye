@@ -1,0 +1,161 @@
+dosya:satir	eylem_ozeti	kapsam	sinif	sunucu_yolu	sunucu_izi	not	947_islem_izi (tablo adından TAHMİNİ eşleme; ölçülen yollar: K21 İ5)
+src/038-stok-v2-kopru.jsx:508	TOPLU SİLME ENGELLENDİ: Kasa & Banka (yazma reddedildi)	guvenlik	B	—	—	reddedilen yazma	—
+src/038-stok-v2-kopru.jsx:613	TOPLU SİLME ENGELLENDİ: liste tablosu (yazma reddedildi)	guvenlik	B	—	—	reddedilen yazma	—
+src/038-stok-v2-kopru.jsx:759	Stok v2: fişsiz hareketler OTO- fişine bağlandı	veri	B	—	—	köprü yan etkisi bildirimi	—
+src/038-stok-v2-kopru.jsx:764	Stok v2: stoğu olduğu için kaldırılmayan varyantlar	veri	B	—	—	sunucu atladı; bilgilendirme	—
+src/040-esitle.jsx:263	TOPLU SİLME ENGELLENDİ: tablo yazması	guvenlik	B	—	—	reddedilen yazma	—
+src/040-esitle.jsx:376	korumali_yaz sunucuda yok, eski yoldan yazılıyor	veri	B	—	—	kurulum tanısı	—
+src/040-esitle.jsx:488	Kendi yazmamız sunucuda, içerik değişmiş — yeniden yazıldı	veri	B	—	—	eşitleme tanısı	—
+src/040-esitle.jsx:492	Yanıtı kaybolan yazma tanındı — çakışma sayılmadı	veri	B	—	—	eşitleme tanısı	—
+src/040-esitle.jsx:564	Bekleyen kayıt başka cihazda değişmiş — inceleme	guvenlik	B	—	—	çakışma tanısı	—
+src/040-esitle.jsx:573	Sürüm çakışması	veri	B	—	—	çakışma tanısı	—
+src/040-esitle.jsx:880	YAZMA DOĞRULAMA: bulutta eksik satır	guvenlik	B	—	—	sayım/doğrulama	—
+src/040-esitle.jsx:1050	Genel veri değişikliği özeti (kayıt başına ne değişti)	veri	Z	tabloYaz→korumali_yaz / REST PATCH-POST-DELETE / stk_yaz-car_yaz-alt_yaz-kas_yaz	YOK	tüm genel düzenlemelerin tek "kim" izi; ekle/güncelle izsiz, yalnız silmede silinen_arsiv, v2 eklemede olusturan	islem_izi (aynı işlem): car_hareket, kas_cek, kas_hareket, stk_fis, stk_varyant, urunler
+src/040-esitle.jsx:1052	Genel veri değişikliği sayımı (tablo: n eklendi/güncellendi/silindi)	veri	Z	tabloYaz (1050 ile aynı yol)	YOK	1050 ile aynı; degisimler yoksa bu dal	1050 ile aynı yol: tetikleyicili tablolarda islem_izi (tablo genel yazımı)
+src/040-esitle.jsx:1080	Sunucu kuralı reddetti — satır incelemede	guvenlik	B	—	—	ret bildirimi	—
+src/076-uretim-sil.jsx:68	Üretim silme engellendi	uretim	B	—	—	yapılmayan işlem	—
+src/076-uretim-sil.jsx:123	Üretim planı sunucuda tek işlemde geri alındı	uretim	Z	rpc/uretim_plan_geri_al (→uretim_sil→fis_iptal_toplu)	VAR: stk_fis.iptal_eden=jwt e-posta + uretim silme silinen_arsiv(silen)	pln_istek kimlik tutmuyor; iz fiş iptali ve arşivden	mevcut sunucu izi (yeniden üretilmez)
+src/076-uretim-sil.jsx:281	Üretim silme (plan geri alma) reddedildi	uretim	B	—	—	ret	—
+src/076-uretim-sil.jsx:297	Üretim sunucuda tek işlemde silindi	uretim	Z	rpc/uretim_sil	VAR: fis_iptal iptal_eden + uretim DELETE silinen_arsiv(silen)		mevcut sunucu izi (yeniden üretilmez)
+src/076-uretim-sil.jsx:302	Üretim silme reddedildi	uretim	B	—	—	ret	—
+src/076-uretim-sil.jsx:308	Üretim silme durduruldu: eski hareket, sunucu işlemi yok	uretim	B	—	—	yapılmayan işlem	—
+src/076-uretim-sil.jsx:321	Üretim silme: fiş iptal edilemedi	uretim	B	—	—	hata	—
+src/076-uretim-sil.jsx:324	Üretim fişleri iptal edildi (eski sunucu yolu)	uretim	Z	rpc/fis_iptal (fisIptalGonder)	VAR: fis_iptal__m7b1fk stk_fis/stk_hareket/car_hareket iptal_eden		mevcut sunucu izi (yeniden üretilmez)
+src/076-uretim-sil.jsx:400	Üretim silindi / YARIM KALDI (sonuç satırı)	uretim	Z	rpc/uretim_plan_geri_al | rpc/uretim_sil | tabloYaz uretim DELETE	VAR: uretim DELETE silinen_arsiv(silen) + fiş iptal_eden	YARIM dalı bilgi niteliğinde; kart/cari adımları eski yolda ayrı yazma	mevcut sunucu izi (yeniden üretilmez)
+src/076-uretim-sil.jsx:443	Üretim silme (plan geri alma) reddedildi	uretim	B	—	—	ret	—
+src/076-uretim-sil.jsx:456	Üretim silme reddedildi	uretim	B	—	—	ret	—
+src/077-cop.jsx:161	Çöpten kalıcı silindi	cop	Z	tabloYaz cop → REST DELETE cop	VAR: cop arsiv_silinen tetikleyicisi → silinen_arsiv(silen, silen_eposta)		mevcut sunucu izi (yeniden üretilmez)
+src/077-cop.jsx:184	Çöp boşaltıldı (30 günden eski)	cop	Z	tabloYaz cop (topluSilmeIzni) → REST DELETE cop	VAR: silinen_arsiv satır başına (silen)	işlem düzeyinde tek iz yok; satır başına	mevcut sunucu izi (yeniden üretilmez)
+src/077-cop.jsx:216	Çöpten geri yüklendi (tanım/görev/model)	cop	Z	tekilYaz tanimlar / lst_yaz (gorevler, modeller) + cop DELETE	YOK	lst_kayit upsert iptal_eden=null yapar, geri yükleyeni yazmaz; cop silmesi ayrı istekte arşive düşer	islem_izi (aynı işlem): lst_kayit, tanimlar
+src/077-cop.jsx:231	Çöpten geri yükleme durduruldu (hareketli kayıt)	cop	B	—	—	yapılmayan işlem	—
+src/077-cop.jsx:244	Çöpten geri yükleme YAPILAMADI	cop	B	—	—	hata	—
+src/077-cop.jsx:252	Çöpten geri yüklendi, BULUT YAZILAMADI	cop	B	—	—	bekleyen yazma durumu; başarı dalında ayrı satır yok (040:1050 kapsar)	—
+src/078-fis-kes.jsx:456	Belirsiz işlem aynı kimlikle yeniden denendi	fis	B	—	—	eşitleme tanısı	—
+src/078-fis-kes.jsx:515	Bağlantı koptu — fiş sunucuda doğrulandı	fis	B	—	—	doğrulama; asıl iz fis_kes	—
+src/078-fis-kes.jsx:536	Sonuç doğrulandı: işlem sunucuda kayıtlı	fis	B	—	—	doğrulama	—
+src/078-fis-kes.jsx:546	Sonuç henüz bulunamadı (izleniyor)	fis	B	—	—	yoklama	—
+src/078-fis-kes.jsx:649	Geri alma iadesi sunucuya işlenmedi (178 koruması)	guvenlik	B	—	—	uyarı	—
+src/078-fis-kes.jsx:721	Rezervasyon tüketimi sunucuya işlenmedi (178 koruması)	guvenlik	B	—	—	uyarı	—
+src/078-fis-kes.jsx:803	Karşılanan düzeltildi (sunucu yan etkisi)	siparis	B	—	—	sunucu zaten fis_karsilanan_iz.eposta yazıyor	—
+src/078-planlama.jsx:253	Üretim planlama kaydedilemedi	siparis	B	—	—	hata	—
+src/078-planlama.jsx:283	Üretim planlandı (tek işlem)	siparis	Z	rpc/uretim_planla	YOK	uretim/siparis_kalemleri/stok_rezervasyonlari/pln_istek kimlik sütunu yok; gövdede gunluk insert yok	islem_izi (aynı işlem): pln_istek, siparis_kalemleri, stok_rezervasyonlari, uretim
+src/079-uretim-teslim.jsx:410	Teslim kart onarımı bırakıldı	uretim	B	—	—	otomatik onarım	—
+src/079-uretim-teslim.jsx:413	Teslim kart durumu tamamlandı (onarım)	uretim	B	—	—	otomatik onarım	—
+src/079-uretim-teslim.jsx:417	Teslim eksik: kart durumu 10 denemede yazılamadı	uretim	B	—	—	hata	—
+src/079-uretim-teslim.jsx:467	Teslim: fiş sunucuda yok — rezervasyon tüketimi uygulanmadı	uretim	B	—	—	otomatik onarım	—
+src/079-uretim-teslim.jsx:477	Teslim: rezervasyon kaydı yok — tüketim uygulanmadı	uretim	B	—	—	otomatik onarım	—
+src/079-uretim-teslim.jsx:488	Teslim: rezervasyon tüketimi tamamlanamadı	uretim	B	—	—	hata	—
+src/079-uretim-teslim.jsx:494	Teslim: rezervasyon tüketimi sunucuda tamamlandı	uretim	B	—	—	otomatik tamamlama (rez_tuketim_iz.kullanici sunucuda)	—
+src/079-uretim-teslim.jsx:507	Teslim: rezervasyon tüketimi tamamlandı (REST yolu)	uretim	B	—	—	otomatik tamamlama	—
+src/079-uretim-teslim.jsx:549	Üretim teslimi kaydedilemedi	uretim	B	—	—	hata	—
+src/079-uretim-teslim.jsx:573	Teslim: rez. tüketimi sunucuda olmadı, ayrı yazmayla	uretim	B	—	—	uyarı	—
+src/079-uretim-teslim.jsx:577	Üretim teslimi: emir → fiş	uretim	Z	rpc/fis_kes_rez | rpc/fis_kes (→fis_tek_kes)	VAR: stk_fis.olusturan=jwt e-posta (fis_tek_kes)	rez tüketimi aynı işlemde rez_tuketim_iz.kullanici	mevcut sunucu izi (yeniden üretilmez)
+src/079-uretim-teslim.jsx:596	Teslim: ana satır yanıtı bekleniyor	uretim	B	—	—	durum	—
+src/079-uretim-teslim.jsx:604	Teslim eksik: ana satır yazılamadı (gecikmiş)	uretim	B	—	—	hata	—
+src/079-uretim-teslim.jsx:611	Teslim: ana satır cihazda bekliyor	uretim	B	—	—	durum	—
+src/079-uretim-teslim.jsx:618	Teslim: ana satır yeniden uygulandı	uretim	B	—	—	çakışma onarımı	—
+src/079-uretim-teslim.jsx:629	Teslim eksik: ana satır yazılamadı	uretim	B	—	—	hata	—
+src/079-uretim-teslim.jsx:1390	Teslim (eski yol) cihazda bekliyor	uretim	B	—	—	durum; eski yol başarı dalında ayrı satır yok (040:1050 kapsar)	—
+src/079-uretim-teslim.jsx:1402	Üretim teslimi kaydedilmedi	uretim	B	—	—	ret	—
+src/079-uretim-teslim.jsx:1427	Teslim durdu: fiş defteri kullanılamıyor	uretim	B	—	—	yapılmayan işlem	—
+src/080-proses-ver.jsx:187	İş verme kaydedilemedi	uretim	B	—	—	hata	—
+src/080-proses-ver.jsx:222	Ara proses: rez. tüketimi ayrı yazmayla	uretim	B	—	—	uyarı	—
+src/080-proses-ver.jsx:227	Ara proses (iş verme) tamamlandı → fişler	uretim	Z	rpc/fis_kes_rez | rpc/fis_kes	VAR: stk_fis.olusturan=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/080-proses-ver.jsx:255	İş verme eksik: ana satır yazılamadı (gecikmiş)	uretim	B	—	—	hata	—
+src/080-proses-ver.jsx:267	İş verme eksik: ana satır yazılamadı	uretim	B	—	—	hata	—
+src/081-is-verme-iptal.jsx:70	İş verme iptali sonradan tamamlandı (izleyici)	uretim	B	—	—	sonradan doğrulama (yalnız okur)	—
+src/081-is-verme-iptal.jsx:77	İş verme iptali hâlâ YARIM / tamamlanmadı	uretim	B	—	—	sonradan doğrulama	—
+src/081-siparis-teslim.jsx:82	Sipariş teslimi kaydedilemedi	siparis	B	—	—	hata	—
+src/081-siparis-teslim.jsx:112	Sipariş teslimi → fiş	siparis	Z	rpc/fis_kes	VAR: stk_fis.olusturan=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/082-ad-degistir.jsx:102	Ölçü adı değişti	tanimlar	Z	tekilYaz tanimlar + tabloYaz urunler/siparisler/uretim/stok_rezervasyonlari + lst_yaz koliler	YOK	tanimlar/ürün/sipariş güncellemesi kimlik tutmuyor; tanim_ad_gecmisi yalnız renk için	islem_izi (aynı işlem): lst_kayit, siparisler, stok_rezervasyonlari, tanimlar, uretim, urunler
+src/082-ad-degistir.jsx:161	Tanımsız ölçü birleştirildi	tanimlar	Z	tabloYaz urunler/siparisler/uretim/stok_rezervasyonlari + lst_yaz koliler	YOK	102 ile aynı	islem_izi (aynı işlem): lst_kayit, siparisler, stok_rezervasyonlari, uretim, urunler
+src/082-ad-degistir.jsx:208	Renk adı değiştirilemedi (sunucu kurulumu yok)	tanimlar	B	—	—	yapılmayan işlem	—
+src/082-ad-degistir.jsx:218	Renk adı değişti (sunucu)	tanimlar	Z	rpc/tanim_renk_ad_degistir	VAR: tanim_ad_gecmisi.eposta=jwt e-posta (aynı işlem)		mevcut sunucu izi (yeniden üretilmez)
+src/087-silme-zinciri.jsx:177	Sipariş iptali durdu (fis_bag_coz)	siparis	B	—	—	ret	—
+src/087-silme-zinciri.jsx:212	Sipariş iptal edildi / silindi (YARIM dalı dahil)	siparis	Z	rpc/fis_bag_coz (+ eski yolda tabloYaz siparisler/uretim/…)	YOK	iptal (durum güncelleme) izsiz; yalnız silmede siparisler DELETE silinen_arsiv(silen)	islem_izi (aynı işlem): car_hareket, siparisler, stk_fis, uretim
+src/088-cekler.jsx:212	Çek işlemi (ciro/iade/tahsil) → para fişi	muhasebe	Z	rpc/fis_kes (paraFisiKes)	VAR: stk_fis.olusturan=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/088-cekler.jsx:226	Çek işlemi (eski yol)	muhasebe	Z	kas_yaz (çek+kasa) + car_yaz	YOK	kas_cek güncelleme izsiz (olusturan yalnız ilk ekleme); eklenen kasa/cari satırında olusturan var	islem_izi (aynı işlem): car_hareket, kas_cek, kas_hareket
+src/089-carifisi.jsx:130	Cari fişi kaydedilemedi	cari	B	—	—	hata	—
+src/089-carifisi.jsx:176	Cari fişi kesildi (+bağlı fiş)	cari	Z	rpc/fis_kes	VAR: stk_fis.olusturan=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/093-yedekleme.jsx:186	Yedek geri yükleme reddedildi (KR165)	guvenlik	B	—	—	ret	—
+src/093-yedekleme.jsx:207	Yedek geri yükleme onayı: toplu silme kabul edildi	guvenlik	Z	tabloYaz/tekilYaz tüm tablolar (topluSilmeIzni)	YOK	geri yüklemenin tek izi (başarı satırı yok); yalnız silinen satırlar silinen_arsiv	çok tablolu geri yükleme: tetikleyicili tablolarda (ekleme/güncelleme) islem_izi, silmede silinen_arsiv; öteki tablolar KARŞILANMADI
+src/093-yedekleme.jsx:223	Yedek geri yükleme durduruldu: kopya doğrulanmadı	guvenlik	B	—	—	yapılmayan işlem	—
+src/093-yedekleme.jsx:232	Yedek geri yükleme durduruldu: kopya yazılamadı	guvenlik	B	—	—	yapılmayan işlem	—
+src/093-yedekleme.jsx:413	Sahipsiz kurtarma kopyası açılmadı	guvenlik	B	—	—	ret	—
+src/093-yedekleme.jsx:414	Sahipsiz kurtarma kopyası: kurtarma başlatıldı	guvenlik	Z	tabloYaz/tekilYaz tüm tablolar (yedegiUygula)	YOK	207 ile aynı yol; gerekçe yalnız bu satırda	çok tablolu geri yükleme: tetikleyicili tablolarda (ekleme/güncelleme) islem_izi, silmede silinen_arsiv; öteki tablolar KARŞILANMADI
+src/100-app.jsx:907	Açılış göçü: başlangıç miktarı açılış fişine bağlandı	stok	B	—	—	otomatik göç	—
+src/100-app.jsx:962	Fiş defterinden eksik alan onarımı: cari	veri	B	—	—	otomatik onarım	—
+src/100-app.jsx:971	Fiş defterinden eksik alan onarımı: stok	veri	B	—	—	otomatik onarım	—
+src/100-app.jsx:977	Peşin ödeme yönü onarıldı	cari	B	—	—	otomatik onarım	—
+src/100-app.jsx:1003	Yöneticisiz liste: giren kullanıcı Yönetici yapıldı	oturum	B	—	—	otomatik düzeltme; yetki değiştirir, tanimlar yazması izsiz	—
+src/100-app.jsx:1021	Giriş yaptı (ön giriş)	oturum	B	—	—	oturum	—
+src/100-app.jsx:1063	Tanımlar sunucuyla uzlaştırıldı	tanimlar	B	—	—	uzlaştırma	—
+src/100-app.jsx:1292	Yoklama: bekleyen kayıtlarla birleştirildi	veri	B	—	—	yoklama	—
+src/100-app.jsx:1368	Başka cihazdan güncellendi	veri	B	—	—	yoklama	—
+src/100-app.jsx:1551	Silinmiş sipariş bağları çözüldü (kullanıcı onarımı)	veri	Z	tabloYaz urunler/cariler → stk_yaz / car_yaz	YOK	hareket güncellemesi (bağ çözme) kimlik tutmuyor	islem_izi (aynı işlem): car_hareket, cariler, stk_fis, stk_varyant, urunler
+src/100-app.jsx:1685	Tanımlar bulutla birleştirildi	tanimlar	B	—	—	uzlaştırma	—
+src/100-app.jsx:1838	Yetkisiz fiyat değişikliği ayıklandı	guvenlik	B	—	—	reddedilen değişiklik	—
+src/100-app.jsx:1896	Stok fişi kaydedilemedi	stok	B	—	—	hata	—
+src/100-app.jsx:1904	Stok fişi kesildi	stok	Z	rpc/fis_kes	VAR: stk_fis.olusturan=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:1923	Açılış fişi (eski yol)	stok	Z	tabloYaz urunler → stk_yaz	VAR: stk_yaz yeni stk_fis için olusturan=jwt e-posta	sunucu yolunda bu satır yazılmaz (1904 yazar); fiş defteri kuralı açıkken eski yol reddedilir	mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:2028	İş verme iptal edildi (sunucu tek işlem)	uretim	Z	rpc/is_verme_iptal	VAR: uis_istek.kullanici=jwt e-posta + atama DELETE silinen_arsiv		mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:2045	İş verme iptali yapılmadı (paket yok)	uretim	B	—	—	yapılmayan işlem	—
+src/100-app.jsx:2050	İş verme iptali reddedildi	uretim	B	—	—	ret	—
+src/100-app.jsx:2059	İş verme iptali yapılmadı / sonucu BİLİNMİYOR	uretim	B	—	—	belirsiz sonuç	—
+src/100-app.jsx:2111	İş verme iptali YARIM / yazılamadı (yerel yol)	uretim	B	—	—	hata; supabaseAcikMi() yanlışken gunlukYaz zaten yazmaz	—
+src/100-app.jsx:2123	İş verme iptali sunucuda doğrulanamadı (yerel yol)	uretim	B	—	—	doğrulama; ölü dal	—
+src/100-app.jsx:2131	İş verme iptal edildi (bulut kapalı yerel yol)	uretim	Z	yok (yalnız yerel; bulut kapalı)	YOK	fiilen ölü: bulut kapalıyken gunlukYaz satır yazmaz; sunucu yolu 2028	uygulanamaz: bulut kapalı yerel yol (sunucu işlemi yok; gunlukYaz da satır yazmıyor)
+src/100-app.jsx:2269	Üretim teslimi geri alınamadı	uretim	B	—	—	ret	—
+src/100-app.jsx:2290	Teslim geri alma: fişler zaten iptal, değişiklik yok	uretim	B	—	—	yapılmayan işlem	—
+src/100-app.jsx:2304	Üretim fişi iptal edildi (teslim geri alma)	uretim	Z	rpc/fis_iptal_rez | rpc/fis_iptal_toplu (→fis_iptal)	VAR: stk_fis/stk_hareket/car_hareket.iptal_eden=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:2416	Yetim rezervasyonlar silindi (kullanıcı onayı)	stok	Z	tabloYaz stok_rezervasyonlari → REST DELETE	VAR: stok_rezervasyonlari arsiv_silinen → silinen_arsiv(silen)		mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:2699	Model koleksiyona alındı (ürün kartı açıldı)	modelhane	Z	tabloYaz urunler (korumali_yaz) + lst_yaz modeller	YOK	urunler kimlik sütunu yok; modeller güncellemesi izsiz	islem_izi (aynı işlem): lst_kayit, urunler
+src/100-app.jsx:2714	Teklif silindi (çöpe)	siparis	Z	tekilYaz teklifler → rpc/lst_yaz	VAR: lst_kayit.iptal_eden=jwt e-posta (lst_yaz__m7b1fk)	çöp satırı ayrı istek	mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:2765	Toplu silme uyarısı	guvenlik	B	—	—	uyarı	—
+src/100-app.jsx:2809	Kayıp model renkleri geri kuruldu (kullanıcı)	tanimlar	Z	tekilYaz tanimlar	YOK	tanimlar güncellemesi izsiz (GORUNTU arşivi 24 saatte bir, güvenilmez)	islem_izi (aynı işlem): tanimlar
+src/100-app.jsx:2915	Teklif siparişe dönüştü (yerel yol)	siparis	Z	tabloYaz siparisler + lst_yaz teklifler	YOK	sipariş ekleme ve teklif güncellemesi izsiz; sunucu yolu teklif_siparise_cevir gunluk yazar (bu satır değil)	islem_izi (aynı işlem): lst_kayit, siparisler
+src/100-app.jsx:3343	Veritabanı sıfırlama reddedildi (KR165)	guvenlik	B	—	—	ret	—
+src/100-app.jsx:3357	VERİTABANI SIFIRLANDI	veri	Z	gunluk DELETE + tabloYaz/tekilYaz tüm tablolar (topluSilmeIzni)	VAR: silinen satırlar silinen_arsiv(silen)	tanımlar boşaltma ve gunluk silme izsiz; rpc/veri_sifirla kullanılmıyor	mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:3564	Otomatik tanım yazması yapılmadı: okunamadı	tanimlar	B	—	—	yapılmayan işlem	—
+src/100-app.jsx:3571	Otomatik tanım yazması yapılmadı: çakışma	tanimlar	B	—	—	yapılmayan işlem	—
+src/100-app.jsx:3579	Tanımlar sunucudan tazelendi	tanimlar	B	—	—	eşitleme	—
+src/100-app.jsx:3626	Barkod tamamlandı (kod / stok no atandı)	tanimlar	Z	tekilYaz tanimlar + tabloYaz urunler (korumali_yaz)	YOK	yeni ürün açılınca kendiliğinden ya da düğmeyle; izsiz	islem_izi (aynı işlem): tanimlar, urunler
+src/100-app.jsx:3687	Maaşlar tahakkuk etti (eski yol, otomatik)	cari	Z	tabloYaz cariler → rpc/car_yaz	VAR: car_hareket.olusturan=jwt e-posta (car_yaz__m7b1c)	açılışta kendiliğinden; fiş defteri yolunda onaya bırakılır (3710)	mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:3710	Maaş tahakkuku onaylandı (MAŞ fişleri)	cari	Z	rpc/fis_kes (paraFisiKes)	VAR: stk_fis.olusturan=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:3759	Kod çakışması onarıldı	tanimlar	B	—	—	otomatik onarım	—
+src/100-app.jsx:3784	Stok no çakışması onarıldı	stok	B	—	—	otomatik onarım	—
+src/100-app.jsx:3803	Stok no çakışması bulutla onarıldı	stok	B	—	—	otomatik onarım (409 sonrası)	—
+src/100-app.jsx:4081	Mamul renk kodlaması durdu (stk_renk_tasi)	tanimlar	B	—	—	ret	—
+src/100-app.jsx:4098	Mamul renkleri kodlandı	tanimlar	Z	rpc/stk_renk_tasi + tekilYaz tanimlar + tabloYaz siparisler/uretim + lst_yaz koliler/teklifler	YOK	stk_renk_tasi kimlik yazmıyor (yalnız birleşen varyant DELETE arşive düşer)	islem_izi (aynı işlem): lst_kayit, siparisler, stk_varyant, tanimlar, uretim
+src/100-app.jsx:4238	Para fişi kaydedilemedi	cari	B	—	—	hata	—
+src/100-app.jsx:4280	Para fişi kesildi	cari	Z	rpc/fis_kes	VAR: stk_fis.olusturan=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:4342	Faturalı fişin hareketi silinmek istendi (reddedildi)	cari	B	—	—	ret	—
+src/100-app.jsx:4348	Çeke bağlı hareket silinmek istendi (reddedildi)	muhasebe	B	—	—	ret	—
+src/100-app.jsx:4418	Çek işlemi geri alındı (hareket silme, eski yol)	muhasebe	Z	birlikteYaz → car_yaz/stk_yaz + kas_yaz (fis_yaz zarfı)	YOK	çek durumu kas_cek upsert ile izsiz; tetikleyen hareket iptali iptal_eden taşır	islem_izi (aynı işlem): car_hareket, kas_cek, kas_hareket, stk_fis, stk_varyant
+src/100-app.jsx:4517	Sunucu fişi iptali reddedildi	stok	B	—	—	ret	—
+src/100-app.jsx:4542	Çek işlemi geri alındı (fiş iptali)	muhasebe	Z	rpc/fis_iptal (fis_cek_iz ile çek aynı işlemde)	VAR: stk_fis.iptal_eden=jwt e-posta (aynı işlem)	sunucu çek döndürmezse çek ayrıca tekilYaz muhasebe ile izsiz yazılır	mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:4599	Fiş iptal — cari satırı (satır başına)	cari	Z	rpc/fis_iptal	VAR: car_hareket.iptal_eden=jwt e-posta		mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:4600	Fiş iptal edildi (+bağlı fiş)	stok	Z	rpc/fis_iptal	VAR: stk_fis/stk_hareket/car_hareket/kas_hareket.iptal_eden		mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:4673	Yetim fiş temizlenemedi (kimliksiz)	stok	B	—	—	yapılmayan işlem	—
+src/100-app.jsx:4686	Faturalı fiş silinmek istendi (reddedildi)	cari	B	—	—	ret	—
+src/100-app.jsx:4692	Çeke bağlı fiş silinmek istendi (reddedildi)	muhasebe	B	—	—	ret	—
+src/100-app.jsx:4705	Üretim fişi Fişler ekranından silinmek istendi (red)	stok	B	—	—	ret	—
+src/100-app.jsx:4728	Yetim fiş temizlenemedi (eşleşme yok)	stok	B	—	—	yapılmayan işlem	—
+src/100-app.jsx:4760	Çek işlemi geri alındı (yetim fiş temizliği)	muhasebe	Z	tekilYaz muhasebe → kas_yaz	YOK	kas_cek güncellemesi izsiz	islem_izi (aynı işlem): kas_cek, kas_hareket
+src/100-app.jsx:4773	Yetim fiş temizlendi / YARIM KALDI (eski yol)	stok	Z	birlikteYaz → stk_yaz/car_yaz iptal (+uretim, koliler)	VAR: stk_hareket/car_hareket.iptal_eden=jwt e-posta	uretim/koliler güncellemesi izsiz	mevcut sunucu izi (yeniden üretilmez)
+src/100-app.jsx:4953	Çıkış yaptı	oturum	B	—	—	oturum	—
+src/100-app.jsx:5212	Giriş yaptı	oturum	B	—	—	oturum	—
+src/100-app.jsx:5964	Tanım çakışması: bu cihazın değerleri uygulandı	tanimlar	B	—	—	eşitleme kararı	—
+src/100-app.jsx:5972	Tanım çakışması: sunucu hâli alındı	tanimlar	B	—	—	eşitleme kararı	—
+src/100-app.jsx:5996	Tanım tabanı doğrulanamadı: sunucu hâli alındı	tanimlar	B	—	—	eşitleme kararı	—
+src/100-app.jsx:6011	Kimlik reddi kapatıldı	guvenlik	B	—	—	inceleme şeridi kararı	—
+src/100-app.jsx:6043	İnceleme bırakıldı	guvenlik	B	—	—	inceleme şeridi kararı	—
+src/100-app.jsx:6131	Bekleyen yazma bırakıldı	guvenlik	B	—	—	eşitleme kararı (yazma gönderilmedi)	—
+src/100-app.jsx:6407	Silinmiş üretimin fişleri defterde iptal işaretlendi	uretim	Z	tekilYaz fis_defteri → rpc/lst_yaz	YOK	lst_kayit güncellemesi izsiz (iptal_eden yalnız satır kaldırmada)	islem_izi (aynı işlem): lst_kayit
+src/100-app.jsx:6604	Koliler elle kapatıldı	koli	Z	tekilYaz koliler → rpc/lst_yaz	YOK	lst_kayit güncellemesi izsiz; "kim" yalnız istemci verisinde	islem_izi (aynı işlem): lst_kayit
+src/130-tanimlar.jsx:2945	Sunucu arşivinden geri yüklendi (n satır)	guvenlik	Z	REST POST <tablo> (merge-duplicates) | rpc/car_yaz | rpc/alt_yaz	YOK	geri yazılan satıra kimlik yazılmaz; car_yaz çakışmada olusturan korunur	islem_izi (aynı işlem): car_hareket
+src/130-tanimlar.jsx:3037	Sunucu arşivinden görüntüye dönüldü	guvenlik	Z	tekilYaz tanimlar/muhasebe/faturalar/koliler	YOK	tekil güncelleme izsiz	islem_izi (aynı işlem): kas_cek, kas_hareket, lst_kayit, tanimlar
+src/152-stok.jsx:1515	Kayıp hammadde reçetelerden geri kuruldu (kullanıcı)	veri	Z	tabloYaz urunler (korumali_yaz)	YOK	urunler kimlik sütunu yok	islem_izi (aynı işlem): urunler
+src/205-muhasebe.jsx:325	Çek işlemi geri alındı (kasa hareketi silme)	muhasebe	Z	kas_yaz (+car_yaz zarf)	YOK	çek durumu izsiz; silinen kas_hareket iptal_eden taşır	islem_izi (aynı işlem): car_hareket, kas_cek, kas_hareket
+src/205-muhasebe.jsx:428	Çek işlemi geri alındı (kopya fiş / fişi kayıp)	muhasebe	Z	tekilYaz muhasebe → kas_yaz	YOK	kas_cek güncellemesi izsiz	islem_izi (aynı işlem): kas_cek, kas_hareket
+src/205-muhasebe.jsx:439	Çek işlemi geri alındı (durum geri alma)	muhasebe	Z	tekilYaz muhasebe → kas_yaz	YOK	kas_cek güncellemesi izsiz	islem_izi (aynı işlem): kas_cek, kas_hareket

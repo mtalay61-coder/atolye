@@ -315,6 +315,11 @@ function arsivSatiriOzeti(satir, kullanicilar) {
   const baslik = satir && satir.islem === "GORUNTU"
     ? `Değişiklik öncesi anlık görüntü${TEKIL_GORUNTU_TABLOLARI[satir.tablo] ? ` · ${tekilGoruntuOzeti(satir.tablo, v.veri)}` : ""}`
     : (v.baslik || ic.ad || ic.unvan || ic.siparisNo || ic.urunAdi || ic.aciklama || ic.no || satir.satir_id || "—");
+  // Dilim 6 dar kapanış (M7b4 §8j): sunucu `silen_eposta` / `silen` (uuid) DÖNDÜRMEZ; `silen_ad` yalnız "işlemi yapan kişiyi görme" iznine göre
+  // dolu. Alan varsa (yeni sunucu) e-postaya hiç bakılmaz; boşsa "gizli". Eski sunucuda (alan yok) önceki eşleme aynen.
+  if (satir && "silen_ad" in satir) {
+    return { tabloAdi: ARSIV_TABLO_ADLARI[satir.tablo] || satir.tablo || "?", baslik: String(baslik), kim: satir.silen_ad || "gizli" };
+  }
   const ep = String((satir && satir.silen_eposta) || "").toLowerCase();
   const k = ep && (kullanicilar || []).find((x) => String(kullaniciEposta(x)).toLowerCase() === ep);
   return {

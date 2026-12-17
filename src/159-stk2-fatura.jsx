@@ -159,7 +159,7 @@ function stk2FaturaHtml(f, satirlar, firma, birimAd) {
     <table style="margin-top:12px;width:auto;margin-left:auto"><tr><td>Matrah</td><td style="text-align:right">${k(p(f.matrah))}</td></tr><tr><td>KDV</td><td style="text-align:right">${k(p(f.kdv_tutari))}</td></tr>
       <tr><td><b>Toplam</b></td><td style="text-align:right"><b>${k(p(f.toplam))}</b></td></tr>${pb !== "TRY" ? `<tr><td>TRY karşılığı</td><td style="text-align:right">${f.tutar_gizli || f.toplam_try == null ? "gizli" : `${k(stk2ParaBicim(f.toplam_try))} TRY`}</td></tr>` : ""}</table>
     ${f.aciklama ? `<p style="font-size:12px">Açıklama: ${k(f.aciklama)}</p>` : ""}
-    <p style="font-size:11px">Hazırlayan ${k(f.olusturan_eposta || "—")}${f.onaylayan_eposta ? ` · onaylayan ${k(f.onaylayan_eposta)}` : ""}</p>
+    <p style="font-size:11px">Hazırlayan ${k(f.olusturan_eposta || "gizli")}${f.onay_zamani || f.onaylayan_eposta ? ` · onaylayan ${k(f.onaylayan_eposta || "gizli")}` : ""}</p>
     <p style="font-size:11px;border-top:1px solid #999;padding-top:6px">${k(STK2_FATURA_SINIR_NOTU)}</p>`;
 }
 
@@ -322,8 +322,10 @@ function Stk2FaturaListesi({ yalnizBekleyen, onayYetkili, iptalYetkili, yazilabi
             {" "}· {f.para_birimi}{f.para_birimi !== "TRY" ? ` (kur ${stk2Sayi(String(f.kur))}, ${f.kur_tarihi})` : ""}{f.tedarikci_belge_no ? ` · tedarikçi no ${f.tedarikci_belge_no}` : ""}
             {f.sevk_fis_no ? ` · faturalı sevk ${f.sevk_fis_no}` : ""} · {f.satir_sayisi} satır · toplam <Stk2Para x={f.toplam} pb={f.para_birimi} gizli={f.tutar_gizli} ad={`fl-${f.no}`} />
             {f.durum === "kesin" && !f.cari_hareketi && <span data-stk2-fl-carisiz="1"> · cari hareketi yok (sıfır toplam)</span>}</div>
-          <div style={{ fontSize: 12, color: "var(--erp-text-2)" }} data-stk2-fl-iz="1">hazırlayan {f.olusturan_eposta || "—"}{f.onaylayan_eposta ? ` · onaylayan ${f.onaylayan_eposta}` : ""}
-            {f.iptal_eden_eposta ? ` · iptal eden ${f.iptal_eden_eposta} (${f.iptal_nedeni || ""})` : ""}</div>
+          {/* Dilim 6 dar kapanış (M7b4 §8e): `*_eposta` sütunları artık e-posta değil, yalnız "işlemi yapan kişiyi görme" iznine göre ADI taşır;
+              izin yoksa boş gelir → "gizli" (işlemin olduğu onay / iptal zamanından bilinir; kişi açılmaz). */}
+          <div style={{ fontSize: 12, color: "var(--erp-text-2)" }} data-stk2-fl-iz="1">hazırlayan {f.olusturan_eposta || "gizli"}{f.onay_zamani || f.onaylayan_eposta ? ` · onaylayan ${f.onaylayan_eposta || "gizli"}` : ""}
+            {f.iptal_zamani || f.iptal_eden_eposta ? ` · iptal eden ${f.iptal_eden_eposta || "gizli"} (${f.iptal_nedeni || ""})` : ""}</div>
           <div style={{ marginTop: 4, display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
             <button type="button" data-stk2="fl-ayrinti" style={stk2Dugme(false, false)} onClick={() => ac(f)}>{acik && acik.f.id === f.id ? "Ayrıntıyı kapat" : "Ayrıntı"}</button>
             <button type="button" data-stk2="fl-yazdir" style={stk2Dugme(false, false)} onClick={() => yazdir(f)}>Yazdır</button>

@@ -1,4 +1,4 @@
-# K22 — işlem izi + 7b-3 kalan ölçümler, gerçek istemci; şablon tk_m7b4k; 'teklif' bayrağı açık (yalnız k22_<rol>_<pid> kopyaları)
+# K22 — işlem izi + 7b-3 kalan ölçümler, gerçek istemci; şablon tk_m7b4z; 'teklif' bayrağı açık (yalnız k22_<rol>_<pid> kopyaları)
 
 ── g (geçmiş görme VAR; teklif / fatura tutarını görmez) ──
   ✓ [g giriş] "hazir"
@@ -73,16 +73,130 @@
   · [E1 teklif sunucuda durumu] "Gönderildi"
   ✓ [E1 gören kullanıcının yerel kopyasında teklif var (kopya kullanılıyor)] true
   ✓ [E2 g girdi] "hazir"
-  · [E2 görmeyene geçişten sonra (g) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22tg@atolye.local#1797490578983"]}
+  · [E2 görmeyene geçişten sonra (g) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22tg@atolye.local#1797493613077"]}
   ✓ [E2 kullanıcı değişince önceki kullanıcının tutar / not tohumu yerel kopyada KALMADI] []
   ✓ [E2 görmeyen ekranında tohum yok] []
   ✓ [E3 tg yeniden girdi] "hazir"
-  · [E3 tg yeniden, yazmadan sonra (kopya sahipli) yerel] {"teklifBayt":1029,"faturaBayt":0,"tutarVar":true,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797490592804","teklif:data"]}
+  · [E3 tg yeniden, yazmadan sonra (kopya sahipli) yerel] {"teklifBayt":1029,"faturaBayt":0,"tutarVar":true,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797493626825","teklif:data"]}
   ✓ [E3 daraltmadan ÖNCE yerel kopya var (ölçüm anlamlı)] true
-  · [E4 yetki daraldıktan sonra (tg) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797490592804"]}
+  · [E4 yetki daraldıktan sonra (tg) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797493626825"]}
   ✓ [E4 yetki daralınca yerel kopyada tutar / not tohumu KALMADI] []
   ✓ [E4 ekranda tohum yok] []
   ✓ [E sayfa hatası yok] []
 
-# özet: geçen 65 · kalan 0
-rc=0
+── F fatura/kes ──
+  ✓ [F fatura/kes tg girdi] "hazir"
+  · [F fatura/kes 1 yazmadan sonra] {"bekleyen":true,"inceleme":[],"park":[],"parkTasiyor":false,"canliTohum":["GIZLI-NOT-K22","FATURA-GIZLI-NOT-K22"],"canliBayt":293}
+  ✓ [F fatura/kes 1 yazma ağda kesildi] true
+  ✓ [F fatura/kes 1 bekleyen defterde fatura yazması var] true
+  ✓ [F fatura/kes 1 sunucu değişmedi] false
+  ✓ [F fatura/kes 2 g girdi] "hazir"
+  · [F fatura/kes 2 kullanıcı değişiminden sonra] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0}
+  ✓ [F fatura/kes 2 bekleyen SİLİNMEDİ: sahibine bağlı park edildi] [true,true]
+  ✓ [F fatura/kes 2 canlı defterde fatura bekleyeni yok (başkası / daralmış yetki gönderemez)] false
+  ✓ [F fatura/kes 2 g oturumuyla fatura yazması GİTMEDİ] 0
+  ✓ [F fatura/kes 2 sunucu aynı (park gönderilmedi)] "1751d1d96155dc8acff6ccb0f3c50e19"
+  ✓ [F fatura/kes 2 canlı yerel kopyada tohum yok] []
+  ✓ [F fatura/kes 2 ekranda tohum yok] []
+  ✓ [F fatura/kes 3 tg yeniden girdi] "hazir"
+  · [F fatura/kes 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22g@atolye.local#<damga>","bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0,"sunucu":"ilk hâl","tgGonderim":0}
+  · [F fatura/kes 3b sahibin ikinci açılışı] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":false,"canliTohum":["GIZLI-NOT-K22","FATURA-GIZLI-NOT-K22"],"canliBayt":293,"sunucu":"değişti","tgGonderim":1}
+  · [F fatura/kes 3 gönderim kaçıncı açılışta] 2
+  ✓ [F fatura/kes 3 KAYBOLMADI: sunucuya ulaştı ya da incelemede / parkta duruyor] true
+  ✓ [F fatura/kes 3 sahibinin kendi oturumuyla gönderildi (ya da incelemede)] true
+  ✓ [F fatura/kes 3 sahibinin parkı çözüldü (bekleyen belirsiz iş kalmadı ya da incelemede)] true
+  ✓ [F fatura/kes sayfa hatası yok] []
+
+── F fatura/kayip ──
+  ✓ [F fatura/kayip tg girdi] "hazir"
+  · [F fatura/kayip 1 yazmadan sonra] {"bekleyen":true,"inceleme":[],"park":[],"parkTasiyor":false,"canliTohum":["GIZLI-NOT-K22","FATURA-GIZLI-NOT-K22"],"canliBayt":293}
+  ✓ [F fatura/kayip 1 yazma ağda kesildi] true
+  ✓ [F fatura/kayip 1 bekleyen defterde fatura yazması var] true
+  ✓ [F fatura/kayip 1 sunucu DEĞİŞTİ (yanıt kayboldu → sonuç istemci için belirsiz)] true
+  ✓ [F fatura/kayip 2 g girdi] "hazir"
+  · [F fatura/kayip 2 kullanıcı değişiminden sonra] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0}
+  ✓ [F fatura/kayip 2 bekleyen SİLİNMEDİ: sahibine bağlı park edildi] [true,true]
+  ✓ [F fatura/kayip 2 canlı defterde fatura bekleyeni yok (başkası / daralmış yetki gönderemez)] false
+  ✓ [F fatura/kayip 2 g oturumuyla fatura yazması GİTMEDİ] 0
+  ✓ [F fatura/kayip 2 sunucu aynı (park gönderilmedi)] "c2cac975d1c8d923b471692cf801388e"
+  ✓ [F fatura/kayip 2 canlı yerel kopyada tohum yok] []
+  ✓ [F fatura/kayip 2 ekranda tohum yok] []
+  ✓ [F fatura/kayip 3 tg yeniden girdi] "hazir"
+  · [F fatura/kayip 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>","bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0,"sunucu":"değişti","tgGonderim":0}
+  · [F fatura/kayip 3b sahibin ikinci açılışı] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":false,"canliTohum":["GIZLI-NOT-K22","FATURA-GIZLI-NOT-K22"],"canliBayt":293,"sunucu":"değişti","tgGonderim":1}
+  · [F fatura/kayip 3 gönderim kaçıncı açılışta] 2
+  ✓ [F fatura/kayip 3 KAYBOLMADI: sunucuya ulaştı ya da incelemede / parkta duruyor] true
+  ✓ [F fatura/kayip 3 sahibinin kendi oturumuyla gönderildi (ya da incelemede)] true
+  ✓ [F fatura/kayip 3 sahibinin parkı çözüldü (bekleyen belirsiz iş kalmadı ya da incelemede)] true
+  ✓ [F fatura/kayip sayfa hatası yok] []
+
+── F fatura/daralma ──
+  ✓ [F fatura/daralma tg girdi] "hazir"
+  · [F fatura/daralma 1 yazmadan sonra] {"bekleyen":true,"inceleme":[],"park":[],"parkTasiyor":false,"canliTohum":["GIZLI-NOT-K22","FATURA-GIZLI-NOT-K22"],"canliBayt":293}
+  ✓ [F fatura/daralma 1 yazma ağda kesildi] true
+  ✓ [F fatura/daralma 1 bekleyen defterde fatura yazması var] true
+  ✓ [F fatura/daralma 1 sunucu değişmedi] false
+  ✓ [F fatura/daralma 2 yetki daraldı, sayfa açıldı] "hazir"
+  · [F fatura/daralma 2 daralmadan sonra] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0}
+  ✓ [F fatura/daralma 2 bekleyen SİLİNMEDİ: sahibine bağlı park edildi] [true,true]
+  ✓ [F fatura/daralma 2 canlı defterde fatura bekleyeni yok (başkası / daralmış yetki gönderemez)] false
+  ✓ [F fatura/daralma 2 daralmış oturumla fatura yazması GİTMEDİ] 0
+  ✓ [F fatura/daralma 2 sunucu aynı (park gönderilmedi)] "1751d1d96155dc8acff6ccb0f3c50e19"
+  ✓ [F fatura/daralma 2 canlı yerel kopyada tohum yok] []
+  ✓ [F fatura/daralma 2 ekranda tohum yok] []
+  ✓ [F fatura/daralma 3 yetki geri, sayfa açıldı] "hazir"
+  · [F fatura/daralma 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":[],"parkTasiyor":false,"canliTohum":["GIZLI-NOT-K22","FATURA-GIZLI-NOT-K22"],"canliBayt":293,"sunucu":"değişti","tgGonderim":1}
+  · [F fatura/daralma 3 gönderim kaçıncı açılışta] 1
+  ✓ [F fatura/daralma 3 KAYBOLMADI: sunucuya ulaştı ya da incelemede / parkta duruyor] true
+  ✓ [F fatura/daralma 3 sahibinin kendi oturumuyla gönderildi (ya da incelemede)] true
+  ✓ [F fatura/daralma 3 sahibinin parkı çözüldü (bekleyen belirsiz iş kalmadı ya da incelemede)] true
+  ✓ [F fatura/daralma sayfa hatası yok] []
+
+── F teklif/kes ──
+  ✓ [F teklif/kes tg girdi] "hazir"
+  · [F teklif/kes 1 yazmadan sonra] {"bekleyen":true,"inceleme":[],"park":[],"parkTasiyor":false,"canliTohum":["7654321.12","GIZLI-NOT-K22"],"canliBayt":505}
+  ✓ [F teklif/kes 1 yazma ağda kesildi] true
+  ✓ [F teklif/kes 1 bekleyen defterde teklif yazması var] true
+  ✓ [F teklif/kes 1 sunucu değişmedi] false
+  ✓ [F teklif/kes 2 g girdi] "hazir"
+  · [F teklif/kes 2 kullanıcı değişiminden sonra] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0}
+  ✓ [F teklif/kes 2 bekleyen SİLİNMEDİ: sahibine bağlı park edildi] [true,true]
+  ✓ [F teklif/kes 2 canlı defterde teklif bekleyeni yok (başkası / daralmış yetki gönderemez)] false
+  ✓ [F teklif/kes 2 g oturumuyla teklif yazması GİTMEDİ] 0
+  ✓ [F teklif/kes 2 sunucu aynı (park gönderilmedi)] "Hazırlanıyor"
+  ✓ [F teklif/kes 2 canlı yerel kopyada tohum yok] []
+  ✓ [F teklif/kes 2 ekranda tohum yok] []
+  ✓ [F teklif/kes 3 tg yeniden girdi] "hazir"
+  · [F teklif/kes 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>","bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0,"sunucu":"ilk hâl","tgGonderim":0}
+  · [F teklif/kes 3b sahibin ikinci açılışı] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22g@atolye.local#<damga>"],"parkTasiyor":false,"canliTohum":["7654321.12","GIZLI-NOT-K22"],"canliBayt":505,"sunucu":"değişti","tgGonderim":1}
+  · [F teklif/kes 3 gönderim kaçıncı açılışta] 2
+  ✓ [F teklif/kes 3 KAYBOLMADI: sunucuya ulaştı ya da incelemede / parkta duruyor] true
+  ✓ [F teklif/kes 3 sahibinin kendi oturumuyla gönderildi (ya da incelemede)] true
+  ✓ [F teklif/kes 3 sunucuda teklif durumu] "Gönderildi"
+  ✓ [F teklif/kes 3 sahibinin parkı çözüldü (bekleyen belirsiz iş kalmadı ya da incelemede)] true
+  ✓ [F teklif/kes sayfa hatası yok] []
+
+── F teklif/daralma ──
+  ✓ [F teklif/daralma tg girdi] "hazir"
+  · [F teklif/daralma 1 yazmadan sonra] {"bekleyen":true,"inceleme":[],"park":[],"parkTasiyor":false,"canliTohum":["7654321.12","GIZLI-NOT-K22"],"canliBayt":505}
+  ✓ [F teklif/daralma 1 yazma ağda kesildi] true
+  ✓ [F teklif/daralma 1 bekleyen defterde teklif yazması var] true
+  ✓ [F teklif/daralma 1 sunucu değişmedi] false
+  ✓ [F teklif/daralma 2 yetki daraldı, sayfa açıldı] "hazir"
+  · [F teklif/daralma 2 daralmadan sonra] {"bekleyen":false,"inceleme":[],"park":["bekleyen:park@<firma>/k22tg@atolye.local~CAS#<damga>"],"parkTasiyor":true,"canliTohum":[],"canliBayt":0}
+  ✓ [F teklif/daralma 2 bekleyen SİLİNMEDİ: sahibine bağlı park edildi] [true,true]
+  ✓ [F teklif/daralma 2 canlı defterde teklif bekleyeni yok (başkası / daralmış yetki gönderemez)] false
+  ✓ [F teklif/daralma 2 daralmış oturumla teklif yazması GİTMEDİ] 0
+  ✓ [F teklif/daralma 2 sunucu aynı (park gönderilmedi)] "Hazırlanıyor"
+  ✓ [F teklif/daralma 2 canlı yerel kopyada tohum yok] []
+  ✓ [F teklif/daralma 2 ekranda tohum yok] []
+  ✓ [F teklif/daralma 3 yetki geri, sayfa açıldı] "hazir"
+  · [F teklif/daralma 3a sahibi geri geldiği ilk açılış] {"bekleyen":false,"inceleme":[],"park":[],"parkTasiyor":false,"canliTohum":["7654321.12","GIZLI-NOT-K22"],"canliBayt":505,"sunucu":"değişti","tgGonderim":1}
+  · [F teklif/daralma 3 gönderim kaçıncı açılışta] 1
+  ✓ [F teklif/daralma 3 KAYBOLMADI: sunucuya ulaştı ya da incelemede / parkta duruyor] true
+  ✓ [F teklif/daralma 3 sahibinin kendi oturumuyla gönderildi (ya da incelemede)] true
+  ✓ [F teklif/daralma 3 sunucuda teklif durumu] "Gönderildi"
+  ✓ [F teklif/daralma 3 sahibinin parkı çözüldü (bekleyen belirsiz iş kalmadı ya da incelemede)] true
+  ✓ [F teklif/daralma sayfa hatası yok] []
+
+# özet: geçen 147 · kalan 0

@@ -57,7 +57,8 @@ const SURUM = (require("fs").readFileSync(require("path").join(__dirname, "..", 
 const rpc = (ad, p) => pg.query(`select public.${ad}($1::jsonb) r`, [JSON.stringify(p)]).then((x) => x.rows[0].r);
 const oku = (tablo) => pg.query("select public.teklif_oku($1) r", [tablo]).then((x) => x.rows[0].r[0]);
 const IM = {};
-const imza = async (id) => IM[id] || (await pg.query("select (extract(epoch from guncelleme)*1000000)::bigint::text i from public.lst_kayit where tablo='teklifler' and id=$1", [id])).rows[0].i;
+// 947 (M7b4 §8i): teklif / fatura satırı oturumlu kullanıcıya DOĞRUDAN (lst_kayit) dönmez; imza istemcinin yoluyla (teklif_oku imzalar) okunur.
+const imza = async (id) => IM[id] || (await pg.query("select public.teklif_oku('teklifler') r")).rows[0].r[0].imzalar[id];
 const cevirP = async (tid, o = {}) => ({ teklif_id: tid, imza: await imza(tid), siparis_id: "k19-sip-" + tid, siparis_no: "SAT-K19-" + tid, kalem_idler: ["k19-k-" + tid + "-a", "k19-k-" + tid + "-b"], tarih: "2026-12-17", olusturan: "K19", ...o });
 const siparisOlc = async (sid) => ({
   sip: (await pg.query("select count(*)::int n, max(cari_id) c, max(ek::text) ek from public.siparisler where id=$1", [sid])).rows[0],
@@ -219,7 +220,7 @@ async function main() {
       const tamam = await rpc("teklif_siparise_cevir", { ...(await cevirP("t5")), imza: yeni });
       return { eskiDegisti: eski !== yeni, bay, tamam: tamam.siparis_no };
     });
-    kayit({ grup: "D5", ad: "yazma sonrası yeni imza geçerli, eskisi bayat", tamam: d.tamam, kod: d.kod, sonuc: d.r }, d.tamam && d.r.eskiDegisti && d.r.bay === "KR169" && d.r.tamam === "SAT-K19-t5");
+    kayit({ grup: "D5", ad: "yazma sonrası yeni imza geçerli, eskisi bayat", tamam: d.tamam, kod: d.kod, ileti: d.ileti, sonuc: d.r }, d.tamam && d.r.eskiDegisti && d.r.bay === "KR169" && d.r.tamam === "SAT-K19-t5");
   }
   // S: sipariş fiyatı hâlâ görmeyene maskeli (M7b2 korunuyor): dönüşümle gelen kalemin fiyatı cg'ye okunmaz
   {

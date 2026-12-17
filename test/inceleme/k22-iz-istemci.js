@@ -13,7 +13,8 @@
 //   D fatura ekranı (7b-3 kalan): görmeyen maskeli taslağı KAYDEDEMEZ (sunucu satırı aynen); gören kaydeder, hazırlayan adı sunucudan.
 // Ayrıca E (tek tarayıcı): kullanıcı / yetki değişiminde yerel kopya (`teklif:data`, `fatura:data`) — t girer, çıkar, g girer; sonra t'nin yetkisi
 //   sunucuda daraltılıp yeniden açılır.
-// Kullanım: cd test && node derle.js && node paket-test.js && node inceleme/k22-iz-istemci.js [rol…|E]
+// F (dar kapanış): fatura / teklif bekleyen yazma ve sonucu belirsiz yazma — kullanıcı ve yetki değişiminde silinmez, sahibine bağlı park.
+// Kullanım: cd test && node derle.js && node paket-test.js && node inceleme/k22-iz-istemci.js [rol…|E|F|F:<fatura|teklif>:<kes|kayip|daralma>]
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -74,7 +75,7 @@ function dbKur(kim) {
     set session_replication_role = origin;`);
   return { db, sql, sil: () => { try { execSync(`${PSQL} -d postgres -c ${JSON.stringify(`drop database if exists ${db} with (force)`)}`); } catch (e) { /* */ } } };
 }
-async function ac(D, ag) {
+async function ac(D, ag, ekRota) {
   const k = kopruKur({ veritabani: D.db });
   const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, yuklemeyiBekle: false, adres: KOK + "test.html",
     stkAyar: async () => (await k.sorgu("select row_to_json(a) as r from public.stk_ayar a"))[0].r,
@@ -84,7 +85,8 @@ async function ac(D, ag) {
       s.on("request", (q) => { const u = q.url(); const b = q.postData() || "";
         if (/rpc\/teklif_siparise_cevir/.test(u)) ag.cevir.push(b);
         if (/\/rest\/v1\/gunluk(\?|$)/.test(u) && q.method() === "POST") ag.gunlukPost.push(b);
-        if (/rpc\/lst_yaz/.test(u)) ag.lstYaz.push(b); });
+        if (/rpc\/lst_yaz/.test(u) && !ekRota) ag.lstYaz.push(b); });
+      if (ekRota) await ekRota(s);
     } });
   const hatalar = []; sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
   sayfa.on("dialog", (d) => d.accept().catch(() => {}));
@@ -224,12 +226,124 @@ async function yerelKopyaOlc() {
   }
 }
 
+// F: BEKLEYEN YAZMA / BELİRSİZ İŞLEM — fatura ve teklif (dar kapanış, 17 Aralık). Kullanıcı: "Faturanın yerel kopyasını kullanıcı ve yetki
+// değişiminde hedefli ölç. Yeniden okunabilir önbellek silinebilir; bekleyen yazma ve belirsiz işlem silinemez, sahibine bağlı korunmalı. Teklif
+// temizliğinde de bu ayrımı doğrula." KİPLER: kes = yazma ağda kesilir (bekleyen); kayip = İLK yazma sunucuya ULAŞIR, yanıtı tarayıcıya
+// ulaşmaz (sonucu belirsiz); daralma = bekleyen varken sahibinin görme yetkisi sunucuda daraltılır. Sıra: tg yazar (bekleyen oluşur) →
+// [kes/kayip: çıkar, g girer] / [daralma: yetki daralır, sayfa yenilenir] → ölç (silinmedi, park edildi, başkası adına / daralmış yetkiyle
+// gönderilmedi, içerik görünmez) → sahibi / yetki geri → ağ açılır → ölç (geri kondu; gönderildi ya da incelemede — KAYBOLMADI).
+async function bekleyenOlc(tur, kip) {
+  const etiket = `F ${tur}/${kip}`;
+  console.log(`\n── ${etiket} ──`);
+  const D = dbKur(`f${tur[0]}${kip[0]}`); const ag = { cevir: [], gunlukPost: [], lstYaz: [], kesildi: 0, kayip: false };
+  const hedef = tur === "fatura" ? "faturalar" : "teklifler";
+  let kes = false; let oturumdaki = "tg";
+  const { k, tarayici, sayfa, hatalar } = await ac(D, ag, async (s) => {
+    await s.route(/\/rest\/v1\/rpc\/lst_yaz/, async (r) => {
+      const b = r.request().postData() || "";
+      if (r.request().method() === "POST" && b.includes(`"${hedef}"`)) ag.lstYaz.push({ kim: oturumdaki, kes });
+      if (kes && r.request().method() === "POST" && b.includes(`"${hedef}"`)) {
+        ag.kesildi += 1;
+        if (kip === "kayip" && !ag.kayip) { ag.kayip = true; try { await k.__yanitla(r.request()); } catch (e) { /* */ } }
+        return r.abort("internetdisconnected");
+      }
+      return r.fallback();
+    });
+  });
+  const sunucu = () => tur === "fatura" ? D.sql("select md5(veri::text) from public.lst_kayit where tablo='faturalar' and id='k22-f1'")
+    : D.sql("select veri->>'durum' from public.lst_kayit where tablo='teklifler' and id='k22-ta'");
+  const durum = async () => {
+    const ls = await sayfa.evaluate(() => { const o = {}; for (const a of Object.keys(localStorage)) o[a] = localStorage.getItem(a); return o; });
+    const js = (a) => { try { return JSON.parse(ls[a] || "null") || {}; } catch (e) { return { "?": 1 }; } };
+    const yazma = Object.keys(js("bekleyen:yazma")); const kayit = Object.keys(js("bekleyen:kayitlar")); const inc = js("bekleyen:inceleme");
+    const park = Object.keys(ls).filter((x) => x.startsWith("bekleyen:park@"));
+    const parkMetni = park.map((a) => ls[a]).join("");
+    const canli = await depo(sayfa, `${tur}:data`);
+    return { bekleyen: yazma.includes(`${tur}:data`) || kayit.includes(hedef), inceleme: Object.keys(inc), park: park.map((x) => x.replace(/@[^/]*\//, "@<firma>/").replace(/#\d+$/, "#<damga>")),
+      parkTasiyor: parkMetni.includes(`${tur}:data`) || parkMetni.includes(hedef), canliTohum: sizan(canli), canliBayt: canli.length };
+  };
+  const yaz = async () => {
+    if (tur === "fatura") {
+      await O.modulAc(sayfa, "Fişler"); await sayfa.waitForTimeout(1200); await sayfa.keyboard.press("Escape"); await sayfa.waitForTimeout(150);
+      await sayfa.getByText("SF-K22", { exact: true }).filter({ visible: true }).first().click({ timeout: 8000 }); await sayfa.waitForTimeout(700);
+      await O.sagTikSec(sayfa, '[data-fis-kart="SF-K22"]', "fatura"); await sayfa.waitForTimeout(1200);
+      await sayfa.locator("[data-fatura-kaydet]").click(); await sayfa.waitForTimeout(3000);
+      await sayfa.keyboard.press("Escape").catch(() => {});
+    } else {
+      await O.modulAc(sayfa, "Sipariş"); await sayfa.waitForTimeout(500); await sayfa.locator('[data-ust-sekme="teklif"]').first().click({ timeout: 8000 }); await sayfa.waitForTimeout(1500);
+      await sayfa.locator('[data-teklif-satir="TKL-9201"] > button').first().click().catch(() => {}); await sayfa.waitForTimeout(500);
+      await sayfa.locator('[data-teklif-satir="TKL-9201"] [data-teklif-gonderildi]').first().click(); await sayfa.waitForTimeout(3000);
+    }
+  };
+  const yetki = (fiyat) => D.sql(`update public.tanimlar set veri = jsonb_set(veri, '{kullanicilar}', (select jsonb_agg(case when x->>'id'='k22-tg' then jsonb_set(x, '{yetkiler,fiyat}', ${tirnak(JSON.stringify(fiyat))}::jsonb) else x end) from jsonb_array_elements(veri->'kullanicilar') x)) where id='tekil'`);
+  const yenile = async (kim) => { await sayfa.reload(); await basla(sayfa); let ds = await bekleHazir(sayfa); if (ds === "giris") ds = await gir(sayfa, kim); await sayfa.waitForTimeout(3500); return ds; };
+  try {
+    k_(`${etiket} tg girdi`, await gir(sayfa, "tg"), "hazir");
+    const s0 = sunucu();
+    kes = true;
+    await yaz();
+    const d1 = await durum(); gozlem(`${etiket} 1 yazmadan sonra`, d1);
+    k_(`${etiket} 1 yazma ağda kesildi`, ag.kesildi > 0, true);
+    k_(`${etiket} 1 bekleyen defterde ${tur} yazması var`, d1.bekleyen, true);
+    k_(`${etiket} 1 sunucu ${kip === "kayip" ? "DEĞİŞTİ (yanıt kayboldu → sonuç istemci için belirsiz)" : "değişmedi"}`, sunucu() !== s0, kip === "kayip");
+    const s1 = sunucu();
+    if (kip === "daralma") {
+      yetki({ gecmisGor: true });
+      ag.lstYaz.forEach((x) => { x.once = true; });
+      oturumdaki = "tg-daralmis";
+      k_(`${etiket} 2 yetki daraldı, sayfa açıldı`, await yenile("tg"), "hazir");
+    } else {
+      await cikis(sayfa); oturumdaki = "g";
+      k_(`${etiket} 2 g girdi`, await gir(sayfa, "g"), "hazir");
+    }
+    await O.modulAc(sayfa, tur === "fatura" ? "Fişler" : "Sipariş"); await sayfa.waitForTimeout(1500);
+    const d2 = await durum(); gozlem(`${etiket} 2 ${kip === "daralma" ? "daralmadan" : "kullanıcı değişiminden"} sonra`, d2);
+    k_(`${etiket} 2 bekleyen SİLİNMEDİ: sahibine bağlı park edildi`, [d2.park.length > 0, d2.parkTasiyor], [true, true]);
+    k_(`${etiket} 2 canlı defterde ${tur} bekleyeni yok (başkası / daralmış yetki gönderemez)`, d2.bekleyen, false);
+    k_(`${etiket} 2 ${kip === "daralma" ? "daralmış oturumla" : "g oturumuyla"} ${tur} yazması GİTMEDİ`, ag.lstYaz.filter((x) => x.kim !== "tg").length, 0);
+    k_(`${etiket} 2 sunucu aynı (park gönderilmedi)`, sunucu(), s1);
+    k_(`${etiket} 2 canlı yerel kopyada tohum yok`, d2.canliTohum, []);
+    k_(`${etiket} 2 ekranda tohum yok`, sizan(await metin(sayfa)), []);
+    // sahibi / yetki geri, ağ açık
+    kes = false;
+    if (kip === "daralma") { yetki({ ...TAM, gecmisGor: true }); oturumdaki = "tg"; k_(`${etiket} 3 yetki geri, sayfa açıldı`, await yenile("tg"), "hazir"); }
+    else { await cikis(sayfa); oturumdaki = "tg"; k_(`${etiket} 3 tg yeniden girdi`, await gir(sayfa, "tg"), "hazir"); }
+    const sahipParki = (d) => d.park.filter((x) => x.includes("k22tg"));
+    const bekle3 = async () => { for (let i = 0; i < 30; i++) { const d = await durum(); if (!d.bekleyen && !sahipParki(d).length) break; await sayfa.waitForTimeout(500); } await sayfa.waitForTimeout(1500); };
+    await bekle3();
+    let d3 = await durum(); let acilis = 1;
+    gozlem(`${etiket} 3a sahibi geri geldiği ilk açılış`, { ...d3, sunucu: sunucu() === s0 ? "ilk hâl" : "değişti", tgGonderim: ag.lstYaz.filter((x) => x.kim === "tg" && !x.kes).length });
+    // BULGU (947 ölçümü): kullanıcı değişiminden dönüşte genel sahiplik parkı geri konduktan hemen sonra mali önbellek kararı (049
+    // yerelMaliSahiplikUygula) mali etiketi önceki kullanıcıda gördüğü için demeti sahibinin adına «~CAS» ile yeniden park ediyor; geri koyma
+    // bir sonraki açılışa kalıyor. Kayıp yok, başkası adına gönderim yok — ikinci açılış ölçülür ve açılış sayısı raporlanır.
+    // «kayip» kipinde yazma 1. adımda sunucuya ulaşmıştır; koşul sunucunun ilk hâline değil, SAHİBİN PARKININ hâlâ durmasına bakar
+    // (belirsiz işlem sahibine bağlı bekliyor mu — 947 ilk koşusunda sunucu koşulu yüzünden ikinci açılış atlanıyordu).
+    if (sahipParki(d3).length) {
+      acilis = 2; await yenile("tg"); await bekle3(); d3 = await durum();
+      gozlem(`${etiket} 3b sahibin ikinci açılışı`, { ...d3, sunucu: sunucu() === s0 ? "ilk hâl" : "değişti", tgGonderim: ag.lstYaz.filter((x) => x.kim === "tg" && !x.kes).length });
+    }
+    gozlem(`${etiket} 3 gönderim kaçıncı açılışta`, sunucu() !== s0 || kip === "kayip" ? acilis : "gönderilmedi");
+    const gitti = sunucu() !== s0;
+    k_(`${etiket} 3 KAYBOLMADI: sunucuya ulaştı ya da incelemede / parkta duruyor`, gitti || d3.inceleme.length > 0 || d3.park.length > 0, true);
+    k_(`${etiket} 3 sahibinin kendi oturumuyla gönderildi (ya da incelemede)`, (gitti && ag.lstYaz.some((x) => x.kim === "tg" && !x.kes)) || d3.inceleme.length > 0, true);
+    if (tur === "teklif") k_(`${etiket} 3 sunucuda teklif durumu`, sunucu(), "Gönderildi");
+    k_(`${etiket} 3 sahibinin parkı çözüldü (bekleyen belirsiz iş kalmadı ya da incelemede)`, sahipParki(d3).length === 0 || d3.inceleme.length > 0, true);
+    k_(`${etiket} sayfa hatası yok`, hatalar, []);
+  } catch (e) { k_(`${etiket} beklenmeyen hata`, String(e && e.message || e).split("\n")[0], null); } finally {
+    await tarayici.close().catch(() => {}); if (k.kapat) await k.kapat().catch(() => {}); D.sil();
+  }
+}
+
 (async () => {
   console.log(`# K22 — işlem izi + 7b-3 kalan ölçümler, gerçek istemci; şablon ${SABLON}; 'teklif' bayrağı açık (yalnız k22_<rol>_<pid> kopyaları)`);
   try {
     const arg = process.argv.slice(2);
-    for (const kim of (arg.length ? arg.filter((a) => a !== "E") : ["g", "t", "tg"])) await rolOlc(kim);
+    for (const kim of (arg.length ? arg.filter((a) => K[a]) : ["g", "t", "tg"])) await rolOlc(kim);
     if (!arg.length || arg.includes("E")) await yerelKopyaOlc();
+    // F: fatura / teklif bekleyen yazma + belirsiz işlem (arg "F" ya da "F:fatura:kes" biçiminde tek tek)
+    const F_TUM = [["fatura", "kes"], ["fatura", "kayip"], ["fatura", "daralma"], ["teklif", "kes"], ["teklif", "daralma"]];
+    const fSec = arg.filter((a) => a.startsWith("F:")).map((a) => a.split(":").slice(1));
+    for (const [tur, kip] of (fSec.length ? fSec : (!arg.length || arg.includes("F") ? F_TUM : []))) await bekleyenOlc(tur, kip);
   } catch (e) { console.error(e); kalan += 1; }
   console.log(`\n# özet: geçen ${gecen} · kalan ${kalan}`);
   process.exit(kalan ? 2 : 0);

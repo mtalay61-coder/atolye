@@ -1,46 +1,46 @@
-# K19 — teklif/fatura sunucu yolları; şablon tk_m7b3f; istemci 1.744.945
+# K19 — teklif/fatura sunucu yolları; şablon tk_m7b4z; istemci 1.744.947
 {"grup":"R1","kim":"yon","ad":"teklif_oku","tamam":true,"kayit":8,"gorur":true,"sizdi":true}
 {"grup":"R2","kim":"yon","ad":"fatura teklif_oku","tamam":true,"gorur":true,"sizdi":true}
 {"grup":"R3","kim":"yon","ad":"lst_belge(teklifler)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"yon","ad":"lst_belge(faturalar)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"yon","ad":"view teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"yon","ad":"view faturalar","tamam":false,"kod":"42501","satir":0,"sizdi":false}
-{"grup":"R3","kim":"yon","ad":"tablo lst_kayit teklifler","tamam":true,"satir":8,"sizdi":true}
+{"grup":"R3","kim":"yon","ad":"tablo lst_kayit teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R1","kim":"cg","ad":"teklif_oku","tamam":true,"kayit":8,"gorur":false,"sizdi":false,"gizliAlanlar":["fiyat","kdv","kur","not"]}
 {"grup":"R2","kim":"cg","ad":"fatura teklif_oku","tamam":true,"gorur":false,"sizdi":false}
 {"grup":"R3","kim":"cg","ad":"lst_belge(teklifler)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"cg","ad":"lst_belge(faturalar)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"cg","ad":"view teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"cg","ad":"view faturalar","tamam":false,"kod":"42501","satir":0,"sizdi":false}
-{"grup":"R3","kim":"cg","ad":"tablo lst_kayit teklifler","tamam":true,"satir":0,"sizdi":false}
+{"grup":"R3","kim":"cg","ad":"tablo lst_kayit teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R1","kim":"s","ad":"teklif_oku","tamam":true,"kayit":8,"gorur":true,"sizdi":true}
 {"grup":"R2","kim":"s","ad":"fatura teklif_oku","tamam":true,"gorur":false,"sizdi":false}
 {"grup":"R3","kim":"s","ad":"lst_belge(teklifler)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"s","ad":"lst_belge(faturalar)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"s","ad":"view teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"s","ad":"view faturalar","tamam":false,"kod":"42501","satir":0,"sizdi":false}
-{"grup":"R3","kim":"s","ad":"tablo lst_kayit teklifler","tamam":true,"satir":8,"sizdi":true}
+{"grup":"R3","kim":"s","ad":"tablo lst_kayit teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R1","kim":"a","ad":"teklif_oku","tamam":true,"kayit":8,"gorur":false,"sizdi":false,"gizliAlanlar":["fiyat","kdv","kur","not"]}
 {"grup":"R2","kim":"a","ad":"fatura teklif_oku","tamam":true,"gorur":false,"sizdi":false}
 {"grup":"R3","kim":"a","ad":"lst_belge(teklifler)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"a","ad":"lst_belge(faturalar)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"a","ad":"view teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"a","ad":"view faturalar","tamam":false,"kod":"42501","satir":0,"sizdi":false}
-{"grup":"R3","kim":"a","ad":"tablo lst_kayit teklifler","tamam":true,"satir":0,"sizdi":false}
+{"grup":"R3","kim":"a","ad":"tablo lst_kayit teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R1","kim":"t","ad":"teklif_oku","tamam":true,"kayit":8,"gorur":true,"sizdi":true}
 {"grup":"R2","kim":"t","ad":"fatura teklif_oku","tamam":true,"gorur":true,"sizdi":true}
 {"grup":"R3","kim":"t","ad":"lst_belge(teklifler)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"t","ad":"lst_belge(faturalar)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"t","ad":"view teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"t","ad":"view faturalar","tamam":false,"kod":"42501","satir":0,"sizdi":false}
-{"grup":"R3","kim":"t","ad":"tablo lst_kayit teklifler","tamam":true,"satir":8,"sizdi":true}
+{"grup":"R3","kim":"t","ad":"tablo lst_kayit teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R1","kim":"ys","ad":"teklif_oku","tamam":true,"kayit":8,"gorur":true,"sizdi":true}
 {"grup":"R2","kim":"ys","ad":"fatura teklif_oku","tamam":true,"gorur":false,"sizdi":false}
 {"grup":"R3","kim":"ys","ad":"lst_belge(teklifler)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"ys","ad":"lst_belge(faturalar)","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"ys","ad":"view teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"R3","kim":"ys","ad":"view faturalar","tamam":false,"kod":"42501","satir":0,"sizdi":false}
-{"grup":"R3","kim":"ys","ad":"tablo lst_kayit teklifler","tamam":true,"satir":8,"sizdi":true}
+{"grup":"R3","kim":"ys","ad":"tablo lst_kayit teklifler","tamam":false,"kod":"42501","satir":0,"sizdi":false}
 {"grup":"Y1","kim":"yon","ad":"var olan teklifi yaz","tamam":true,"imza":true}
 {"grup":"Y2","kim":"yon","ad":"var olan teklifi iptal et","tamam":true}
 {"grup":"Y3","kim":"yon","ad":"yeni teklif yaz","tamam":true,"sonra":1}
@@ -89,8 +89,8 @@
 {"grup":"D2f","kim":"cg","ad":"D2f sipariş numarası çakışması","tamam":false,"kod":"KR171","ileti":"Sipariş kimliği ya da numarası zaten var (SAT-K19-ONCE). Hiçbir şey değişmedi."}
 {"grup":"D2f","kim":"yon","ad":"D2f sipariş numarası çakışması","tamam":false,"kod":"KR171","ileti":"Sipariş kimliği ya da numarası zaten var (SAT-K19-ONCE). Hiçbir şey değişmedi."}
 {"grup":"D3","ad":"KR170 sonrası: sipariş yok, teklif durumu aynı","kod":"KR170","sonra":{"s":0,"d":"Bekliyor"}}
-{"grup":"D4","kim":"cg","ad":"yeniden gönderim / ikinci dönüşüm","tamam":true,"sonuc":{"ikinci":{"imza":"1797486682376837","kalem":2,"tekrar":true,"teklif_id":"t6","siparis_id":"k19-sip-t6","siparis_no":"SAT-K19-t6"},"ucuncu":{"hata":"KR169"}},"sonra":{"s":1,"k":2}}
-{"grup":"D4","kim":"s","ad":"yeniden gönderim / ikinci dönüşüm","tamam":true,"sonuc":{"ikinci":{"imza":"1797486682383266","kalem":2,"tekrar":true,"teklif_id":"t6","siparis_id":"k19-sip-t6","siparis_no":"SAT-K19-t6"},"ucuncu":{"hata":"KR169"}},"sonra":{"s":1,"k":2}}
+{"grup":"D4","kim":"cg","ad":"yeniden gönderim / ikinci dönüşüm","tamam":true,"sonuc":{"ikinci":{"imza":"1797492797154356","kalem":2,"tekrar":true,"teklif_id":"t6","siparis_id":"k19-sip-t6","siparis_no":"SAT-K19-t6"},"ucuncu":{"hata":"KR169"}},"sonra":{"s":1,"k":2}}
+{"grup":"D4","kim":"s","ad":"yeniden gönderim / ikinci dönüşüm","tamam":true,"sonuc":{"ikinci":{"imza":"1797492797164811","kalem":2,"tekrar":true,"teklif_id":"t6","siparis_id":"k19-sip-t6","siparis_no":"SAT-K19-t6"},"ucuncu":{"hata":"KR169"}},"sonra":{"s":1,"k":2}}
 {"grup":"D5","ad":"yazma sonrası yeni imza geçerli, eskisi bayat","tamam":true,"sonuc":{"eskiDegisti":true,"bay":"KR169","tamam":"SAT-K19-t5"}}
 {"grup":"S1","ad":"dönüşüm sonrası cg sipariş kalem fiyatını görmez","tamam":true,"ornek":"[{\"ek\":{\"kdvOrani\":10},\"id\":\"k19-k-t6-a\",\"renk\":\"Siyah\",\"sira\":0,\"beden\":\"40\",\"birim\":\"çift\",\"miktar\":4,\"ambalaj\":null,\"","sizdi":false}
 {"grup":"B1","ad":"bayrak kapalı: görmeyen eskisi gibi okur (kapalıyken gizlilik yok)","tamam":true,"okur":true}

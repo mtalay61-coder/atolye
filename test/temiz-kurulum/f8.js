@@ -534,9 +534,11 @@ async function main() {
   x = await satir(`select durum, olusturan_eposta oe, onaylayan_eposta ae, olusturan = onaylayan ayni, onay_zamani is not null oz from stk2_fatura where id = $1`, [faO.ok ? faO.d.fatura_id : ""]);
   const x2 = await satir(`select olusturan_eposta oe, onaylayan_eposta ae, olusturan <> onaylayan farkli from stk2_fatura where id = $1`, [FA1.fatura_id]);
   const gv = await oturum(KUL.fa, "select json_agg(json_build_object('h', olusturan_eposta, 'o', onaylayan_eposta)) r from stk2_fatura_v where id = $1", [faO.ok ? faO.d.fatura_id : ""]);
-  ok("F8-4m alış + onay izni olan kullanıcı kendi faturasını onaylar; hazırlayan ve onaylayan ayrı sütunlarda (aynı kişi); başka faturada ayrı kişiler; görünümde iz",
+  // 17 Aralık (dilim 6 dar kapanış, M7b4 §8e): görünüm e-posta DÖNDÜRMEZ; `*_eposta` sütunu yalnız "işlemi yapan kişiyi görme" (gecmis) iznine göre
+  // ADI taşır. KUL.fa'da gecmis yok → ikisi de boş (iz tabloda duruyor: x / x2). Ad gösterimi K21 İ grubunda ölçülür.
+  ok("F8-4m alış + onay izni olan kullanıcı kendi faturasını onaylar; hazırlayan ve onaylayan ayrı sütunlarda (aynı kişi); başka faturada ayrı kişiler; görünüm e-posta vermez (gecmis yok → boş)",
     kb2.ok && faO.ok && onayO.ok && x.durum === "kesin" && x.oe === KUL.fao && x.ae === KUL.fao && x.ayni === true && x.oz === true
-      && x2.oe === KUL.fa && x2.ae === KUL.fo && x2.farkli === true && gv.ok && gv.d[0].h === KUL.fao && gv.d[0].o === KUL.fao,
+      && x2.oe === KUL.fa && x2.ae === KUL.fo && x2.farkli === true && gv.ok && gv.d[0].h === null && gv.d[0].o === null,
     `${sonuc(onayO)} · ${JSON.stringify(x)} · ${JSON.stringify(x2)}`);
 
   // ── F8-7 yarışma: aynı satırın kalanına iki eşzamanlı fatura ──

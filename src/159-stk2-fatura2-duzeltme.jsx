@@ -238,7 +238,7 @@ function Stk2FaturaDuzeltme({ f, yetki, depolar, yazilabilir, gonder, setIleti, 
             <div key={d.id} data-stk2-fd={d.no} data-stk2-fd-durum={d.durum} style={{ borderTop: "1px solid var(--erp-line-soft)", padding: "4px 0", fontSize: 12 }}>
               <b>{d.no}</b> · {d.kip === "tam" ? "tam" : "kısmi"} · <span data-stk2-fd-durum-ad={d.durum}>{durumAd[d.durum] || d.durum}</span> · belge tarihi {d.belge_tarihi} · cari {d.cari_yon}
               {" "}· toplam <Stk2Para x={d.toplam} pb={d.para_birimi} gizli={d.tutar_gizli} ad={`fd-${d.no}`} />{d.fiziksel_iade ? ` · fiziksel iadeli${d.iade_fis_no ? ` (${d.iade_fis_no})` : ""}` : ""}
-              <div style={{ color: "var(--erp-text-2)" }}>gerekçe: {d.gerekce} · hazırlayan {d.hazirlayan || "—"}{d.onaylayan ? ` · onaylayan ${d.onaylayan}${d.hazirlayan_ayni ? " (aynı kişi)" : ""}` : ""}
+              <div style={{ color: "var(--erp-text-2)" }}>gerekçe: {d.gerekce} · hazırlayan {d.hazirlayan || "gizli"}{d.onaylayan ? ` · onaylayan ${d.onaylayan}${d.hazirlayan_ayni ? " (aynı kişi)" : ""}` : ""}
                 {d.iptal_eden ? ` · iptal eden ${d.iptal_eden} (${d.iptal_nedeni || ""})` : ""}</div>
               {d.durum === "bekleyen" && (
                 <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center", marginTop: 2 }}>
@@ -274,7 +274,7 @@ function Stk2FaturaDuzeltme({ f, yetki, depolar, yazilabilir, gonder, setIleti, 
           <div style={{ fontWeight: 700 }}>Fiziksel iadeler</div>
           {iadeler.map((i) => (
             <div key={i.id} data-stk2-fd-iade={i.iade_fis_no}>Satır {i.kaynak_satir_no}: {stk2Sayi(String(i.miktar))} · {i.iade_fis_no} ({i.iade_fis_tur}){i.duzeltme_no ? ` · düzeltme ${i.duzeltme_no}` : " · ayrı iade"}
-              {i.cozuldu ? " · fiş geri alındı (bağ çözüldü)" : ""} · yazan {i.yazan || "—"}</div>))}
+              {i.cozuldu ? " · fiş geri alındı (bağ çözüldü)" : ""} · yazan {i.yazan || "gizli"}</div>))}
         </div>
       )}
     </div>

@@ -380,3 +380,599 @@ end $function$
 
 revoke all on function public.teklif_siparise_cevir(jsonb) from public, anon;
 grant execute on function public.teklif_siparise_cevir(jsonb) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+-- 8) KİMLİK OKUMA KAPANIŞI (dilim 6 dar kapanış; 946 ara aşamasının açıkları). YALNIZ YEREL.
+--    Ölçüt: hiçbir okuma yanıtında e-posta yok; UUID kimlik bilgisi olarak hiçbir role dönmez (stk2 belge kimliği `id` dışı);
+--    kişi adı yalnız `gecmis` ∧ belgeyi gören çağırana. `gecmis` mali gizlilik bayrağından BAĞIMSIZ (bayraklar kapalıyken de uygulanır).
+--    Ölçüm: test/inceleme/k21-iz-sunucu.js (İ grubu, k21-iz-yuzey.js tohum taraması).
+-- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+-- 8a) Kimlik değeri → kullanıcı adı (iç). E-posta: tanımlardaki kullanıcıyla (gorebilir / iz_kisi ile AYNI eşleme); UUID: auth.users varsa
+--     e-postası üzerinden (yerel taklitte auth.users yok → NULL); öteki metin zaten ad sayılır (eski istemci damgaları, K-6/7-6). E-posta /
+--     UUID ASLA aynen dönmez: eşleşmezse NULL.
+create or replace function public.iz__eposta_ad(p_eposta text)
+returns text language plpgsql stable security definer set search_path = public as $f$
+declare t jsonb; k jsonb; aday text; e text := lower(coalesce(p_eposta, ''));
+begin
+  if e = '' then return null; end if;
+  select veri into t from public.tanimlar where id = 'tekil';
+  if t is null or jsonb_typeof(t -> 'kullanicilar') is distinct from 'array' then return null; end if;
+  for k in select jsonb_array_elements(t -> 'kullanicilar') loop
+    aday := lower(coalesce(k ->> 'eposta', ''));
+    if aday = '' then
+      aday := regexp_replace(lower(translate(coalesce(k ->> 'kullaniciAdi', ''), 'ÇĞIİÖŞÜçğıöşü', 'CGIIOSUcgiosu')), '[^a-z0-9._-]', '', 'g') || '@atolye.local';
+    end if;
+    if aday = e then return coalesce(nullif(k ->> 'kullaniciAdi', ''), nullif(k ->> 'ad', '')); end if;
+  end loop;
+  return null;
+end $f$;
+revoke all on function public.iz__eposta_ad(text) from public, anon, authenticated;
+
+create or replace function public.iz_ad(p text)
+returns text language plpgsql stable security definer set search_path = public as $f$
+declare e text;
+begin
+  if p is null or btrim(p) = '' then return null; end if;
+  if position('@' in p) > 0 then return public.iz__eposta_ad(p); end if;
+  if p ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+    if to_regclass('auth.users') is null then return null; end if;
+    execute 'select email::text from auth.users where id = $1::uuid' into e using p;
+    return public.iz__eposta_ad(e);
+  end if;
+  return p;
+end $f$;
+revoke all on function public.iz_ad(text) from public, anon, authenticated;
+
+-- 8b) Gösterim kuralı: ad yalnız `gecmis` ∧ belgeyi görme. authenticated çağırabilir (security_invoker görünümler kullanır): `gecmis`
+--     olmayan her girdide NULL döner, e-posta / UUID hiçbir koşulda dönmez — bu yüzden eşleme "kahini" yalnız zaten ad gören role açık.
+create or replace function public.iz_goster(p text, p_belge boolean default true)
+returns text language sql stable security definer set search_path = public as $f$
+  select case when p is null or not coalesce(p_belge, false) or not public.gorebilir('gecmis') then null else public.iz_ad(p) end
+$f$;
+revoke all on function public.iz_goster(text, boolean) from public, anon;
+grant execute on function public.iz_goster(text, boolean) to authenticated, service_role;
+
+-- Çağıranın kendi kaydı mı (ad açmadan «Siz» için). İç.
+create or replace function public.iz_ben(p text)
+returns boolean language sql stable security definer set search_path = public as $f$
+  select p is not null and auth.jwt() is not null and (
+           p = coalesce(auth.jwt() ->> 'sub', '-')
+        or lower(p) = lower(coalesce(auth.jwt() ->> 'email', '-'))
+        or (position('@' in p) = 0 and p !~* '^[0-9a-f]{8}-' and p = (public.iz_kisi() ->> 'ad')))
+$f$;
+revoke all on function public.iz_ben(text) from public, anon, authenticated;
+
+-- 8c) JSON belge içindeki kimlik anahtarları (üst düzey + iç içe `veri` nesnesi, 2 kat): gösterilecekse ADA çevrilir (eşleşmezse anahtar
+--     düşer), gösterilmeyecekse anahtar düşer. *eposta / *Eposta anahtarları HER ZAMAN düşer. `p_goster` çağıran tarafından true verilse bile
+--     `gecmis` yoksa uygulanmaz (authenticated'a açık; kahin olmasın).
+create or replace function public.iz_jsonb_maskele(p jsonb, p_goster boolean default true, p_kat integer default 2)
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+declare g boolean; r jsonb; k text; v jsonb; ad text;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then return p; end if;
+  g := coalesce(p_goster, false) and public.gorebilir('gecmis');
+  r := p;
+  for k, v in select * from jsonb_each(p) loop
+    if k ~* 'eposta$' then
+      r := r - k;
+    elsif k ~ '^(olusturan|kullanici|silen|iptalEden|iptal_eden|onaylayan|hazirlayan|degistiren|yapan|kaydeden|yazan)$' then
+      ad := case when g and jsonb_typeof(v) = 'string' then public.iz_ad(v #>> '{}') end;
+      r := case when ad is null then r - k else jsonb_set(r, array[k], to_jsonb(ad)) end;
+    elsif k = 'veri' and jsonb_typeof(v) = 'object' and coalesce(p_kat, 0) > 1 then
+      r := jsonb_set(r, '{veri}', public.iz_jsonb_maskele(v, p_goster, p_kat - 1));
+    end if;
+  end loop;
+  return r;
+end $f$;
+revoke all on function public.iz_jsonb_maskele(jsonb, boolean, integer) from public, anon;
+grant execute on function public.iz_jsonb_maskele(jsonb, boolean, integer) to authenticated, service_role;
+
+-- 8d) Fiş kimlikleri (fis_listesi görünümü security_invoker; kimlik sütunlarının hakkı aşağıda kaldırılır, değer bu işlevle gelir).
+--     stk_fis okuma kuralı herkese açık (stk_okuma: true) → "belgeyi görme" = satırın görünmesi.
+create or replace function public.iz_fis(p_id text)
+returns jsonb language sql stable security definer set search_path = public as $f$
+  select coalesce((select jsonb_strip_nulls(jsonb_build_object('kullanici', public.iz_goster(f.kullanici), 'olusturan', public.iz_goster(f.olusturan),
+                                                           'iptalEden', public.iz_goster(f.iptal_eden)))
+                     from public.stk_fis f where f.id = p_id), '{}'::jsonb)
+$f$;
+revoke all on function public.iz_fis(text) from public, anon;
+grant execute on function public.iz_fis(text) to authenticated, service_role;
+
+-- fis_listesi (security_invoker): kişi alanları görünümden ÇIKTI, iz_fis ile (gecmis) eklenir; cari hareket kopyası açık sütun
+-- listesiyle (olusturan / iptal_eden / goc yok; tüm satır okumak kimlik sütunu hakkı isterdi); kasa veri kopyası 8c ile süzülür.
+create or replace view public.fis_listesi with (security_invoker=true) as
+SELECT id,
+    olusturma,
+    iptal,
+    jsonb_build_object('id', id, 'fisNo', id, 'aile', aile, 'tip', tur, 'kaynak', kaynak, 'onek', onek, 'cariId', cari_id, 'siparisId', siparis_id, 'siparisNo', siparis_no, 'uretimId', uretim_id, 'zaman', olusturma, 'tarih', tarih, 'defter', defter, 'kasaHesapId', kasa_hesap_id, 'paraBirimi', para_birimi, 'kur', kur, 'tutar', tutar, 'kdv', kdv, 'aciklama', aciklama, 'ek', ek, 'kalemler', kalemler, 'bagliFis', bagli_fis, 'iptal', iptal, 'iptalZamani', iptal_zamani, 'iptalSebebi', iptal_sebebi, 'stokHareketleri', COALESCE(( SELECT jsonb_agg(jsonb_build_object('id', h.id, 'urunId', h.urun_id, 'varyantId', h.varyant_id, 'renk', COALESCE(r.ad, 'Standart'::text), 'beden', COALESCE(o.ad, 'Standart'::text), 'miktar', h.miktar, 'kaynak', h.kaynak, 'tarih', h.tarih, 'siparisId', h.siparis_id, 'kalemId', h.kalem_id, 'cariId', h.cari_id, 'uretimId', h.uretim_id, 'iptal', h.iptal, 'ek', h.ek) ORDER BY h.id) AS jsonb_agg
+           FROM (((stk_hareket h
+             JOIN stk_varyant v ON ((v.id = h.varyant_id)))
+             LEFT JOIN stk_renk r ON ((r.id = v.renk_id)))
+             LEFT JOIN stk_olcu o ON ((o.id = v.olcu_id)))
+          WHERE (h.fis_id = f.id)), '[]'::jsonb), 'cariHareketleri', COALESCE(( SELECT jsonb_agg((jsonb_build_object('id', c.id, 'cari_id', c.cari_id, 'tarih', c.tarih, 'zaman', c.zaman, 'yon', c.yon, 'tutar', c.tutar, 'para_birimi', c.para_birimi, 'odeme_sekli', c.odeme_sekli, 'vade', c.vade, 'defter', c.defter, 'fis_no', c.fis_no, 'siparis_no', c.siparis_no, 'uretim_id', c.uretim_id, 'urun_ad', c.urun_ad, 'renk', c.renk, 'aciklama', c.aciklama, 'ek', c.ek, 'olusturma', c.olusturma, 'guncelleme', c.guncelleme, 'iptal', c.iptal, 'iptal_zamani', c.iptal_zamani, 'fis_id', c.fis_id)) ORDER BY c.id) AS jsonb_agg
+           FROM car_hareket c
+          WHERE (c.fis_id = f.id)), '[]'::jsonb), 'kasaHareketleri', COALESCE(( SELECT jsonb_agg((jsonb_build_object('id', k.id, 'hesapId', k.hesap_id, 'iptal', k.iptal) || public.iz_jsonb_maskele(k.veri, true)) ORDER BY k.id) AS jsonb_agg
+           FROM kas_hareket k
+          WHERE (k.fis_id = f.id)), '[]'::jsonb)) || public.iz_fis(f.id) AS veri
+   FROM stk_fis f;
+
+
+-- 8e) stk2 fatura görünümleri: sütun adları / türleri AYNI (istemci ve geri alma bozulmasın; seçim): e-posta sütunu artık yalnız ADI taşır
+--     (`gecmis` yoksa NULL). Görünüm süzgeci (stk2_m8_okur) belgeyi görmeyi zaten sağlar.
+create or replace view public.stk2_fatura_v with (security_barrier=true) as
+SELECT f.id,
+    f.no,
+    f.tur,
+    f.durum,
+    f.cari_id,
+    c.unvan AS cari_ad,
+    f.fatura_tarihi,
+    f.para_birimi,
+    f.kur,
+    f.kur_tarihi,
+    f.defter,
+    f.tedarikci_belge_no,
+    f.aciklama,
+    f.stk_fis_id,
+    (f.car_hareket_id IS NOT NULL) AS cari_hareketi,
+    f.islem_grubu,
+    f.sevk_fis_id,
+    sf.no AS sevk_fis_no,
+    public.iz_goster(f.olusturan_eposta) AS olusturan_eposta,
+    f.olusturma,
+    public.iz_goster(f.onaylayan_eposta) AS onaylayan_eposta,
+    f.onay_zamani,
+    public.iz_goster(f.iptal_eden_eposta) AS iptal_eden_eposta,
+    f.iptal_zamani,
+    f.iptal_nedeni,
+    ( SELECT count(*) AS count
+           FROM stk2_fatura_satir s
+          WHERE (s.fatura_id = f.id)) AS satir_sayisi,
+    (NOT stk2_m8_tutar_gorur(f.tur)) AS tutar_gizli,
+        CASE
+            WHEN stk2_m8_tutar_gorur(f.tur) THEN f.matrah
+            ELSE NULL::numeric
+        END AS matrah,
+        CASE
+            WHEN stk2_m8_tutar_gorur(f.tur) THEN f.kdv_tutari
+            ELSE NULL::numeric
+        END AS kdv_tutari,
+        CASE
+            WHEN stk2_m8_tutar_gorur(f.tur) THEN f.toplam
+            ELSE NULL::numeric
+        END AS toplam,
+        CASE
+            WHEN stk2_m8_tutar_gorur(f.tur) THEN f.toplam_try
+            ELSE NULL::numeric
+        END AS toplam_try
+   FROM ((stk2_fatura f
+     LEFT JOIN cariler c ON ((c.id = f.cari_id)))
+     LEFT JOIN stk2_fis sf ON ((sf.id = f.sevk_fis_id)))
+  WHERE stk2_m8_okur(f.tur);
+
+create or replace view public.stk2_fatura_duzeltme_v with (security_barrier=true) as
+SELECT d.id,
+    d.no,
+    d.kaynak_fatura_id,
+    f.no AS kaynak_no,
+    d.tur,
+    d.kip,
+    d.durum,
+    d.cari_id,
+    c.unvan AS cari_ad,
+    d.belge_tarihi,
+    d.para_birimi,
+    d.kur,
+    d.kur_tarihi,
+    d.defter,
+    d.gerekce,
+    d.fiziksel_iade,
+    d.iade_fis_id,
+    ( SELECT x.no
+           FROM stk2_fis x
+          WHERE (x.id = d.iade_fis_id)) AS iade_fis_no,
+    d.stk_fis_id,
+    (d.car_hareket_id IS NOT NULL) AS cari_hareketi,
+    public.iz_goster(d.olusturan_eposta) AS hazirlayan,
+    d.olusturma,
+    public.iz_goster(d.onaylayan_eposta) AS onaylayan,
+    d.onay_zamani,
+    ((NOT (d.olusturan IS DISTINCT FROM d.onaylayan)) AND (d.onaylayan IS NOT NULL)) AS hazirlayan_ayni,
+    public.iz_goster(d.iptal_eden_eposta) AS iptal_eden,
+    d.iptal_zamani,
+    d.iptal_nedeni,
+        CASE
+            WHEN (d.tur = 'satis'::text) THEN 'Alacak'::text
+            ELSE 'Borç'::text
+        END AS cari_yon,
+    (NOT stk2_m8_tutar_gorur(d.tur)) AS tutar_gizli,
+        CASE
+            WHEN stk2_m8_tutar_gorur(d.tur) THEN d.matrah
+            ELSE NULL::numeric
+        END AS matrah,
+        CASE
+            WHEN stk2_m8_tutar_gorur(d.tur) THEN d.kdv_tutari
+            ELSE NULL::numeric
+        END AS kdv_tutari,
+        CASE
+            WHEN stk2_m8_tutar_gorur(d.tur) THEN d.toplam
+            ELSE NULL::numeric
+        END AS toplam,
+        CASE
+            WHEN stk2_m8_tutar_gorur(d.tur) THEN d.toplam_try
+            ELSE NULL::numeric
+        END AS toplam_try
+   FROM ((stk2_fatura_duzeltme d
+     JOIN stk2_fatura f ON ((f.id = d.kaynak_fatura_id)))
+     LEFT JOIN cariler c ON ((c.id = d.cari_id)))
+  WHERE stk2_m8_okur(d.tur);
+
+create or replace view public.stk2_fatura_iade_v with (security_barrier=true) as
+SELECT i.id,
+    i.kaynak_fatura_id,
+    f.no AS fatura_no,
+    f.tur,
+    i.kaynak_satir_no,
+    i.miktar,
+    i.iade_fis_id,
+    x.no AS iade_fis_no,
+    x.tur AS iade_fis_tur,
+    i.duzeltme_id,
+    d.no AS duzeltme_no,
+    public.iz_goster(i.olusturan_eposta) AS yazan,
+    i.olusturma,
+    i.cozuldu,
+    i.cozulme_zamani
+   FROM (((stk2_fatura_iade i
+     JOIN stk2_fatura f ON ((f.id = i.kaynak_fatura_id)))
+     JOIN stk2_fis x ON ((x.id = i.iade_fis_id)))
+     LEFT JOIN stk2_fatura_duzeltme d ON ((d.id = i.duzeltme_id)))
+  WHERE stk2_m9_iade_okur(f.tur);
+
+
+-- 8f) stk2_iz: stk2 belgesinin işlem izi (hazırlayan / onaylayan / iptal eden). UUID ve e-posta DÖNMEZ. Belge, çağıranın görebildiği
+--     görünümde yoksa yalnız {gorunur:false}. Ad yalnız `gecmis` ile; `ben` her zaman (kendi işlemi).
+create or replace function public.stk2_iz(p_tur text, p_id text)
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+declare gor boolean := false; o text; o_e text; n text; n_e text; i text; i_e text;
+  kisi jsonb;
+begin
+  perform public.mg__oturum_denetle();
+  if p_tur = 'fatura' then
+    gor := exists (select 1 from public.stk2_fatura_v v where v.id = p_id);
+    select f.olusturan::text, f.olusturan_eposta, f.onaylayan::text, f.onaylayan_eposta, f.iptal_eden::text, f.iptal_eden_eposta
+      into o, o_e, n, n_e, i, i_e from public.stk2_fatura f where f.id = p_id;
+  elsif p_tur = 'fatura_duzeltme' then
+    gor := exists (select 1 from public.stk2_fatura_duzeltme_v v where v.id = p_id);
+    select f.olusturan::text, f.olusturan_eposta, f.onaylayan::text, f.onaylayan_eposta, f.iptal_eden::text, f.iptal_eden_eposta
+      into o, o_e, n, n_e, i, i_e from public.stk2_fatura_duzeltme f where f.id = p_id;
+  elsif p_tur = 'fatura_iade' then
+    gor := p_id ~ '^[0-9]+$' and exists (select 1 from public.stk2_fatura_iade_v v where v.id = p_id::bigint);
+    if gor then select f.olusturan::text, f.olusturan_eposta into o, o_e from public.stk2_fatura_iade f where f.id = p_id::bigint; end if;
+  elsif p_tur = 'fis' then
+    gor := exists (select 1 from public.stk2_fis_v v where v.id = p_id);
+    select f.olusturan::text, f.iptal_eden::text into o, i from public.stk2_fis f where f.id = p_id;
+  elsif p_tur = 'kabul' then
+    gor := exists (select 1 from public.stk2_kabul_v v where v.kabul_id = p_id);
+    select f.olusturan::text into o from public.stk2_kabul f where f.id = p_id;
+  elsif p_tur = 'uretim_islem' then
+    gor := exists (select 1 from public.stk2_uretim_islem_v v where v.islem_id = p_id);
+    select f.olusturan::text into o from public.stk2_uretim_islem f where f.id = p_id;
+  else
+    raise exception 'stk2_iz: bilinmeyen belge türü (%)', p_tur using errcode = '22023';
+  end if;
+  if not gor then return jsonb_build_object('tur', p_tur, 'id', p_id, 'gorunur', false); end if;
+  kisi := jsonb_build_object('tur', p_tur, 'id', p_id, 'gorunur', true);
+  if o is not null or o_e is not null then
+    kisi := kisi || jsonb_build_object('olusturan', jsonb_build_object('ad', public.iz_goster(coalesce(o_e, o)), 'ben', public.iz_ben(o) or public.iz_ben(o_e)));
+  end if;
+  if n is not null or n_e is not null then
+    kisi := kisi || jsonb_build_object('onaylayan', jsonb_build_object('ad', public.iz_goster(coalesce(n_e, n)), 'ben', public.iz_ben(n) or public.iz_ben(n_e)));
+  end if;
+  if i is not null or i_e is not null then
+    kisi := kisi || jsonb_build_object('iptal_eden', jsonb_build_object('ad', public.iz_goster(coalesce(i_e, i)), 'ben', public.iz_ben(i) or public.iz_ben(i_e)));
+  end if;
+  return kisi;
+end $f$;
+revoke all on function public.stk2_iz(text, text) from public, anon;
+grant execute on function public.stk2_iz(text, text) to authenticated;
+
+-- 8g) Doğrudan tablo okuma: kimlik sütunlarının SELECT hakkı authenticated / anon'dan kaldırılır (tablo düzeyi hak sütun hakkına çevrilir).
+--     Değişiklik `iz_hak_degisiklik`e yazılır (geri alma bunu okur). Bayrak açıp kapamak M7-0b1 / M7b1 haklarını yeniden kurduğundan
+--     `mali_gizlilik_ayarla` sarmalayıcısı her seferinde bunu yeniden çağırır → `gecmis` bayraktan bağımsız kalır.
+--     SINIR: sonradan eklenen sütun, tablo düzeyi hak sütun hakkına çevrilmiş tabloda authenticated'a kendiliğinden açılmaz (ekleyen geri verir).
+create table if not exists public.iz_hak_degisiklik (
+  id bigserial primary key, zaman timestamptz not null default now(), tablo text not null, rol text not null,
+  tablo_duzeyi boolean not null, sutunlar text[] not null,
+  verilen text[] not null default '{}',   -- tablo düzeyi hak çevrilirken verilen sütun hakları
+  onceki text[] not null default '{}');   -- o anda zaten sütun düzeyi hakkı olan sütunlar (geri almada dokunulmaz)
+alter table public.iz_hak_degisiklik enable row level security;
+revoke all on public.iz_hak_degisiklik from public, anon, authenticated;
+
+create or replace function public.iz_haklari_uygula()
+returns integer language plpgsql security definer set search_path = public as $f$
+declare r record; rol text; tablo_h boolean; kim text[]; dig text[]; n integer := 0;
+begin
+  for r in select c.oid, c.oid::regclass::text t from pg_class c
+            where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and c.relname <> 'iz_hak_degisiklik' loop
+    select array_agg(a.attname::text order by a.attnum) filter (where a.attname ~ '^(olusturan|iptal_eden|onaylayan|kullanici|silen|degistiren|yapan|hazirlayan|eposta|kaydeden|kullanici_id|kullanici_ad)$' or a.attname ~ '_eposta$'),
+           array_agg(quote_ident(a.attname) order by a.attnum) filter (where not (a.attname ~ '^(olusturan|iptal_eden|onaylayan|kullanici|silen|degistiren|yapan|hazirlayan|eposta|kaydeden|kullanici_id|kullanici_ad)$' or a.attname ~ '_eposta$'))
+      into kim, dig
+      from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped;
+    -- gunluk: yalnız kişi sütunları (kullanici_id / kullanici_ad); öteki tablolarda kullanici_id / kullanici_ad kimlik sayılmaz.
+    if r.t = 'gunluk' then kim := array(select x from unnest(kim) x where x in ('kullanici_id', 'kullanici_ad'));
+    else kim := array(select x from unnest(kim) x where x not in ('kullanici_id', 'kullanici_ad')); end if;
+    -- cop.veri: silinen kaydın tam kopyası (iç içe ad damgaları) → doğrudan okunmaz; okuma cop_oku (istemcide zaten yedek yol).
+    if r.t = 'cop' then
+      kim := kim || array['veri'];
+      dig := array(select quote_ident(a.attname) from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
+                    and not (a.attname = any (kim)) order by a.attnum);
+    end if;
+    if r.t = 'gunluk' then dig := array(select quote_ident(a.attname) from pg_attribute a where a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
+                                         and a.attname not in ('kullanici_id', 'kullanici_ad') order by a.attnum); end if;
+    if coalesce(cardinality(kim), 0) = 0 then continue; end if;
+    foreach rol in array array['authenticated', 'anon'] loop
+      tablo_h := has_table_privilege(rol, r.oid, 'SELECT');
+      if not tablo_h and not exists (select 1 from unnest(kim) x where has_column_privilege(rol, r.oid, x, 'SELECT')) then continue; end if;
+      -- Tablo düzeyi hak: kaldırılır, kimlik dışı sütunlara sütun hakkı verilir (önceki okuma yolları aynı kalır).
+      if exists (select 1 from pg_class c, aclexplode(c.relacl) a where c.oid = r.oid and a.grantee = rol::regrole and a.privilege_type = 'SELECT') then
+        insert into public.iz_hak_degisiklik (tablo, rol, tablo_duzeyi, sutunlar, verilen, onceki)
+        values (r.t, rol, true, kim, coalesce(array(select trim(both '"' from x) from unnest(dig) x), '{}'),
+                coalesce(array(select a.attname::text from pg_attribute a, aclexplode(a.attacl) x where a.attrelid = r.oid and a.attnum > 0
+                                 and x.grantee = rol::regrole and x.privilege_type = 'SELECT'), '{}'));
+        execute format('revoke select on %s from %I', r.t, rol);
+        if cardinality(dig) > 0 then execute format('grant select (%s) on %s to %I', array_to_string(dig, ', '), r.t, rol); end if;
+      else
+        insert into public.iz_hak_degisiklik (tablo, rol, tablo_duzeyi, sutunlar)
+          select r.t, rol, false, array_agg(x) from unnest(kim) x where has_column_privilege(rol, r.oid, x, 'SELECT') having count(*) > 0;
+      end if;
+      execute format('revoke select (%s) on %s from %I', (select string_agg(quote_ident(x), ', ') from unnest(kim) x), r.t, rol);
+      n := n + 1;
+    end loop;
+  end loop;
+  return n;
+end $f$;
+revoke all on function public.iz_haklari_uygula() from public, anon, authenticated;
+
+-- mali_gizlilik_ayarla sarmalayıcısı (3b'deki koşullu gunluk geri alma yerine): her açma / kapamadan sonra kimlik hakları yeniden kaldırılır.
+create or replace function public.mali_gizlilik_ayarla(p_tablo text, p_etkin boolean)
+returns jsonb language plpgsql security definer set search_path = public as $f$
+declare r jsonb;
+begin
+  r := public.mali_gizlilik_ayarla__m7b4(p_tablo, p_etkin);
+  perform public.iz_haklari_uygula();
+  return r;
+end $f$;
+revoke all on function public.mali_gizlilik_ayarla(text, boolean) from public, anon;
+grant execute on function public.mali_gizlilik_ayarla(text, boolean) to authenticated;
+
+-- 8h) gunluk_oku: bayrakların HEPSİ kapalıyken eylem / ayrıntı ham döner (mali maske bayrağa bağlı; davranış eskisi gibi) ama kişi alanı
+--     YİNE `gecmis` ile süzülür. Bayrak açıkken M7b4 (4) davranışı aynen.
+create or replace function public.gunluk_oku(p_sinir integer default 300)
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+declare
+  v jsonb; gec boolean; c boolean; benim text; acik boolean;
+  acik_kapsam text[] := array['oturum', 'tanimlar', 'modelhane', 'koli'];
+begin
+  perform public.mg__oturum_denetle();
+  acik := exists (select 1 from public.mali_gizlilik where etkin);
+  if acik then
+    v := public.gunluk_oku__m7b4(p_sinir);
+    c := public.gorebilir('cari');
+  else
+    v := coalesce((select jsonb_agg(to_jsonb(g0) order by g0.zaman desc) from (select * from public.gunluk order by zaman desc
+                     limit greatest(least(coalesce(p_sinir, 300), 1000), 1)) g0), '[]'::jsonb);
+    c := true;
+  end if;
+  gec := public.gorebilir('gecmis');
+  benim := public.iz_kisi() ->> 'id';
+  return coalesce((select jsonb_agg(
+      case when gec and (c or x ->> 'kapsam' = any (acik_kapsam)) then x || jsonb_build_object('ben', benim is not null and x ->> 'kullanici_id' = benim)
+           else (x - 'kullanici_ad' - 'kullanici_id') || jsonb_build_object('kullanici_ad', null, 'kullanici_id', null,
+                   'ben', benim is not null and x ->> 'kullanici_id' = benim) end order by n)
+    from jsonb_array_elements(v) with ordinality e(x, n)), '[]'::jsonb);
+end $f$;
+revoke all on function public.gunluk_oku(integer) from public, anon;
+grant execute on function public.gunluk_oku(integer) to authenticated;
+
+-- 8i) Teklif / fatura belgeleri. Doğrudan yol (lst_belge; bayrak kapalıyken teklifler / faturalar görünümü) de kimliği süzer; teklif_oku
+--     yanıtındaki e-postalar da düşer. Ad: `gecmis` ∧ belgenin fiyatını gören (M7b4 (6) kuralı; bayrak kapalıyken herkes "gören").
+do $$ begin
+  if to_regprocedure('public.lst_belge__m7b4(text)') is null then alter function public.lst_belge(text) rename to lst_belge__m7b4; end if;
+  revoke all on function public.lst_belge__m7b4(text) from public, anon, authenticated;
+  grant execute on function public.lst_belge__m7b4(text) to authenticated, service_role;
+end $$;
+-- lst_belge__m7b4 INVOKER kalır (lst_kayit satır kuralı çağıranla uygulanır); sarmalayıcı da invoker.
+-- Teklif / fatura satırları oturumlu çağırana DOĞRUDAN (lst_kayit REST) dönmez (aşağıdaki kısıtlayıcı satır kuralı): belge içindeki damga
+-- süzülmeden okunurdu. Okuma bu yardımcıdan: lst_okuma kuralının teklif / fatura koşulu (mg_teklif_gorur / mg_fatura_gorur) burada aynen.
+create or replace function public.iz__lst_teklif_belge(p_tablo text)
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+declare g boolean;
+begin
+  if p_tablo not in ('teklifler', 'faturalar') then
+    raise exception 'iz__lst_teklif_belge yalnız teklifler / faturalar içindir (%)', p_tablo using errcode = '22023';
+  end if;
+  g := case p_tablo when 'teklifler' then public.mg_teklif_gorur() else public.mg_fatura_gorur() end;
+  if not g then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(public.iz_jsonb_maskele(x.veri, true) order by x.sira, x.id)
+                     from public.lst_kayit x where x.tablo = p_tablo and not x.iptal), '[]'::jsonb);
+end $f$;
+revoke all on function public.iz__lst_teklif_belge(text) from public, anon;
+grant execute on function public.iz__lst_teklif_belge(text) to authenticated, service_role;
+
+create or replace function public.lst_belge(p_tablo text)
+returns jsonb language plpgsql stable set search_path = public as $f$
+begin
+  if p_tablo not in ('teklifler', 'faturalar') then return public.lst_belge__m7b4(p_tablo); end if;
+  if public.mg_teklif_dogrudan_kapali(p_tablo) then
+    raise exception 'permission denied: % maskeli okunur (teklif_oku)', p_tablo using errcode = '42501';
+  end if;
+  if auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') <> 'authenticated' then return public.lst_belge__m7b4(p_tablo); end if;
+  return public.iz__lst_teklif_belge(p_tablo);
+end $f$;
+revoke all on function public.lst_belge(text) from public, anon;
+grant execute on function public.lst_belge(text) to authenticated, service_role;
+drop policy if exists iz_teklif_dogrudan on public.lst_kayit;
+create policy iz_teklif_dogrudan on public.lst_kayit as restrictive for select
+  using (tablo not in ('teklifler', 'faturalar') or coalesce(auth.jwt() ->> 'role', '') <> 'authenticated');
+
+create or replace function public.teklif_oku(p_tablo text default 'teklifler')
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+declare v jsonb; g boolean;
+begin
+  v := public.teklif_oku__m7b4(p_tablo);
+  g := case p_tablo when 'teklifler' then public.mg_teklif_gorur() else public.mg_fatura_gorur() end;
+  return (select jsonb_agg(jsonb_set(x, '{veri}', coalesce((select jsonb_agg(public.iz_jsonb_maskele(y, g) order by m)
+                                                           from jsonb_array_elements(x -> 'veri') with ordinality f(y, m)), '[]'::jsonb)) order by n)
+            from jsonb_array_elements(v) with ordinality e(x, n));
+end $f$;
+revoke all on function public.teklif_oku(text) from public, anon;
+grant execute on function public.teklif_oku(text) to authenticated;
+
+-- lst_yaz: okuma artık kimlik anahtarlarını süzdüğü için istemci kaydı geri yazarken bu anahtarlar eksik gelir; var olan kayıtta saklı
+-- kimlik anahtarları (8c listesi) korunur (damga anahtarı M7b4 (5) ile ayrıca sunucudan). Yalnız teklifler / faturalar.
+create or replace function public.lst_yaz(p jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $f$
+declare
+  t text := p ->> 'tablo';
+  an text := public.mg__damga_anahtar(p ->> 'tablo');
+  ad text;
+  yeni jsonb;
+begin
+  if an is not null and auth.jwt() is not null and coalesce(auth.jwt() ->> 'role', '') = 'authenticated'
+     and jsonb_typeof(p -> 'kayitlar') = 'array' then
+    ad := public.iz_kisi() ->> 'ad';
+    select jsonb_agg(
+             case when jsonb_typeof(e.x -> 'veri') = 'object' then
+               jsonb_set(e.x, '{veri}',
+                 case when ek.id is not null
+                        then (select coalesce(jsonb_object_agg(s.key, s.value), '{}'::jsonb) from jsonb_each(ek.veri) s
+                               where s.key ~ '^(olusturan|kullanici|silen|iptalEden|iptal_eden|onaylayan|hazirlayan|degistiren|yapan|kaydeden|yazan)$|eposta$'
+                                 and s.key <> an)
+                             || ((e.x -> 'veri') - an)
+                             || case when ek.veri ? an then jsonb_build_object(an, ek.veri -> an) else '{}'::jsonb end
+                      when ad is not null then (e.x -> 'veri') || jsonb_build_object(an, ad)
+                      else (e.x -> 'veri') - an end)
+             else e.x end order by e.n)
+      into yeni
+      from jsonb_array_elements(p -> 'kayitlar') with ordinality e(x, n)
+      left join public.lst_kayit ek on ek.tablo = t and ek.id = e.x ->> 'id';
+    p := jsonb_set(p, '{kayitlar}', coalesce(yeni, '[]'::jsonb));
+  end if;
+  return public.lst_yaz__m7b4(p);
+end $f$;
+revoke all on function public.lst_yaz(jsonb) from public, anon;
+grant execute on function public.lst_yaz(jsonb) to authenticated;
+
+-- 8j) Arşiv ve çöp: `silen_eposta` ve `silen` (UUID) HİÇBİR role dönmez (Yönetici dahil; Yönetici `gecmis`i her zaman taşır → adı görür).
+--     Yerine `silen_ad` (gecmis ile). Kopya `veri` içindeki kimlik anahtarları 8c kuralıyla; teklif / fatura kopyasında ad ayrıca belgenin
+--     fiyatını görmeye bağlı (M7b4 (6)).
+create or replace function public.arsiv_oku(p_tablo text default null, p_sinir integer default 500)
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+declare v jsonb; t boolean; f boolean;
+begin
+  v := public.arsiv_oku__m7b4(p_tablo, p_sinir);
+  t := public.mg_teklif_gorur(); f := public.mg_fatura_gorur();
+  return coalesce((select jsonb_agg(
+           (case when jsonb_typeof(x -> 'veri') = 'object'
+                 then jsonb_set(x, '{veri}', public.iz_jsonb_maskele(x -> 'veri',
+                        case when x ->> 'tablo' = 'lst_kayit' and x -> 'veri' ->> 'tablo' = 'teklifler' then t
+                             when x ->> 'tablo' = 'lst_kayit' and x -> 'veri' ->> 'tablo' = 'faturalar' then f
+                             when x ->> 'tablo' = 'cop' and x -> 'veri' ->> 'tur' = 'teklif' then t
+                             when x ->> 'tablo' = 'cop' and x -> 'veri' ->> 'tur' = 'fatura' then f else true end, 3))
+                 else x end - 'silen' - 'silen_eposta')
+           || jsonb_build_object('silen_ad', public.iz_goster(coalesce(x ->> 'silen_eposta', x ->> 'silen')))
+           order by n) from jsonb_array_elements(v) with ordinality e(x, n)), '[]'::jsonb);
+end $f$;
+revoke all on function public.arsiv_oku(text, integer) from public, anon;
+grant execute on function public.arsiv_oku(text, integer) to authenticated;
+
+create or replace function public.cop_oku()
+returns jsonb language plpgsql stable security definer set search_path = public as $f$
+declare v jsonb; t boolean; f boolean; g boolean;
+begin
+  -- Bayrakların HEPSİ kapalıyken içerik ham (M7-0b1 o durumda tabloyu doğrudan açıyordu; cop.veri artık hep kapalı olduğundan aynı sonuç
+  -- buradan verilir). Kişi alanları her durumda `gecmis` ile.
+  if exists (select 1 from public.mali_gizlilik where etkin) then v := public.cop_oku__m7b4();
+  else perform public.mg__oturum_denetle(); v := coalesce((select jsonb_agg(to_jsonb(c2) order by c2.id) from public.cop c2), '[]'::jsonb); end if;
+  t := public.mg_teklif_gorur(); f := public.mg_fatura_gorur();
+  return coalesce((select jsonb_agg(
+           public.iz_jsonb_maskele(x, case x ->> 'tur' when 'teklif' then t when 'fatura' then f else true end, 3)
+           order by n) from jsonb_array_elements(v) with ordinality e(x, n)), '[]'::jsonb);
+end $f$;
+revoke all on function public.cop_oku() from public, anon;
+grant execute on function public.cop_oku() to authenticated;
+
+-- Çöp `silen`: istemci adı güvenilmez (M7b4 1 ile aynı ilke). Oturumlu eklemede sunucu adı, güncellemede saklı değer korunur (okuma artık
+-- `silen`i süzdüğünden geri yazılan kayıt onu boşaltmasın).
+create or replace function public.iz_cop_silen_zorla()
+returns trigger language plpgsql security definer set search_path = public as $f$
+begin
+  if auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') <> 'authenticated' then return new; end if;
+  if tg_op = 'UPDATE' then new.silen := old.silen; else new.silen := public.iz_kisi() ->> 'ad'; end if;
+  return new;
+end $f$;
+revoke all on function public.iz_cop_silen_zorla() from public, anon, authenticated;
+drop trigger if exists iz_cop_silen_zorla on public.cop;
+create trigger iz_cop_silen_zorla before insert or update on public.cop for each row execute function public.iz_cop_silen_zorla();
+
+-- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+-- 9) ZORUNLU İŞLEM İZİ (gunlukYaz sınıflaması: stok-v2/model2/gunluk-cagri-siniflari.tsv). Z sınıfı olup sunucuda izi OLMAYAN 27 çağrının
+--    yazdığı tablolarda, yazmayla AYNI işlemde (AFTER STATEMENT, geçiş tablosu) tek iz satırı: tablo, işlem, değişen satır kimlikleri, sunucu
+--    kimliği. Tutar / açıklama / satır içeriği YOK. Mevcut sunucu izleri yeniden üretilmez: silme (silinen_arsiv), olusturan varsayılanlı
+--    ekleme (stk_fis / car_hareket / kas_* / lst_kayit) ve iptal_eden'in dolduğu güncelleme (fis_iptal / lst_yaz iptal) burada izlenmez.
+--    service_role / JWT'siz yazma izlenmez (sunucu işleri). İstemcinin gunlukYaz çağrıları DEĞİŞMEZ (bilgilendirme olarak kalır).
+--    Okuma ekranı YOK (yalnız sunucu tarafı; authenticated okuyamaz) — açık, bkz. DEVAM-NOTU.
+-- ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+create table if not exists public.islem_izi (
+  id bigserial primary key, zaman timestamptz not null default now(), islem_no bigint not null default txid_current(),
+  tablo text not null, islem text not null, sayi integer not null, satirlar text[] not null,
+  kullanici_id text, kullanici_ad text);
+alter table public.islem_izi enable row level security;
+revoke all on public.islem_izi from public, anon, authenticated;
+revoke all on sequence public.islem_izi_id_seq from public, anon, authenticated;
+
+create or replace function public.iz_islem_yaz()
+returns trigger language plpgsql security definer set search_path = public as $f$
+declare s text[]; z jsonb;
+begin
+  if auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') <> 'authenticated' then return null; end if;
+  if tg_op = 'INSERT' then
+    select array_agg(coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek', '?')) into s from yeni_satir n;
+  else
+    select array_agg(coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek', '?')) into s
+      from yeni_satir n join eski_satir o on coalesce(to_jsonb(o) ->> 'id', to_jsonb(o) ->> 'istek') = coalesce(to_jsonb(n) ->> 'id', to_jsonb(n) ->> 'istek')
+     where to_jsonb(n) is distinct from to_jsonb(o)
+       and not ((to_jsonb(o) ->> 'iptal_eden') is null and (to_jsonb(n) ->> 'iptal_eden') is not null);
+  end if;
+  if coalesce(cardinality(s), 0) = 0 then return null; end if;
+  z := public.iz_kisi();
+  insert into public.islem_izi (tablo, islem, sayi, satirlar, kullanici_id, kullanici_ad)
+  values (tg_table_name, lower(tg_op), cardinality(s), s, z ->> 'id', z ->> 'ad');
+  return null;
+end $f$;
+revoke all on function public.iz_islem_yaz() from public, anon, authenticated;
+
+do $$
+declare t text;
+begin
+  -- ekleme + güncelleme (kimlik sütunu olmayan tablolar)
+  foreach t in array array['tanimlar', 'urunler', 'cariler', 'siparisler', 'siparis_kalemleri', 'uretim', 'uretim_atamalari',
+                           'stok_rezervasyonlari', 'stk_varyant', 'pln_istek', 'onaylar'] loop
+    if to_regclass('public.' || t) is null then continue; end if;
+    execute format('drop trigger if exists iz_islem_ekle on public.%I', t);
+    execute format('create trigger iz_islem_ekle after insert on public.%I referencing new table as yeni_satir for each statement execute function public.iz_islem_yaz()', t);
+    execute format('drop trigger if exists iz_islem_guncelle on public.%I', t);
+    execute format('create trigger iz_islem_guncelle after update on public.%I referencing old table as eski_satir new table as yeni_satir for each statement execute function public.iz_islem_yaz()', t);
+  end loop;
+  -- yalnız güncelleme (eklemede olusturan varsayılanı zaten iz)
+  foreach t in array array['lst_kayit', 'kas_hesap', 'kas_hareket', 'kas_cek', 'car_hareket', 'stk_hareket', 'stk_fis'] loop
+    if to_regclass('public.' || t) is null then continue; end if;
+    execute format('drop trigger if exists iz_islem_guncelle on public.%I', t);
+    execute format('create trigger iz_islem_guncelle after update on public.%I referencing old table as eski_satir new table as yeni_satir for each statement execute function public.iz_islem_yaz()', t);
+  end loop;
+end $$;
+
+-- Hakları en sonda uygula (yukarıdaki yeni tablolar dahil).
+select public.iz_haklari_uygula();

@@ -1,4 +1,4 @@
-# K20 — teklif okuma + siparişe dönüşüm, gerçek istemci; şablon tk_m7b4k; 'teklif' bayrağı açık (yalnız k20_<rol>_<pid> kopyaları)
+# K20 — teklif okuma + siparişe dönüşüm, gerçek istemci; şablon tk_m7b4z; 'teklif' bayrağı açık (yalnız k20_<rol>_<pid> kopyaları)
 
 ── cg (teklif tutarını görmez) ──
   ✓ [cg açıldı] true
@@ -102,4 +102,3 @@
   ✓ [yon sayfa hatası yok] []
 
 # özet: geçen 89 · kalan 0
-rc=0

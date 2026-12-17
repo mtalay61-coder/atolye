@@ -174,7 +174,6 @@ ver lf $M/M7b1-cari-tutar-gizliligi.sql
 ver lf $M/M7b1-cari-fis-kasa-gizliligi.sql
 ver lf $M/M7b2-siparis-fiyat-gizliligi.sql
 ver lf $M/M7b3-teklif-fatura-gizliligi.sql   # 7b-3 (17 Aralık): teklif / fatura (eski liste) maskesi + sunucudan güvenli teklif → sipariş dönüşümü (M7b2'den SONRA: mg__siparis_yazma_denetlenir'i genişletir)
-ver lf $M/M7b4-islem-izi.sql   # dilim 6 (17 Aralık): işlemi yapan kişi sunucu kimliğinden; gunluk kimlik tetikleyicisi, gecmis izni, dönüşüm izi aynı işlemde (M7b3'ten SONRA)
 
 echo "── 4b. A5 satış sevki (M5; kapsam 242) — gizlilik paketlerinden SONRA: stk2_ihtiyac_v / stk2_a3_ih_toplam / stk2_s3_bagla son tanımları üstüne kurulur"
 ver lf $M/M5-satis-sevki.sql
@@ -197,6 +196,10 @@ sql "anon yalnız yonetici_mi" "do \$\$ begin if (select count(*) from pg_proc p
 
 echo "── 4d. Açık temel şema tanımı (241 YÖ-3) — kaynaksız 183 sütunun türü / varsayılanı / boş bırakılabilirliği + gerekli kısıtlar; fark → DUR"
 ver lf stok-v2/temiz-kurulum/temel-sema.sql
+
+echo "── 4e. İşlem izi (M7b4; dilim 6) — EN SONDA: stk2 fatura görünümlerini (M8 / M9) ve sıkılaştırma sonrası sütun haklarını kimlik kuralıyla yeniden kurar"
+# 17 Aralık (dar kapanış): M7b3'ün hemen ardındayken M8 / M9 sonradan kurulduğundan stk2_fatura_v / _duzeltme_v / _iade_v e-posta sütunlarını geri getirirdi.
+ver lf $M/M7b4-islem-izi.sql   # işlemi yapan sunucu kimliğinden; gecmis izni bayraktan bağımsız; e-posta / uuid okuma yanıtlarında yok; zorunlu iz (islem_izi) aynı işlemde
 
 echo "── 5. Başlangıç: ilk Yönetici, D1, sürüm kapısı, gizlilik bayrakları"
 # Tanımlar: yalnız ilk Yönetici + giriş açık (öteki tanımlar uygulamadan girilir — 241 Z-6). Hesap ve yetkiler açıkça atanır (K-T4).
