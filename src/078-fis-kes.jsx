@@ -986,6 +986,20 @@ async function uretimPlanlaGonder(yuk) {
   return r;
 }
 // Satın alma planlaması (v1.744.949, M7b2b — B-1): alış + satış kalem bağı + bölünen kalan parça tek sunucu işleminde.
+// D1 (1.744.952, M10): sipariş → üretim planı (köken bağı; karışık onayda satın alma alt yükü aynı işlemde). Yanıt 174 ile aynı biçimde
+// `numaralar` taşır (+ `koken`, `satinalma`).
+async function siparisUretimPlanlaGonder(yuk) {
+  const r = await supabaseIstek("rpc/siparis_uretim_planla", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+  if (!r || !r.numaralar || typeof r.numaralar !== "object") throw new Error("Sunucu üretim numarası döndürmedi");
+  if (yuk.satinalma && !(r.satinalma && r.satinalma.numaralar)) throw new Error("Sunucu satın alma sonucunu döndürmedi");
+  return r;
+}
+// D1 plan geri alma (M10): { istek, uretimId } → { zatenVar, uretimId, uretimNo, kalemler: [bağı temizlenen kalem kimliği] }.
+async function siparisUretimPlanGeriAlGonder(yuk) {
+  const r = await supabaseIstek("rpc/siparis_uretim_plan_geri_al", { method: "POST", body: JSON.stringify({ p: yuk }) });
+  if (!r || !r.uretimId || !Array.isArray(r.kalemler)) throw new Error("Sunucu plan geri alma sonucunu döndürmedi");
+  return r;
+}
 async function satinAlmaPlanlaGonder(yuk) {
   const r = await supabaseIstek("rpc/satinalma_planla", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
   if (!r || !r.numaralar || typeof r.numaralar !== "object") throw new Error("Sunucu alış sipariş numarası döndürmedi");

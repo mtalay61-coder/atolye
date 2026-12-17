@@ -202,6 +202,12 @@ async function main() {
       && r.d.satinalma && r.d.satinalma.numaralar && r.d.koken && r.d.koken.length === 1, `${sonuc(r)} · sk-s ${JSON.stringify(ks.planlama)}`);
   r = await rpc(KUL.plan, "siparis_uretim_planla", planYuk(IM, [once("sk-m", 8)], [bag("sk-m", 8, "«URT1»")], [emir("«URT1»", "ur-m", 8)], { satinalma: sa("c-ted") }));
   ok("P-12 karışık onay yeniden deneme: kayıtlı sonuç, ikinci alış / emir yok", r.ok && r.d.zatenVar === true && (await deger("select count(*)::int from siparisler where tip = 'Alış'")) === 1, sonuc(r));
+  // Sonucu bilinmeyen gönderimden sonra kullanıcı aynı seçimi YENİ istekle yeniden onaylarsa (istemcide ayrı belirsiz kaydı yok — 078 seçimi):
+  // ekranın bayat "önce" hâli (bağsız kalem) sunucudakiyle uyuşmaz → KR131; ikinci emir / köken / alış YOK.
+  const s12 = await sayim();
+  r = await rpc(KUL.plan, "siparis_uretim_planla", planYuk(ist("plan"), [once("sk-m", 8)], [bag("sk-m", 8, "«URT1»")], [emir("«URT1»", "ur-m2", 8)], { satinalma: { ...sa("c-ted"),
+    alislar: [{ yer: "«ALS1»", id: "as-m2" }], kalemler: [{ id: "sk-s", miktar: 4, once: { miktar: 4, karsilanan: 0 }, alis: "«ALS1»", alisKalemId: "ak-m2" }] } }));
+  ok("P-13 aynı seçim YENİ istek kimliğiyle (sonuç bilinmeden yeniden onay): KR131 — ikinci emir / köken / alış YOK", ret(r, "KR131") && JSON.stringify(await sayim()) === JSON.stringify(s12), sonuc(r));
 
   // ════════ G: KÖKEN KORUMALARI (246'daki dört örnek + bağ / emir / sipariş) ════════
   r = await rpc(KUL.plan, "siparis_uretim_planla", planYuk(ist("plan"), [once("sk-g", 100)], [bag("sk-g", 100, "«URT1»")], [emir("«URT1»", "ur-g", 100)]));

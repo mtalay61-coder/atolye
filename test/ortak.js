@@ -139,6 +139,17 @@ async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayic
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ zatenVar: false, numaralar, uretimIdler: (p.uretim || []).map((u) => u.id),
       kalemler: (p.kalemSatirlari || []).map((k) => ({ id: k.id, karsilanan: Number(k.karsilanan) || 0 })) }) });
   });
+  // SATIN ALMA PLAN KAYDI (v1.744.949, M7b2b satinalma_planla): 949'dan beri bulut açıkken satın alma planlaması da YALNIZ tek sunucu işleminden
+  // kaydedilir. Bu sahte yanıt eksikti — ağsız senaryoda alış isteği bağlantısız kalıyor, "sonuç BİLİNMİYOR" iletisiyle hiç alış oluşmuyordu
+  // (toplu-planlama 949'dan beri FARKLI; 17 Aralık tam regresyonunda bulundu, 948 AYNI / 949 FARKLI ile ayrıldı). Sunucu kuralları burada
+  // ölçülmez (gerçek PostgreSQL: temiz-kurulum/satinalma-planla.js, ekran: inceleme/k21 …) — yalnız KABUL yanıtı: "«ALSn»" → "ALS-<noTaban + n>".
+  await sayfa.route("**/rest/v1/rpc/satinalma_planla**", (r) => {
+    const p = (JSON.parse(r.request().postData() || "{}").p) || {};
+    const taban = Number(p.noTaban) || 0;
+    const numaralar = Object.fromEntries((p.alislar || []).map((a, i) => [a.yer, `ALS-${taban + i + 1}`]));
+    return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ zatenVar: false, numaralar, alisIdler: (p.alislar || []).map((a) => a.id),
+      kalemler: (p.kalemler || []).map((k) => ({ id: k.id, miktar: k.miktar })) }) });
+  });
   await sayfa.route("**/rest/v1/rpc/uretim_plan_geri_al**", (r) => {
     const p = (JSON.parse(r.request().postData() || "{}").p) || {};
     return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ silindi: true, zatenVar: false, uretimNo: p.uretimNo || null, rezSilinen: [], fisler: [],

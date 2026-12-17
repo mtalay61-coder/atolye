@@ -47,6 +47,9 @@ const STK2_A2_ISLEM = {
   // A3-E4 (159 teslim): sağlam / hurda + tüketim / fire + açık onaylı iade + son adımda mamul TEK işlem; bağlı fişler (TÜK / İAD / MAM)
   // sonuçta `fisler` dizisinde (no = ilk fiş). Yük: bkz. 159-stk2-teslim.jsx.
   teslim_al: { ad: "Teslim Al", rpc: "stk2_teslim_al", noAd: "fiş" },
+  // K-3 (1.744.952, M10): Teslim Al + kaynak siparişe ayırma TEK işlem. İç istekler '<istek>/teslim' ve '<istek>/ayir' — aynı işlemde yazıldıkları
+  // için doğrulama teslim iç isteğine bakar (`dogrulaIstekEk`): o varsa ayırma da yazılmıştır (biri reddedilseydi ikisi de olmazdı).
+  teslim_al_ayir: { ad: "Teslim Al + kaynak siparişe ayırma", rpc: "stk2_teslim_al_ayir", noAd: "fiş", dogrulaIstekEk: "/teslim" },
   // A3-E5 (159 malzeme): bağımsız iade (İAD), aktarım (AKT), malzeme hesabı kapanışı (KAP; fiş yalnız fire / iade / çöz satırı varsa),
   // eksikle kapatma (fiş yok) ve üretim işlemi geri alma (bütün bağlı fişler birlikte). Yükler: bkz. 159-stk2-malzeme.jsx.
   iade_al: { ad: "İade al", rpc: "stk2_iade_al", noAd: "İAD fişi" },
@@ -361,7 +364,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast, yonetic
       const a2i = STK2_A2_ISLEM[x.tur];
       if (a2i) {
         // A2: istek kimliğiyle saklı sonuç (salt okur). Null = bu kimlikle işlenmiş istek YOK (ulaşmadı ya da hâlâ işleniyor).
-        const r = await stk2Rpc(a2i.dogrulaRpc || "stk2_istek_sonuc", { p_istek: x.istek });
+        const r = await stk2Rpc(a2i.dogrulaRpc || "stk2_istek_sonuc", { p_istek: x.istek + (a2i.dogrulaIstekEk || "") });
         if (r && r.islem) {
           setBelirsiz(null);
           setFormSifir((n) => n + 1);
@@ -603,7 +606,7 @@ function Stk2Modulu({ urunler, tanimlar, kullaniciYetkisiVar, showToast, yonetic
       )}
       {/* A3-E4: Teslim Al yalnız uretim.teslim_al ile (İşi Ver yetkisi yetmez, gerekmez — sunucu da aynı). */}
       {sekme === "teslim" && a2 && a3 && (
-        <Stk2TeslimAl urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} yetkili={yetki("uretim", "teslim_al")} yazilabilir={fisYazilabilir}
+        <Stk2TeslimAl urunler={urunler} tanimlar={tanimlar} depolar={depolar} birimler={birimler} yetkili={yetki("uretim", "teslim_al")} ayirmaYetkili={yetki("stok", "ayirma")} yazilabilir={fisYazilabilir}
           formSifir={formSifir} gonder={gonder} setIleti={setIleti} yenile={yenile} setYenile={setYenile} />
       )}
       {/* A3-E5: iade / aktar / kapat malzeme_ver; çöz ayrıca stok.ayirma; eksikle kapat ayrı anahtar; geri alma stok.silme + işlemin anahtarı. */}

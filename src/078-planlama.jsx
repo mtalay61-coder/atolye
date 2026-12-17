@@ -386,12 +386,36 @@ function usePlanlama(d) {
 // KR131, paket yok, bağlantı yok) HİÇBİR şey değişmez; false döner, çağıran formu temizlemez.
 // Kalem farkı YALNIZ planın dokunduğu kalemler (bağlanan + bölünen yeni): bölme sonraki kalemlerin `sira`sını kaydırır, onlar sunucuya bu
 // işlemle gitmez (kayma bir sonraki sipariş yazmasında olağan yoldan gider; sunucu başka cihazın bağına dokunulmasını reddederdi).
-const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi) => {
+// D1 (YENİ STOK MODELİ AÇIK; 1.744.952, M10 `siparis_uretim_planla`, tasarım 246 + kullanıcı kararları K-1…K-4). Eski yol D1'de HER ZAMAN
+// reddedilir (M2130: emirde rezervasyon bağı; eski rezervasyon tablosu kapalı). D1'de: emir rezervasyon bağı BOŞ (A2-R / A3-R), eski
+// hammadde rezervasyonu YAZILMAZ (yeni modelde ayırma üretime başlatırken açıkça yapılır), "bu emir şu kalem için açıldı" bilgisi sunucunun
+// KÖKEN tablosuna yazılır (tahsis değildir — stok / ihtiyaç hesaplarına girmez). Paket yoksa açık iletiyle durur (6 Aralık); 174'e dönülmez.
+// KARIŞIK ONAY (K-4, mevcut kural): aynı onaydaki satın alma kalemleri `secenek.satinalma` ile gelir ve AYNI sunucu işleminde yazılır —
+// biri reddedilirse ikisi de yazılmaz. Satın alma planı üretim planının kalemlerinin ÜSTÜNE kurulur (aynı fotoğraf; bölmeler tutarlı).
+// Sonucu bilinmeyen istek için ayrı kalıcı kayıt BU DİLİMDE YOK (seçim): aynı kalemin yeni bir istekle yeniden planlanması sunucuda KR131
+// ile reddedilir (siparis-uretim P-13 ölçümü) — çift emir / çift alış oluşmaz; ileti sonucu bilinmediğini söyler.
+const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) => {
   const satisSiparis = (siparisler || []).find((s) => s.id === satisSiparisId);
   if (!satisSiparis) return false;
+  const d1 = eskiYolD1Kapali();
   // bayat-muaf: tek bekleme sunucu yanıtı; plan ve yük ondan ÖNCE bu fotoğraftan kurulur, uygulama güncel listeye yalnız dokunulan kalemleri işler.
   const plan = uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, stok, tanimlar, siparisler, stokRezervasyonlari, numara: PLAN_YER });
   if (!plan) return true;
+  if (d1) {
+    plan.yeniUretimler = plan.yeniUretimler.map((u) => ({ ...u, rezervasyonSiparisId: null }));
+    plan.yeniStokRez = [];
+  }
+  const sa = d1 && secenek && secenek.satinalma && (secenek.satinalma.girdiler || []).length ? secenek.satinalma : null;
+  let saPlan = null;
+  if (sa) {
+    try {
+      saPlan = satinAlmaPlaniKur({ satisSiparis: { ...satisSiparis, kalemler: plan.yeniKalemler }, satisSiparisId, girdiListesi: sa.girdiler, cariId: sa.cariId,
+        ayriAyri: false, stok, alisFiyatAlani, numara: (i) => ALIS_YER(i) });
+    } catch (e) {
+      if (e && e.veriHatasi) { showToast(`${e.message} Üretim de planlanmadı (aynı onay tek işlem).`); return false; }
+      throw e;
+    }
+  }
   const yeniSiparis = { ...satisSiparis, kalemler: plan.yeniKalemler };
   const eskiIdler = new Set((satisSiparis.kalemler || []).map((k) => k.id));
   const dokunulan = new Set([...Object.keys(plan.referanslar), ...plan.yeniKalemler.filter((k) => !eskiIdler.has(k.id)).map((k) => k.id)]);
@@ -404,13 +428,17 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi) => {
     // Bölünen yeni kalemin kaynağı (yalnız dokunulanlar): sunucu yeni kalemi kaynağın GÜNCEL satırından kurar — bu ekranın bayat fiyat / notu gitmez.
     kalemKaynak: Object.fromEntries(Object.entries(plan.kaynaklar || {}).filter(([id]) => dokunulan.has(id))),
     uretim: plan.yeniUretimler.map((u) => TABLO_SEMA.uretim.satir(u)),
-    rezervasyonlar: plan.yeniStokRez.map((r) => TABLO_SEMA.stok_rezervasyonlari.satir(r)),
+    // D1: eski rezervasyon alanı HİÇ gönderilmez (sunucu tanımadığı alanı reddeder — KR132).
+    ...(d1 ? {} : { rezervasyonlar: plan.yeniStokRez.map((r) => TABLO_SEMA.stok_rezervasyonlari.satir(r)) }),
+    ...(saPlan ? { satinalma: satinAlmaNiyetYuku(saPlan, sa.cariId) } : {}),
   };
   let r;
   try {
-    r = await uretimPlanlaGonder(yuk);
+    r = d1 ? await siparisUretimPlanlaGonder(yuk) : await uretimPlanlaGonder(yuk);
   } catch (e) {
-    const metin = planKaydiHataMetni(e, "Üretim açma");
+    const metin = planKaydiHataMetni(e, saPlan ? "Üretim + satın alma (tek işlem)" : "Üretim açma",
+      d1 ? (saPlan ? "M10: siparis_uretim_planla ve içinden çağrılan M7b2b: satinalma_planla" : "M10: siparis_uretim_planla") : undefined)
+      + (saPlan && !(e && e.agHatasi) ? " Aynı onaydaki satın alma da yazılmadı." : "");
     showToast(metin);
     gunlukYaz(`Üretim planlama kaydedilemedi (${satisSiparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "siparis",
       { siparisId: satisSiparisId, kod: (e && e.kod) || null, agHatasi: !!(e && e.agHatasi) });
@@ -442,13 +470,17 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi) => {
     return n;
   });
   const nolar = uretimYeni.map((u) => u.siparisNo);
-  gunlukYaz(`Üretim planlandı (tek işlem): ${satisSiparis.siparisNo} → ${nolar.join(", ")}${r.zatenVar ? " (yeniden gönderim: sunucu ilk sonucu döndürdü)" : ""}`,
-    "siparis", { siparisId: satisSiparisId, uretimNolar: nolar, istek: yuk.istek });
-  showToast(uretimYeni.length === 1 ? `${nolar[0]} üretim siparişi oluşturuldu` : `${uretimYeni.length} üretim siparişi oluşturuldu`);
+  // Karışık onay: satın alma yarısı aynı işlemde yazıldı; sonucu üretimin uygulanmış kalemlerinin ÜSTÜNE işlenir (aynı fotoğraf).
+  const alisNolar = saPlan && r.satinalma ? satinAlmaSonucUygula(siparisYeni, satisSiparisId, saPlan, r.satinalma.numaralar || {}) : [];
+  gunlukYaz(`Üretim planlandı (tek işlem${d1 ? ", yeni model: köken bağı" : ""}): ${satisSiparis.siparisNo} → ${nolar.join(", ")}${alisNolar.length ? ` + alış ${alisNolar.join(", ")}` : ""}${r.zatenVar ? " (yeniden gönderim: sunucu ilk sonucu döndürdü)" : ""}`,
+    "siparis", { siparisId: satisSiparisId, uretimNolar: nolar, alisNolar, istek: yuk.istek });
+  showToast((uretimYeni.length === 1 ? `${nolar[0]} üretim siparişi oluşturuldu` : `${uretimYeni.length} üretim siparişi oluşturuldu`)
+    + (alisNolar.length ? ` + ${alisNolar.join(", ")} alış siparişi (aynı işlem)` : "")
+    + (d1 ? ". Mal siparişe kendiliğinden ayrılmaz — teslimde «kaynak siparişe ayır» ile ayrılır." : ""));
   return true;
 };
 
-const planlaUretim = useCallback((satisSiparisId, girdiler) => {
+const planlaUretim = useCallback((satisSiparisId, girdiler, secenek) => {
   const girdiListesi = (Array.isArray(girdiler) ? girdiler : [girdiler])
     .map((x) => (typeof x === "string" ? { kalemId: x, miktar: null } : x));
   // REÇETE ONAY KAPISI (v1.634.0 — kullanıcı: "reçete onaysız üretim başlamasın"). Güncelleyicinin DIŞINDA:
@@ -475,7 +507,7 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
   }
   // BULUT AÇIKKEN TEK SUNUCU İŞLEMİ (v1.744.221, 078-fis-kes "PLAN KAYDI"): emir + kalem bağı + rezervasyon birlikte; numara sunucudan.
   // Paket yoksa ya da reddederse hiçbir şey yazılmaz (aşağıdaki üç ayrı yazmaya DÖNÜLMEZ). Çağıran sonucu bekler (true / false).
-  if (supabaseAcikMi()) return uretimPlaniSunucuyaKaydet(satisSiparisId, girdiListesi);
+  if (supabaseAcikMi()) return uretimPlaniSunucuyaKaydet(satisSiparisId, girdiListesi, secenek);
   setSiparisler((prevSiparisler) => {
     const satisSiparis = prevSiparisler.find((s) => s.id === satisSiparisId);
     if (!satisSiparis) return prevSiparisler;
@@ -520,6 +552,50 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
 // kopyalanır; numara sunucudan. "Yazıldı" yanıtından SONRA ekran, yerel kopya ve fark tabanı güncellenir (üretim yolu deseni). Reddedilirse
 // (başka cihaz planlamış KR131, yetki, paket yok, bağlantı yok) HİÇBİR şey değişmez; false döner, çağıran formu temizlemez.
 // Paket yoksa açık nedenle durur — eski parçalı yola dönülmez (kullanıcı kararı, 6 Aralık).
+// Satın alma NİYET yükü (istek / siparisId hariç) — tek başına satın alma planlamasında ve D1 karışık onayda (siparis_uretim_planla'nın
+// `satinalma` alt yükü; K-4, 1.744.952) AYNI biçim. Sunucu (satinalma_planla) kalem içeriğini kendi satırından okur.
+const satinAlmaNiyetYuku = (plan, cariId) => {
+  // İstemcinin gördüğü en büyük ALS numarası (çöp dahil) — sunucu bunu, kendi tablolarını, çöpünü ve silinen arşivini birlikte alt sınır alır.
+  const gorulenNo = parseInt(String(sonrakiSiparisNo(siparisler || [], "ALS-", cop)).slice(4), 10) - 1;
+  const ilkAlis = plan.yeniAlislar[0];
+  return {
+    cariId,
+    noTaban: Number.isFinite(gorulenNo) ? String(gorulenNo) : "0",
+    tarih: ilkAlis.tarih, olusturuldu: ilkAlis.olusturuldu, ...(ilkAlis.olusturan ? { olusturan: ilkAlis.olusturan } : {}),
+    alislar: plan.yeniAlislar.map((a) => ({ yer: a.siparisNo, id: a.id })),
+    kalemler: plan.planlananlar.map((x) => ({
+      id: x.kalem.id, miktar: x.miktar,
+      once: { miktar: Number(x.kalem.miktar) || 0, karsilanan: Number(x.kalem.karsilanan) || 0 },
+      alis: x.alisNo, alisKalemId: x.alisKalem.id,
+      ...(x.kalanKalem ? { kalanKalemId: x.kalanKalem.id, kalanSira: x.kalanSira } : {}),
+      // ALIŞ FİYATI (mevcut kural): yalnız alış fiyatını gören kullanıcının planında alan vardır; görmeyende hiç gönderilmez (sunucu KR168).
+      ...(Object.prototype.hasOwnProperty.call(x.alisKalem, "birimFiyat") ? { fiyat: x.alisKalem.birimFiyat == null ? null : Number(x.alisKalem.birimFiyat) } : {}),
+    })),
+  };
+};
+// Satın alma planının sunucu sonucunu ekrana / yerel kopyaya / fark tabanına uygular (yalnız "yazıldı" yanıtından SONRA). Döner: alış numaraları.
+const satinAlmaSonucUygula = (satisSiparis, satisSiparisId, plan, numaralar) => {
+  const doldur = (x) => planYerTutucuDoldur(x, numaralar);
+  const alislarYeni = doldur(plan.yeniAlislar);
+  const satisYeni = doldur({ ...satisSiparis, kalemler: plan.yeniKalemler });
+  const kaynaklar = {};
+  plan.planlananlar.forEach((x) => { if (x.kalanKalem) kaynaklar[x.kalanKalem.id] = x.kalem.id; });
+  const idler = [...plan.planlananlar.map((x) => x.kalem.id), ...Object.keys(kaynaklar)];
+  // Taban (yazma katmanı bunları "bulutta" bilsin) → ekran + yerel kopya. Alışlar yeni kayıt (kalemleriyle); satışta yalnız dokunulan kalemler
+  // ve yalnız plan alanları (miktar + bağ) — bölünen kalan parça kaynağın taban satırından (ekranın bayat / gizli fiyatı "sunucuda" sayılmaz).
+  // Yenilemeden sonra yazılmış istek: ekran sunucudan zaten okumuş olabilir — kimlikle güncellenir, çoğalmaz (planKalemleriUygula / filtre).
+  fisKesTabaniKur("siparisler", [], alislarYeni);
+  fisKesKalemTabaniKur([satisSiparis], [satisYeni], idler, kaynaklar);
+  // SÜRÜM: sunucu alış başlıklarını surum = 1 ile yazdı (üretim yolu ile aynı gerekçe — bilinmezse ilk değişiklik "yeni kayıt" sanılırdı).
+  alislarYeni.forEach((a) => kayitSurumunuYukle("siparisler", a.id, 1));
+  setSiparisler((onceki) => {
+    const n = [...alislarYeni.slice().reverse(), ...(onceki || []).filter((o) => !alislarYeni.some((y) => y.id === o.id))
+      .map((s) => (s.id !== satisSiparisId ? s : { ...s, kalemler: planKalemleriUygula(s.kalemler || [], satisYeni.kalemler, idler, kaynaklar) }))];
+    fisKesYerelYaz("siparis:data", n);
+    return n;
+  });
+  return alislarYeni.map((a) => a.siparisNo);
+};
 const ALIS_YER = (i) => `«ALS${i + 1}»`;
 const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId, ayriAyri, onEk) => {
   // Seçimin parmak izi: sonucu belirsiz önceki gönderimle AYNI seçim mi (sipariş, tedarikçi, ayrı/tek alış, kalem + miktar)?
@@ -545,23 +621,7 @@ const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId
     throw e;
   }
   if (!plan) return true;
-  // İstemcinin gördüğü en büyük ALS numarası (çöp dahil) — sunucu bunu, kendi tablolarını, çöpünü ve silinen arşivini birlikte alt sınır alır.
-  const gorulenNo = parseInt(String(sonrakiSiparisNo(siparisler || [], "ALS-", cop)).slice(4), 10) - 1;
-  const ilkAlis = plan.yeniAlislar[0];
-  const yuk = belirsiz ? belirsiz.yuk : {
-    istek: uid("pln"), siparisId: satisSiparisId, cariId,
-    noTaban: Number.isFinite(gorulenNo) ? String(gorulenNo) : "0",
-    tarih: ilkAlis.tarih, olusturuldu: ilkAlis.olusturuldu, ...(ilkAlis.olusturan ? { olusturan: ilkAlis.olusturan } : {}),
-    alislar: plan.yeniAlislar.map((a) => ({ yer: a.siparisNo, id: a.id })),
-    kalemler: plan.planlananlar.map((x) => ({
-      id: x.kalem.id, miktar: x.miktar,
-      once: { miktar: Number(x.kalem.miktar) || 0, karsilanan: Number(x.kalem.karsilanan) || 0 },
-      alis: x.alisNo, alisKalemId: x.alisKalem.id,
-      ...(x.kalanKalem ? { kalanKalemId: x.kalanKalem.id, kalanSira: x.kalanSira } : {}),
-      // ALIŞ FİYATI (mevcut kural): yalnız alış fiyatını gören kullanıcının planında alan vardır; görmeyende hiç gönderilmez (sunucu KR168).
-      ...(Object.prototype.hasOwnProperty.call(x.alisKalem, "birimFiyat") ? { fiyat: x.alisKalem.birimFiyat == null ? null : Number(x.alisKalem.birimFiyat) } : {}),
-    })),
-  };
+  const yuk = belirsiz ? belirsiz.yuk : { istek: uid("pln"), siparisId: satisSiparisId, ...satinAlmaNiyetYuku(plan, cariId) };
   // HANGİ KALEMLER: tek sunucu işlemi — ya bu onaydaki kalemlerin HEPSİ planlanır ya HİÇBİRİ.
   const kalemMetni = plan.planlananlar.map((x) => `${x.kalem.renk || ""} ${x.kalem.beden || ""} × ${x.miktar}`.trim()).join(", ");
   // GÖNDERİMDEN ÖNCE KALICI KAYIT (yalnız ilk gönderimde; yeniden gönderimde kayıt zaten var — kimlik ve gövde aynen).
@@ -586,32 +646,14 @@ const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId
     return false;
   }
   satinalmaBelirsizYaz(null);
-  const doldur = (x) => planYerTutucuDoldur(x, r.numaralar);
-  const alislarYeni = doldur(plan.yeniAlislar);
-  const satisYeni = doldur({ ...satisSiparis, kalemler: plan.yeniKalemler });
-  const kaynaklar = {};
-  plan.planlananlar.forEach((x) => { if (x.kalanKalem) kaynaklar[x.kalanKalem.id] = x.kalem.id; });
-  const idler = [...plan.planlananlar.map((x) => x.kalem.id), ...Object.keys(kaynaklar)];
-  // Taban (yazma katmanı bunları "bulutta" bilsin) → ekran + yerel kopya. Alışlar yeni kayıt (kalemleriyle); satışta yalnız dokunulan kalemler
-  // ve yalnız plan alanları (miktar + bağ) — bölünen kalan parça kaynağın taban satırından (ekranın bayat / gizli fiyatı "sunucuda" sayılmaz).
-  // Yenilemeden sonra yazılmış istek: ekran sunucudan zaten okumuş olabilir — kimlikle güncellenir, çoğalmaz (planKalemleriUygula / filtre).
-  fisKesTabaniKur("siparisler", [], alislarYeni);
-  fisKesKalemTabaniKur([satisSiparis], [satisYeni], idler, kaynaklar);
-  // SÜRÜM: sunucu alış başlıklarını surum = 1 ile yazdı (üretim yolu ile aynı gerekçe — bilinmezse ilk değişiklik "yeni kayıt" sanılırdı).
-  alislarYeni.forEach((a) => kayitSurumunuYukle("siparisler", a.id, 1));
-  setSiparisler((onceki) => {
-    const n = [...alislarYeni.slice().reverse(), ...(onceki || []).filter((o) => !alislarYeni.some((y) => y.id === o.id))
-      .map((s) => (s.id !== satisSiparisId ? s : { ...s, kalemler: planKalemleriUygula(s.kalemler || [], satisYeni.kalemler, idler, kaynaklar) }))];
-    fisKesYerelYaz("siparis:data", n);
-    return n;
-  });
-  const nolar = alislarYeni.map((a) => a.siparisNo);
+  const nolar = satinAlmaSonucUygula(satisSiparis, satisSiparisId, plan, r.numaralar);
+  const alislarYeniSayi = plan.yeniAlislar.length;
   gunlukYaz(`Satın alma planlandı (tek işlem): ${satisSiparis.siparisNo} → ${nolar.join(", ")}${r.zatenVar ? " (yeniden gönderim: sunucu ilk sonucu döndürdü)" : ""}`,
     "siparis", { siparisId: satisSiparisId, alisNolar: nolar, istek: yuk.istek });
   const kalemSayisi = plan.planlananlar.length;
-  showToast((onEk || "") + (alislarYeni.length === 1
+  showToast((onEk || "") + (alislarYeniSayi === 1
     ? `${nolar[0]} alış siparişi oluşturuldu (${kalemSayisi} kalem)`
-    : `${alislarYeni.length} alış siparişi oluşturuldu (${nolar[0]} – ${nolar[nolar.length - 1]})`)
+    : `${alislarYeniSayi} alış siparişi oluşturuldu (${nolar[0]} – ${nolar[nolar.length - 1]})`)
     + (r.zatenVar ? " — önceki gönderim sunucuda yazılmıştı; aynı sonuç alındı, ikinci alış oluşmadı" : ""));
   return true;
 };

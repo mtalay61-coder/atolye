@@ -18,10 +18,12 @@
 //      sonucu döndürür; ileti "önceki gönderim sunucuda yazılmıştı"; çift alış yok.
 //   C2 SS-E bütün denemelerde yanıt kaybı (ilk deneme yazılır, sonrakiler düşer) → "BİLİNMİYOR"; sunucuda alış VAR ama ekranda bekliyor.
 //      Aynı seçimle yeniden Onayla → aynı istek → zatenVar → ekran güncellenir; çift alış yok.
-//   D-a SS-D karışık satır (Siyah → Üretim, Kırmızı → Alış Siparişi, tek Onayla) GERÇEK sunucu: D1 tabanında siparişe bağlı üretim M2130 ile
-//      reddedilir (mevcut durum) → satın alma hiç gönderilmez, hiçbir şey yazılmaz, form korunur.
-//   D-b Aynı form, uretim_planla yanıtı TAKLİT (sunucuda üretim yok) + satın alma paketi yok: ileti üretimin KAYDEDİLDİĞİNİ ve hangi
-//      kalemin planlanmadığını söyler; formda yalnız satın alma kalır; paket geri → yeniden Onayla yalnız satın almayı gönderir.
+//   D-a (1.744.952, M10 — K-4 "karışık üretim + satın alma onayı atomik") SS-D karışık satır (Siyah → Üretim, Kırmızı → Alış Siparişi, tek
+//      Onayla), satın alma paketi YOK (işlev adı geçici değiştirilir): D1'de tek sunucu işlemi `siparis_uretim_planla` (satın alma alt yükü
+//      içeride) → BÜTÜNÜYLE reddedilir: üretim de alış da yazılmaz, köken yok, form korunur; ileti satın almanın da yazılmadığını söyler.
+//      (Önceki sürümde D-a M2130 reddini, D-b taklit üretim yanıtını ölçüyordu — D1'de artık gerçek yol var; taklit kaldırıldı.)
+//   D-b Paket geri → aynı form, tek Onayla: üretim (rezervasyon bağı BOŞ) + köken (d-siyah) + alış (Kırmızı 5) AYNI işlemde; tek pln_istek;
+//      kalem bağları Üretim / Satınalma; ileti ikisini birlikte söyler; form temizlendi.
 // Kullanım: cd test && node derle.js && node paket-test.js && node inceleme/k21-satinalma-coklu-ekran.js   (PGHOST/PGUSER; K21_TUT=1 tabanı bırakır)
 "use strict";
 const fs = require("fs");
@@ -138,20 +140,11 @@ const noUrunle = (u) => sql(`select s.siparis_no from siparisler s join siparis_
   // KAYIP DÜZENEĞİ (yalnız rpc/satinalma_planla): { tur: "istek" | "yanit", sayi } — "istek": istek sunucuya hiç ulaşmaz; "yanit": İLK istek sunucuda
   // yürütülür (köprünün kendi yanıtlayıcısı), yanıt tarayıcıya ulaşmaz; sonraki denemeler (sayi bitene dek) sunucuya ulaşmadan düşer.
   let kayip = null;
-  // ÜRETİM YANITI TAKLİDİ (yalnız D-b): D1 taze kurulumda siparişe bağlı uretim_planla sunucuda M2130 ile reddedilir (DEVAM-NOTU 948 A10;
-  // bu iş kapsamında değil). "Üretim yazıldı + satın alma reddedildi" istemci dalı bu tabanda gerçek sunucuyla OLUŞAMAZ; dalın İLETİ ve FORM
-  // davranışı, uretim_planla'ya başarılı yanıt taklit edilerek ölçülür — sunucuda üretim YOKTUR (sonuçta açıkça yazılır).
-  let uretimTaklit = false; const uretimCagri = { gercek: 0, taklit: 0 };
   const { tarayici, sayfa } = await O.uygulamaAc({}, { hataYaz: false, yuklemeyiBekle: false,
     adres: O.TEST_KOK ? O.TEST_KOK + "test.html" : "https://atolye-test.invalid/test.html",
     stkAyar: async () => (await k.sorgu("select row_to_json(a) as r from public.stk_ayar a"))[0].r,
     onceRota: async (s) => {
       await k.bagla(s);
-      await s.route(/\/rest\/v1\/rpc\/uretim_planla/, async (r) => {
-        if (!uretimTaklit) { uretimCagri.gercek += 1; return r.fallback(); }
-        uretimCagri.taklit += 1;
-        return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ zatenVar: false, numaralar: { "«URT1»": "URT-TAKLIT-1" }, uretimIdler: [], kalemler: [] }) });
-      });
       await s.route(/\/rest\/v1\/rpc\/satinalma_planla/, async (r) => {
         if (!kayip || kayip.sayi <= 0) return r.fallback();
         kayip.sayi -= 1;
@@ -359,7 +352,7 @@ const noUrunle = (u) => sql(`select s.siparis_no from siparisler s join siparis_
     k_("C2 ekran güncellendi: bekleyen satır kalmadı (toplu çubuk yok)", await topluCubuk("ss-e"), 0);
 
     // ── D karışık satır ──
-    yaz("\n■ D-a · SS-D tek Onayla: Siyah → Üretim, Kırmızı → Alış Siparişi (GERÇEK sunucu: D1'de siparişe bağlı üretim M2130 ile reddedilir)");
+    yaz("\n■ D-a · SS-D tek Onayla: Siyah → Üretim, Kırmızı → Alış Siparişi; satın alma paketi YOK → D1 tek işlem bütünüyle reddedilir (K-4)");
     await kartAc("SS-D"); await planlamaAc("ss-d");
     const tipSec = async (renk) => sayfa.evaluate((renk) => {
       const kart = document.querySelector('[data-siparis-karti="ss-d"]');
@@ -378,37 +371,35 @@ const noUrunle = (u) => sql(`select s.siparis_no from siparisler s join siparis_
       return [...kart.querySelectorAll("select")].filter((x) => [...x.options].some((o) => o.value === "Satınalma")).map((x) => `${(x.closest("tr") || {}).innerText ? x.closest("tr").innerText.split("\n")[0].trim() : "?"}=${x.value}`); });
     const onay = sayfa.locator('[data-siparis-karti="ss-d"] button.btn-primary', { hasText: "Onayla" }).first();
     const uOnce = uretimSayisi();
-    const saCagriOnce = (await k.sorgu("select count(*)::int n from pln_istek where islem = 'satinalma_planla'"))[0].n;
+    const plnSay = async (islem) => (await k.sorgu("select count(*)::int n from pln_istek where islem = $1", [islem]))[0].n;
+    const kokenler = () => sql("select coalesce(string_agg(kalem_id || ':' || siparis_id || ':' || (miktar::float8)::text, ',' order by kalem_id), '') from stk2_uretim_koken where not iptal");
+    const suOnce = await plnSay("siparis_uretim_planla"), saOnce = await plnSay("satinalma_planla");
+    paketKaldir();
     await toastBasla(); await onay.click();
     const tDa = await yeniToast(9000);
     gozlem("D-a ileti", tDa);
     await sayfa.waitForTimeout(1000);
-    k_("D-a ileti: üretim yapılmadı (M2130), 'KAYDEDİLDİ' YOK", [/Üretim açma yapılmadı/.test(tDa), /M2130/.test(tDa), /KAYDEDİLDİ/.test(tDa)], [true, true, false]);
-    k_("D-a satın alma HİÇ gönderilmedi; sunucuda hiçbir şey yazılmadı", [(await k.sorgu("select count(*)::int n from pln_istek where islem = 'satinalma_planla'"))[0].n - saCagriOnce,
-      Number(uretimSayisi()) - Number(uOnce), baglar("ss-d"), alisSayisi("ss-d")], [0, 0, "d-siyah:4|-,d-kirmizi:5|-", "0"]);
+    k_("D-a ileti: tek işlem yapılmadı + satın alma da yazılmadı; 'KAYDEDİLDİ' YOK",
+      [/Üretim \+ satın alma \(tek işlem\) yapılmadı/.test(tDa), /Aynı onaydaki satın alma da yazılmadı/.test(tDa), /KAYDEDİLDİ/.test(tDa)], [true, true, false]);
+    k_("D-a sunucuda hiçbir şey yazılmadı (üretim, köken, alış, bağ, pln_istek)", [Number(uretimSayisi()) - Number(uOnce), kokenler(), baglar("ss-d"), alisSayisi("ss-d"),
+      (await plnSay("siparis_uretim_planla")) - suOnce, (await plnSay("satinalma_planla")) - saOnce], [0, "", "d-siyah:4|-,d-kirmizi:5|-", "0", 0, 0]);
     k_("D-a form korundu (iki seçim de duruyor)", await formTipleri(), ["Siyah=Uretim", "Kırmızı=Satınalma"]);
 
-    yaz("\n■ D-b · aynı form; ÜRETİM YANITI TAKLİT (sunucuda üretim yok), satın alma paketi YOK → üretim 'kaydedildi', satın alma reddedildi dalı");
-    uretimTaklit = true; paketKaldir();
+    yaz("\n■ D-b · paket geri; aynı form tek Onayla → üretim + köken + alış AYNI sunucu işleminde");
+    paketGeri();
     await toastBasla(); await onay.click();
     const tD = await yeniToast(9000);
     gozlem("D-b ileti", tD);
-    await sayfa.waitForTimeout(1500);
-    k_("D-b ileti: 'Üretime planlanan 1 kalem KAYDEDİLDİ' + paket kurulu değil + Kırmızı 40 × 5 planlanmadı",
-      [/Üretime planlanan 1 kalem KAYDEDİLDİ/.test(tD), /kurulu değil/.test(tD), /1 kalemin \(Kırmızı 40 × 5\) hiçbiri planlanmadı/.test(tD)], [true, true, true]);
-    k_("D-b sunucu: alış yok (satın alma reddedildi)", alisSayisi("ss-d"), "0");
-    const formD = await formTipleri();
-    gozlem("D-b form (kalan tip seçicileri)", formD);
-    k_("D-b formda yalnız Kırmızı (Alış Siparişi) kaldı", formD.length === 1 && /Kırmızı/.test(formD[0]) && /=Satınalma$/.test(formD[0]), true);
-    paketGeri();
-    await toastBasla(); await onay.click();
-    const tD2 = await yeniToast(9000);
-    gozlem("D-b yeniden Onayla iletisi", tD2);
     const aD = await bekleSql(() => alisSayisi("ss-d"), (v) => v === "1");
-    k_("D-b yeniden: yalnız satın alma gönderildi (üretim çağrısı yok) → alış +1 (Kırmızı 5, fiyat 12)", [uretimCagri.taklit, aD, alislari("ss-d"), baglar("ss-d")],
-      [1, "1", "ALS-n|u-mix:40×5@12", "d-siyah:4|-,d-kirmizi:5|Satınalma"]);
-    gozlem("D üretim çağrıları (gerçek / taklit) — sunucuda üretim sayısı farkı", [uretimCagri.gercek, uretimCagri.taklit, Number(uretimSayisi()) - Number(uOnce)]);
-    uretimTaklit = false;
+    k_("D-b ileti: üretim + alış (aynı işlem) + ayırma kendiliğinden değil", [/üretim siparişi oluşturuldu/.test(tD), /alış siparişi \(aynı işlem\)/.test(tD), /kendiliğinden ayrılmaz/.test(tD)], [true, true, true]);
+    k_("D-b sunucu: 1 üretim (rezervasyon bağı BOŞ), köken d-siyah 4, alış Kırmızı 5 @12, bağlar Üretim / Satınalma",
+      [Number(uretimSayisi()) - Number(uOnce), sql("select count(*) from uretim where rezervasyon_siparis_id is not null"), kokenler(), aD, alislari("ss-d"), baglar("ss-d")],
+      [1, "0", "d-siyah:ss-d:4", "1", "ALS-n|u-mix:40×5@12", "d-siyah:4|Üretim,d-kirmizi:5|Satınalma"]);
+    k_("D-b tek istemci isteği: siparis_uretim_planla +1", (await plnSay("siparis_uretim_planla")) - suOnce, 1);
+    gozlem("D-b satinalma_planla pln_istek farkı (alt işlem kendi '/satinalma' iç isteğini yazar mı)", (await plnSay("satinalma_planla")) - saOnce);
+    k_("D-b eski rezervasyon tablosuna yazılmadı", sql("select count(*) from stok_rezervasyonlari"), "0");
+    await sayfa.waitForTimeout(800);
+    k_("D-b form temizlendi (seçici kalmadı ya da hepsi boş)", (await formTipleri()).filter((x) => !/=$/.test(x)), []);
 
     gozlem("ağ yazma hataları (4xx/5xx)", ag.hata);
     k_("sayfa hatası yok", hatalar, []);

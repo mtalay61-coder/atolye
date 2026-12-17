@@ -27,6 +27,15 @@
 // yeniden gönder" (aynı kimlik — ikinci teslim / fiş açılmaz). Belirsiz çözülene kadar yeni işlem yapılamaz (yazilabilir = false).
 // YETKİ: yalnız `uretim.teslim_al` (sunucu da aynı); İşi Ver yetkisi (malzeme_ver) yetmez ve gerekmez.
 // GİZLİLİK: ücret / tutar / maliyet okunmaz ve gösterilmez; usta yalnız adıyla (cari ünvanı).
+// KAYNAK SİPARİŞ (K-3, 1.744.952; sunucu M10). Kullanıcı (17 Aralık): "Teslim Al ekranında kaynak sipariş ve kalem gösterilsin. Kullanıcı «bu
+// miktarı kaynak siparişe ayır» seçimini açıkça yapsın. Seçilirse mamul girişi ve tahsis aynı sunucu işleminde yazılsın; tahsis başarısızsa
+// teslim de yazılmasın. … Fazla üretim serbest stokta kalsın; sessizce başka kaleme aktarılmasın. Seçim yapılmazsa malın serbest stoğa
+// gireceği açıkça gösterilsin." Emrin kökeni (D1 planlamasının yazdığı "bu emir şu kalem için açıldı" bağı) `stk2_uretim_koken_v`'den okunur
+// ve emrin başlığında gösterilir. Köken TAHSİS DEĞİLDİR: mal kendiliğinden siparişe ayrılmaz. Son adımda sağlam mamul girerken kutu
+// varsayılan KAPALI; işaretlenirse kalem + depo + miktar açıkça seçilir ve gönderim `stk2_teslim_al_ayir` olur (teslim + AYR tek işlem;
+// biri reddedilirse ikisi de yazılmaz). Sınırlar (bu teslimde o depoya giren mamul, siparişin açık ihtiyacı) ekranda ÖN BİLGİ; karar
+// sunucunun (M2612 / M2613 / M2611). Ayırma yetkisi (stok · ayirma) yoksa kutu kapalı — teslim yetkisi ayırma vermez (sunucu da 42501).
+// Köken paketi kurulu değilse (görünüm yok) bölüm hiç çizilmez; teslim bugünkü yoldan (stk2_teslim_al) gider.
 
 const STK2_TESLIM_SATIR_TUR = { ust: "ayrılandan verildi", ust_fazla: "FAZLA (serbestten)", akt_giris: "aktarımla geldi", tuketim: "tüketim", fire: "fire", iade: "iade", akt_cikis: "aktarımla gitti" };
 const STK2_TESLIM_FIS_AD = { TUK: "Tüketim (TÜK)", IAD: "İade (İAD)", MAM: "Mamul girişi (MAM)" };
@@ -64,7 +73,7 @@ const stk2FireNedenSorunu = (ad, nedenler) => (nedenler && !nedenler.length
   ? `${ad}: fire nedeni seçilemez — etkin «Üretim firesi» nedeni yok (Stok › Tanımlar › Stok fişi nedenleri)`
   : `${ad}: fire nedeni seçilmeli (Tanımlar'daki üretim firesi nedenlerinden)`);
 
-function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabilir, formSifir, gonder, setIleti, yenile, setYenile }) {
+function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, ayirmaYetkili, yazilabilir, formSifir, gonder, setIleti, yenile, setYenile }) {
   const [liste, setListe] = useState(null);
   const [cariAd, setCariAd] = useState({});
   const [secili, setSecili] = useState("");
@@ -104,6 +113,13 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
   const [sonBelgeler, setSonBelgeler] = useState(null);
   const [acikBelge, setAcikBelge] = useState("");
   const [belgeDetay, setBelgeDetay] = useState(null);
+  // K-3 kaynak sipariş: köken satırları (null: paket yok / okunamadı → bölüm yok), kalemin satış ihtiyacı (ön bilgi) ve açık seçim.
+  const [koken, setKoken] = useState(null);
+  const [kokenIh, setKokenIh] = useState({});         // kalem_id → {id, varyant_id, miktar, ayrilan, eksik} (ihtiyaç açılmadıysa yok)
+  const [ayirSec, setAyirSec] = useState(false);
+  const [ayirKalem, setAyirKalem] = useState("");
+  const [ayirDepo, setAyirDepo] = useState("");
+  const [ayirMiktar, setAyirMiktar] = useState("");
 
   const tumProsesler = [...(((tanimlar && tanimlar.prosesler) || [])), ...(((tanimlar && tanimlar.araProsesler) || []))];
   const prosesAd = (id) => (tumProsesler.find((p) => p && p.id === id) || {}).ad || id;
@@ -143,7 +159,7 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
 
   // ── Seçili üretim ──
   const uretimOku = useCallback(async (id, urunId) => {
-    if (!id) { setAdimlar([]); setAtamalar([]); setIslemler([]); setIslemFis([]); setBedenler([]); setAdaylar([]); setTelafiler([]); return; }
+    if (!id) { setAdimlar([]); setAtamalar([]); setIslemler([]); setIslemFis([]); setBedenler([]); setAdaylar([]); setTelafiler([]); setKoken(null); setKokenIh({}); return; }
     try {
       const [a, t, e, f, r, ad, tl, hd, ma] = await Promise.all([
         stk2Oku(`stk2_uretim_adim_v?uretim_id=eq.${stk2Q(id)}&select=adim_id,sira,proses_id,ara_proses,malzemesiz,uretim_adedi,verilen,teslim_alinan,hurda,acik_kalan&order=sira`),
@@ -159,6 +175,13 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
       setAdimlar(a); setAtamalar(t); setIslemler(e); setIslemFis(f); setBedenler((r[0] && r[0].bedenler) || []); setAdaylar(ad); setTelafiler(tl);
       setDurumlar(hd); setMamulAyar(ma[0] || null);
     } catch (x) { setIleti({ tur: "ret", metin: `Üretim okunamadı: ${String(x.message || x).slice(0, 160)}` }); }
+    // Köken AYRI okunur: paket (M10) kurulu değilse görünüm yoktur — teslimin kendisi bundan etkilenmesin.
+    try {
+      const kk = await stk2Oku(`stk2_uretim_koken_v?uretim_id=eq.${stk2Q(id)}&iptal=is.false&select=kalem_id,siparis_id,siparis_no,urun_ad,renk,beden,miktar&order=kalem_id`);
+      const kIds = kk.map((x) => x.kalem_id);
+      const ih = kIds.length ? await stk2Oku(`stk2_ihtiyac_v?sahip_tur=eq.satis_kalem&sahip_id=in.(${kIds.map(stk2Q).join(",")})&iptal=is.false&select=id,sahip_id,varyant_id,miktar,ayrilan,eksik`) : [];
+      setKoken(kk); setKokenIh(Object.fromEntries(ih.map((x) => [x.sahip_id, x])));
+    } catch (x) { setKoken(null); setKokenIh({}); if (!stk2KuruluDegilMi(x)) setIleti({ tur: "ret", metin: `Kaynak sipariş bilgisi okunamadı: ${String(x.message || x).slice(0, 160)}` }); }
   }, []); // eslint-disable-line
   useEffect(() => { uretimOku(secili, u && u.urun_id); }, [secili, u && u.urun_id, yenile]); // eslint-disable-line
 
@@ -185,6 +208,7 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
   const formuSifirla = () => {
     setSaglam({}); setHurda({}); setVaryant({}); setMDepo({}); setFire({}); setFireNeden({}); setFireAcik({}); setTuk({}); setTukGerekce({}); setIadeGeldi(false); setIade({});
     setHGerekce(""); setHDurum(""); setHKonum(""); setHAciklama(""); setAciklama(""); setOnizleme(null);
+    setAyirSec(false); setAyirKalem(""); setAyirDepo(""); setAyirMiktar("");
   };
   useEffect(() => { setAtamaId(""); formuSifirla(); setAcikBelge(""); setBelgeDetay(null); setSonBelgeler(null); }, [secili]);
   useEffect(() => { formuSifirla(); }, [atamaId]);
@@ -260,6 +284,30 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
     return { x, oneri, tk, tkHam, tkGecerli, tkFark, farkli, gerekce, fr, fn, fa, im, io, dusen, kalacak, yetmez: kalacak == null || negatif(kalacak) };
   });
 
+  // ── K-3: kaynak siparişe ayırma (ön bilgi; karar sunucunun) ──
+  const mamulGiriyor = !!(sonAdim && normalIs && toplamSaglam > 0);
+  const kokenVar = !!(koken && koken.length);
+  const ayirK = kokenVar ? (koken.length === 1 ? koken[0] : koken.find((x) => x.kalem_id === ayirKalem) || null) : null;
+  const ayirIh = ayirK ? kokenIh[ayirK.kalem_id] || null : null;
+  // Bu teslimde seçilen depoya giren sağlam mamul (kalemin ihtiyacı açıksa yalnız onun varyantı; açılmadıysa sunucu kalemden açar ve denetler).
+  const mamulDepolar = [...new Set(isBedenleri.filter((b) => Number(sg(b)) > 0).map((b) => mDepo[bAnahtar(b.olcu_id)]).filter(Boolean))];
+  const ayirD = mamulDepolar.length === 1 ? mamulDepolar[0] : ayirDepo;
+  const depoyaGiren = isBedenleri.filter((b) => Number(sg(b)) > 0 && mDepo[bAnahtar(b.olcu_id)] === ayirD && (!ayirIh || seciliVaryant(b) === ayirIh.varyant_id))
+    .reduce((t, b) => t + Number(sg(b)), 0);
+  const ayirSecili = !!(ayirSec && mamulGiriyor && kokenVar);
+  const ayirSorunlari = [];
+  if (ayirSecili) {
+    if (!ayirmaYetkili) ayirSorunlari.push("kaynak siparişe ayırma için stok · ayirma yetkisi gerekir (teslim yetkisi yetmez) — işareti kaldırın; mal serbest stoğa girer");
+    if (!ayirK) ayirSorunlari.push("ayrılacak sipariş kalemi seçilmeli");
+    if (!ayirD) ayirSorunlari.push("ayırmanın yapılacağı mamul deposu seçilmeli");
+    const m = nrm(ayirMiktar);
+    if (!/^\d+(\.\d{1,6})?$/.test(m) || !sifirdanBuyuk(m)) ayirSorunlari.push("ayrılacak miktar sıfırdan büyük sayı olmalı");
+    else {
+      if (Number(m) > depoyaGiren) ayirSorunlari.push(`ayrılacak (${m}) bu teslimde seçilen depoya giren mamulü (${depoyaGiren}) aşıyor`);
+      if (ayirIh && Number(m) > Number(ayirIh.eksik)) ayirSorunlari.push(`ayrılacak (${m}) siparişin açık ihtiyacını (${stk2Sayi(ayirIh.eksik)}) aşıyor — fazlası serbest stokta kalır, başka kaleme aktarılmaz`);
+    }
+  }
+
   const sorunlar = [];
   if (!yetkili) sorunlar.push("Teslim Al yetkisi yok (üretim · teslim_al)");
   if (!atama) sorunlar.push("iş seçilmedi");
@@ -303,6 +351,7 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
       if (sonAdim && normalIs && Number(sg(b)) > 0 && !mDepo[bAnahtar(b.olcu_id)]) sorunlar.push(`${b.olcu_ad}: mamulün gireceği depo seçilmeli`);
     });
   }
+  if (ayirSecili) sorunlar.push(...ayirSorunlari);
   const kapali = calisiyor || !yazilabilir || !yetkili || !u;
 
   const gonderTeslim = async () => {
@@ -341,15 +390,29 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
         p.mamul = Object.entries(m).map(([k, n]) => { const [v, d] = k.split("|"); return { varyant_id: v, depo_id: d, girilen_miktar: String(n) }; });
       }
       const kim = ustaEtiket(atama.personel_id), adimEt = `${atama.adim_sira}. ${prosesAd(atama.proses_id)}`;
-      const s = await gonder({ tur: "teslim_al", istek, govde: JSON.stringify({ p }), etiket: `${u.siparis_no || u.uretim_id} · ${adimEt} · ${kim}`, zaman: new Date().toISOString() });
+      // K-3: ayırma SEÇİLDİYSE teslim + AYR tek sunucu işlemi (iç istekler '<istek>/teslim', '<istek>/ayir'); seçilmediyse bugünkü yol.
+      let govdeP = p, tur = "teslim_al", ayirEt = "";
+      const ayirM = nrm(ayirMiktar);   // bekleme öncesi değer (ileti de gönderilen miktarı söyler)
+      if (ayirSecili) {
+        const teslim = { ...p };
+        delete teslim.istek;   // sarmalayıcı iç isteği kendisi kurar; teslim yükü kendi kimliğini taşırsa reddeder (M2012)
+        govdeP = { istek, teslim, ayir: { kalem_id: ayirK.kalem_id, depo_id: ayirD, miktar: Number(ayirM) } };
+        tur = "teslim_al_ayir";
+        ayirEt = ` · ${stk2Sayi(ayirM)} → ${ayirK.siparis_no || ayirK.siparis_id}`;
+      }
+      const s = await gonder({ tur, istek, govde: JSON.stringify({ p: govdeP }), etiket: `${u.siparis_no || u.uretim_id} · ${adimEt} · ${kim}${ayirEt}`, zaman: new Date().toISOString() });
       if (s.ok) {
-        const r = s.r || {};
+        const ra = s.r || {};
+        const r = tur === "teslim_al_ayir" ? ra.teslim || {} : ra;
         const fl = Array.isArray(r.fisler) ? r.fisler : [];
         setSonBelgeler({ islem_id: r.islem_id, fisler: fl });
         const kalanUsta = satirlar.filter((x) => !negatif(x.kalacak) && x.kalacak !== "0").length;
         setIleti({ tur: "ok", metin: `Teslim alındı: ${kim} · ${adimEt} · sağlam ${toplamSaglam}${toplamHurda ? ` · hurda ${toplamHurda}` : ""} · işlem ${r.islem_id || "—"} · `
           + `${fl.length ? `bağlı belgeler ${fl.map((f) => f.no).join(", ")}` : "fiş yazılmadı (malzemesiz / tüketimsiz)"}.`
-          + `${kalanUsta ? " Kalan malzeme ustada kaldı." : ""}` });
+          + `${kalanUsta ? " Kalan malzeme ustada kaldı." : ""}`
+          + (tur === "teslim_al_ayir"
+            ? ` Kaynak siparişe ayrıldı: ${stk2Sayi(ayirM)} (${ayirK.siparis_no || ayirK.siparis_id}${ra.ayir && ra.ayir.no ? ` · ${ra.ayir.no}` : ""}); kalan sağlam serbest stokta.`
+            : mamulGiriyor ? ` Mamul SERBEST stoğa girdi${kokenVar ? " (kaynak siparişe ayrılmadı)" : ""}.` : "") });
         formuSifirla();
         if (r.fis_id) { setAcikBelge(r.fis_id); belgeAc(r.fis_id); }
         setYenile((n) => n + 1);
@@ -406,6 +469,18 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
       {u && (
         <div style={stk2Kutu} data-stk2-teslim-isler={u.uretim_id}>
           <div style={{ fontWeight: 700, marginBottom: 6 }}>Üretim {u.siparis_no || u.uretim_id} — işler ve teslim belgeleri</div>
+          {koken && (
+            <div data-stk2-teslim-koken={koken.length ? koken.map((x) => x.kalem_id).join(",") : "yok"} style={{ fontSize: 12, marginBottom: 6 }}>
+              {koken.length
+                ? <>Kaynak sipariş: {koken.map((x) => (
+                  <span key={x.kalem_id} data-stk2-teslim-koken-kalem={x.kalem_id} style={{ marginRight: 10 }}>
+                    <b>{x.siparis_no || x.siparis_id}</b> · {x.urun_ad || "?"} / {x.renk || "Renksiz"}{x.beden ? ` / ${x.beden}` : ""} · planlanan {stk2Sayi(x.miktar)}
+                    {kokenIh[x.kalem_id] ? ` · ayrılmış ${stk2Sayi(kokenIh[x.kalem_id].ayrilan)} / açık ${stk2Sayi(kokenIh[x.kalem_id].eksik)}` : " · siparişe henüz ayırma yok"}
+                  </span>))}
+                  <span style={{ color: "var(--erp-idle)" }}>(bu bağ ayırma değildir — mal siparişe yalnız açıkça ayrılınca ayrılır)</span></>
+                : <span style={{ color: "var(--erp-idle)" }}>Kaynak sipariş yok — bu emir bir sipariş kalemi için açılmadı; mamulü serbest stoğa girer.</span>}
+            </div>
+          )}
           {!atamalar.length && <div style={{ color: "var(--erp-idle)" }}>Henüz iş verilmedi.</div>}
           {atamalar.length > 0 && (
             <table style={{ borderCollapse: "collapse", width: "100%" }}>
@@ -530,6 +605,61 @@ function Stk2TeslimAl({ urunler, tanimlar, depolar, birimler, yetkili, yazilabil
           </table>
           {!isBedenleri.length && <div style={{ fontSize: 12, color: "var(--erp-danger)" }} data-stk2-teslim-bedensiz="1">Üretimin sabit kopyasında beden yok — teslim yapılamaz (denetim çalıştırın).</div>}
           <div style={{ fontSize: 12, marginBottom: 8 }} data-stk2-teslim-toplam={`${toplamSaglam}+${toplamHurda}`}>Bu teslim: sağlam {toplamSaglam} + hurda {toplamHurda} = işlenen {islenen}; açık kalan {stk2Sayi(atama.acik_kalan)} → teslimden sonra {Math.max(Number(atama.acik_kalan) - islenen, 0)}.</div>
+
+          {mamulGiriyor && koken && (
+            <div data-stk2-teslim-ayir-bolum={kokenVar ? (ayirSecili ? "secili" : "secilmedi") : "kokensiz"} style={{ marginBottom: 8, padding: 8, border: "1px solid var(--erp-line)", borderRadius: "var(--erp-r-md)" }}>
+              {!kokenVar && <div data-stk2-teslim-serbest="kokensiz">Mamul ({toplamSaglam}) <b>SERBEST stoğa</b> girer — emrin kaynak siparişi yok.</div>}
+              {kokenVar && (
+                <>
+                  <label style={{ display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 700 }}>
+                    <input type="checkbox" data-stk2-teslim-ayir="1" checked={ayirSec} disabled={!ayirmaYetkili}
+                      onChange={(e) => {
+                        const ac = e.target.checked;
+                        setAyirSec(ac);
+                        // Açılınca miktar önerisi: bu teslimde depoya giren ile açık ihtiyacın küçüğü (görünür ve değiştirilebilir; kutu açık seçimdir).
+                        if (ac && !ayirMiktar && ayirIh && depoyaGiren > 0) setAyirMiktar(String(Math.min(depoyaGiren, Number(ayirIh.eksik)) || ""));
+                      }} />
+                    Bu miktarı kaynak siparişe ayır
+                  </label>
+                  {!ayirmaYetkili && <div data-stk2-teslim-ayir-yetki="yok" style={{ fontSize: 11, color: "var(--erp-idle)" }}>Ayırma yetkiniz yok (stok · ayirma) — teslim yetkisi ayırma vermez. Mal serbest stoğa girer; ayırmayı yetkili kişi Satış › Ayırma'dan yapar.</div>}
+                  {!ayirSecili && (
+                    <div data-stk2-teslim-serbest="secilmedi" style={{ fontSize: 12, marginTop: 4 }}>
+                      Seçilmedi: bu teslimdeki {toplamSaglam} sağlam mamul <b>SERBEST stoğa</b> girer, siparişe ayrılmaz (sonradan Satış › Ayırma ile ayrılabilir).
+                    </div>
+                  )}
+                  {ayirSecili && (
+                    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end", marginTop: 6, fontSize: 12 }}>
+                      {koken.length > 1 && (
+                        <label style={{ display: "grid", gap: 2 }}>Sipariş kalemi
+                          <select data-stk2-teslim-ayir-kalem="1" value={ayirKalem} onChange={(e) => setAyirKalem(e.target.value)} style={{ padding: 3 }}>
+                            <option value="">Seçin…</option>
+                            {koken.map((x) => <option key={x.kalem_id} value={x.kalem_id}>{x.siparis_no || x.siparis_id} · {x.renk || ""}{x.beden ? ` / ${x.beden}` : ""}</option>)}
+                          </select>
+                        </label>
+                      )}
+                      {mamulDepolar.length > 1 && (
+                        <label style={{ display: "grid", gap: 2 }}>Depo
+                          <select data-stk2-teslim-ayir-depo="1" value={ayirDepo} onChange={(e) => setAyirDepo(e.target.value)} style={{ padding: 3 }}>
+                            <option value="">Seçin…</option>
+                            {mamulDepolar.map((d) => <option key={d} value={d}>{depoAd(d)}</option>)}
+                          </select>
+                        </label>
+                      )}
+                      <label style={{ display: "grid", gap: 2 }}>Ayrılacak miktar
+                        <input data-stk2-teslim-ayir-miktar="1" inputMode="decimal" value={ayirMiktar} onChange={(e) => setAyirMiktar(e.target.value)} style={{ width: 80, padding: 3 }} />
+                      </label>
+                      <div data-stk2-teslim-ayir-sinir={`${depoyaGiren}|${ayirIh ? String(ayirIh.eksik) : "?"}`} style={{ color: "var(--erp-text-2)" }}>
+                        {ayirK ? <>→ <b>{ayirK.siparis_no || ayirK.siparis_id}</b> ({ayirK.renk || ""}{ayirK.beden ? ` / ${ayirK.beden}` : ""}) · </> : null}
+                        {ayirD ? `${depoAd(ayirD)}'ya bu teslimde giren ${depoyaGiren}` : "depo seçilmedi"}
+                        {ayirIh ? ` · siparişin açık ihtiyacı ${stk2Sayi(ayirIh.eksik)}` : " · siparişin ihtiyacı ilk ayırmada açılır (sunucu denetler)"}.
+                        {" "}Ayrılmayan sağlam serbest stokta kalır; başka kaleme aktarılmaz. Teslim ve ayırma tek işlemdir — ayırma reddedilirse teslim de yazılmaz.
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           {toplamHurda > 0 && (
             <div data-stk2-teslim-hurda-form="1" style={{ marginBottom: 8, padding: 8, border: "1px solid var(--erp-wait)", borderRadius: "var(--erp-r-md)" }}>

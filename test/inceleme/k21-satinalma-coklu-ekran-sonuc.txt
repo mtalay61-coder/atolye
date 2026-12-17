@@ -1,4 +1,4 @@
-# K21 — B-1b ekran ölçümü (alış fiyatı yok/0/pozitif, çok kalemli planlama, paket yok, ağ / yanıt kaybı, liste ve yazdırma); uygulama 1.744.951; taban taze kur.sh
+# K21 — B-1b ekran ölçümü (alış fiyatı yok/0/pozitif, çok kalemli planlama, paket yok, ağ / yanıt kaybı, liste ve yazdırma); uygulama 1.744.952; taban taze kur.sh
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H ürün alış fiyatları sunucuda: yok=NULL, sif=0, poz=25.5] "u-ham=5,u-mix=12,u-poz=25.5,u-sif=0,u-yok=null"
   · [H varyant sayısı] 10
@@ -14,7 +14,7 @@
 
 ■ L · Alış Siparişi listesi (330): fiyatı eksik alış 'fiyat eksik', 0 ve 25,5 rakam
   · [L listedeki satırlar / sekmeler] {"satir":["SS-A(gizli)","SS-B(gizli)","SS-C(gizli)","SS-D(gizli)","SS-E(gizli)","ALS-1003","ALS-1002","ALS-1001"],"dugme":["Tümü (3)"],"pencere":0}
-  · [L satırlar (eksik / 0 / 25,5)] ["K21 Tedarikçi ALS-1001 1 not 17.12.2026 14:11 Satış: SS-A Rezerve: SS-A 1 kalem · 10 adet Teslim: — Bekliyor fiyat eksik","K21 Tedarikçi ALS-1002 1 not 17.12.2026 14:11 Satış: SS-A Rezerve: SS-A 1 kalem · 5 adet Teslim: — Bekliyor 0 ₺","K21 Tedarikçi ALS-1003 1 not 17.12.2026 14:11 Satış: SS-A Rezerve: SS-A 1 kalem · 12 adet Teslim: — Bekliyor 306 ₺"]
+  · [L satırlar (eksik / 0 / 25,5)] ["K21 Tedarikçi ALS-1001 1 not 17.12.2026 16:55 Satış: SS-A Rezerve: SS-A 1 kalem · 10 adet Teslim: — Bekliyor fiyat eksik","K21 Tedarikçi ALS-1002 1 not 17.12.2026 16:55 Satış: SS-A Rezerve: SS-A 1 kalem · 5 adet Teslim: — Bekliyor 0 ₺","K21 Tedarikçi ALS-1003 1 not 17.12.2026 16:55 Satış: SS-A Rezerve: SS-A 1 kalem · 12 adet Teslim: — Bekliyor 306 ₺"]
   ✓ [L fiyatı eksik alış satırı: 'fiyat eksik', 0,00 yok, NaN yok] [true,false,false]
   ✓ [L açık 0 alış satırı: 'fiyat eksik' YOK, '0 ₺' (gerçek sıfır)] [false,true]
   ✓ [L 25,5 alış satırı: 12 × 25,5 = '306 ₺', 'fiyat eksik' yok] [true,false]
@@ -60,24 +60,23 @@
   ✓ [C2 fiyatlar: 25.5 / NULL] "ALS-n|u-poz:41×9@25.5 ; ALS-n|u-yok:40×1@null"
   ✓ [C2 ekran güncellendi: bekleyen satır kalmadı (toplu çubuk yok)] 0
 
-■ D-a · SS-D tek Onayla: Siyah → Üretim, Kırmızı → Alış Siparişi (GERÇEK sunucu: D1'de siparişe bağlı üretim M2130 ile reddedilir)
+■ D-a · SS-D tek Onayla: Siyah → Üretim, Kırmızı → Alış Siparişi; satın alma paketi YOK → D1 tek işlem bütünüyle reddedilir (K-4)
   ✓ [D iki renk satırı seçicisi var] [true,true]
   ✓ [D satır tedarikçi seçicisi var] true
-  · [D-a ileti] "Üretim açma yapılmadı — Eski yol kapalı: açık dönem D1 (yeni model). Üretimin rezervasyon bağı eski yoldan eklenemez — kayıt yapılmadı (yeni modelde ayırma tahsis kaydıyla yapılır) [M2130]. Hiçbir kayıt değişmedi."
-  ✓ [D-a ileti: üretim yapılmadı (M2130), 'KAYDEDİLDİ' YOK] [true,true,false]
-  ✓ [D-a satın alma HİÇ gönderilmedi; sunucuda hiçbir şey yazılmadı] [0,0,"d-siyah:4|-,d-kirmizi:5|-","0"]
+  · [D-a ileti] "Üretim + satın alma (tek işlem) yapılmadı — sunucuda plan kaydı paketi (M10: siparis_uretim_planla ve içinden çağrılan M7b2b: satinalma_planla) kurulu değil. Planlama yalnız bu tek işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin. Aynı onaydaki satın alma da yazılmadı."
+  ✓ [D-a ileti: tek işlem yapılmadı + satın alma da yazılmadı; 'KAYDEDİLDİ' YOK] [true,true,false]
+  ✓ [D-a sunucuda hiçbir şey yazılmadı (üretim, köken, alış, bağ, pln_istek)] [0,"","d-siyah:4|-,d-kirmizi:5|-","0",0,0]
   ✓ [D-a form korundu (iki seçim de duruyor)] ["Siyah=Uretim","Kırmızı=Satınalma"]
 
-■ D-b · aynı form; ÜRETİM YANITI TAKLİT (sunucuda üretim yok), satın alma paketi YOK → üretim 'kaydedildi', satın alma reddedildi dalı
-  · [D-b ileti] "Üretime planlanan 1 kalem KAYDEDİLDİ. Satın alma planlama yapılmadı — sunucuda plan kaydı paketi (M7b2b: satinalma_planla) kurulu değil. Planlama yalnız bu tek işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin. Bu onaydaki 1 kalemin (Kırmızı 40 × 5) hiçbiri planlanmadı."
-  ✓ [D-b ileti: 'Üretime planlanan 1 kalem KAYDEDİLDİ' + paket kurulu değil + Kırmızı 40 × 5 planlanmadı] [true,true,true]
-  ✓ [D-b sunucu: alış yok (satın alma reddedildi)] "0"
-  · [D-b form (kalan tip seçicileri)] ["Kırmızı=Satınalma"]
-  ✓ [D-b formda yalnız Kırmızı (Alış Siparişi) kaldı] true
-  · [D-b yeniden Onayla iletisi] "ALS-1010 alış siparişi oluşturuldu (1 kalem)"
-  ✓ [D-b yeniden: yalnız satın alma gönderildi (üretim çağrısı yok) → alış +1 (Kırmızı 5, fiyat 12)] [1,"1","ALS-n|u-mix:40×5@12","d-siyah:4|-,d-kirmizi:5|Satınalma"]
-  · [D üretim çağrıları (gerçek / taklit) — sunucuda üretim sayısı farkı] [1,1,0]
-  · [ağ yazma hataları (4xx/5xx)] ["404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","403 HEAD cari_hareketleri {\"code\":\"42501\",\"message\":\"permission denied for table car_hareket\",\"details\":null,\"hint\":null}","404 POST rpc/satinalma_planla {\"code\":\"42883\",\"message\":\"function public.satinalma_planla(p => jsonb) does not exist\",\"details\":null,\"hint\":\"No functi","400 POST rpc/uretim_planla {\"code\":\"M2130\",\"message\":\"Eski yol kapalı: açık dönem D1 (yeni model). Üretimin rezervasyon bağı eski yoldan eklenemez ","404 POST rpc/satinalma_planla {\"code\":\"42883\",\"message\":\"function public.satinalma_planla(p => jsonb) does not exist\",\"details\":null,\"hint\":\"No functi"]
+■ D-b · paket geri; aynı form tek Onayla → üretim + köken + alış AYNI sunucu işleminde
+  · [D-b ileti] "10001 üretim siparişi oluşturuldu + ALS-1010 alış siparişi (aynı işlem). Mal siparişe kendiliğinden ayrılmaz — teslimde «kaynak siparişe ayır» ile ayrılır."
+  ✓ [D-b ileti: üretim + alış (aynı işlem) + ayırma kendiliğinden değil] [true,true,true]
+  ✓ [D-b sunucu: 1 üretim (rezervasyon bağı BOŞ), köken d-siyah 4, alış Kırmızı 5 @12, bağlar Üretim / Satınalma] [1,"0","d-siyah:ss-d:4","1","ALS-n|u-mix:40×5@12","d-siyah:4|Üretim,d-kirmizi:5|Satınalma"]
+  ✓ [D-b tek istemci isteği: siparis_uretim_planla +1] 1
+  · [D-b satinalma_planla pln_istek farkı (alt işlem kendi '/satinalma' iç isteğini yazar mı)] 1
+  ✓ [D-b eski rezervasyon tablosuna yazılmadı] "0"
+  ✓ [D-b form temizlendi (seçici kalmadı ya da hepsi boş)] []
+  · [ağ yazma hataları (4xx/5xx)] ["404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","403 HEAD cari_hareketleri {\"code\":\"42501\",\"message\":\"permission denied for table car_hareket\",\"details\":null,\"hint\":null}","404 POST rpc/satinalma_planla {\"code\":\"42883\",\"message\":\"function public.satinalma_planla(p => jsonb) does not exist\",\"details\":null,\"hint\":\"No functi","404 POST rpc/siparis_uretim_planla {\"code\":\"42883\",\"message\":\"function public.satinalma_planla(jsonb) does not exist\",\"details\":null,\"hint\":\"No function ma"]
   ✓ [sayfa hatası yok] []
 
-# özet: geçen 39 · kalan 0
+# özet: geçen 40 · kalan 0

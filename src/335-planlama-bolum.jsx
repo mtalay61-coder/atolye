@@ -650,6 +650,14 @@ function PlanlamaSatiri({ grup, siparis, stok, cariler, tumSiparisler, uretimSip
                 const secilenCariId = cariId;
                 // Reçete onay kapısı (v1.634.0) reddederse hiçbir şey yapılmaz: satın alma yarısı da açılmasın,
                 // girilen miktarlar kalsın.
+                // D1 KARIŞIK ONAY TEK İŞLEM (K-4, 1.744.952, M10): yeni model açıkken üretim + satın alma AYNI sunucu işleminde yazılır — biri
+                // reddedilirse ikisi de yazılmaz; reddedilirse (false) bütün seçimler ve tedarikçi formda kalır.
+                if (uretimGirdileri.length > 0 && satinalmaGirdileri.length > 0 && supabaseAcikMi() && eskiYolD1Kapali()) {
+                  if ((await onPlanlaUretim(siparis.id, uretimGirdileri, { satinalma: { girdiler: satinalmaGirdileri, cariId: secilenCariId } })) === false) return;
+                  setKalemTipleri({}); setMiktarlar({}); setCariId("");
+                  if (sonrasindaYonlendir) sonrasindaYonlendir("Uretim");
+                  return;
+                }
                 if (uretimGirdileri.length > 0 && (await onPlanlaUretim(siparis.id, uretimGirdileri)) === false) return;
                 // B-1 (v1.744.949): satın alma da sunucuda tek işlem; reddedilirse (false) girilen miktarlar ve tedarikçi kalır.
                 // B-1b (v1.744.950): İKİ AYRI ÇAĞRI — üretim yazıldıktan sonra satın alma reddedilirse ileti üretim yarısının KAYDEDİLDİĞİNİ söyler

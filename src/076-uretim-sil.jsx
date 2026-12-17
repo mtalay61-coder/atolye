@@ -89,7 +89,20 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
   // silinmiş üretim / öksüz rezervasyon) ve hareketsiz üretimin silinmesi rezervasyonu hiç temizlemiyordu. Paket yoksa ya da sunucu
   // reddederse (bayat ekran KR131, görünmeyen hareket KR010…) HİÇBİR şey değişmez; eski parçalı yola dönülmez.
   const planGeriAlSunucuda = supabaseAcikMi();
+  // D1 (1.744.952, M10): sipariş kaleminden planlanmış (köken bağlı) emrin planı `siparis_uretim_plan_geri_al` ile geri alınır — köken iptal +
+  // emir silme + kalem bağı temizliği TEK işlem. Yalnız başlamamış emir (yeni modelde başlatılmış / iş verilmiş → M2605, önce üretim geri
+  // alınır). Bölünmüş kalemler BİRLEŞTİRİLMEZ (seçim: sunucu birleştirmez, ekran da birleştirmez — kalan parça ayrı kalem olarak durur).
+  // Paket yoksa açık iletiyle durur; eski yol (174) D1'de zaten reddedilirdi.
+  const d1KokenPlani = eskiYolD1Kapali() && (siparisler || []).some((s) => (s.kalemler || []).some((k) => k.planlama && k.planlama.tip === "Üretim" && k.planlama.referansNo === siparis.siparisNo));
   const planGeriAlGonder = async (sonrakiSiparisler, stokIdler, cariIdler) => {
+    if (d1KokenPlani) {
+      const onceSiparisler = siparisler;   // fark bekleme ÖNCESİ fotoğraftan (eski yolla aynı: planKalemFarki tek fotoğraf), uygulama güncel listeye
+      const r = await siparisUretimPlanGeriAlGonder({ istek: uid("pgal"), uretimId });
+      const temiz = new Set(r.kalemler || []);
+      const sonraki = (onceSiparisler || []).map((s) => ((s.kalemler || []).some((k) => temiz.has(k.id))
+        ? { ...s, kalemler: s.kalemler.map((k) => (temiz.has(k.id) ? { ...k, planlama: null } : k)) } : s));
+      return { r: { ...r, rezSilinen: [], fisler: [] }, fark: planKalemFarki(onceSiparisler, sonraki) };
+    }
     const fark = planKalemFarki(siparisler, sonrakiSiparisler);
     const r = await uretimPlanGeriAlGonder({ istek: uid("pgal"), id: uretimId, uretimNo: siparis.siparisNo, sebep: `Üretim ${siparis.siparisNo} silindi`,
       stokIdler, cariIdler, kalemOnce: fark.kalemOnce, kalemSatirlari: fark.kalemSatirlari, kalemSil: fark.kalemSil });

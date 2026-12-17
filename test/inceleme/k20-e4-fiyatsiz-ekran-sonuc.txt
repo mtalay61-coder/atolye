@@ -1,4 +1,4 @@
-# K20 — E-4 kalan ekran ölçümü (fiyatsız yeni kalem + satın alma planlaması); uygulama 1.744.951; taban taze kur.sh (HTTPS TEST_KOK)
+# K20 — E-4 kalan ekran ölçümü (fiyatsız yeni kalem + satın alma planlaması); uygulama 1.744.952; taban taze kur.sh (HTTPS TEST_KOK)
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H 'siparis' mali gizlilik bayrağı açık (kur.sh)] "t"
   ✓ [H tohum kalemler] "40:10|71717.17,41:10|72727.27"
@@ -46,7 +46,7 @@
   ✓ [P ALS: tedarikçi, kalem 40 × 4, fiyat NULL (ürün alış fiyatı / 0 değil)] "ALS-n|c-ted|Bekliyor|40:4|null"
   ✓ [P satış kalemi bölündü: 40 planlanan 4 + kalan 6, İKİSİNDE de fiyat aynen; ötekiler aynen] "40:4|71717.17|Satınalma,40:6|71717.17,41:10|72727.27,42:3|null,43:5|null"
   ✓ [P KR168 yok] []
-  · [P yazma hataları (4xx/5xx, GET dışı)] ["404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","403 HEAD cari_hareketleri {\"code\":\"42501\",\"message\":\"permission denied for table car_hareket\",\"details\":null,\"hint\":null}","400 PATCH tanimlar {\"code\":\"KR040\",\"message\":\"Bu değişiklik için yetkiniz yok: birimler listesine ekleme (gereken: tanımlar: düzenleme). Hiçbir şey kaydedilmed"]
+  · [P yazma hataları (4xx/5xx, GET dışı)] ["404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","400 PATCH tanimlar {\"code\":\"KR040\",\"message\":\"Bu değişiklik için yetkiniz yok: birimler listesine ekleme (gereken: tanımlar: düzenleme). Hiçbir şey kaydedilmed","403 HEAD cari_hareketleri {\"code\":\"42501\",\"message\":\"permission denied for table car_hareket\",\"details\":null,\"hint\":null}"]
   ✓ [P cg satış kartı (sonra): gizli fiyat tohumu yok] []
   ✓ [P cg satış kartı (sonra): NaN / undefined yok] false
   ✓ [P cg satış kartı (sonra): "gizli" yazıyor] true

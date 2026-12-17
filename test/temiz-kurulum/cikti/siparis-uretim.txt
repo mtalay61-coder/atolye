@@ -1,4 +1,4 @@
-# M10 D1 sipariş → üretim akışı — uygulama sürümü 1.744.951; zincir stok-v2/temiz-kurulum/kur.sh
+# M10 D1 sipariş → üretim akışı — uygulama sürümü 1.744.952; zincir stok-v2/temiz-kurulum/kur.sh
 # taban: taze kurulum (kur.sh)
 GEÇTİ H-0 hazırlık: 7 dar kullanıcı, mamul + hammadde, üç depo, satış siparişi SS-1 (8 kalem), deri 100 m, Depo İki'de mamul 8, onaylı reçete
 GEÇTİ P-1 D1 planlama kabul: emir 10 açıldı, rezervasyon bağı BOŞ (M2130 yok), köken satırı (ur-1 ← sk-1, 10, sahibi planlayan), kalem bağı gerçek numarayla, eski rezervasyon defterine satır YOK — kabul · emir {"siparis_no":"1","rez":null,"adet":"10","asama":"Planlandı"} · köken {"uretim_id":"ur-1","siparis_id":"ss-1","m":"10","kullanici":"00000000-0000-4000-8000-846a7ffa0fc1"} · kalem bağı {"tip":"Üretim","referansNo":"1"}
@@ -13,6 +13,7 @@ GEÇTİ P-9 satış ihtiyacı açık (eşlenmiş) kalem BÖLÜNEREK planlanamaz 
 GEÇTİ P-10 karışık onay, satın alma parçası reddedildi (cari tedarikçi değil → KR132): üretim emri / köken / alış siparişi HİÇBİRİ yazılmadı — ret KR132 KR132: Seçilen cari etkin bir tedarikçi değil (Sınama Müşteri) — hiçbir kayıt değişmedi
 GEÇTİ P-11 karışık onay kabul: üretim emri (sk-m 8) + köken + alış siparişi (sk-s 4) TEK işlemde; sonuçta ikisi de — kabul · sk-s {"tip":"Satınalma","referansNo":"ALS-1001"}
 GEÇTİ P-12 karışık onay yeniden deneme: kayıtlı sonuç, ikinci alış / emir yok — kabul
+GEÇTİ P-13 aynı seçim YENİ istek kimliğiyle (sonuç bilinmeden yeniden onay): KR131 — ikinci emir / köken / alış YOK — ret KR131 KR131: Kalemin planlaması başka cihazda değişmiş (kalem sk-m: bu ekranda planlanmamış, sunucuda 3) — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi
 GEÇTİ G-0 sk-g 100 çift planlandı (ur-g) — kabul
 GEÇTİ G-1 örnek 1: planlı kalem 100 → 60 (40 fazla üretim olurdu) → KR144, kalem aynı — ret KR144 KR144: Planlı kalemin miktarı / ürünü / rengi / bedeni değiştirilemez — kalem sk-g, üretim emri 4 bu kalem için 100 adet açıldı (sipariş kökeni). Önce planı geri alın, sonra değiştirip yeniden planlayın. Hiçbir kayıt değişmedi
 GEÇTİ G-2 örnek 2: beden 40 → 41 (emir 40 üretirken talep 41) → KR144, kalem aynı — ret KR144 KR144: Planlı kalemin miktarı / ürünü / rengi / bedeni değiştirilemez — kalem sk-g, üretim emri 4 bu kalem için 100 adet açıldı (sipariş kökeni). Önce planı geri alın, sonra değiştirip yeniden planlayın. Hiçbir kayıt değişmedi
@@ -40,7 +41,7 @@ GEÇTİ B-11 seçim YAPILMADAN teslim 2 (yalnız teslim yetkisi yeter): mal SERB
 GEÇTİ B-12 açık ihtiyaçtan (1) fazla ayırma (2) → M2613; fazlası serbestte kalmalı — teslim de YAZILMADI — ret M2613 M2613: Ayrılmak istenen (2) siparişin açık ihtiyacını (1) aşıyor — fazlası serbest stokta kalmalı; başka kaleme aktarılmaz. Teslim de yazılmadı
 GEÇTİ B-13 son teslim 2, yalnız açık 1 ayrıldı: mamul 10, ayrılmış 7; FAZLA ÜRETİM (1 + önceki 2 = 3) serbest stokta; sk-1 10/10/0 — kabul · {"mamul":"10","ayrDM":"7","ayrTop":"15","ihS":"10/10/0","mam":"3","tesIst":"3"}
 GEÇTİ B-14 ÇİFT SAYIM YOK: sk-1 ihtiyacına ayrılan toplam = 10 = ihtiyaç (köken 10 ayrıca sayılmadı); başka kaleme ayırma yok — {"tah":"10","baska":0,"koken":"10"}
-GEÇTİ Z-1 ayırma dururken B-7 teslimi geri alınamaz (ayrılmış mal stoktan düşerdi) — ret, durum aynı — ret M2250 Üretim işlemi (teslim_al uis-279434e3ac1c458cb87814948757bac3; fişler: TUK-261217000011, MAM-261217000012) geri alınamaz — engelleyen belgeler: bağlı fişlerle Mamul Depo deposuna giren vry-c99597e63b17434f8ea9ddb6ff31f26f sonra kullanıldı: 
+GEÇTİ Z-1 ayırma dururken B-7 teslimi geri alınamaz (ayrılmış mal stoktan düşerdi) — ret, durum aynı — ret M2250 Üretim işlemi (teslim_al uis-bacfe9be5bdb496ab45a143c2f1cac56; fişler: TUK-261217000011, MAM-261217000012) geri alınamaz — engelleyen belgeler: bağlı fişlerle Mamul Depo deposuna giren vry-3e47a5e543364711bbcd379b664c88e8 sonra kullanıldı: 
 GEÇTİ Z-2 önce B-7'nin ayırması (AYR 6) geri alındı: ayrılmış 1, sk-1 10/4/6 — kabul · {"mamul":"10","ayrDM":"1","ayrTop":"9","ihS":"10/4/6","mam":"3","tesIst":"3"}
 GEÇTİ Z-3 sonra B-7 teslimi geri alındı: mamul 4, ayrılmış 1 (B-13'ün ayırması duruyor) — kabul · {"mamul":"4","ayrDM":"1","ayrTop":"9","ihS":"10/4/6","mam":"2","tesIst":"3"}
 GEÇTİ R-1 başlamamış emrin planı geri alındı: köken iptal, emir silindi (silinen arşivinde), sk-k bağı temiz, bölünen sk-k2 duruyor — kabul · {"m":"20","planlama":null,"beden":"40","f":"250"}
@@ -50,4 +51,4 @@ GEÇTİ R-4 başlamış emrin planı geri alınamaz → M2605 (önce üretimi ge
 GEÇTİ R-5 eski (174) plan geri alma yolu köken bağlı emri silemez → M2607 (ya da 174'ün kendi reddi); emir duruyor — ret KR131 KR131: Üretim 4 için bu ekranda görünmeyen bağlı kalem var (kalem sk-g) — siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi
 GEÇTİ İ-1 planlama genel işlem izine düştü (uretim + siparis_kalemleri aynı iz satırında) — iz satırı 4
 GEÇTİ İ-2 sonda denetim görünümleri (stk2 / a2 / a5) 0 — 25 kural · sıfır dışı yok
-# SONUÇ: 49 geçti / 0 kaldı
+# SONUÇ: 50 geçti / 0 kaldı
