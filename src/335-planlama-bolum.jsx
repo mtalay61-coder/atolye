@@ -46,7 +46,7 @@ function SatinalmaBelirsizSerit({ onPlanlaSatinAlma }) {
 
 // SONUCU BELİRSİZ D1 ÜRETİM PLANI İSTEĞİ ŞERİDİ (1.744.953; kayıt 078 `uretimBelirsizOku`, 158 sahip kovası). Satın alma şeridiyle aynı ilke:
 // yalnız BU oturumun (firma + kullanıcı) kaydı; başkasınınki yalnız sayıyla; KENDİLİĞİNDEN GÖNDERMEZ; silme / vazgeç düğmesi YOK (kayıt yalnız
-// sunucunun kesin yanıtıyla kalkar). Tek eylem "Sonucu sunucudan öğren": aynı kimlik + aynı gövde — yazıldıysa ilk işlemin sonucu gelir.
+// sunucunun kesin yanıtıyla kalkar). Tek eylem (078 URETIM_BELIRSIZ_DUGME): aynı kimlik + aynı gövde yeniden gönderilir — yazıldıysa ilk işlemin sonucu gelir, ulaşmadıysa şimdi tamamlanır.
 function UretimPlanBelirsizSerit({ onPlanlaUretim }) {
   const [, setSayac] = useState(0);
   const [gonderiliyor, setGonderiliyor] = useState(false);
@@ -74,10 +74,11 @@ function UretimPlanBelirsizSerit({ onPlanlaUretim }) {
           Sunucuya bütünüyle yazıldı ya da hiç yazılmadı; bilinmiyor. Kendiliğinden gönderilmez. Çözülene kadar yeni üretim planlaması yapılmaz.{" "}
           <button type="button" data-uretim-belirsiz-gonder="1" disabled={gonderiliyor} onClick={gonder}
             style={{ marginLeft: 6, padding: "3px 10px", borderRadius: 6, cursor: gonderiliyor ? "wait" : "pointer" }}>
-            {gonderiliyor ? "Sorgulanıyor…" : "Sonucu sunucudan öğren"}
+            {gonderiliyor ? "Gönderiliyor…" : URETIM_BELIRSIZ_DUGME}
           </button>
-          <div style={{ fontSize: 11.5, opacity: 0.85 }}>Aynı istek kimliği ve aynı içerik gider: ilk gönderim yazıldıysa o sonuç getirilir (ikinci emir oluşmaz);
-            sunucuya hiç ulaşmadıysa bu onay şimdi yazılır ya da neden yazılamadığı söylenir.</div>
+          <div style={{ fontSize: 11.5, opacity: 0.85 }}>Bu bir sorgu değil, AYNI isteğin (aynı kimlik, aynı içerik) yeniden gönderimidir: ilk gönderim sunucuda
+            yazıldıysa o sonuç getirilir, ikinci emir oluşmaz; ilk gönderim sunucuya hiç ulaşmadıysa işlem bu istekle <b>şimdi tamamlanır</b> (ya da neden
+            yazılamadığı söylenir).</div>
         </div>
       )}
       {diger > 0 && (

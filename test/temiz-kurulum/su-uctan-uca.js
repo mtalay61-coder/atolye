@@ -6,13 +6,13 @@
 // işlemin sonucunu buldur; sayfa yenilemesinde belirsiz işlem kaybolmasın."
 // FİKSTÜR (sunucu işlevleriyle, oturumlu — ana veri): ürün / reçete (doğrulanmış, onaylı), deri 100 m, iki depo, usta, altı satış siparişi
 // (her biri tek eşlenmiş kalem). Bundan sonra zincirin HER ADIMI EKRANDAN (Ali = Yönetici); yalnız G-3'teki "başka cihaz" geri alması ve
-// G-4'ün hazırlığı sunucu işleviyle.
+// G-4'ün hazırlığı sunucu işleviyle. B: siparişe bağsız elle açılan emir (Üretim ekranı) yeni modelde başlatılır.
 //   Z  SS-1: Sipariş kartı › Tedarik Planlama › Üretime gönder → yenileme → Stok (yeni model) › Üretim: ayır + Üretime başlat → İşi Ver 10 →
 //      Teslim Al 6 + "kaynak siparişe ayır" 6 (tek işlem) → Satış sevki 6.
 //   G  Plan geri alma (Üretim kartı › sağ tık › "Planı geri al"): G-1 başlatılmış emir → M2605 iletisi; G-2 başlamamış emir → geri alındı;
 //      G-3 başka cihaz önce geri aldı (ekran bayat) → M2604 iletisi; G-4 sipariş kaydetme yetkisi olmayan kullanıcı → 42501 iletisi.
 //   Y  Sonucu belirsiz planlama (yanıt kaybı / istek kaybı): ileti BİLİNMİYOR, sahipli kalıcı kayıt + şerit; yenilemeden sonra da durur;
-//      başka planlama engellenir; "Sonucu sunucudan öğren" ilk isteğin sonucunu getirir (yazılmışsa ikinci emir yok; yazılmamışsa şimdi yazılır).
+//      başka planlama engellenir; şerit düğmesi «Aynı isteği gönder (sonucu getir ya da tamamla)» ilk isteğin sonucunu getirir (yazılmışsa ikinci emir yok) ya da ulaşmadıysa şimdi tamamlar.
 // Kullanım: cd test && node derle.js && node paket-test.js && cd .. && node test/temiz-kurulum/su-uctan-uca.js   (TK_UU_SABLON=<taban>: şablon)
 const fs = require("fs");
 const path = require("path");
@@ -338,9 +338,10 @@ async function main() {
     await O.modulAc(s, "Sipariş"); await bekle(s, 900);
     const istekY = await seritIstek();
     const anahtar = await s.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("stk2:uretim-plan-belirsiz@")));
-    ok("Y-1 yanıt kaybı (sunucu YAZDI, yanıt düştü): ileti «BİLİNMİYOR» + «Sonucu sunucudan öğren»; sunucuda 1 emir; sipariş listesinde şerit; kayıt sahipli anahtarda",
-      /BİLİNMİYOR/.test(tY1) && /Sonucu sunucudan öğren/.test(tY1) && (await emirler("sk-4")).length === 1 && !!istekY && anahtar.length === 1 && /@/.test(anahtar[0] || ""),
-      `${agOlay.join(" / ")} · ${kisa(tY1, 200)} · anahtar ${anahtar.length}`);
+    const dugmeAdi = (await s.locator("[data-uretim-belirsiz-gonder]").count()) ? await s.locator("[data-uretim-belirsiz-gonder]").first().innerText() : "";
+    ok("Y-1 yanıt kaybı (sunucu YAZDI, yanıt düştü): ileti «BİLİNMİYOR» + düğme adı + «şimdi tamamlanır»; şerit düğmesinin adı gerçek davranışı söyler; sunucuda 1 emir; sipariş listesinde şerit; kayıt sahipli anahtarda",
+      /BİLİNMİYOR/.test(tY1) && /Aynı isteği gönder \(sonucu getir ya da tamamla\)/.test(tY1) && /şimdi tamamlanır/.test(tY1) && /sonucu getir ya da tamamla/.test(dugmeAdi) && (await emirler("sk-4")).length === 1 && !!istekY && anahtar.length === 1 && /@/.test(anahtar[0] || ""),
+      `${agOlay.join(" / ")} · düğme «${dugmeAdi}» · ${kisa(tY1, 200)} · anahtar ${anahtar.length}`);
     await yenile(); await O.modulAc(s, "Sipariş"); await bekle(s, 1200);
     ok("Y-2 sayfa yenilendi: şerit AYNI istek kimliğiyle duruyor; kendiliğinden gönderilmedi (pln_istek bu kimlikte 1)",
       (await seritIstek()) === istekY && (await plnIstek(istekY)) === 1, `${istekY}`);
@@ -351,7 +352,7 @@ async function main() {
     await toastBasla();
     await s.locator("[data-uretim-belirsiz-gonder]").first().click().catch(() => {});
     const tY4 = await yeniToast(); await bekle(s, 1200);
-    ok("Y-4 «Sonucu sunucudan öğren»: ilk isteğin sonucu bulundu («YAZILMIŞTI» + emir no); ikinci emir YOK; şerit kalktı; kalem ekranda bağlı",
+    ok("Y-4 «Aynı isteği gönder» (yanıt kaybı): ilk isteğin sonucu bulundu («YAZILMIŞTI» + emir no); ikinci emir YOK; şerit kalktı; kalem ekranda bağlı",
       /Sonuç bulundu — ilk istek sunucuda YAZILMIŞTI/.test(tY4) && (await emirler("sk-4")).length === 1 && (await uretimSay("sk-4")) === 1 && !(await seritIstek())
       && (await s.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("stk2:uretim-plan-belirsiz@")).length)) === 0,
       kisa(tY4, 220));
@@ -366,9 +367,46 @@ async function main() {
     await toastBasla();
     await s.locator("[data-uretim-belirsiz-gonder]").first().click().catch(() => {});
     const tY6 = await yeniToast(); await bekle(s, 1200);
-    ok("Y-5 istek kaybı (sunucuya ulaşmadı): BİLİNMİYOR, sunucuda emir yok; yenilemeden sonra şerit duruyor; «Sonucu sunucudan öğren» → «sunucuya ulaşmamıştı; onay şimdi yazıldı», tek emir",
+    ok("Y-5 istek kaybı (sunucuya ulaşmadı): BİLİNMİYOR, sunucuda emir yok; yenilemeden sonra şerit duruyor; «Aynı isteği gönder» → işlem şimdi tamamlandı: «sunucuya ulaşmamıştı; onay şimdi yazıldı», tek emir",
       /BİLİNMİYOR/.test(tY5) && sk5Once === 0 && !!istek5 && /ilk istek sunucuya ulaşmamıştı; onay şimdi yazıldı/.test(tY6) && (await emirler("sk-5")).length === 1 && !(await seritIstek()),
       `${agOlay.join(" / ")} · ${kisa(tY6, 220)}`);
+
+    // ═════ B — SİPARİŞE BAĞSIZ (STOK İÇİN) ÜRETİM: elle açılan emir D1'de yeni modelde başlatılabilir (953 düzeltmesinin ikinci yolu) ═════
+    yaz("\n■ B · Siparişe bağsız üretim: Üretim › Yeni Üretim Siparişi → Stok (yeni model) › Üretim'de başlatma");
+    await s.keyboard.press("Escape").catch(() => {}); await pencereleriKapat();
+    await O.modulAc(s, "Üretim"); await bekle(s, 1200);
+    const oncekiIdler = (await c.query("select id from uretim")).rows.map((r) => r.id);
+    await s.locator("[data-yeni-uretim]").first().click(); await bekle(s, 600);
+    await s.evaluate(() => { const sel = [...document.querySelectorAll("select")].find((x) => [...x.options].some((o) => o.value === "u-mamul"));
+      if (sel) { const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set; set.call(sel, "u-mamul"); sel.dispatchEvent(new Event("change", { bubbles: true })); } });
+    await bekle(s, 600);
+    await s.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.textContent.trim() === "Siyah" && x.getBoundingClientRect().width > 0); if (b) b.click(); });
+    await bekle(s, 600);
+    await s.locator('input[type="number"]').first().fill("3"); await bekle(s, 300);
+    await toastBasla();
+    await s.locator("[data-uretim-olustur]").first().click();
+    const tB1 = await yeniToast(); await bekle(s, 3000);
+    const yeni = (await c.query("select id, siparis_no, rezervasyon_siparis_id, proses_ilerleme::text pi, adet from uretim where urun_id = 'u-mamul' and not (id = any($1)) order by olusturuldu desc", [oncekiIdler])).rows;
+    const UB = yeni[0] && yeni[0].id;
+    const kokenB = UB ? Number(await deger("select count(*) from stk2_uretim_koken where uretim_id = $1", [UB])) : -1;
+    ok("B-1 Üretim ekranından siparişe bağsız emir açıldı: sunucuda tek emir, kaynak sipariş / köken YOK, ilerleme boş (yeni modelin başlangıç hâli)",
+      yeni.length === 1 && !yeni[0].rezervasyon_siparis_id && kokenB === 0 && yeni[0].pi === "[]" && Number(yeni[0].adet) === 3 && /oluşturuldu/.test(tB1),
+      `${yeni.map((x) => `${x.siparis_no} adet ${x.adet} ilerleme ${x.pi}`).join(" | ") || "emir yok"} · köken ${kokenB} · ${kisa(tB1, 120)}`);
+    await stk2Ac("uretim");
+    const satirB = s.locator(`[data-stk2-uretim="${UB}"]`);
+    const baslatB = await satirB.count() ? await satirB.first().getAttribute("data-stk2-baslatilabilir") : null;
+    if (await satirB.count()) { await satirB.locator('[data-stk2="uretim-sec"]').first().click(); await bekle(s, 1800); }
+    const onizB = await s.locator("[data-stk2-onizleme]").count() ? await s.locator("[data-stk2-onizleme]").first().getAttribute("data-stk2-onizleme") : null;
+    const ihB = s.locator(`[data-stk2-ihtiyac-satir="${VD}"]`);
+    if (await ihB.count()) await ihB.locator(`[data-stk2-ayir-depo="${DH}"] [data-stk2="ayir-miktar"]`).first().fill("6");
+    await bekle(s, 300);
+    await s.locator('[data-stk2="baslat-onaya"]').first().click().catch(() => {}); await bekle(s, 300);
+    await s.locator('[data-stk2="baslat-onayla"]').first().click().catch(() => {}); await bekle(s, 3500);
+    const adimB = UB ? await deger("select id from stk2_uretim_adim where uretim_id = $1 order by sira limit 1", [UB]) : null;
+    const ayrB = UB ? await deger("select trim_scale(ayrilan)::text from stk2_uretim_ihtiyac_v where uretim_id = $1", [UB]) : null;
+    ok("B-2 bağsız emir Stok (yeni model) › Üretim'de başlatılabilir, önizleme «hazir»; ayır 6 + Üretime başlat → adım açıldı, deri 6 ayrıldı (mevcut üretim yetkisiyle, sipariş gerekmeden)",
+      baslatB === "evet" && onizB === "hazir" && !!adimB && ayrB === "6" && (await stk2IletiTur()) === "ok",
+      `${baslatB} · ${onizB} · ayrılan ${ayrB} · ${await stk2Ileti()}`);
 
     ok("H-2 Ali sayfasında hata yok", e.hatalar.length === 0, e.hatalar.join(" | "));
   } finally {

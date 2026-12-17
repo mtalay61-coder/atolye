@@ -270,10 +270,14 @@ function satinalmaBelirsizDigerSayisi() {
 // değildir. Mevcut kalıcı, sahipli istek mekanizmasını kullanarak kullanıcıya ilk işlemin sonucunu buldur; sayfa yenilemesinde belirsiz işlem
 // kaybolmasın. Yeni kuyruk sistemi kurma."). Satın alma kaydıyla AYNI mekanizma (158 sahip kovası, `STK2_BELIRSIZ_TABANLAR`), ayrı taban.
 // Kayıt gönderimden ÖNCE yazılır (yalnız D1 `siparis_uretim_planla`; karışık onayda satın alma yarısı aynı kayıttadır — tek işlem). Sonucu
-// bulmak: "Sonucu sunucudan öğren" AYNI istek kimliği + AYNI gövdeyi gönderir; sunucu (M10) `pln_istek`te bu kimliği bulursa İLK işlemin kayıtlı
+// bulmak: şerit düğmesi (URETIM_BELIRSIZ_DUGME) AYNI istek kimliği + AYNI gövdeyi gönderir; sunucu (M10) `pln_istek`te bu kimliği bulursa İLK işlemin kayıtlı
 // sonucunu döndürür (zatenVar) — ekran o sonucu uygular. İlk gönderim sunucuya hiç ulaşmadıysa aynı onay şimdi yazılır ya da nedeni söylenir.
 // Salt-okur bir "sonuç sorgula" işlevi YOK (seçim: sunucu değişikliği gerektirirdi; aynı kimlikli yeniden gönderim bunu güvenle karşılıyor).
 const URETIM_BELIRSIZ_TABAN = "stk2:uretim-plan-belirsiz";
+// Şerit düğmesinin adı (1.744.954 — kullanıcı: metin gerçek davranışa uysun). Düğme SORGU DEĞİL: aynı istek kimliği + aynı gövdeyi YENİDEN
+// GÖNDERİR. Sunucu (M10, idempotent) ilk isteği yazmışsa onun sonucunu döndürür; ilk istek hiç ulaşmamışsa aynı istek şimdi yazılır, yani işlem
+// şimdi tamamlanır. Eski ad ("Sonucu sunucudan öğren") ikinci durumu gizliyordu. Mekanizma değişmedi, yalnız ad ve açıklamalar.
+const URETIM_BELIRSIZ_DUGME = "Aynı isteği gönder (sonucu getir ya da tamamla)";
 const URETIM_BELIRSIZ_OLAY = "uretim-belirsiz-degisti";
 let _uretimBelirsizBellek = {};
 function uretimBelirsizOku() {
@@ -441,7 +445,7 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) 
   }
   if (belirsiz && belirsiz.parmak !== parmak) {
     showToast(`Sonucu belirsiz bir üretim planlama isteği var (${belirsiz.siparisNo || belirsiz.satisSiparisId}: ${belirsiz.kalemMetni || ""}). `
-      + "Önce onu çözün: \"Sonucu sunucudan öğren\" düğmesi (sipariş listesinin ya da planlama bölümünün başında) ilk isteğin sonucunu getirir. "
+      + `Önce onu çözün: «${URETIM_BELIRSIZ_DUGME}» düğmesi (sipariş listesinin ya da planlama bölümünün başında) aynı isteği yeniden gönderir — ilk istek yazıldıysa sonucu gelir, hiç ulaşmadıysa şimdi tamamlanır. `
       + "Yeni planlama yapılmadı.");
     return false;
   }
@@ -501,8 +505,8 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) 
       d1 ? (saPlan ? "M10: siparis_uretim_planla ve içinden çağrılan M7b2b: satinalma_planla" : "M10: siparis_uretim_planla") : undefined)
       + (bilinmiyor
         ? ` Bu onay (${kalemMetni}) ya bütünüyle yazıldı ya hiç yazılmadı — sonuç BİLİNMİYOR. İstek bu cihazda sizin adınıza saklandı (sayfa yenilense `
-          + "de kalır, kendiliğinden gönderilmez). \"Sonucu sunucudan öğren\" aynı isteği gönderir: ilk gönderim yazıldıysa o sonuç getirilir, "
-          + "ikinci emir oluşmaz. Çözülene kadar yeni üretim planlaması yapılmaz."
+          + `de kalır, kendiliğinden gönderilmez). «${URETIM_BELIRSIZ_DUGME}» aynı istek kimliğiyle yeniden gönderir: ilk gönderim yazıldıysa o sonuç getirilir `
+          + "(ikinci emir oluşmaz); hiç ulaşmadıysa işlem aynı istekle şimdi tamamlanır. Çözülene kadar yeni üretim planlaması yapılmaz."
         : (saPlan && !(e && e.agHatasi) ? " Aynı onaydaki satın alma da yazılmadı." : ""));
     showToast(metin);
     gunlukYaz(`Üretim planlama kaydedilemedi (${satisSiparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "siparis",
@@ -551,7 +555,7 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) 
 const planlaUretim = useCallback((satisSiparisId, girdiler, secenek) => {
   const girdiListesi = (Array.isArray(girdiler) ? girdiler : [girdiler])
     .map((x) => (typeof x === "string" ? { kalemId: x, miktar: null } : x));
-  // SONUCU BELİRSİZ İSTEĞİN ÇÖZÜMÜ (1.744.953, şerit "Sonucu sunucudan öğren"): kayıttaki AYNI istek gönderilir — kapılar yeniden işletilmez
+  // SONUCU BELİRSİZ İSTEĞİN ÇÖZÜMÜ (1.744.953, şerit düğmesi URETIM_BELIRSIZ_DUGME): kayıttaki AYNI istek gönderilir — kapılar yeniden işletilmez
   // (ilk gönderimde geçti; bugünkü ekran durumu ilk işlemin sonucunu öğrenmeyi engellememeli). Sunucu kuralları her durumda yeniden işler.
   if (secenek && secenek.belirsizCoz) return supabaseAcikMi() ? uretimPlaniSunucuyaKaydet(satisSiparisId, girdiListesi, secenek) : false;
   // REÇETE ONAY KAPISI (v1.634.0 — kullanıcı: "reçete onaysız üretim başlamasın"). Güncelleyicinin DIŞINDA:
