@@ -1,4 +1,4 @@
-# E-8 birleşik üretim + satış zinciri — uygulama sürümü 1.744.948; zincir stok-v2/temiz-kurulum/kur.sh
+# E-8 birleşik üretim + satış zinciri — uygulama sürümü 1.744.951; zincir stok-v2/temiz-kurulum/kur.sh
 # taban: taze kurulum (kur.sh)
 GEÇTİ H-0 hazırlık: 8 dar kullanıcı, mamul + hammadde, iki depo, birimler, cariler (tedarikçi / müşteri / usta), kasa K1, alış + satış siparişi, üretim emri 20
 GEÇTİ Z-0 başlangıç: hepsi 0 — kabul · ham 0 mamul 0 hamAyr 0 mamulAyr 0 usta 0 tuk 0 kabulFat 0 sevkFat 0 ted 0 mus 0 kasa 0

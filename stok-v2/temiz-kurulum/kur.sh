@@ -186,6 +186,8 @@ echo "── 4b-4. 208 eşdeğeri (241 §10.5 YÖ-1) — fiş ↔ üretim kilit 
 ver lf stok-v2/temiz-kurulum/208-esdegeri.sql
 echo "── 4b-5. E-1 kesin fatura mali düzeltmesi + fiziksel iade (M9; kapsam 244) — M8'den SONRA, sıkılaştırmadan ÖNCE"
 ver lf $M/M9-fatura-duzeltme.sql
+echo "── 4b-6. D1 sipariş → üretim akışı (M10; tasarım 246) — M9'dan SONRA, sıkılaştırmadan ÖNCE: köken tablosu, planlama, plan geri alma, köken korumaları, Teslim Al + kaynak siparişe ayırma"
+ver lf $M/M10-siparis-uretim.sql
 veri_yok "yeni model + gizlilik + A5"
 
 echo "── 4c. Canlıdaki yetki sıkılaştırmalarının eşleniği (2-sikilastir ERP kısmı kilitsiz + 16 özgün) — 17 Aralık ölçümü: bu adım yokken anon 55 fonksiyon çalıştırıyordu"
