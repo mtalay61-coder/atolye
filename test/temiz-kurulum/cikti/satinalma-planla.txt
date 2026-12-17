@@ -1,4 +1,4 @@
-# satinalma_planla hedefli ölçüm (M7b2b); uygulama 1.744.948; taban taze kur.sh
+# satinalma_planla hedefli ölçüm (M7b2b); uygulama 1.744.950; taban taze kur.sh
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H 'siparis' mali gizlilik bayrağı açık] "t"
   ✓ [H sk-f karşılanan 2 (düzenek)] 2
@@ -7,8 +7,8 @@
   ✓ [1 sonuç] "ok"
   ✓ [1 numara (ALS-1003 var → en büyük + 1)] "ALS-1004"
   ✓ [1 yanıtta fiyat / tutar yok] false
-  ✓ [1 kaynak: miktar 4, bağ Satınalma + numara, fiyat / pb / ek / ambalaj aynen] [4,{"tip":"Satınalma","referansNo":"ALS-1004"},71717.17,"USD",{"stk2":{"birim_id":"brm-fe61e8d576eb4e5bb01c481680056355","varyant_id":"vry-5d6d9efe086c46ee83327c0888a06be2"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift"]
-  ✓ [1 kalan parça: miktar 6, bağ yok, karşılanan 0, fiyat / pb / ek / birim KAYNAKTAN, sıra yükten] [6,null,0,71717.17,"USD",{"stk2":{"birim_id":"brm-fe61e8d576eb4e5bb01c481680056355","varyant_id":"vry-5d6d9efe086c46ee83327c0888a06be2"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift","ss-1",99]
+  ✓ [1 kaynak: miktar 4, bağ Satınalma + numara, fiyat / pb / ek / ambalaj aynen] [4,{"tip":"Satınalma","referansNo":"ALS-1004"},71717.17,"USD",{"stk2":{"birim_id":"brm-dec9d79a74e048b088c461b70d6052b3","varyant_id":"vry-947464ffb6bf43189e69f59e0873031d"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift"]
+  ✓ [1 kalan parça: miktar 6, bağ yok, karşılanan 0, fiyat / pb / ek / birim KAYNAKTAN, sıra yükten] [6,null,0,71717.17,"USD",{"stk2":{"birim_id":"brm-dec9d79a74e048b088c461b70d6052b3","varyant_id":"vry-947464ffb6bf43189e69f59e0873031d"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift","ss-1",99]
   ✓ [1 kalan parça ambalajı kaynaktan] "{\"koli\": 12}"
   ✓ [1 alış kalemi: 40 × 4, fiyat NULL (satış fiyatı türetilmedi), pb TRY, ek yalnız tanım kimlikleri, bağ yok, sıra 0] [4,null,"TRY",{"olcuId":"b-40","renkId":"r-siyah"},null,0,"als-1"]
   ✓ [1 alış kalemi ambalajı yok] "null"
@@ -25,7 +25,7 @@
   ✓ [2c aynı istek, başka kullanıcının yetkisiz denemesi (kayıtlı sonuç dönmez) — bütünlük (hiçbir satır değişmedi)] true
 ## 3. Tam planlama — Yönetici, alış fiyatıyla
   ✓ [3 sonuç + numara] ["ok","ALS-1005"]
-  ✓ [3 kaynak bölünmedi: miktar 10, bağ, fiyat / ek aynen] [10,{"tip":"Satınalma","referansNo":"ALS-1005"},72727.27,{"stk2":{"birim_id":"brm-fe61e8d576eb4e5bb01c481680056355","varyant_id":"vry-f0d0438d8de04e0a829b7ff860af2b32"},"olcuId":"b-41","renkId":"r-siyah"}]
+  ✓ [3 kaynak bölünmedi: miktar 10, bağ, fiyat / ek aynen] [10,{"tip":"Satınalma","referansNo":"ALS-1005"},72727.27,{"stk2":{"birim_id":"brm-dec9d79a74e048b088c461b70d6052b3","varyant_id":"vry-e524cf8ec1904a95913147d0f3aa5a27"},"olcuId":"b-41","renkId":"r-siyah"}]
   ✓ [3 ss-1 kalem sayısı (9 tohum + 1 bölme; bölme yok → +0)] "10"
   ✓ [3 alış kalemi fiyatı = gönderilen alış fiyatı] 61616.16
 ## 4. Kullanıcı yetkileri
@@ -107,10 +107,47 @@
   ✓ [8b iki numara ayrı ve ardışık] ["ALS-2003","ALS-2004"]
   ✓ [8c aynı istek eşzamanlı: ikincisi zatenVar, aynı numara] [false,true,true]
   ✓ [8d birinci geri alındı → ikinci kabul; birincinin alışı yok] ["ok","0"]
+## 10. B-1b — alış fiyatı yok / null / açık 0 / pozitif; çok kalemli iki alışlı tek çağrı; fatura eksik fiyatla kesinleşmez
+  ✓ [10 hazırlık (ss-3, 5 kalem; Yönetici oturumu)] ["ok","ok"]
+  ✓ [10a tek çağrı: 4 kalem, 2 alış — kabul] "ok"
+  ✓ [10a iki ayrı ardışık numara] ["ALS-2007","ALS-2008",1]
+  ✓ [10a alış kalemi fiyatı: yok → NULL, açık null → NULL, açık 0 → 0, pozitif → 25.5 (sıfıra dönen yok)] [null,null,0,25.5]
+  ✓ [10a alış kalemleri doğru alışta, alış içi sıra 0,1 / 0,1] ["als10-69-1#0","als10-69-1#1","als10-69-2#0","als10-69-2#1"]
+  ✓ [10a satış bağları: p1 ALS1 tam, p2 ALS1 kısmi 4, p3 ALS2 tam, p4 ALS2 kısmi 3; p5 dokunulmadı] ["10|ALS-2007","4|ALS-2007","5|ALS-2008","3|ALS-2008","6|-"]
+  ✓ [10a kalan parçalar: miktar ve SATIŞ fiyatı kaynaktan (p2 6 × F_B, p4 5 × F_B), bağ yok] [[6,72727.27,null],[5,72727.27,null]]
+  ✓ [10a satır sayısı: +2 alış, +4 alış kalemi, +2 kalan parça, +1 istek] "19/46/13"
+### 10b aynı istekle tekrar (yanıt kaybı sonrası yeniden deneme)
+  ✓ [10b zatenVar, aynı numaralar, yeni satır yok] ["ok",true,"ALS-2007","ALS-2008","19/46/13"]
+### 10c çok kalemli çağrıda bir kalem bayat → hiçbiri yazılmaz
+  ✓ [10c p5 geçerli + p1 zaten planlanmış — ret kodu] "KR131"
+  · [10c p5 geçerli + p1 zaten planlanmış — ileti] "KR131: Kalemin planlaması başka cihazda değişmiş (kalem sk-p1: bu ekranda planlanmamış, sunucuda ALS-2007) — siparişi yenileyip yeniden deneyin. Hiçbi"
+  ✓ [10c p5 geçerli + p1 zaten planlanmış — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [10c p5 dokunulmadı] [6,null]
+### 10d fiyat görmeyen kullanıcı: açık null kabul (NULL yazılır), sayı (0 dahil) KR168 — gizli fiyat gönderme yasağı değişmedi
+  ✓ [10d cg fiyat 0 — ret kodu] "KR168"
+  · [10d cg fiyat 0 — ileti] "KR168: Alış siparişi fiyatını görme izniniz yok; alış kalemine fiyat yazılamaz. Hiçbir kayıt değişmedi."
+  ✓ [10d cg fiyat 0 — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [10d cg açık null: kabul, alış kalemi NULL, kalan parça satış fiyatı F_A] ["ok",null,71717.17]
+### 10e eksik fiyatlı alış kaleminde mal kabul yapılır; fatura hazırlanmaz; fiyat girilince hazırlanır; kaynak fiyat silinirse onay reddedilir
+  ✓ [10e eksik fiyatlı kalem (ak10-yok): eşleme + mal kabul KABUL (fiziksel akış durmadı)] ["ok","ok",true]
+  ✓ [10e eksik fiyatla fatura önizleme reddedildi (M2804)] "M2804"
+  · [10e ileti] "Satır 1: kaynak kalemin (sipariş ALS-2007) fiyatı yok — önce kalem fiyatı girilmeli; fatura yazılmadı"
+  ✓ [10e önizlemesiz doğrudan yazım da reddedildi; fatura satırı yok] [false,"0"]
+  · [10e doğrudan yazım kodu] "M2804"
+  ✓ [10e ret sonrası sipariş tabloları değişmedi] "20/48/14"
+  ✓ [10e açık 0 fiyatlı kalem: mal kabul + önizleme kabul, toplam 0 (gerçek sıfır)] ["ok","ok",0]
+  ✓ [10e pozitif fiyatlı kalem: önizleme 3 × 25,5 = 76,5 + %20 = 91,8] ["ok","ok",91.8]
+  ✓ [10e Yönetici eksik fiyatı tamamlar (30) — uygulama yolu] ["ok",30]
+  ✓ [10e fiyat girilince önizleme kabul: 10 × 30 = 300 + %20 = 360] ["ok",360]
+  ✓ [10e bekleyen alış faturası yazıldı] ["ok","bekleyen"]
+  · [10e bekleyen faturası olan kalemin fiyatını silme (alt_yaz)] ["ok","",null]
+  ✓ [10e kaynak fiyat silindikten sonra onay (kesinleştirme) REDDEDİLDİ, fatura bekleyen] [false,"bekleyen"]
+  · [10e onay ret] ["M2804","Satır 1: kaynak kalemin (sipariş ALS-2007) fiyatı yok — önce kalem fiyatı girilmeli; fatura yazılmadı"]
+  ✓ [10e fiyat geri girilince onay kabul → kesin] ["ok","ok","kesin"]
 ## 9. Son durum
   · [9 satış kalemleri] "kk-1-0:6|71717.17,kk-13-0:6|null,kk-5-0:3|0,kk-51-0:5|71717.17,kk-53-0:5|71717.17,kk-55-0:3|71717.17,kk-59-0:5|71717.17,kk-61-0:5|71717.17,kk-63-0:8|72727.27,kk-67-0:4|72727.27,sk-a:4|71717.17|ALS-1004,sk-b:10|72727.27|ALS-1005,sk-c:2|0|ALS-1006,sk-d:2|null|ALS-1007,sk-e:1|71717.17|ALS-1501,sk-f:7|72727.27|ALS-1008,sk-g:1|71717.17|ALS-2002,sk-h:1|72727.27|ALS-2005,sk-j:1|71717.17|ALS-2004,sk-k:2|72727.27|ALS-2006,sk-l:1|71717.17|ALS-2001,sk-n:1|71717.17|ALS-2003"
   ✓ [9 satış miktar toplamları korunur (ss-1: 10+10+5+8+6+7+6+6+6 = 64; ss-2: 4+9+6 = 19)] "ss-1=64,ss-2=19"
   ✓ [9 fiyatlı kaynaktan bölünen her parçanın fiyatı kaynakla aynı (null'a / 0'a dönen yok)] "0"
   ✓ [9 her alış kaleminin planlanan miktarı satış bağlarıyla eşleşir] "0"
 
-SONUÇ: 80 geçti · 0 kaldı
+SONUÇ: 106 geçti · 0 kaldı

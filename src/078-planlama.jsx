@@ -208,6 +208,108 @@ function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, st
   return { yeniUretimler, yeniStokRez, yeniKalemler, referanslar, kaynaklar };
 }
 
+// ALIŞ KAYNAK FİYATI (v1.744.950 — B-1b). Planlamanın açtığı YENİ alış kalemine ürünün alış fiyatı yazılır (mevcut kural; satış fiyatından
+// TÜRETİLMEZ). Önceden `(urun.alisFiyati) || 0` idi: ürünün alış fiyatı YOKSA alış kalemine GERÇEK SIFIR yazılıyordu — eksik fiyat 0 TL
+// alış gibi görünüyor, faturaya / maliyete sıfır diye gidebiliyordu. Kullanıcı (17 Aralık): "Yeni alış kaleminde kaynak alış fiyatı yoksa
+// NULL/eksik kalsın, açıkça kayıtlı 0 ise 0 korunsun. Fiziksel planlama eksik fiyat yüzünden durmasın; fiyat tamamlanmadan fatura kesinleşmesin."
+// Döner: sayı (açık 0 dahil) ya da null (eksik). Ürün yok / alan yok / null / "" → null. Sayıya çevrilemeyen ya da eksi değer (bozuk) → null
+// (seçim: bozuk değer alış kalemine taşınmaz; eksik görünür, yetkili kişi girer). Planlama durmaz; fatura eksik fiyatı sunucuda reddeder
+// (M8 K-8-1: "null → ret (eksik), 0 → geçerli açık sıfır").
+function alisKaynakFiyati(urun) {
+  if (!urun) return null;
+  const v = urun.alisFiyati;
+  if (v === undefined || v === null || v === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+// SATIN ALMA PLANI (saf; v1.744.949 — B-1; 1.744.950'de kancanın dışına alındı — birim sınaması, davranış aynı). Bugünkü kurallar AYNEN (eskiden planlaSatinAlma'nın içindeydi): her girdi kalanla kırpılır,
+// alış kalemi ürünün alış fiyatını taşır (`alisFiyatAlani` — görmeyen kullanıcıda fiyat alanı hiç oluşmaz; fiyat yoksa null, 1.744.950), `ayriAyri`de ürün+renk başına
+// ayrı alış; kısmi planlamada satış kalemi ikiye bölünür (planlanan + karşılanan / kalan; kalan parça yeni kimlik, bağ boş, karşılanan 0).
+// `numara(i)`: i. alışın numarası (yerel kipte sırayla ALS-n, bulutta yer tutucu «ALSn» — numarayı sunucu verir).
+// Döner: null (planlanacak yok) ya da { yeniAlislar, yeniKalemler (satışın yeni kalem listesi), planlananlar: [{ kalem, miktar, alisNo,
+// alisKalem, kalanKalem }] }.
+function satinAlmaPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, cariId, ayriAyri, stok, alisFiyatAlani, numara }) {
+  const alisKalemleri = [];
+  const referanslar = {}; // kalemId -> bu çağrıda planlanan miktar (0'dan büyükse referans oluşur)
+  const kalemGrubu = {}; // kalemId -> alış grubu anahtarı (ayriAyri'da ürün|renk, değilse tek grup)
+  const alisKalemiNe = {}; // satış kalemId -> alış kalemi
+  girdiListesi.forEach((g) => {
+    const k = satisSiparis.kalemler.find((x) => x.id === g.kalemId);
+    if (!k) return;
+    const kalan = k.miktar - (k.karsilanan || 0);
+    const miktar = g.miktar != null ? Math.min(g.miktar, kalan) : kalan;
+    if (miktar <= 0) return;
+    const urun = (stok || []).find((p) => p.id === k.urunId);
+    const grup = ayriAyri ? `${k.urunId}|${k.renk}` : "tek";
+    const ak = {
+      id: uid("kalem"), urunId: k.urunId, urunAd: k.urunAd, birim: k.birim,
+      renk: k.renk, beden: k.beden, miktar, ...alisFiyatAlani(alisKaynakFiyati(urun)), karsilanan: 0,
+      _grup: grup,
+    };
+    alisKalemleri.push(ak);
+    alisKalemiNe[k.id] = ak;
+    referanslar[k.id] = miktar;
+    kalemGrubu[k.id] = grup;
+  });
+  if (alisKalemleri.length === 0) return null;
+
+  // Grup başına bir alış siparişi; numaralar sırayla.
+  const grupSirasi = [];
+  alisKalemleri.forEach((x) => { if (!grupSirasi.includes(x._grup)) grupSirasi.push(x._grup); });
+  const yeniAlislar = [];
+  const grupNo = {};
+  grupSirasi.forEach((g, i) => {
+    const alisNo = numara(i, yeniAlislar);
+    grupNo[g] = alisNo;
+    yeniAlislar.push(alisSiparisiKur(alisNo, alisKalemleri.filter((x) => x._grup === g).map(({ _grup, ...x }) => x)));
+  });
+
+  function alisSiparisiKur(alisNo, kalemler) { return {
+    id: uid("sip"),
+    siparisNo: alisNo,
+    tip: "Alış", cariId,
+    tarih: bugunYerel(), teslimTarihi: "",
+    not: `Kaynak: ${satisSiparis.siparisNo}`,
+    // rezervasyonSiparisId: bu alışı TALEP EDEN satış siparişinin GERÇEK kimliği (id). Alış teslim
+    // alınıp stoğa girdiğinde bu kimlik stok hareketine de taşınır — "bu ürün hangi satıştan geldi"
+    // sorusu artık tahmine değil, kesin bir zincire dayanır.
+    rezervasyonSiparisId: satisSiparisId,
+    durum: "Bekliyor",
+    kalemler,
+    teslimSayaci: 0,
+    // Bağlı satış siparişinde daha önce bir defter tercihi seçildiyse, oluşan alış siparişi de
+    // aynı tercihle başlar — kullanıcı tekrar seçmek zorunda kalmaz.
+    defterTercihi: satisSiparis.defterTercihi || "",
+    olusturuldu: new Date().toISOString(),
+    olusturan: damgaKullaniciAdi() || undefined,   // kimin açtığı (v1.645.9, 048) — Son işlemler akışı
+  }; }
+
+  // ÖNEMLİ: bir kalemin SADECE BİR KISMI planlanmışsa, kalemi olduğu gibi "planlandı" işaretlemek
+  // YANLIŞTIR — geri kalan (planlanmamış) miktar sessizce kaybolur. Bunun yerine kalem İKİYE
+  // BÖLÜNÜR: planlanan miktar kadar bir kalem (planlama dolu) + kalan miktar kadar YENİ bir kalem
+  // (planlama boş, hâlâ "bekleyen" listesinde görünmeye devam eder) — üretim planlamasıyla BİREBİR
+  // aynı mantık (bkz. planlaUretim).
+  const yeniKalemler = [];
+  const planlananlar = [];
+  satisSiparis.kalemler.forEach((k) => {
+    const planlananMiktar = referanslar[k.id];
+    if (!planlananMiktar) { yeniKalemler.push(k); return; }
+    const alisNo = grupNo[kalemGrubu[k.id]];
+    const kalanOncesi = k.miktar - (k.karsilanan || 0);
+    if (planlananMiktar >= kalanOncesi) {
+      yeniKalemler.push({ ...k, planlama: { tip: "Satınalma", referansNo: alisNo } });
+      planlananlar.push({ kalem: k, miktar: planlananMiktar, alisNo, alisKalem: alisKalemiNe[k.id], kalanKalem: null, kalanSira: null });
+    } else {
+      yeniKalemler.push({ ...k, miktar: planlananMiktar + (k.karsilanan || 0), planlama: { tip: "Satınalma", referansNo: alisNo } });
+      const kalanKalem = { ...k, id: uid("kalem"), miktar: k.miktar - planlananMiktar - (k.karsilanan || 0), karsilanan: 0, planlama: null };
+      yeniKalemler.push(kalanKalem);
+      planlananlar.push({ kalem: k, miktar: planlananMiktar, alisNo, alisKalem: alisKalemiNe[k.id], kalanKalem, kalanSira: yeniKalemler.length - 1 });
+    }
+  });
+  return { yeniAlislar, yeniKalemler, planlananlar };
+}
+
 function usePlanlama(d) {
   const {
     uretim, stok, tanimlar, siparisler, cariler, stokRezervasyonlari, showToast,
@@ -217,6 +319,13 @@ function usePlanlama(d) {
   // (320 `siparisTipFiyatGorur`; görme özeti oturumun Tanımlar kaydından — sunucuyla aynı eşleşme) fiyat alanı hiç oluşmaz (`gizliAlanlar`);
   // yazılsaydı sunucu KR168 ile bütün planlamayı reddederdi. Fiyatı yetkili kullanıcı sonra girer. Koruma görülmediyse bugünkü davranış.
   const alisFiyatAlani = useCallback((deger) => (siparisTipFiyatGorur(_oturumTanimKullanicisi(tanimlar), "Alış") ? { birimFiyat: deger } : { gizliAlanlar: ["fiyat"] }), [tanimlar]);
+  // SONUCU BİLİNMEYEN SATIN ALMA İSTEĞİ (B-1b, 1.744.950). Ağ düştüğünde ya da ağ geçidi 502/503/504 döndüğünde istek sunucuda yazılmış
+  // OLABİLİR. Önceden yeniden denemede YENİ istek kimliği gidiyordu: sunucu kalemi "başka işlemle planlanmış" diye reddediyordu (KR131 — çift
+  // alış oluşmuyordu ama kullanıcı ne olduğunu göremiyordu, ekran yenilenene dek kalem "bekliyor" görünüyordu). Şimdi: aynı seçimle (sipariş,
+  // tedarikçi, ayrı/tek alış, kalem + miktar) yeniden Onayla'ya basılırsa AYNI yük (aynı istek, aynı yeni kimlikler) gider — ilk gönderim
+  // yazıldıysa sunucu ilk sonucu döndürür (zatenVar, pln_istek), yazılmadıysa şimdi yazar. Kesin ret ya da başarıda kayıt silinir.
+  // Yalnız bu oturumun belleğinde (sayfa yenilenirse silinir — o zaman ekran sunucudaki gerçeği okur).
+  const satinalmaBelirsizRef = useRef(new Map());
 
 // ÜRETİM PLANLAMA — SUNUCU YOLU (v1.744.221, 174 `uretim_planla`). Plan bugünkü kurallarla yerelde hesaplanır (uretimPlaniKur), numara yerine
 // yer tutucuyla; sunucu emir + kalem bağı / bölme + rezervasyonu TEK işlemde yazar ve numarayı verir. Ancak "yazıldı" yanıtından sonra ekran,
@@ -350,93 +459,6 @@ const planlaUretim = useCallback((satisSiparisId, girdiler) => {
   return true;
 }, [uretim, stok, tanimlar, siparisler, stokRezervasyonlari, showToast, cop, uretimPlaniSunucuyaKaydet]);
 
-// SATIN ALMA PLANI (saf; v1.744.949 — B-1). Bugünkü kurallar AYNEN (eskiden planlaSatinAlma'nın içindeydi): her girdi kalanla kırpılır,
-// alış kalemi ürünün alış fiyatını taşır (`alisFiyatAlani` — görmeyen kullanıcıda fiyat alanı hiç oluşmaz), `ayriAyri`de ürün+renk başına
-// ayrı alış; kısmi planlamada satış kalemi ikiye bölünür (planlanan + karşılanan / kalan; kalan parça yeni kimlik, bağ boş, karşılanan 0).
-// `numara(i)`: i. alışın numarası (yerel kipte sırayla ALS-n, bulutta yer tutucu «ALSn» — numarayı sunucu verir).
-// Döner: null (planlanacak yok) ya da { yeniAlislar, yeniKalemler (satışın yeni kalem listesi), planlananlar: [{ kalem, miktar, alisNo,
-// alisKalem, kalanKalem }] }.
-function satinAlmaPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, cariId, ayriAyri, stok, alisFiyatAlani, numara }) {
-  const alisKalemleri = [];
-  const referanslar = {}; // kalemId -> bu çağrıda planlanan miktar (0'dan büyükse referans oluşur)
-  const kalemGrubu = {}; // kalemId -> alış grubu anahtarı (ayriAyri'da ürün|renk, değilse tek grup)
-  const alisKalemiNe = {}; // satış kalemId -> alış kalemi
-  girdiListesi.forEach((g) => {
-    const k = satisSiparis.kalemler.find((x) => x.id === g.kalemId);
-    if (!k) return;
-    const kalan = k.miktar - (k.karsilanan || 0);
-    const miktar = g.miktar != null ? Math.min(g.miktar, kalan) : kalan;
-    if (miktar <= 0) return;
-    const urun = (stok || []).find((p) => p.id === k.urunId);
-    const grup = ayriAyri ? `${k.urunId}|${k.renk}` : "tek";
-    const ak = {
-      id: uid("kalem"), urunId: k.urunId, urunAd: k.urunAd, birim: k.birim,
-      renk: k.renk, beden: k.beden, miktar, ...alisFiyatAlani((urun && urun.alisFiyati) || 0), karsilanan: 0,
-      _grup: grup,
-    };
-    alisKalemleri.push(ak);
-    alisKalemiNe[k.id] = ak;
-    referanslar[k.id] = miktar;
-    kalemGrubu[k.id] = grup;
-  });
-  if (alisKalemleri.length === 0) return null;
-
-  // Grup başına bir alış siparişi; numaralar sırayla.
-  const grupSirasi = [];
-  alisKalemleri.forEach((x) => { if (!grupSirasi.includes(x._grup)) grupSirasi.push(x._grup); });
-  const yeniAlislar = [];
-  const grupNo = {};
-  grupSirasi.forEach((g, i) => {
-    const alisNo = numara(i, yeniAlislar);
-    grupNo[g] = alisNo;
-    yeniAlislar.push(alisSiparisiKur(alisNo, alisKalemleri.filter((x) => x._grup === g).map(({ _grup, ...x }) => x)));
-  });
-
-  function alisSiparisiKur(alisNo, kalemler) { return {
-    id: uid("sip"),
-    siparisNo: alisNo,
-    tip: "Alış", cariId,
-    tarih: bugunYerel(), teslimTarihi: "",
-    not: `Kaynak: ${satisSiparis.siparisNo}`,
-    // rezervasyonSiparisId: bu alışı TALEP EDEN satış siparişinin GERÇEK kimliği (id). Alış teslim
-    // alınıp stoğa girdiğinde bu kimlik stok hareketine de taşınır — "bu ürün hangi satıştan geldi"
-    // sorusu artık tahmine değil, kesin bir zincire dayanır.
-    rezervasyonSiparisId: satisSiparisId,
-    durum: "Bekliyor",
-    kalemler,
-    teslimSayaci: 0,
-    // Bağlı satış siparişinde daha önce bir defter tercihi seçildiyse, oluşan alış siparişi de
-    // aynı tercihle başlar — kullanıcı tekrar seçmek zorunda kalmaz.
-    defterTercihi: satisSiparis.defterTercihi || "",
-    olusturuldu: new Date().toISOString(),
-    olusturan: damgaKullaniciAdi() || undefined,   // kimin açtığı (v1.645.9, 048) — Son işlemler akışı
-  }; }
-
-  // ÖNEMLİ: bir kalemin SADECE BİR KISMI planlanmışsa, kalemi olduğu gibi "planlandı" işaretlemek
-  // YANLIŞTIR — geri kalan (planlanmamış) miktar sessizce kaybolur. Bunun yerine kalem İKİYE
-  // BÖLÜNÜR: planlanan miktar kadar bir kalem (planlama dolu) + kalan miktar kadar YENİ bir kalem
-  // (planlama boş, hâlâ "bekleyen" listesinde görünmeye devam eder) — üretim planlamasıyla BİREBİR
-  // aynı mantık (bkz. planlaUretim).
-  const yeniKalemler = [];
-  const planlananlar = [];
-  satisSiparis.kalemler.forEach((k) => {
-    const planlananMiktar = referanslar[k.id];
-    if (!planlananMiktar) { yeniKalemler.push(k); return; }
-    const alisNo = grupNo[kalemGrubu[k.id]];
-    const kalanOncesi = k.miktar - (k.karsilanan || 0);
-    if (planlananMiktar >= kalanOncesi) {
-      yeniKalemler.push({ ...k, planlama: { tip: "Satınalma", referansNo: alisNo } });
-      planlananlar.push({ kalem: k, miktar: planlananMiktar, alisNo, alisKalem: alisKalemiNe[k.id], kalanKalem: null, kalanSira: null });
-    } else {
-      yeniKalemler.push({ ...k, miktar: planlananMiktar + (k.karsilanan || 0), planlama: { tip: "Satınalma", referansNo: alisNo } });
-      const kalanKalem = { ...k, id: uid("kalem"), miktar: k.miktar - planlananMiktar - (k.karsilanan || 0), karsilanan: 0, planlama: null };
-      yeniKalemler.push(kalanKalem);
-      planlananlar.push({ kalem: k, miktar: planlananMiktar, alisNo, alisKalem: alisKalemiNe[k.id], kalanKalem, kalanSira: yeniKalemler.length - 1 });
-    }
-  });
-  return { yeniAlislar, yeniKalemler, planlananlar };
-}
-
 // SATIN ALMA PLANLAMA — SUNUCU YOLU (v1.744.949, M7b2b `satinalma_planla`; E-4 bulgusu B-1). Önce bölünen kalan parça EKRANDAKİ kopyadan
 // yazılıyordu: fiyatı görmeyen kullanıcının ekranında fiyat yok → gerçek satış fiyatı sunucuda kayboluyordu (K20, 17 Aralık).
 // Kullanıcı (17 Aralık): "Kaynak güncellemesi, kalan parça ve alış siparişi aynı işlemde yazılsın; herhangi bir ret hepsini geri alsın."
@@ -446,16 +468,21 @@ function satinAlmaPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, cariId,
 // (başka cihaz planlamış KR131, yetki, paket yok, bağlantı yok) HİÇBİR şey değişmez; false döner, çağıran formu temizlemez.
 // Paket yoksa açık nedenle durur — eski parçalı yola dönülmez (kullanıcı kararı, 6 Aralık).
 const ALIS_YER = (i) => `«ALS${i + 1}»`;
-const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId, ayriAyri) => {
-  const satisSiparis = (siparisler || []).find((s) => s.id === satisSiparisId);
+const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId, ayriAyri, onEk) => {
+  // Seçimin parmak izi: sonucu bilinmeyen önceki gönderimle AYNI seçimse aynı yük yeniden gönderilir (bkz. satinalmaBelirsizRef).
+  const parmak = JSON.stringify([satisSiparisId, cariId || "", !!ayriAyri, girdiListesi
+    .map((g) => [String(g.kalemId), g.miktar == null ? null : Number(g.miktar)]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))]);
+  const belirsiz = satinalmaBelirsizRef.current.get(parmak);
+  const satisSiparis = belirsiz ? belirsiz.satisSiparis : (siparisler || []).find((s) => s.id === satisSiparisId);
   if (!satisSiparis) return false;
   // bayat-muaf: tek bekleme sunucu yanıtı; plan ve yük ondan ÖNCE bu fotoğraftan kurulur, uygulama güncel listeye yalnız dokunulan kalemleri işler.
-  const plan = satinAlmaPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, cariId, ayriAyri, stok, alisFiyatAlani, numara: (i) => ALIS_YER(i) });
+  const plan = belirsiz ? belirsiz.plan
+    : satinAlmaPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, cariId, ayriAyri, stok, alisFiyatAlani, numara: (i) => ALIS_YER(i) });
   if (!plan) return true;
   // İstemcinin gördüğü en büyük ALS numarası (çöp dahil) — sunucu bunu, kendi tablolarını, çöpünü ve silinen arşivini birlikte alt sınır alır.
   const gorulenNo = parseInt(String(sonrakiSiparisNo(siparisler || [], "ALS-", cop)).slice(4), 10) - 1;
   const ilkAlis = plan.yeniAlislar[0];
-  const yuk = {
+  const yuk = belirsiz ? belirsiz.yuk : {
     istek: uid("pln"), siparisId: satisSiparisId, cariId,
     noTaban: Number.isFinite(gorulenNo) ? String(gorulenNo) : "0",
     tarih: ilkAlis.tarih, olusturuldu: ilkAlis.olusturuldu, ...(ilkAlis.olusturan ? { olusturan: ilkAlis.olusturan } : {}),
@@ -473,12 +500,22 @@ const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId
   try {
     r = await satinAlmaPlanlaGonder(yuk);
   } catch (e) {
-    const metin = planKaydiHataMetni(e, "Satın alma planlama", "M7b2b: satinalma_planla");
+    // Sonuç bilinmiyor mu (ağ / ağ geçidi), kesin ret mi? planKaydiHataMetni ile AYNI ayrım.
+    const bilinmiyor = !!(e && e.agHatasi) || /Supabase 50[234]\b/.test(String((e && e.message) || e));
+    if (bilinmiyor) satinalmaBelirsizRef.current.set(parmak, { satisSiparis, plan, yuk });
+    else satinalmaBelirsizRef.current.delete(parmak);
+    // HANGİ KALEMLER: tek sunucu işlemi — ya bu onaydaki kalemlerin HEPSİ planlanır ya HİÇBİRİ. Kullanıcıya açıkça söylenir.
+    const kalemler = plan.planlananlar.map((x) => `${x.kalem.renk || ""} ${x.kalem.beden || ""} × ${x.miktar}`.trim()).join(", ");
+    const metin = (onEk || "") + planKaydiHataMetni(e, "Satın alma planlama", "M7b2b: satinalma_planla") + (bilinmiyor
+      ? ` Bu onaydaki ${plan.planlananlar.length} kalem (${kalemler}) birlikte yazıldı ya da hiçbiri yazılmadı. Aynı seçimle yeniden Onayla'ya `
+        + "basarsanız aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz."
+      : ` Bu onaydaki ${plan.planlananlar.length} kalemin (${kalemler}) hiçbiri planlanmadı.`);
     showToast(metin);
     gunlukYaz(`Satın alma planlama kaydedilemedi (${satisSiparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "siparis",
-      { siparisId: satisSiparisId, kod: (e && e.kod) || null, agHatasi: !!(e && e.agHatasi) });
+      { siparisId: satisSiparisId, kod: (e && e.kod) || null, agHatasi: !!(e && e.agHatasi), istek: yuk.istek, sonucBilinmiyor: bilinmiyor });
     return false;
   }
+  satinalmaBelirsizRef.current.delete(parmak);
   const doldur = (x) => planYerTutucuDoldur(x, r.numaralar);
   const alislarYeni = doldur(plan.yeniAlislar);
   const satisYeni = doldur({ ...satisSiparis, kalemler: plan.yeniKalemler });
@@ -501,9 +538,10 @@ const satinAlmaPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, cariId
   gunlukYaz(`Satın alma planlandı (tek işlem): ${satisSiparis.siparisNo} → ${nolar.join(", ")}${r.zatenVar ? " (yeniden gönderim: sunucu ilk sonucu döndürdü)" : ""}`,
     "siparis", { siparisId: satisSiparisId, alisNolar: nolar, istek: yuk.istek });
   const kalemSayisi = plan.planlananlar.length;
-  showToast(alislarYeni.length === 1
+  showToast((onEk || "") + (alislarYeni.length === 1
     ? `${nolar[0]} alış siparişi oluşturuldu (${kalemSayisi} kalem)`
-    : `${alislarYeni.length} alış siparişi oluşturuldu (${nolar[0]} – ${nolar[nolar.length - 1]})`);
+    : `${alislarYeni.length} alış siparişi oluşturuldu (${nolar[0]} – ${nolar[nolar.length - 1]})`)
+    + (r.zatenVar ? " — önceki gönderim sunucuda yazılmıştı; aynı sonuç alındı, ikinci alış oluşmadı" : ""));
   return true;
 };
 
@@ -518,7 +556,8 @@ const planlaSatinAlma = useCallback((satisSiparisId, girdiler, cariId, secenek) 
   const girdiListesi = (Array.isArray(girdiler) ? girdiler : [girdiler])
     .map((x) => (typeof x === "string" ? { kalemId: x, miktar: null } : x));
   // BULUT AÇIKKEN TEK SUNUCU İŞLEMİ (B-1): alış + satış kalem bağı + bölünen kalan parça birlikte; paket yoksa / reddederse hiçbir şey yazılmaz.
-  if (supabaseAcikMi()) return satinAlmaPlaniSunucuyaKaydet(satisSiparisId, girdiListesi, cariId, ayriAyri);
+  // `secenek.onEk`: aynı onayda önceden kaydedilen işin metni (335: üretim yarısı yazıldı) — satın alma iletisinin başına eklenir.
+  if (supabaseAcikMi()) return satinAlmaPlaniSunucuyaKaydet(satisSiparisId, girdiListesi, cariId, ayriAyri, secenek && secenek.onEk);
   // Bulutsuz yerel kip (sunucu yok — kurulum öncesi, senaryolar): bugünkü yol, tek kayıt yeri cihaz.
   setSiparisler((prevSiparisler) => {
     const satisSiparis = prevSiparisler.find((s) => s.id === satisSiparisId);
@@ -537,7 +576,7 @@ const planlaSatinAlma = useCallback((satisSiparisId, girdiler, cariId, secenek) 
     return nextSiparisler;
   });
   return true;
-}, [stok, showToast, cop, alisFiyatAlani, satinAlmaPlaniSunucuyaKaydet, satinAlmaPlaniKur]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)
+}, [stok, showToast, cop, alisFiyatAlani, satinAlmaPlaniSunucuyaKaydet]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)
 
 // HAMMADDE SATIN ALMA — Planlama > Sipariş İhtiyaç Planlama ekranından çağrılır.
 // planlaSatinAlma'dan (mamul satın alma) BİLİNÇLİ OLARAK ayrı tutulmuştur; ikisi farklı şeylerdir:
@@ -588,7 +627,8 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
         urunAd: t.hammaddeAd || (urun ? urun.ad : ""),
         birim: t.birim || (urun ? urun.birim : ""),
         renk: t.renk, beden: t.beden, miktar: t.miktar,
-        ...alisFiyatAlani((urun && urun.alisFiyati) || 0),
+        // Fiyat yoksa null (eksik) — 0 DEĞİL (B-1b, 1.744.950; bkz. alisKaynakFiyati). Açık 0 korunur.
+        ...alisFiyatAlani(alisKaynakFiyati(urun)),
         karsilanan: 0,
         rezervasyonlar,
       };

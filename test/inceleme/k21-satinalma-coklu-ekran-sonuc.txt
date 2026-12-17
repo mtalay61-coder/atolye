@@ -1,0 +1,83 @@
+# K21 — B-1b ekran ölçümü (alış fiyatı yok/0/pozitif, çok kalemli planlama, paket yok, ağ / yanıt kaybı, liste ve yazdırma); uygulama 1.744.950; taban taze kur.sh
+  ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
+  ✓ [H ürün alış fiyatları sunucuda: yok=NULL, sif=0, poz=25.5] "u-ham=5,u-mix=12,u-poz=25.5,u-sif=0,u-yok=null"
+  · [H varyant sayısı] 10
+  ✓ [yon açıldı] true
+
+■ A · SS-A toplu planlama: 3 ürün (alış fiyatı yok / 0 / 25,5), 4 kalem, ayrı ayrı → 3 alış
+  · [A seçilebilir satır sayısı] 3
+  · [A ileti] "3 alış siparişi oluşturuldu (ALS-1001 – ALS-1003)"
+  ✓ [A sunucuda 3 alış] "3"
+  ✓ [A alış kalemi fiyatları: u-yok NULL (0 DEĞİL), u-sif 0, u-poz 25.5 (iki kalem)] "ALS-n|u-poz:40×8@25.5,u-poz:41×4@25.5 ; ALS-n|u-sif:40×5@0 ; ALS-n|u-yok:40×10@null"
+  ✓ [A satış kalemlerinin hepsi Satınalma bağlı (tam miktar, bölme yok)] "a-yok:10|Satınalma,a-sif:5|Satınalma,a-poz40:8|Satınalma,a-poz41:4|Satınalma"
+  ✓ [A ileti: 3 alış oluşturuldu] true
+
+■ L · Alış Siparişi listesi (330): fiyatı eksik alış 'fiyat eksik', 0 ve 25,5 rakam
+  · [L listedeki satırlar / sekmeler] {"satir":["SS-A(gizli)","SS-B(gizli)","SS-C(gizli)","SS-D(gizli)","SS-E(gizli)","ALS-1003","ALS-1002","ALS-1001"],"dugme":["Tümü (3)"],"pencere":0}
+  · [L satırlar (eksik / 0 / 25,5)] ["K21 Tedarikçi ALS-1001 1 not 17.12.2026 13:30 Satış: SS-A Rezerve: SS-A 1 kalem · 10 adet Teslim: — Bekliyor fiyat eksik","K21 Tedarikçi ALS-1002 1 not 17.12.2026 13:30 Satış: SS-A Rezerve: SS-A 1 kalem · 5 adet Teslim: — Bekliyor 0 ₺","K21 Tedarikçi ALS-1003 1 not 17.12.2026 13:30 Satış: SS-A Rezerve: SS-A 1 kalem · 12 adet Teslim: — Bekliyor 306 ₺"]
+  ✓ [L fiyatı eksik alış satırı: 'fiyat eksik', 0,00 yok, NaN yok] [true,false,false]
+  ✓ [L açık 0 alış satırı: 'fiyat eksik' YOK, '0 ₺' (gerçek sıfır)] [false,true]
+  ✓ [L 25,5 alış satırı: 12 × 25,5 = '306 ₺', 'fiyat eksik' yok] [true,false]
+
+■ Y · Yazdırma (075): fiyatı eksik alışın çıktısı
+  · [Y eksik fiyatlı çıktı (ilk 400)] "ALIŞ SİPARİŞİ ALS-1001 Tarih: 2026-12-17 Tedarikçi K21 Tedarikçi K21 Fiyatsız Renk 40 Adet Birim Tutar Siyah 10 10 Çift fiyat eksik fiyat eksik Genel toplam 10 Çift fiyat eksik Not: Kaynak: SS-A Atölye ERP · 17.12.2026"
+  ✓ [Y eksik fiyatlı alış çıktısı: 'fiyat eksik' var, NaN / undefined yok, 0,00 yok] [true,false,false]
+  · [Y 25,5'lik çıktı (ilk 400)] "ALIŞ SİPARİŞİ ALS-1003 Tarih: 2026-12-17 Tedarikçi K21 Tedarikçi K21 Fiyatlı Renk 40 41 Adet Birim Tutar Siyah 8 4 12 Çift 25,5 ₺ 306 ₺ Genel toplam 12 Çift 306 ₺ Not: Kaynak: SS-A Atölye ERP · 17.12.2026"
+  ✓ [Y 25,5'lik alış çıktısı: '25,5 ₺' ve '306 ₺' var, 'fiyat eksik' yok] [true,true,false]
+
+■ B1 · SS-B (2 kalem, 2 ürün) toplu planlama — sunucuda satın alma paketi YOK
+  · [B1 açık kartlar / planlama düğmeleri] {"kart":["ss-b"],"bolum":["planlama","ihtiyac"]}
+  · [B1 ileti] "Satın alma planlama yapılmadı — sunucuda plan kaydı paketi (M7b2b: satinalma_planla) kurulu değil. Planlama yalnız bu tek işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin. Bu onaydaki 2 kalemin (Siyah 40 × 6, Siyah 41 × 3) hiçbiri planlanmadı."
+  ✓ [B1 ileti: paket kurulu değil + bu onaydaki 2 kalemin hiçbiri planlanmadı] [true,true]
+  ✓ [B1 sunucu: alış yok, satış kalemleri bağsız] ["0","b-poz:6|-,b-yok:3|-"]
+  ✓ [B1 seçim korundu (toplu çubuğunda 2 satır)] 2
+
+■ B2 · SS-B istek kaybı: bütün denemeler sunucuya ulaşmadan düşer, sonra aynı seçimle yeniden
+  · [B2 ileti] "Satın alma planlama: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz. Bu onaydaki 2 kalem (Siyah 40 × 6, Siyah 41 × 3) birlikte yazıldı ya da hiçbiri yazılmadı. Aynı seçimle yeniden Onayla'ya basarsanız aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz."
+  · [B2 ağ olayları] ["istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü"]
+  ✓ [B2 ileti: sonuç BİLİNMİYOR + 2 kalem birlikte + aynı seçimle yeniden Onayla] [true,true,true]
+  ✓ [B2 sunucu: alış yok] "0"
+  ✓ [B2 seçim korundu] 2
+  · [B2 yeniden deneme iletisi] "2 alış siparişi oluşturuldu (ALS-1004 – ALS-1005)"
+  ✓ [B2 yeniden deneme: 2 alış (TEK takım), fiyatlar 25.5 / NULL] ["2","ALS-n|u-poz:40×6@25.5 ; ALS-n|u-yok:41×3@null"]
+  ✓ [B2 satış kalemleri bağlı] "b-poz:6|Satınalma,b-yok:3|Satınalma"
+  ✓ [B2 pln_istek: SS-B için tek istek] "1"
+
+■ C1 · SS-C tek yanıt kaybı: ilk deneme sunucuda yazılır, yanıt düşer; yazma katmanı aynı gövdeyle yeniden dener
+  · [C1 ileti] "2 alış siparişi oluşturuldu (ALS-1006 – ALS-1007) — önceki gönderim sunucuda yazılmıştı; aynı sonuç alındı, ikinci alış oluşmadı"
+  · [C1 ağ olayları] ["yanıt kaybı: sunucu 200 döndü, tarayıcıya ulaşmadı"]
+  ✓ [C1 sunucu: 2 alış (çift yok), satış bağlı] ["2","c-poz:7|Satınalma,c-sif:2|Satınalma"]
+  ✓ [C1 ileti: başarı + 'önceki gönderim sunucuda yazılmıştı'] [true,true]
+
+■ C2 · SS-E bütün denemelerde yanıt kaybı (ilk deneme yazılır), sonra aynı seçimle yeniden
+  · [C2 ileti] "Satın alma planlama: sunucuya ulaşılamadı, sonuç BİLİNMİYOR (istek sunucuya ulaşmış olabilir). Sayfayı yenileyip siparişin Planlanmış listesine bakın; aynı kalem ikinci kez planlanamaz, çift emir oluşmaz. Bu onaydaki 2 kalem (Siyah 41 × 9, Siyah 40 × 1) birlikte yazıldı ya da hiçbiri yazılmadı. Aynı seçimle yeniden Onayla'ya basarsanız aynı istek gönderilir: ilk gönderim yazıldıysa o sonuç gelir, ikinci alış oluşmaz."
+  · [C2 ağ olayları] ["yanıt kaybı: sunucu 200 döndü, tarayıcıya ulaşmadı","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü","istek sunucuya ulaşmadan düştü"]
+  ✓ [C2 ileti: sonuç BİLİNMİYOR + yeniden deneme yolu] [true,true]
+  ✓ [C2 sunucu: alışlar YAZILMIŞ (2), satış bağlı — ekran bilmiyor] ["2","e-poz:9|Satınalma,e-yok:1|Satınalma"]
+  ✓ [C2 ekran: seçim duruyor (kalemler hâlâ bekliyor görünür)] 2
+  · [C2 yeniden deneme iletisi] "2 alış siparişi oluşturuldu (ALS-1008 – ALS-1009) — önceki gönderim sunucuda yazılmıştı; aynı sonuç alındı, ikinci alış oluşmadı"
+  ✓ [C2 yeniden deneme: 'önceki gönderim sunucuda yazılmıştı', çift alış YOK] [true,"9","2"]
+  ✓ [C2 fiyatlar: 25.5 / NULL] "ALS-n|u-poz:41×9@25.5 ; ALS-n|u-yok:40×1@null"
+  ✓ [C2 ekran güncellendi: bekleyen satır kalmadı (toplu çubuk yok)] 0
+
+■ D-a · SS-D tek Onayla: Siyah → Üretim, Kırmızı → Alış Siparişi (GERÇEK sunucu: D1'de siparişe bağlı üretim M2130 ile reddedilir)
+  ✓ [D iki renk satırı seçicisi var] [true,true]
+  ✓ [D satır tedarikçi seçicisi var] true
+  · [D-a ileti] "Üretim açma yapılmadı — Eski yol kapalı: açık dönem D1 (yeni model). Üretimin rezervasyon bağı eski yoldan eklenemez — kayıt yapılmadı (yeni modelde ayırma tahsis kaydıyla yapılır) [M2130]. Hiçbir kayıt değişmedi."
+  ✓ [D-a ileti: üretim yapılmadı (M2130), 'KAYDEDİLDİ' YOK] [true,true,false]
+  ✓ [D-a satın alma HİÇ gönderilmedi; sunucuda hiçbir şey yazılmadı] [0,0,"d-siyah:4|-,d-kirmizi:5|-","0"]
+  ✓ [D-a form korundu (iki seçim de duruyor)] ["Siyah=Uretim","Kırmızı=Satınalma"]
+
+■ D-b · aynı form; ÜRETİM YANITI TAKLİT (sunucuda üretim yok), satın alma paketi YOK → üretim 'kaydedildi', satın alma reddedildi dalı
+  · [D-b ileti] "Üretime planlanan 1 kalem KAYDEDİLDİ. Satın alma planlama yapılmadı — sunucuda plan kaydı paketi (M7b2b: satinalma_planla) kurulu değil. Planlama yalnız bu tek işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin. Bu onaydaki 1 kalemin (Kırmızı 40 × 5) hiçbiri planlanmadı."
+  ✓ [D-b ileti: 'Üretime planlanan 1 kalem KAYDEDİLDİ' + paket kurulu değil + Kırmızı 40 × 5 planlanmadı] [true,true,true]
+  ✓ [D-b sunucu: alış yok (satın alma reddedildi)] "0"
+  · [D-b form (kalan tip seçicileri)] ["Kırmızı=Satınalma"]
+  ✓ [D-b formda yalnız Kırmızı (Alış Siparişi) kaldı] true
+  · [D-b yeniden Onayla iletisi] "ALS-1010 alış siparişi oluşturuldu (1 kalem)"
+  ✓ [D-b yeniden: yalnız satın alma gönderildi (üretim çağrısı yok) → alış +1 (Kırmızı 5, fiyat 12)] [1,"1","ALS-n|u-mix:40×5@12","d-siyah:4|-,d-kirmizi:5|Satınalma"]
+  · [D üretim çağrıları (gerçek / taklit) — sunucuda üretim sayısı farkı] [1,1,0]
+  · [ağ yazma hataları (4xx/5xx)] ["404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","403 HEAD cari_hareketleri {\"code\":\"42501\",\"message\":\"permission denied for table car_hareket\",\"details\":null,\"hint\":null}","404 POST rpc/satinalma_planla {\"code\":\"42883\",\"message\":\"function public.satinalma_planla(p => jsonb) does not exist\",\"details\":null,\"hint\":\"No functi","400 POST rpc/uretim_planla {\"code\":\"M2130\",\"message\":\"Eski yol kapalı: açık dönem D1 (yeni model). Üretimin rezervasyon bağı eski yoldan eklenemez ","404 POST rpc/satinalma_planla {\"code\":\"42883\",\"message\":\"function public.satinalma_planla(p => jsonb) does not exist\",\"details\":null,\"hint\":\"No functi"]
+  ✓ [sayfa hatası yok] []
+
+# özet: geçen 39 · kalan 0

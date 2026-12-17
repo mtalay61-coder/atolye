@@ -605,7 +605,19 @@ function PlanlamaSatiri({ grup, siparis, stok, cariler, tumSiparisler, uretimSip
                 // girilen miktarlar kalsın.
                 if (uretimGirdileri.length > 0 && (await onPlanlaUretim(siparis.id, uretimGirdileri)) === false) return;
                 // B-1 (v1.744.949): satın alma da sunucuda tek işlem; reddedilirse (false) girilen miktarlar ve tedarikçi kalır.
-                if (satinalmaGirdileri.length > 0 && (await onPlanlaSatinAlma(siparis.id, satinalmaGirdileri, secilenCariId)) === false) return;
+                // B-1b (v1.744.950): İKİ AYRI ÇAĞRI — üretim yazıldıktan sonra satın alma reddedilirse ileti üretim yarısının KAYDEDİLDİĞİNİ söyler
+                // (önceden yalnız satın alma hatası görünüyordu; kullanıcı hiçbir şeyin yazılmadığını sanabilirdi) ve formdan üretim seçimleri
+                // kalkar: yeniden Onayla yalnız satın alma yarısını gönderir (üretilen kalemler zaten bekleyen listesinden düşer; sunucu da
+                // planlanmış kalemi ikinci kez planlamaz — KR131).
+                const onEk = uretimGirdileri.length > 0 ? `Üretime planlanan ${uretimGirdileri.length} kalem KAYDEDİLDİ. ` : "";
+                if (satinalmaGirdileri.length > 0 && (await onPlanlaSatinAlma(siparis.id, satinalmaGirdileri, secilenCariId, { onEk })) === false) {
+                  if (uretimGirdileri.length > 0) {
+                    const uretilen = new Set(uretimGirdileri.map((g) => g.kalemId));
+                    setKalemTipleri((o) => Object.fromEntries(Object.entries(o).filter(([id]) => !uretilen.has(id))));
+                    setMiktarlar((o) => Object.fromEntries(Object.entries(o).filter(([id]) => !uretilen.has(id))));
+                  }
+                  return;
+                }
                 setKalemTipleri({});
                 setMiktarlar({});
                 setCariId("");

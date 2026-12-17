@@ -6,6 +6,10 @@
 // PostgREST'in yaptığıyla aynı. Hazırlık: Yönetici oturumuyla uygulama yolları (alt_yaz / stk_yaz / stk2_*); kullanıcı listesi ve iki sınama
 // düzeneği (karşılanan > 0 kalem, ara yazmada patlayan geçici tetikleyici) sunucu sahibi bağlantısıyla (yalnız bu sınama tabanında).
 // Her ret sonrası BÜTÜNLÜK: siparisler + siparis_kalemleri + pln_istek içeriğinin özeti ret öncesiyle aynı olmalı (kısmi yazma yok).
+// B-1b (1.744.950) — §10: alış kalemi fiyatı yok / null / açık 0 / pozitif; çok kalemli, iki alışlı tek çağrı; aynı istekle tekrar;
+// bir kalem bayatsa hiçbiri yazılmaz; fiyat görmeyen kullanıcı null gönderebilir, sayı (0 dahil) gönderemez (KR168, değişmedi); eksik fiyatlı
+// alış kaleminde mal kabul yapılır (fiziksel akış durmaz) ama fatura hazırlanamaz (M8 K-8-1, M2804); fiyat girilince fatura hazırlanır;
+// bekleyen faturanın kaynak fiyatı sonradan silinirse onay (kesinleştirme) reddedilir.
 // Kullanım: node test/temiz-kurulum/satinalma-planla.js   (PGHOST/PGUSER; SP_TUT=1 tabanı bırakır)
 "use strict";
 const fs = require("fs");
@@ -123,12 +127,12 @@ async function hazirla() {
   sql("update public.siparisler set durum = 'İptal' where id = 'ss-ip'");
   // Karşılanan > 0 (sınama düzeneği — sunucu sahibi; tek yazarı fiş defteri olduğundan uygulama yolu yok): sk-f 7'nin 2'si karşılanmış.
   sql("begin; select set_config('fis.kalem', 'acik', true); update public.siparis_kalemleri set karsilanan = 2 where id = 'sk-f'; commit;");
-  return { hz, V };
+  return { hz, V, BCF, DM };
 }
 
 (async () => {
   yaz(`# satinalma_planla hedefli ölçüm (M7b2b); uygulama ${SURUM}; taban taze kur.sh`);
-  const { hz } = await hazirla();
+  const { hz, V, BCF, DM } = await hazirla();
   k_("H hazırlık (uygulama yolları, Yönetici oturumu)", hz.filter((x) => !x.endsWith(":ok")), []);
   k_("H 'siparis' mali gizlilik bayrağı açık", sql("select public.mali_gizlilik_etkin('siparis')"), "t");
   k_("H sk-f karşılanan 2 (düzenek)", kalemJ("sk-f").karsilanan, 2);
@@ -276,6 +280,116 @@ async function hazirla() {
   const y8g = await yedinci;
   k_("8d birinci geri alındı → ikinci kabul; birincinin alışı yok", [sonucKodu(y8g), sql(`select count(*) from siparisler where id = ${tirnak(p8f.alislar[0].id)}`)], ["ok", "0"]);
   await b1.end(); await b2.end();
+
+
+  yaz("## 10. B-1b — alış fiyatı yok / null / açık 0 / pozitif; çok kalemli iki alışlı tek çağrı; fatura eksik fiyatla kesinleşmez");
+  const kal3 = (id, beden, miktar, fiyat, sira) => ({ id, siparis_id: "ss-3", urun_id: "u-sp", urun_ad: "SP Ayakkabı", renk: "Siyah", beden, miktar, birim: "Çift",
+    fiyat, para_birimi: "USD", sira, ek: { stk2: { varyant_id: V[beden], birim_id: BCF } } });
+  const h10 = [
+    await oturum("yon", "insert into siparisler (id, siparis_no, tip, cari_id, durum, tarih) values ('ss-3', 'SS-3', 'Satış', 'c-mus', 'Bekliyor', '2026-12-17') returning id"),
+    await oturum("yon", "select alt_yaz($1::jsonb) r", [JSON.stringify({ siparis_kalemleri: { satirlar: [kal3("sk-p1", "40", 10, F_A, 0), kal3("sk-p2", "41", 10, F_B, 1),
+      kal3("sk-p3", "42", 5, F_A, 2), kal3("sk-p4", "43", 8, F_B, 3), kal3("sk-p5", "40", 6, F_A, 4)] } })]) ];
+  k_("10 hazırlık (ss-3, 5 kalem; Yönetici oturumu)", h10.map(sonucKodu), ["ok", "ok"]);
+  const n10 = ++sayac;
+  const p10 = { istek: yeniIstek(), siparisId: "ss-3", cariId: "c-ted", tarih: "2026-12-17", olusturuldu: "2026-12-17T11:00:00.000Z", olusturan: "sınama",
+    alislar: [{ yer: "«ALS1»", id: `als10-${n10}-1` }, { yer: "«ALS2»", id: `als10-${n10}-2` }],
+    kalemler: [
+      { id: "sk-p1", miktar: 10, once: once("sk-p1"), alis: "«ALS1»", alisKalemId: "ak10-yok" },                                          // fiyat anahtarı YOK
+      { id: "sk-p2", miktar: 4, once: once("sk-p2"), alis: "«ALS1»", alisKalemId: "ak10-null", kalanKalemId: "kk10-p2", kalanSira: 2, fiyat: null }, // açık null
+      { id: "sk-p3", miktar: 5, once: once("sk-p3"), alis: "«ALS2»", alisKalemId: "ak10-sifir", fiyat: 0 },                                // açık 0
+      { id: "sk-p4", miktar: 3, once: once("sk-p4"), alis: "«ALS2»", alisKalemId: "ak10-poz", kalanKalemId: "kk10-p4", kalanSira: 5, fiyat: 25.5 } ] }; // pozitif
+  const s10 = sayilar();
+  const r10 = await planla("yon", p10);
+  k_("10a tek çağrı: 4 kalem, 2 alış — kabul", sonucKodu(r10), "ok");
+  if (!r10.ok) gozlem("10a ileti", r10.ileti);
+  const nA = r10.ok ? r10.d.numaralar["«ALS1»"] : null, nB = r10.ok ? r10.d.numaralar["«ALS2»"] : null;
+  k_("10a iki ayrı ardışık numara", r10.ok && [nA, nB, Number(nB.slice(4)) - Number(nA.slice(4))], r10.ok && [nA, nB, 1]);
+  k_("10a alış kalemi fiyatı: yok → NULL, açık null → NULL, açık 0 → 0, pozitif → 25.5 (sıfıra dönen yok)",
+    ["ak10-yok", "ak10-null", "ak10-sifir", "ak10-poz"].map((id) => { const x = kalemJ(id); return x && x.fiyat; }), [null, null, 0, 25.5]);
+  k_("10a alış kalemleri doğru alışta, alış içi sıra 0,1 / 0,1",
+    ["ak10-yok", "ak10-null", "ak10-sifir", "ak10-poz"].map((id) => { const x = kalemJ(id); return x && `${x.siparis}#${x.sira}`; }),
+    [`als10-${n10}-1#0`, `als10-${n10}-1#1`, `als10-${n10}-2#0`, `als10-${n10}-2#1`]);
+  k_("10a satış bağları: p1 ALS1 tam, p2 ALS1 kısmi 4, p3 ALS2 tam, p4 ALS2 kısmi 3; p5 dokunulmadı",
+    ["sk-p1", "sk-p2", "sk-p3", "sk-p4", "sk-p5"].map((id) => { const x = kalemJ(id); return `${x.miktar}|${x.plan ? x.plan.referansNo : "-"}`; }),
+    [`10|${nA}`, `4|${nA}`, `5|${nB}`, `3|${nB}`, "6|-"]);
+  k_("10a kalan parçalar: miktar ve SATIŞ fiyatı kaynaktan (p2 6 × F_B, p4 5 × F_B), bağ yok",
+    ["kk10-p2", "kk10-p4"].map((id) => { const x = kalemJ(id); return x && [x.miktar, x.fiyat, x.plan]; }), [[6, F_B, null], [5, F_B, null]]);
+  k_("10a satır sayısı: +2 alış, +4 alış kalemi, +2 kalan parça, +1 istek", (() => { const [a, b, c2] = s10.split("/").map(Number); return [a + 2, b + 6, c2 + 1].join("/"); })(), sayilar());
+  yaz("### 10b aynı istekle tekrar (yanıt kaybı sonrası yeniden deneme)");
+  const s10b = sayilar();
+  const r10b = await planla("yon", p10);
+  k_("10b zatenVar, aynı numaralar, yeni satır yok", [sonucKodu(r10b), r10b.ok && r10b.d.zatenVar, r10b.ok && r10b.d.numaralar["«ALS1»"], r10b.ok && r10b.d.numaralar["«ALS2»"], sayilar()],
+    ["ok", true, nA, nB, s10b]);
+  yaz("### 10c çok kalemli çağrıda bir kalem bayat → hiçbiri yazılmaz");
+  await retOlc("10c p5 geçerli + p1 zaten planlanmış", "yon", { istek: yeniIstek(), siparisId: "ss-3", cariId: "c-ted", alislar: [{ yer: "«ALS1»", id: "als10c" }],
+    kalemler: [{ id: "sk-p5", miktar: 2, once: once("sk-p5"), alis: "«ALS1»", alisKalemId: "ak10c-1", kalanKalemId: "kk10c-1", kalanSira: 9, fiyat: 1 },
+      { id: "sk-p1", miktar: 1, once: { miktar: 10, karsilanan: 0 }, alis: "«ALS1»", alisKalemId: "ak10c-2" }] }, "KR131");
+  k_("10c p5 dokunulmadı", (() => { const x = kalemJ("sk-p5"); return [x.miktar, x.plan]; })(), [6, null]);
+  yaz("### 10d fiyat görmeyen kullanıcı: açık null kabul (NULL yazılır), sayı (0 dahil) KR168 — gizli fiyat gönderme yasağı değişmedi");
+  await retOlc("10d cg fiyat 0", "cg", { istek: yeniIstek(), siparisId: "ss-3", cariId: "c-ted", alislar: [{ yer: "«ALS1»", id: "als10d0" }],
+    kalemler: [{ id: "sk-p5", miktar: 2, once: once("sk-p5"), alis: "«ALS1»", alisKalemId: "ak10d0", kalanKalemId: "kk10d0", kalanSira: 9, fiyat: 0 }] }, "KR168");
+  const r10d = await planla("cg", { istek: yeniIstek(), siparisId: "ss-3", cariId: "c-ted", alislar: [{ yer: "«ALS1»", id: "als10d" }],
+    kalemler: [{ id: "sk-p5", miktar: 2, once: once("sk-p5"), alis: "«ALS1»", alisKalemId: "ak10d", kalanKalemId: "kk10d", kalanSira: 9, fiyat: null }] });
+  k_("10d cg açık null: kabul, alış kalemi NULL, kalan parça satış fiyatı F_A", [sonucKodu(r10d), r10d.ok && kalemJ("ak10d").fiyat, r10d.ok && kalemJ("kk10d").fiyat], ["ok", null, F_A]);
+
+  yaz("### 10e eksik fiyatlı alış kaleminde mal kabul yapılır; fatura hazırlanmaz; fiyat girilince hazırlanır; kaynak fiyat silinirse onay reddedilir");
+  const ist10 = (o) => `sp10-${o}-${process.pid}-${++sayac}`;
+  const kabulEt = async (alisId, alisKalemId, beden, miktar) => {
+    const e = await oturum("yon", "select stk2_kalem_esle($1::jsonb) r", [JSON.stringify({ istek: ist10("esle"), kalem_id: alisKalemId, varyant_id: V[beden], birim_id: BCF, kalem_miktar: miktar,
+      // Planlamanın açtığı alış kalemi varyant / birim kimliği (ek.stk2) TAŞIMAZ (istemci de taşımıyordu) → eşleme kullanıcı doğrulamalı yoldan
+      // (M2 M2117 kuralı; uygulamada mal kabul ekranındaki "doğrula" adımı). Bu sınamanın konusu değil; mevcut kural.
+      dogrulama: true })]);
+    if (!e.ok) return { esle: e };
+    const k2 = await oturum("yon", "select stk2_kabul_yaz($1::jsonb) r", [JSON.stringify({ istek: ist10("kbl"), tur: "siparisli", siparis_id: alisId, cari_id: "c-ted", depo_id: DM,
+      satirlar: [{ alis_kalem_id: alisKalemId, varyant_id: V[beden], kaynak: "sayim", kabul: { girilen_miktar: miktar, birim_id: BCF } }] })]);
+    const hid = k2.ok ? (await c.query("select alg_hareket_id h from stk2_kabul_satir where alis_kalem_id = $1 order by id desc limit 1", [alisKalemId])).rows[0] : null;
+    return { esle: e, kabul: k2, hid: hid && hid.h };
+  };
+  const onizle = (hid, miktar) => oturum("yon", "select stk2_fatura_onizle($1::jsonb) r", [JSON.stringify({ tur: "alis", satirlar: [{ stok_hareket_id: hid, miktar }], defter: "Genel" })]);
+  const kbYok = await kabulEt(`als10-${n10}-1`, "ak10-yok", "40", 10);
+  k_("10e eksik fiyatlı kalem (ak10-yok): eşleme + mal kabul KABUL (fiziksel akış durmadı)", [sonucKodu(kbYok.esle), kbYok.kabul && sonucKodu(kbYok.kabul), !!kbYok.hid], ["ok", "ok", true]);
+  if (kbYok.kabul && !kbYok.kabul.ok) gozlem("10e kabul ileti", kbYok.kabul.ileti);
+  const o10 = sayilar();
+  const fYok = kbYok.hid ? await onizle(kbYok.hid, 10) : { ok: false, kod: "hazırlık" };
+  k_("10e eksik fiyatla fatura önizleme reddedildi (M2804)", sonucKodu(fYok), "M2804");
+  gozlem("10e ileti", String(fYok.ileti || "").slice(0, 160));
+  const fYokYaz = kbYok.hid ? await oturum("yon", "select stk2_alis_faturasi_yaz($1::jsonb) r", [JSON.stringify({ istek: ist10("af"), satirlar: [{ stok_hareket_id: kbYok.hid, miktar: 10 }],
+    onizleme_iz: "x", defter: "Genel", tedarikci_belge_no: "SP10-T0" })]) : { ok: false, kod: "hazırlık" };
+  k_("10e önizlemesiz doğrudan yazım da reddedildi; fatura satırı yok", [fYokYaz.ok, sql("select count(*) from stk2_fatura")], [false, "0"]);
+  gozlem("10e doğrudan yazım kodu", fYokYaz.kod);
+  k_("10e ret sonrası sipariş tabloları değişmedi", sayilar(), o10);
+  const kbSif = await kabulEt(`als10-${n10}-2`, "ak10-sifir", "42", 5);
+  const fSif = kbSif.hid ? await onizle(kbSif.hid, 5) : { ok: false, kod: "hazırlık" };
+  k_("10e açık 0 fiyatlı kalem: mal kabul + önizleme kabul, toplam 0 (gerçek sıfır)", [kbSif.kabul && sonucKodu(kbSif.kabul), sonucKodu(fSif), fSif.ok && Number(fSif.d.toplam)], ["ok", "ok", 0]);
+  const kbPoz = await kabulEt(`als10-${n10}-2`, "ak10-poz", "43", 3);
+  const fPoz = kbPoz.hid ? await onizle(kbPoz.hid, 3) : { ok: false, kod: "hazırlık" };
+  k_("10e pozitif fiyatlı kalem: önizleme 3 × 25,5 = 76,5 + %20 = 91,8", [kbPoz.kabul && sonucKodu(kbPoz.kabul), sonucKodu(fPoz), fPoz.ok && Number(fPoz.d.toplam)], ["ok", "ok", 91.8]);
+  // Fiyatı tamamla: uygulama yolu (alt_yaz, Yönetici oturumu) — satırın bugünkü hâli + fiyat.
+  const fiyatYaz = async (id, f) => { const satir = JSON.parse(sql(`select to_jsonb(k)::text from public.siparis_kalemleri k where id = ${tirnak(id)}`));
+    return oturum("yon", "select alt_yaz($1::jsonb) r", [JSON.stringify({ siparis_kalemleri: { satirlar: [{ ...satir, fiyat: f }] } })]); };
+  const fy = await fiyatYaz("ak10-yok", 30);
+  k_("10e Yönetici eksik fiyatı tamamlar (30) — uygulama yolu", [sonucKodu(fy), kalemJ("ak10-yok").fiyat], ["ok", 30]);
+  if (!fy.ok) gozlem("10e fiyat yazımı ileti", fy.ileti);
+  const fTam = kbYok.hid ? await onizle(kbYok.hid, 10) : { ok: false, kod: "hazırlık" };
+  k_("10e fiyat girilince önizleme kabul: 10 × 30 = 300 + %20 = 360", [sonucKodu(fTam), fTam.ok && Number(fTam.d.toplam)], ["ok", 360]);
+  const fTamYaz = fTam.ok ? await oturum("yon", "select stk2_alis_faturasi_yaz($1::jsonb) r", [JSON.stringify({ istek: ist10("af"), satirlar: [{ stok_hareket_id: kbYok.hid, miktar: 10 }],
+    onizleme_iz: fTam.d.iz, defter: "Genel", tedarikci_belge_no: "SP10-T1" })]) : fTam;
+  const FID = fTamYaz.ok ? fTamYaz.d.fatura_id : null;
+  k_("10e bekleyen alış faturası yazıldı", [sonucKodu(fTamYaz), FID ? sql(`select durum from stk2_fatura where id = ${tirnak(FID)}`) : null], ["ok", "bekleyen"]);
+  if (!fTamYaz.ok) gozlem("10e fatura yazım ileti", fTamYaz.ileti);
+  const fsil = await fiyatYaz("ak10-yok", null);
+  gozlem("10e bekleyen faturası olan kalemin fiyatını silme (alt_yaz)", [sonucKodu(fsil), String(fsil.ileti || "").slice(0, 140), kalemJ("ak10-yok").fiyat]);
+  const on10 = FID ? await oturum("yon", "select stk2_alis_faturasi_onayla($1::jsonb) r", [JSON.stringify({ istek: ist10("on"), fatura_id: FID })]) : { ok: false, kod: "hazırlık" };
+  if (!FID) k_("10e onay ölçümü (bekleyen fatura yok — hazırlık)", false, true);
+  else if (fsil.ok && kalemJ("ak10-yok").fiyat === null) {
+    k_("10e kaynak fiyat silindikten sonra onay (kesinleştirme) REDDEDİLDİ, fatura bekleyen", [on10.ok, sql(`select durum from stk2_fatura where id = ${tirnak(FID)}`)], [false, "bekleyen"]);
+    gozlem("10e onay ret", [on10.kod, String(on10.ileti || "").slice(0, 160)]);
+    const fg = await fiyatYaz("ak10-yok", 30);
+    const on10b = await oturum("yon", "select stk2_alis_faturasi_onayla($1::jsonb) r", [JSON.stringify({ istek: ist10("on"), fatura_id: FID })]);
+    k_("10e fiyat geri girilince onay kabul → kesin", [sonucKodu(fg), sonucKodu(on10b), sql(`select durum from stk2_fatura where id = ${tirnak(FID)}`)], ["ok", "ok", "kesin"]);
+  } else {
+    k_("10e fiyat silinemediyse onay yine geçerli fiyatla (kaynak eksik değil)", [sonucKodu(on10), kalemJ("ak10-yok").fiyat], ["ok", 30]);
+  }
 
   yaz("## 9. Son durum");
   const toplam = sql(`select string_agg(id || ':' || (miktar::float8)::text || '|' || coalesce(fiyat::text, 'null') || coalesce('|' || (planlama->>'referansNo'), ''), ',' order by id)
