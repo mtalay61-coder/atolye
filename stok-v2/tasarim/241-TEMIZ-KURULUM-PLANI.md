@@ -638,6 +638,16 @@ sayacı yoklaması, K14 notu); gerçek ortam ölçümü deneme projesinde (245 A
 | K-E6-1 | o4 kalan ✗ / 7-0b-1 | yerel kabul / kapsam dışı; "7-0b açılabilir" kullanıcının | o4 şablonu yeniden kurulmadan ölçülemez |
 | K-E9-1 | 7b-3 ve dilim 6 iz uygulaması | bu bitiş planında uygula / temiz kurulum kabulünden sonraya | genel kullanım iddiası bunlar olmadan yapılmaz |
 
+**Kararlar (kullanıcı, 17 Aralık) ve uygulama (istemci 1.744.944 adayı, YALNIZ YEREL; yayın / surum.json / main / canlı / yeni proje / silme YOK):**
+
+| No | Karar (kullanıcı) | Uygulama / ölçüm |
+|---|---|---|
+| K-E8-1 | (b) "mevcut yöneticiye özel ACL açılış fişi için sade ekran kullan; normal girişle karıştırma" | 158 «Açılış stoğu» sekmesi (Yönetici + stok kaydetme), form türü sabit ACL; «Yeni fiş» GİR / ÇIK / TRF. `e8-acilis-ekran.js` taze kur.sh 12/0 (ilk koşu 11/1 — sınama yanlış tabloyu sayıyordu) |
+| K-E4-1 | "Park dönüşünde mevcut sürüm/alan karşılaştırmalı yazma korumasını kullan. Yeni bir çakışma sistemi kurma." Aynı alan → dur, sunucu değeri korunur, park kaydı incelemede; farklı alan → mevcut güvenli birleştirme kuralı; yetki geri gelmesi koşulsuz yazma izni değil; incelemede kendi değeri + sunucu değeri, görme yetkisi olmayan alan açılmaz | Kök neden: park sürüm haritası yüklendikten sonra geri konuyordu, beklenen sürüm uygulanmıyordu (943 önce: PATCH `surum=eq.2`, 14 → 12). 049 `parkSurumleriniUygula` mevcut `bekleyenSurumleriUygula`'yı park dönüşünde çağırır; 030 `incelemeKarsilastirmasi` + 100 şerit; 049 `_incelemeHaberVer`. Sipariş için mevcut kural kayıt düzeyinde sürüm: aynı siparişte farklı kalem → yine inceleme (alan birleşimi yalnız urunler / cariler / üretim yolunda; yeni birleşim kurulmadı); başka kayıt etkilenmez. K18: ayni 30/0, farkli 22/0, kapali 23/0, kayip 19/0; birim 17/17 |
+| K-E4-2 | "şimdilik dönüşümü durdur; fiyatsız ya da sıfır fiyatlı sipariş oluşturma. Sunucudan güvenli dönüşüm 7b-3 içinde tamamlansın" | 943 davranışı aynen (kod değişmedi); 7b-3'e bağlandı |
+| K-E6-1 | "şablonun kaybolması kapanış kanıtı değildir. Mevcut temiz kurulum ve HTTPS düzeneğiyle ilgili dar ölçümü yeniden kur" | o4 taze kur.sh + HTTPS `TEST_KOK`: bayrak açık 24/0, kapalı 15/0. Kullanıcı değişimi (a4de S): iki düzenek hatası düzeltildi (çıkış sonrası yeniden bağlama; sahte oturumun her yüklemede ilk kullanıcıya dönmesi → `oturumBirKez`), birleşik şablonda 5/0 |
+| K-E9-1 | "7b-3 ve dilim 6: zorunlu bitiş listesinde kalsın; park düzeltmesinden sonra devam et" | sıradaki iş |
+
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
 Önceki "2–4 hafta" bu ölçümden önceydi; satış sevki ve fatura eksikleri o zaman net değildi. Şimdiki tahmin, oturum başına bir iş
