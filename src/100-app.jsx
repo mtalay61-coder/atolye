@@ -2867,10 +2867,43 @@ function AtolyeUygulamasi() {
 
   // ONAYLANAN TEKLİF → SATIŞ SİPARİŞİ (326 `teklifiSipariseCevir`, saf). Sipariş formunun kaydıyla aynı kapıdan
   // (`saveSiparisler`: damga + yazma) geçer; o andan sonra planlama/rezervasyon/sevkiyat her zamanki yolundan.
+  // 7b-3 (17 Aralık, M7b3): 'teklif' bayrağı açıkken (maskeli okuma görüldü) dönüşümü SUNUCU kurar (`teklif_siparise_cevir`): sipariş ve kalemleri,
+  // fiyat / KDV dahil, sunucudaki kaynak tekliften yazılır — istemci fiyatı görmese de 0'a dönmez, fiyat eksikse açık retle durur (KR170).
+  // İstemciden yalnız yeni kimlikler / numara / tarih / okuduğu belgenin imzası gider; imza değişmişse bayat önizleme reddedilir (KR169).
+  // Başarıdan sonra ekran SUNUCUDAN yenilenir (`bulutDegisikligiUygula`): istemci kendi başına sipariş ya da teklif durumu YAZMAZ.
+  const donusumDevamRef = useRef(false);
+  const sunucudanSipariseDonustur = useCallback(async (t) => {
+    if (donusumDevamRef.current) { showToast("Bir dönüşüm sürüyor; bitmesini bekleyin"); return; }
+    const imza = teklifImzasi(t.id);
+    if (!imza) { showToast("Teklifin sunucu imzası okunamadı; listeyi yenileyip tekrar deneyin"); return; }
+    const guncelSiparisler = siparislerGuncelRef.current || siparisler;
+    const sipNo = sonrakiSiparisNo(guncelSiparisler, "SAT-", cop);
+    const sipId = uid("sip");
+    const kalemIdleri = (t.kalemler || []).filter((k) => (Number(k.miktar) || 0) > 0).map(() => uid("kalem"));
+    donusumDevamRef.current = true;
+    try {
+      const r = await supabaseIstek("rpc/teklif_siparise_cevir", { method: "POST", body: JSON.stringify({ p: {
+        teklif_id: t.id, imza, siparis_id: sipId, siparis_no: sipNo, kalem_idler: kalemIdleri,
+        tarih: bugunYerel(), olusturuldu: new Date().toISOString(), olusturan: damgaKullaniciAdi() || undefined } }) });
+      teklifImzalariniBirlestir({ [t.id]: r && r.imza });
+      await bulutDegisikligiUygula(["teklifler", "siparisler"]);
+      gunlukYaz(`Teklif siparişe dönüştü: ${t.teklifNo} → ${(r && r.siparis_no) || sipNo}`, "siparis", { teklifId: t.id, siparisId: (r && r.siparis_id) || sipId, kalem: r && r.kalem, sunucu: true });
+      showToast(`${t.teklifNo} → ${(r && r.siparis_no) || sipNo} siparişi açıldı${r && r.tekrar ? " (daha önce açılmıştı)" : ""}`);
+      setSiparisHedefId((r && r.siparis_id) || sipId);
+      setTab("siparis");
+    } catch (e) {
+      const kod = String((e && (e.kod || e.code)) || ""); const metin = String((e && e.message) || e);
+      if (/KR169/.test(kod + metin)) { try { await bulutDegisikligiUygula(["teklifler"]); } catch (x) { /* yenileme olmadı: ileti yeter */ } showToast("Teklif siz okuduktan sonra değişti; liste yenilendi. Kontrol edip yeniden dönüştürün. Hiçbir şey değişmedi." ); }
+      else if (/KR170/.test(kod + metin)) showToast("Teklif kaleminin fiyatı eksik ya da geçersiz; fiyatsız sipariş oluşturulmaz. Teklifi fiyat görebilen biri düzeltmeli. Hiçbir şey değişmedi.");
+      else if (/KR171/.test(kod + metin)) { try { await bulutDegisikligiUygula(["teklifler", "siparisler"]); } catch (x) { /* */ } showToast(`Dönüştürülemedi: ${metin.slice(0, 200)}`); }
+      else showToast(`Dönüştürülemedi: ${metin.slice(0, 160)}. Hiçbir şey değişmedi ya da yeniden deneyebilirsiniz; sunucu aynı kimlikle ikinci sipariş kurmaz.`);
+    } finally { donusumDevamRef.current = false; }
+  }, [siparisler, cop, showToast, bulutDegisikligiUygula, gunlukYaz]);
   const teklifiSipariseDonustur = useCallback((teklifId) => {
     const t = (teklifRef.current || []).find((x) => x.id === teklifId);
     if (!t) { showToast("Teklif bulunamadı"); return; }
     if (t.durum === "Siparişe dönüştü") { showToast(`${t.teklifNo} zaten siparişe dönüştü`); return; }
+    if (maskeliOkumaKullaniliyorMu("teklifler")) { sunucudanSipariseDonustur(t); return; }
     const guncelSiparisler = siparislerGuncelRef.current || siparisler;
     const siparis = teklifiSipariseCevir(t, { siparisler: guncelSiparisler, cop, simdi: new Date().toISOString(), bugun: bugunYerel() });
     if (siparis.hata) { showToast(siparis.hata); return; }   // gizli fiyatlı kalem: dönüştürülmez (326, E-4)
@@ -2882,7 +2915,7 @@ function AtolyeUygulamasi() {
     showToast(`${t.teklifNo} → ${siparis.siparisNo} siparişi açıldı`);
     setSiparisHedefId(siparis.id);
     setTab("siparis");
-  }, [siparisler, cop, saveSiparisler, saveTeklifler, showToast]);
+  }, [siparisler, cop, saveSiparisler, saveTeklifler, showToast, sunucudanSipariseDonustur]);
 
   const karsilananTuretmeRef = useRef(false);
   useEffect(() => {

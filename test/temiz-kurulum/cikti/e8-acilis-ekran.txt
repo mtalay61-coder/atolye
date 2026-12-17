@@ -1,4 +1,4 @@
-# K-E8-1 açılış stoğu ekranı — uygulama sürümü 1.744.944; ekran src/158-stk2-ekran.jsx (sekme "acilis", Stk2FisFormu sabitTur ACL); taban: birleşik temiz kurulum
+# K-E8-1 açılış stoğu ekranı — uygulama sürümü 1.744.945; ekran src/158-stk2-ekran.jsx (sekme "acilis", Stk2FisFormu sabitTur ACL); taban: birleşik temiz kurulum
 # taban: taze kurulum (kur.sh)
 GEÇTİ H-0 hazırlık: Depo kullanıcısı, ürün + varyant, depo, birim, stok ayarı; açık dönem D1
 GEÇTİ A-1 Yönetici: «Açılış stoğu» sekmesi var (Yeni fiş'ten ayrı) — fis,acilis,kabul,bekleyen,ihtiyac,sevk,fatura,recete,uretim,isver,teslim,malzeme,utanim,ucret,utanimu,uacik,iscilik,hhazirla,hsinif,honay,hduzelt,fisler,bakiye,tanim

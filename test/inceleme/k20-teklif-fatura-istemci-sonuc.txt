@@ -1,0 +1,104 @@
+# K20 — teklif okuma + siparişe dönüşüm, gerçek istemci; şablon tk_m7b3f; 'teklif' bayrağı açık (yalnız k20_<rol>_<pid> kopyaları)
+
+── cg (teklif tutarını görmez) ──
+  ✓ [cg açıldı] true
+  ✓ [cg A teklifler maskeli yoldan okundu (teklif_oku)] true
+  ✓ [cg A teklif ekranı açıldı, 5 teklif] 5
+  ✓ [cg A liste + açık kart: görmemesi gereken tohum yok] []
+  ✓ [cg A liste + açık kart: NaN / undefined yok] false
+  ✓ [cg A liste + açık kart: "gizli" yazıyor] true
+  ✓ [cg C PDF içeriği yakalandı] true
+  ✓ [cg C PDF içeriği: görmemesi gereken tohum yok] []
+  ✓ [cg C PDF içeriği: NaN / undefined yok] false
+  ✓ [cg C PDF içeriği: "gizli" yazıyor] true
+  ✓ [cg H düzenle: form açılmadı] 0
+  ✓ [cg H kopyala: yeni teklif oluşmadı] 5
+  ✓ [cg H sil: teklif yerinde] 1
+  ✓ [cg H sunucuda teklif aynen] "ce817070d288d1cdc317d298ff0ef833"
+  ✓ [cg H sunucu kopya satırı yok] "5"
+  ✓ [cg D sunucuda TEK sipariş, kalemler kaynak fiyatla] "7654321.12x4,0x2"
+  ✓ [cg D teklif durumu sunucuda dönüşmüş] "Siparişe dönüştü"
+  · [cg D dönüşüm sonrası ekran başlığı] "Sipariş Yönetimi"
+  ✓ [cg D dönüşüm sonrası ekranda fiyat tohumu yok] []
+  ✓ [cg D yerel sipariş kopyasında fiyat yok] false
+  ✓ [cg E bayat: sipariş kurulmadı] 0
+  ✓ [cg E bayat: teklif durumu aynı] "Hazırlanıyor"
+  ✓ [cg E bayat: ileti "siz okuduktan sonra"] true
+  ✓ [cg E2 yenilemeden sonra dönüşüm geçti, fiyat kaynaktan] "222.22x5"
+  ✓ [cg F fiyatsız teklif: sipariş kurulmadı] 0
+  ✓ [cg F fiyatsız teklif: durum aynı] "Hazırlanıyor"
+  · [cg F ekrandaki ret iletisi] "azırlanıyor Anasayfa Sipariş Kur girilmedi Teklif kaleminin fiyatı eksik ya da geçersiz; fiyatsız sipariş oluşturulmaz. Teklifi fiyat görebilen biri düz"
+  ✓ [cg G yanıt kaybı yaşandı (istek sunucuda işlendi, istemci kesinti gördü)] 1
+  ✓ [cg G ilk istek sunucuda işlendi (yanıt iletilmedi)] 1
+  ✓ [cg G istemci aynı isteği yeniden gönderdi] true
+  ✓ [cg G sunucuda TEK sipariş] 1
+  ✓ [cg G kalem fiyatı kaynaktan] "333.33x6"
+  ✓ [cg G ileti "daha önce açılmıştı"] true
+  ✓ [cg KR168 reddi yok (dönüşüm yolları)] []
+  ✓ [cg sayfa hatası yok] []
+
+── s (teklif tutarını görür) ──
+  ✓ [s açıldı] true
+  ✓ [s A teklifler maskeli yoldan okundu (teklif_oku)] true
+  ✓ [s A teklif ekranı açıldı, 5 teklif] 5
+  ✓ [s A liste + açık kart: görmemesi gereken tohum yok] []
+  ✓ [s A liste + açık kart: NaN / undefined yok] false
+  ✓ [s A liste + açık kart: "gizli" yazıyor] false
+  ✓ [s A fiyat görünür (maske fazla kapatmıyor)] true
+  ✓ [s C PDF içeriği yakalandı] true
+  ✓ [s C PDF içeriği: görmemesi gereken tohum yok] []
+  ✓ [s C PDF içeriği: NaN / undefined yok] false
+  ✓ [s C PDF içeriği: "gizli" yazıyor] false
+  ✓ [s C PDF'te tutar var] true
+  ✓ [s D sunucuda TEK sipariş, kalemler kaynak fiyatla] "7654321.12x4,0x2"
+  ✓ [s D teklif durumu sunucuda dönüşmüş] "Siparişe dönüştü"
+  · [s D dönüşüm sonrası ekran başlığı] "Sipariş Yönetimi"
+  ✓ [s E bayat: sipariş kurulmadı] 0
+  ✓ [s E bayat: teklif durumu aynı] "Hazırlanıyor"
+  ✓ [s E bayat: ileti "siz okuduktan sonra"] true
+  ✓ [s E2 yenilemeden sonra dönüşüm geçti, fiyat kaynaktan] "222.22x5"
+  ✓ [s F fiyatsız teklif: sipariş kurulmadı] 0
+  ✓ [s F fiyatsız teklif: durum aynı] "Hazırlanıyor"
+  · [s F ekrandaki ret iletisi] "azırlanıyor Anasayfa Sipariş Kur girilmedi Teklif kaleminin fiyatı eksik ya da geçersiz; fiyatsız sipariş oluşturulmaz. Teklifi fiyat görebilen biri düz"
+  ✓ [s G yanıt kaybı yaşandı (istek sunucuda işlendi, istemci kesinti gördü)] 1
+  ✓ [s G ilk istek sunucuda işlendi (yanıt iletilmedi)] 1
+  ✓ [s G istemci aynı isteği yeniden gönderdi] true
+  ✓ [s G sunucuda TEK sipariş] 1
+  ✓ [s G kalem fiyatı kaynaktan] "333.33x6"
+  ✓ [s G ileti "daha önce açılmıştı"] true
+  ✓ [s KR168 reddi yok (dönüşüm yolları)] []
+  ✓ [s sayfa hatası yok] []
+
+── yon (teklif tutarını görür) ──
+  ✓ [yon açıldı] true
+  ✓ [yon A teklifler maskeli yoldan okundu (teklif_oku)] true
+  ✓ [yon A teklif ekranı açıldı, 5 teklif] 5
+  ✓ [yon A liste + açık kart: görmemesi gereken tohum yok] []
+  ✓ [yon A liste + açık kart: NaN / undefined yok] false
+  ✓ [yon A liste + açık kart: "gizli" yazıyor] false
+  ✓ [yon A fiyat görünür (maske fazla kapatmıyor)] true
+  ✓ [yon C PDF içeriği yakalandı] true
+  ✓ [yon C PDF içeriği: görmemesi gereken tohum yok] []
+  ✓ [yon C PDF içeriği: NaN / undefined yok] false
+  ✓ [yon C PDF içeriği: "gizli" yazıyor] false
+  ✓ [yon C PDF'te tutar var] true
+  ✓ [yon D sunucuda TEK sipariş, kalemler kaynak fiyatla] "7654321.12x4,0x2"
+  ✓ [yon D teklif durumu sunucuda dönüşmüş] "Siparişe dönüştü"
+  · [yon D dönüşüm sonrası ekran başlığı] "Sipariş Yönetimi"
+  ✓ [yon E bayat: sipariş kurulmadı] 0
+  ✓ [yon E bayat: teklif durumu aynı] "Hazırlanıyor"
+  ✓ [yon E bayat: ileti "siz okuduktan sonra"] true
+  ✓ [yon E2 yenilemeden sonra dönüşüm geçti, fiyat kaynaktan] "222.22x5"
+  ✓ [yon F fiyatsız teklif: sipariş kurulmadı] 0
+  ✓ [yon F fiyatsız teklif: durum aynı] "Hazırlanıyor"
+  · [yon F ekrandaki ret iletisi] "azırlanıyor Anasayfa Sipariş Kur girilmedi Teklif kaleminin fiyatı eksik ya da geçersiz; fiyatsız sipariş oluşturulmaz. Teklifi fiyat görebilen biri düz"
+  ✓ [yon G yanıt kaybı yaşandı (istek sunucuda işlendi, istemci kesinti gördü)] 1
+  ✓ [yon G ilk istek sunucuda işlendi (yanıt iletilmedi)] 1
+  ✓ [yon G istemci aynı isteği yeniden gönderdi] true
+  ✓ [yon G sunucuda TEK sipariş] 1
+  ✓ [yon G kalem fiyatı kaynaktan] "333.33x6"
+  ✓ [yon G ileti "daha önce açılmıştı"] true
+  ✓ [yon KR168 reddi yok (dönüşüm yolları)] []
+  ✓ [yon sayfa hatası yok] []
+
+# özet: geçen 89 · kalan 0

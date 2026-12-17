@@ -47,12 +47,19 @@ function teklifDurumu(teklif, bugun) {
   return d;
 }
 
-// Para birimi başına matrah / KDV / toplam. Saf.
+// 7b-3 (17 Aralık, M7b3): sunucu 'teklif' bayrağı açıkken tutarı görmeyen kullanıcıya teklifi maskeli verir (kalem fiyatı / KDV / not / kur yok,
+// belgede ve kalemde `gizliAlanlar`). Maskeli teklif DEĞİŞTİRİLEMEZ / silinemez / kopyalanamaz (kopya fiyatsız doğardı; sunucu var olan kaydın
+// yazımını KR168 ile reddeder) — ama siparişe dönüştürülebilir: dönüşümü sunucu kaynak belgeden kurar (100 `teklifiSipariseDonustur`). Saf.
+function teklifMaskeliMi(t) { return !!t && Array.isArray(t.gizliAlanlar) && (t.gizliAlanlar.includes("fiyat") || t.gizliAlanlar.includes("birimFiyat")); }
+const TEKLIF_MASKELI_ISLEM_YOK = "Bu teklifin tutarını görme yetkiniz yok; teklif bu yoldan değiştirilemez, silinemez ya da kopyalanamaz. Siparişe dönüştürebilirsiniz.";
+
+// Para birimi başına matrah / KDV / toplam. Saf. Fiyatı gizli kalem NaN taşır (toplam "gizli" yazılır; 0 sayılmaz — kısmi toplam da gösterilmez).
 function teklifToplami(teklif) {
   const toplam = {};
   ((teklif && teklif.kalemler) || []).forEach((k) => {
     const pb = k.paraBirimi || "TRY";
-    const matrah = (Number(k.miktar) || 0) * (Number(k.birimFiyat) || 0);
+    const gizliKalem = (Number(k.miktar) || 0) > 0 && siparisFiyatGizliMi(k);
+    const matrah = gizliKalem ? NaN : (Number(k.miktar) || 0) * (Number(k.birimFiyat) || 0);
     const kdv = matrah * ((Number(k.kdvOrani) || 0) / 100);
     const t = toplam[pb] || (toplam[pb] = { matrah: 0, kdv: 0, toplam: 0, adet: 0 });
     t.matrah += matrah; t.kdv += kdv; t.toplam += matrah + kdv; t.adet += Number(k.miktar) || 0;
@@ -115,7 +122,7 @@ function teklifKalemGruplari(kalemler) {
   return [...m.values()].map((g) => ({ ...g, kalemler: g.kalemler.slice().sort((a, b) => bedenSirala([a.beden || "", b.beden || ""])[0] === (a.beden || "") ? -1 : 1) }));
 }
 
-const teklifParaYaz = (x, pb) => `${(Number(x) || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb || ""}`;
+const teklifParaYaz = (x, pb) => Number.isNaN(x) ? GIZLI_HUCRE : `${(Number(x) || 0).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb || ""}`;
 function teklifGecerlilikVarsayilani(tarih) {
   const d = new Date(`${tarih || bugunYerel()}T12:00:00`);
   d.setDate(d.getDate() + TEKLIF_VARSAYILAN_GECERLILIK_GUN);
@@ -169,6 +176,7 @@ function TeklifModule({ teklifler, onSave, siparisler, cariler, stok, firmaBilgi
   function formuKapat() { setFormAcik(false); setDuzenlenen(null); }
   function yeniTeklif() { setDuzenlenen(null); setFormAcik(true); }
   function duzenle(t) {
+    if (teklifMaskeliMi(t)) return showToast(TEKLIF_MASKELI_ISLEM_YOK);
     if (t.durum === "Siparişe dönüştü") return showToast("Siparişe dönüşmüş teklif düzenlenemez");
     setDuzenlenen(t); setFormAcik(true);
   }
@@ -198,6 +206,7 @@ function TeklifModule({ teklifler, onSave, siparisler, cariler, stok, firmaBilgi
     formuKapat();
   }
   function kopyala(t) {
+    if (teklifMaskeliMi(t)) return showToast(TEKLIF_MASKELI_ISLEM_YOK);
     const yeni = {
       ...t, id: uid("tkl"), teklifNo: sonrakiTeklifNo(teklifler, cop), tarih: bugun, gecerlilikTarihi: teklifGecerlilikVarsayilani(bugun),
       teslimTarihi: "", durum: "Hazırlanıyor", siparisId: undefined, siparisNo: undefined, redSebebi: undefined, durumZamani: undefined,
@@ -209,6 +218,7 @@ function TeklifModule({ teklifler, onSave, siparisler, cariler, stok, firmaBilgi
     setDurumFiltre("Açık"); setAcikId(yeni.id);
   }
   function durumDegistir(t, durum, ek = {}) {
+    if (teklifMaskeliMi(t)) return showToast(TEKLIF_MASKELI_ISLEM_YOK);
     onSave((teklifler || []).map((x) => (x.id === t.id ? { ...x, durum, ...ek, durumZamani: new Date().toISOString() } : x)));
   }
   // YAZDIR · PDF · WHATSAPP · E-POSTA (v1.722.0): sipariş kartındaki paylaşım yollarının aynısı (075 `belgeyiPaylas`).
@@ -335,7 +345,7 @@ function TeklifModule({ teklifler, onSave, siparisler, cariler, stok, firmaBilgi
                       {donusebilir && <button type="button" className="btn-primary" data-teklif-donustur="1" style={{ fontSize: 12, padding: "5px 12px" }} onClick={() => donustur(t)}><PackageCheck size={13} /> Onaylandı — siparişe dönüştür</button>}
                       {d === "Hazırlanıyor" && <button type="button" className="btn-ghost" data-teklif-gonderildi="1" style={{ fontSize: 12 }} onClick={() => durumDegistir(t, "Gönderildi")}>Gönderildi işaretle</button>}
                       {donusebilir && <button type="button" className="btn-ghost" data-teklif-duzenle="1" style={{ fontSize: 12 }} onClick={() => duzenle(t)}><Pencil size={12} /> Düzenle</button>}
-                      {donusebilir && <button type="button" className="btn-ghost" data-teklif-reddet="1" style={{ fontSize: 12, color: "var(--erp-warn)" }} onClick={() => { const s = window.prompt(`${t.teklifNo} reddedildi olarak işaretlenecek. Sebep (isteğe bağlı):`, ""); if (s === null) return; durumDegistir(t, "Reddedildi", { redSebebi: s.trim() }); }}>Reddedildi</button>}
+                      {donusebilir && <button type="button" className="btn-ghost" data-teklif-reddet="1" style={{ fontSize: 12, color: "var(--erp-warn)" }} onClick={() => { if (teklifMaskeliMi(t)) return showToast(TEKLIF_MASKELI_ISLEM_YOK); const s = window.prompt(`${t.teklifNo} reddedildi olarak işaretlenecek. Sebep (isteğe bağlı):`, ""); if (s === null) return; durumDegistir(t, "Reddedildi", { redSebebi: s.trim() }); }}>Reddedildi</button>}
                       {d === "Reddedildi" && <button type="button" className="btn-ghost" data-teklif-yeniden-ac="1" style={{ fontSize: 12 }} onClick={() => durumDegistir(t, "Hazırlanıyor", { redSebebi: undefined })}>Yeniden aç</button>}
                       {t.siparisId && onGoToSiparis && <button type="button" className="btn-ghost" data-teklif-siparise-git="1" style={{ fontSize: 12 }} onClick={() => onGoToSiparis(t.siparisId)}><ArrowRight size={12} /> Siparişe git ({t.siparisNo})</button>}
                       <button type="button" className="btn-ghost" data-teklif-yazdir="1" style={{ fontSize: 12 }} onClick={() => paylas(t, "yazdir")}><Printer size={12} /> Yazdır</button>
@@ -344,7 +354,7 @@ function TeklifModule({ teklifler, onSave, siparisler, cariler, stok, firmaBilgi
                       <button type="button" className="btn-ghost" data-teklif-eposta="1" style={{ fontSize: 12 }} title="E-posta ile PDF gönder (cari kartındaki adrese)" onClick={() => paylas(t, "eposta")}><Mail size={12} /> E-posta</button>
                       <button type="button" className="btn-ghost" data-teklif-kopyala="1" style={{ fontSize: 12 }} onClick={() => kopyala(t)}>Kopyala</button>
                       {onGoToCari && <button type="button" className="btn-ghost" style={{ fontSize: 12 }} onClick={() => onGoToCari(t.cariId)}>Cari kartı</button>}
-                      {d !== "Siparişe dönüştü" && onSil && <button type="button" className="btn-ghost" data-teklif-sil="1" style={{ fontSize: 12, color: "var(--erp-warn)", marginLeft: "auto" }} onClick={() => { if (window.confirm(`${t.teklifNo} silinecek (çöp kutusuna gider). Devam?`)) onSil(t); }}><Trash2 size={12} /> Sil</button>}
+                      {d !== "Siparişe dönüştü" && onSil && <button type="button" className="btn-ghost" data-teklif-sil="1" style={{ fontSize: 12, color: "var(--erp-warn)", marginLeft: "auto" }} onClick={() => { if (teklifMaskeliMi(t)) return showToast(TEKLIF_MASKELI_ISLEM_YOK); if (window.confirm(`${t.teklifNo} silinecek (çöp kutusuna gider). Devam?`)) onSil(t); }}><Trash2 size={12} /> Sil</button>}
                     </div>
                   </div>
                 )}

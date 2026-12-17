@@ -626,6 +626,8 @@ async function listeV2Gonder(tablo, yuk, enFazlaBayt = STOK_V2_PARCA_BAYT, enFaz
   let sonuc = null;
   for (const p of parcalar) {
     sonuc = await supabaseIstek("rpc/lst_yaz", { method: "POST", body: JSON.stringify({ p: { tablo, kayitlar: p.satirlar, iptal: p.iptal } }) });
+    // 7b-3: sunucu yazılan tekliflerin yeni imzalarını döner (M7b3 `lst_yaz`); bir sonraki dönüşüm kendi yazmamızı "bayat" saymasın.
+    if (tablo === "teklifler" && sonuc && sonuc.imzalar && typeof teklifImzalariniBirlestir === "function") teklifImzalariniBirlestir(sonuc.imzalar);
   }
   return sonuc;
 }

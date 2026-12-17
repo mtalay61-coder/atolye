@@ -34,7 +34,13 @@ function maskeliOkumaKullaniliyorMu(tablo) { return _maskeliOkuma.has(tablo); }
 // 7b-2 (17 Aralık, sunucu M7b2): `siparis_kalemleri` — 'siparis' bayrağı açıkken tablo hakkı `fiyat` sütunu HARİÇ sütunlara iner
 // (`select=*` 42501, Yönetici dahil); okuma `siparis_kalemleri_oku` (satır başına: Satış → satış, Alış → alış, öteki tür → ikisi birden;
 // gizli kalemde `fiyat` yok, `gizli_alanlar: ["fiyat"]`). Açık sütun listesiyle okuma (159 stk2 kabul / ihtiyaç) bayraktan etkilenmez.
-const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri"]);
+// 7b-3 (17 Aralık, M7b3): `teklifler` / `faturalar` — 'teklif' bayrağı açıkken `lst_belge` (görünüm) görmeyene de Yönetici dahil herkese 42501
+// verir; okuma `teklif_oku` (görene tam belge, görmeyene maskeli: kalem fiyatı / KDV / not / kur yok, `gizliAlanlar`). Yanıttaki `imzalar`
+// (kayıt başına sunucu imzası) `_teklifImzalari`nda tutulur: siparişe dönüşümde "okuduğum hâl hâlâ güncel mi" denetimi için sunucuya gider.
+const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri", "teklifler", "faturalar"]);
+let _teklifImzalari = {};
+function teklifImzasi(id) { return _teklifImzalari[id] || null; }
+function teklifImzalariniBirlestir(yeni) { if (yeni && typeof yeni === "object") _teklifImzalari = { ..._teklifImzalari, ...yeni }; }
 function sutunHakkiReddiMi(durum, metin) { return (durum === 401 || durum === 403) && /42501|permission denied/i.test(String(metin || "")); }
 // `select=a,b,c` → ["a","b","c"]; `*` ya da yok → null (bütün izinli alanlar). Öteki sorgu parçaları (order / süzgeç) maskeli
 // işlevde YOK: `urunler` ve `cop` 045'te süzgeçsiz okunur, sıra işlevde kimliğe göredir (sayfalama kararlı).
@@ -76,6 +82,13 @@ async function maskeliTumSatirlar(tablo, sorgu) {
       if (dizi.length < parcaBoyu) break;
     }
     return hepsi;
+  }
+  // Teklif / fatura (7b-3): görünümle AYNI satır biçimi ([{ id: "tekil", veri }]); imzalar yalnız tekliflerde tutulur.
+  if (tablo === "teklifler" || tablo === "faturalar") {
+    const r = await supabaseIstek("rpc/teklif_oku", { method: "POST", body: JSON.stringify({ p_tablo: tablo }) });
+    const dizi = Array.isArray(r) ? r : [];
+    if (tablo === "teklifler") _teklifImzalari = (dizi[0] && dizi[0].imzalar && typeof dizi[0].imzalar === "object") ? { ...dizi[0].imzalar } : {};
+    return dizi.map((s) => ({ id: s.id, veri: s.veri }));
   }
   if (tablo === "cop") {
     const r = await supabaseIstek("rpc/cop_oku", { method: "POST", body: "{}" });

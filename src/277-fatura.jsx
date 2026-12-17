@@ -74,6 +74,9 @@ function FaturaPenceresi({ fisNo, faturalar, cariler, stok, tanimlar, muhasebe, 
   const guncelle = (alan, deger) => setSecim((s) => ({ ...s, [alan]: deger }));
 
   const kaydet = () => {
+    // 7b-3 (M7b3): 'teklif' bayrağı açıkken kur / not alanını görmeyen kullanıcıda kayıt MASKELİ gelir (`gizliAlanlar`); bu taslağı yazmak
+    // gizli alanları boşaltırdı ve sunucu var olan kaydın yazımını zaten KR168 ile reddeder. Yetkili kullanıcı kaydeder.
+    if (kayit && Array.isArray(kayit.gizliAlanlar) && kayit.gizliAlanlar.length) { showToast("Bu fatura taslağının kur / not alanını görme yetkiniz yok; taslak bu yoldan değiştirilemez."); return; }
     const simdi = new Date().toISOString();
     onKaydet({
       id: (kayit && kayit.id) || uid("fatura"), fisNo, cariId: fis.cariId, durum: "Taslak",

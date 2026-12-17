@@ -173,6 +173,7 @@ ver lf test/model2/taban-cop-olusturma.sql
 ver lf $M/M7b1-cari-tutar-gizliligi.sql
 ver lf $M/M7b1-cari-fis-kasa-gizliligi.sql
 ver lf $M/M7b2-siparis-fiyat-gizliligi.sql
+ver lf $M/M7b3-teklif-fatura-gizliligi.sql   # 7b-3 (17 Aralık): teklif / fatura (eski liste) maskesi + sunucudan güvenli teklif → sipariş dönüşümü (M7b2'den SONRA: mg__siparis_yazma_denetlenir'i genişletir)
 
 echo "── 4b. A5 satış sevki (M5; kapsam 242) — gizlilik paketlerinden SONRA: stk2_ihtiyac_v / stk2_a3_ih_toplam / stk2_s3_bagla son tanımları üstüne kurulur"
 ver lf $M/M5-satis-sevki.sql
@@ -206,7 +207,7 @@ update public.tanimlar set veri = coalesce(veri, '{}'::jsonb)
 # D1 (K-T1): kurulum D0 ile başlar; veri olmadığından G-1 / G-2 boş geçer. Açma Yönetici işlevi; SQL Editor (jwt boş) bunu çağırabilir.
 sql "D1 açılışı" "select public.stk2_donem_ac('D1');"
 sql "sürüm kapısı = $SURUM" "update public.stk_ayar set min_istemci_surum = '$SURUM' where id = 'tekil';"
-sql "gizlilik bayrakları (urunler, cari, siparis) AÇIK" "select public.mali_gizlilik_ayarla('urunler', true); select public.mali_gizlilik_ayarla('cari', true); select public.mali_gizlilik_ayarla('siparis', true);"
+sql "gizlilik bayrakları (urunler, cari, siparis, teklif) AÇIK" "select public.mali_gizlilik_ayarla('urunler', true); select public.mali_gizlilik_ayarla('cari', true); select public.mali_gizlilik_ayarla('siparis', true); select public.mali_gizlilik_ayarla('teklif', true);"
 
 echo "── 6. Kurulum özeti"
 psql -X -At -v ON_ERROR_STOP=1 -d "$DB" -c "select 'açık dönem: ' || acik_donem from public.stk2_ayar where id = 'tekil'" \

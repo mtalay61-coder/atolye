@@ -29,7 +29,7 @@ const YEREL_SAHIP_TABAN = "yerel:sahip";
 // 7b-2 (17 Aralık, M7b2): `siparis:data` (siparişler + kalemleri, birimFiyat) aynı aileye — sipariş fiyatının gizli olup olmadığını
 // siparişin TÜRÜ belirler (Satış → satış, Alış → alış, öteki → ikisi); bekleyen değişiklik maskelenirse kullanıcının gönderilmemiş fiyat
 // değişikliği sessizce düşerdi (cari ailesindeki gerekçe). Bekleyen VARSA demet park, yoksa kopya silinir (buluttan maskeli okunur).
-const CARI_MALI_YEREL = { "cari:data": "cariler", "muhasebe:data": "muhasebe", "fisdefter:data": "fis_defteri", "siparis:data": "siparisler" };
+const CARI_MALI_YEREL = { "cari:data": "cariler", "muhasebe:data": "muhasebe", "fisdefter:data": "fis_defteri", "siparis:data": "siparisler", "teklif:data": "teklifler", "fatura:data": "faturalar" };
 const MALI_YEREL_ANAHTARLAR = { "stok:items": "urunler", "cop:data": "cop", ...CARI_MALI_YEREL };
 // Sahip etiketinin cari görmeyi de izlediğini söyleyen işaret (937). İşaretsiz etiket (936 ve öncesi) cari görmeyi bilmez: o etikette
 // görme özeti "cari VARDI" sayılır (en geniş varsayım → daralma kaçmaz).
@@ -244,7 +244,7 @@ const BEKLEYEN_DEMET_ANAHTARLARI = [
 ];
 // Kayıt düzeyi defterlerin tablo adı → yerel içerik anahtarı (090 `KAYIT_DEFTERI_ANAHTARI` ile aynı).
 const BEKLEYEN_TABLO_ANAHTARI = { urunler: "stok:items", siparisler: "siparis:data", uretim: "uretim:siparisler", cariler: "cari:data",
-  cop: "cop:data", onaylar: "onaylar:data", stok_rezervasyonlari: "stokrez:data" };
+  cop: "cop:data", onaylar: "onaylar:data", stok_rezervasyonlari: "stokrez:data", teklifler: "teklif:data", faturalar: "fatura:data" };
 const SAHIPSIZ = "sahipsiz";
 const BEKLEYEN_SAHIP_TABAN = "bekleyen:sahip";
 function bekleyenSahipAnahtari() { return `${BEKLEYEN_SAHIP_TABAN}@${_yerelFirma()}`; }

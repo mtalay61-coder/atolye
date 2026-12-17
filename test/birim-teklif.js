@@ -1,5 +1,5 @@
 // BİRİM TESTİ — TEKLİF (v1.715.0, 326-teklif): numara, durum, toplam, siparişe çevirme, doğrulama, gruplama, çıktı.
-const { sonrakiTeklifNo, teklifDurumu, teklifToplami, teklifiSipariseCevir, teklifKalemHatasi, teklifKalemGruplari, teklifYazdirHtml } = require("./erp.cjs");
+const { sonrakiTeklifNo, teklifDurumu, teklifToplami, teklifiSipariseCevir, teklifKalemHatasi, teklifKalemGruplari, teklifYazdirHtml, teklifMaskeliMi, teklifMetinOzeti, teklifParaYaz } = require("./erp.cjs");
 let hata = 0;
 const bekle = (ad, a, b) => {
   const ok = JSON.stringify(a) === JSON.stringify(b);
@@ -41,5 +41,18 @@ bekle("gruplama ürün+renk, ölçüler sıralı", teklifKalemGruplari(t.kalemle
 const html = teklifYazdirHtml(t, { unvan: "Müşteri B", adres: "İzmir" }, { unvan: "Test Atölye", kdvAktif: true }, []);
 bekle("çıktı: başlık, müşteri, kalem, KDV ve toplam", [/TEKLİF/.test(html), /TKL-1001/.test(html), /Müşteri B/.test(html), /Bot/.test(html), /KDV/.test(html), /600(,00)? ₺/.test(html), /2026-11-07/.test(html)], [true, true, true, true, true, true, true]);
 bekle("çıktı: HTML kaçışı", /&lt;b&gt;/.test(teklifYazdirHtml({ ...t, not: "<b>x</b>" }, {}, {}, [])), true);
+
+// 7b-3 (M7b3): sunucu 'teklif' bayrağı açıkken tutarı görmeyene MASKELİ teklif gelir (kalem fiyatı / KDV / not yok, `gizliAlanlar`).
+const tm = { ...t, not: undefined, kayitKurlari: undefined, gizliAlanlar: ["fiyat", "kdv", "kur", "not"], kalemler: t.kalemler.map((k) => { const { birimFiyat, kdvOrani, ...o } = k; return { ...o, gizliAlanlar: ["fiyat", "kdv", "not"] }; }) };
+bekle("maskeli teklif tanınır, tam teklif tanınmaz", [teklifMaskeliMi(tm), teklifMaskeliMi(t), teklifMaskeliMi(null)], [true, false, false]);
+const tt = teklifToplami(tm);
+bekle("maskeli toplam NaN (0 değil), adet korunur", Object.values(tt).map((x) => [Number.isNaN(x.toplam), Number.isNaN(x.matrah), x.adet]), [[true, true, 5], [true, true, 1]]);
+bekle("tutar yazısı: NaN → gizli", [teklifParaYaz(NaN, "TRY"), /600/.test(teklifParaYaz(600, "TRY"))], ["gizli", true]);
+const htmlM = teklifYazdirHtml(tm, { unvan: "Müşteri B", adres: "İzmir" }, { unvan: "Test Atölye", kdvAktif: true }, []);
+bekle("maskeli çıktı: gizli yazar, 0,00 / NaN yok, fiyat yok", [/gizli/.test(htmlM), /NaN/.test(htmlM), />0,00 ₺</.test(htmlM), /100,00/.test(htmlM)], [true, false, false, false]);
+const metinM = teklifMetinOzeti(tm, { unvan: "Müşteri B" });
+// WhatsApp / e-posta metin özeti zaten fiyat içermez (adet özeti): maskeli ve tam teklifte AYNI metin, NaN / sıfır yok.
+bekle("maskeli WhatsApp özeti: fiyat yok, NaN yok, tam teklifle aynı metin", [/NaN/.test(metinM), /100,00/.test(metinM), metinM === teklifMetinOzeti({ ...t, not: undefined }, { unvan: "Müşteri B" })], [false, false, true]);
+bekle("fiyatı açık teklifte gizli yazmaz", [/gizli/.test(html), /gizli/.test(teklifMetinOzeti(t, { unvan: "x" }))], [false, false]);
 if (hata) { console.log("BİRİM TESTİ HATA: teklif"); process.exit(1); }
 console.log("birim-teklif: tamam");

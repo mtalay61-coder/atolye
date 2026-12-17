@@ -17,7 +17,7 @@ console.log("Y — yerel mali kopya kararı");
 const K = (kullanici, gor, maskeli) => ({ firma: "f1", kullanici, gor, maskeli, cari: 1 });
 // 937: cari ailesi (cari:data, muhasebe:data, fisdefter:data) da kararda — bekleyen yoksa "sil", varsa "park" (demet sahibine + görmesine bağlı).
 // 7b-2 (939): `siparis:data` (sipariş kalem fiyatı) aynı aileye katıldı — aynı park / sil kararını alır.
-const CARI3 = (v) => ({ "cari:data": v, "muhasebe:data": v, "fisdefter:data": v, "siparis:data": v });
+const CARI3 = (v) => ({ "cari:data": v, "muhasebe:data": v, "fisdefter:data": v, "siparis:data": v, "teklif:data": v, "fatura:data": v });   // 7b-3: teklif / fatura yerel kopyaları da aile (M7b3)
 const tut = { "stok:items": "tut", "cop:data": "tut", ...CARI3("tut") };
 const sil = { "stok:items": "sil", "cop:data": "sil", ...CARI3("sil") };
 bekle("bayrak kapalı (maskeli görülmedi), kullanıcı değişti → tut (bugünkü davranış)", E.yerelMaliKarar(K("a", "AS", false), K("b", "", false), {}, {}, {}), tut);
