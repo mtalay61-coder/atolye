@@ -436,6 +436,8 @@ function islemKullanicisiAd() {
   return ad === "Bilinmeyen" ? "" : ad;
 }
 
+// KİMLİK (M7b4, dilim 6): aşağıdaki kullanici_id / kullanici_ad yalnız yerel gösterim içindir; M7b4 kuruluyken SUNUCU bunları yok sayar ve
+// doğruladığı oturum kimliğini yazar (gunluk_kimlik_zorla). İstemcinin adı güvenilir sayılmaz. Önemli işlemlerin izi sunucu işleminin içinde yazılır.
 function gunlukYaz(eylem, kapsam, ayrinti) {
   if (!supabaseAcikMi()) return;
   const kayit = {

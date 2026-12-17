@@ -1,0 +1,60 @@
+# K21 — işlem izi sunucu yolları; şablon tk_m7b4k; istemci 1.744.946
+{"grup":"A1","kim":"yon","ad":"istemci adı / kimliği yok sayıldı, sunucu kimliği yazıldı","tamam":true,"yazilan":{"kullanici_id":"k21-y","kullanici_ad":"Yönetici Kişi"}}
+{"grup":"A1","kim":"g","ad":"istemci adı / kimliği yok sayıldı, sunucu kimliği yazıldı","tamam":true,"yazilan":{"kullanici_id":"k21-g","kullanici_ad":"Yalnız Geçmiş"}}
+{"grup":"A1","kim":"s","ad":"istemci adı / kimliği yok sayıldı, sunucu kimliği yazıldı","tamam":true,"yazilan":{"kullanici_id":"k21-s","kullanici_ad":"Satış Kişi"}}
+{"grup":"A1","kim":"sg","ad":"istemci adı / kimliği yok sayıldı, sunucu kimliği yazıldı","tamam":true,"yazilan":{"kullanici_id":"k21-sg","kullanici_ad":"Satış Geçmiş"}}
+{"grup":"A1","kim":"t","ad":"istemci adı / kimliği yok sayıldı, sunucu kimliği yazıldı","tamam":true,"yazilan":{"kullanici_id":"k21-t","kullanici_ad":"Tam Kişi"}}
+{"grup":"A1","kim":"tg","ad":"istemci adı / kimliği yok sayıldı, sunucu kimliği yazıldı","tamam":true,"yazilan":{"kullanici_id":"k21-tg","kullanici_ad":"Tam Geçmiş"}}
+{"grup":"A1","kim":"cg","ad":"istemci adı / kimliği yok sayıldı, sunucu kimliği yazıldı","tamam":true,"yazilan":{"kullanici_id":"k21-cg","kullanici_ad":"Cari Geçmiş"}}
+{"grup":"A1","kim":"hayalet","ad":"istemci adı / kimliği yok sayıldı, sunucu kimliği yazıldı","tamam":true,"yazilan":{"kullanici_id":null,"kullanici_ad":null}}
+{"grup":"A2","ad":"JWT'siz / servis yolu değişmez (verilen değer kalır)","tamam":true,"yazilan":{"kullanici_id":"sahte-id","kullanici_ad":"SAHTE-AD-ISTEMCI"}}
+{"grup":"A3","ad":"UPDATE ile kimlik değiştirilemez","tamam":true,"yazilan":{"kullanici_id":"k21-t","kullanici_ad":"Tam Kişi"}}
+{"grup":"A4","ad":"doğrudan REST: kullanici_ad sütunu okunamaz (gunluk_oku atlanamaz)","tamam":false,"kod":"42501"}
+{"grup":"A5","ad":"doğrudan REST: kullanici_id sütunu okunamaz","tamam":false,"kod":"42501"}
+{"grup":"A6","ad":"öteki sütunlar (id/zaman/kapsam) hâlâ okunur","tamam":true}
+{"grup":"B1","kim":"yon","ad":"gunluk_oku kişi alanı (A4-O4)","tamam":true,"sipAd":"Eski Ad Satırı","oturumAd":"Eski Satış Kişi","benBayragi":false,"epostaVar":false,"eylemAyni":true}
+{"grup":"B1","kim":"g","ad":"gunluk_oku kişi alanı (A4-O4)","tamam":true,"sipAd":null,"oturumAd":"Eski Satış Kişi","benBayragi":false,"epostaVar":false,"eylemAyni":true}
+{"grup":"B2","kim":"g","ad":null,"tamam":true,"eylem":"(ayrıntı gizli)","ayrinti":null}
+{"grup":"B1","kim":"s","ad":"gunluk_oku kişi alanı (A4-O4)","tamam":true,"sipAd":null,"oturumAd":null,"benBayragi":true,"epostaVar":false,"eylemAyni":true}
+{"grup":"B1","kim":"sg","ad":"gunluk_oku kişi alanı (A4-O4)","tamam":true,"sipAd":null,"oturumAd":"Eski Satış Kişi","benBayragi":false,"epostaVar":false,"eylemAyni":true}
+{"grup":"B2","kim":"sg","ad":null,"tamam":true,"eylem":"(ayrıntı gizli)","ayrinti":null}
+{"grup":"B1","kim":"t","ad":"gunluk_oku kişi alanı (A4-O4)","tamam":true,"sipAd":null,"oturumAd":null,"benBayragi":false,"epostaVar":false,"eylemAyni":true}
+{"grup":"B1","kim":"tg","ad":"gunluk_oku kişi alanı (A4-O4)","tamam":true,"sipAd":"Eski Ad Satırı","oturumAd":"Eski Satış Kişi","benBayragi":false,"epostaVar":false,"eylemAyni":true}
+{"grup":"B1","kim":"cg","ad":"gunluk_oku kişi alanı (A4-O4)","tamam":true,"sipAd":"Eski Ad Satırı","oturumAd":"Eski Satış Kişi","benBayragi":false,"epostaVar":false,"eylemAyni":true}
+{"grup":"C1","kim":"tg","ad":"dönüşüm: iz sunucu kimliğiyle, aynı işlemde; istemci adı yok; tutar yok","tamam":true,"iz":{"id":"k21-tg","ad":"Tam Geçmiş","eylem":"Teklif siparişe dönüştü: T-t1 → SAT-K21-t1","kapsam":"siparis"}}
+{"grup":"C1","kim":"s","ad":"dönüşüm: iz sunucu kimliğiyle, aynı işlemde; istemci adı yok; tutar yok","tamam":true,"iz":{"id":"k21-s","ad":"Satış Kişi","eylem":"Teklif siparişe dönüştü: T-t1 → SAT-K21-t1","kapsam":"siparis"}}
+{"grup":"C1","kim":"t","ad":"dönüşüm: iz sunucu kimliğiyle, aynı işlemde; istemci adı yok; tutar yok","tamam":true,"iz":{"id":"k21-t","ad":"Tam Kişi","eylem":"Teklif siparişe dönüştü: T-t1 → SAT-K21-t1","kapsam":"siparis"}}
+{"grup":"C2","ad":"aynı kimliklerle yeniden gönderim: ikinci iz yazılmaz","tamam":true,"tekrar":true,"izSayisi":1}
+{"grup":"C3","ad":"ret edilen dönüşüm (KR170): iz yok","tamam":false,"kod":"KR170"}
+{"grup":"C4","ad":"ret sonrası günlükte dönüşüm izi kalmadı (işlem geri alındı)","tamam":true,"kalan":0}
+{"grup":"C5","ad":"işlem geri alınınca iz de geri alınır (aynı işlem)","tamam":true,"n":0}
+{"grup":"D1","ad":"yeni teklif: istemci olusturan yok sayılır, sunucu adı yazılır","tamam":true,"o":"Tam Geçmiş"}
+{"grup":"D2","ad":"var olan teklif: saklı damga korunur","tamam":true,"o":"Eski Ad"}
+{"grup":"D3","ad":"damgasız gönderilen var olan teklif: saklı damga düşmez","tamam":true,"o":"Eski Ad"}
+{"grup":"D4","ad":"damgasız eski kayıt: sahte damga eklenemez","tamam":true,"o":null}
+{"grup":"D5","ad":"fatura: yeni = sunucu adı, var olan = saklı değer","tamam":true,"yeni":"Tam Geçmiş","eski":"Eski Fatura Kişisi"}
+{"grup":"E1","kim":"yon","ad":"teklif_oku: olusturan yalnız gecmis ∧ görür","tamam":true,"olusturan":"Eski Ad","fatKullanici":"Eski Fatura Kişisi"}
+{"grup":"E2","kim":"yon","ad":"arşiv + çöp (iki zarf): olusturan yalnız gecmis ∧ görür","tamam":true,"arsiv":"Eski Ad","cop1":"Eski Ad","cop2":"Eski Ad"}
+{"grup":"E1","kim":"g","ad":"teklif_oku: olusturan yalnız gecmis ∧ görür","tamam":true}
+{"grup":"E2","kim":"g","ad":"arşiv + çöp (iki zarf): olusturan yalnız gecmis ∧ görür","tamam":true}
+{"grup":"E1","kim":"s","ad":"teklif_oku: olusturan yalnız gecmis ∧ görür","tamam":true}
+{"grup":"E2","kim":"s","ad":"arşiv + çöp (iki zarf): olusturan yalnız gecmis ∧ görür","tamam":true}
+{"grup":"E1","kim":"sg","ad":"teklif_oku: olusturan yalnız gecmis ∧ görür","tamam":true,"olusturan":"Eski Ad"}
+{"grup":"E2","kim":"sg","ad":"arşiv + çöp (iki zarf): olusturan yalnız gecmis ∧ görür","tamam":true,"arsiv":"Eski Ad","cop1":"Eski Ad","cop2":"Eski Ad"}
+{"grup":"E1","kim":"t","ad":"teklif_oku: olusturan yalnız gecmis ∧ görür","tamam":true}
+{"grup":"E2","kim":"t","ad":"arşiv + çöp (iki zarf): olusturan yalnız gecmis ∧ görür","tamam":true}
+{"grup":"E1","kim":"tg","ad":"teklif_oku: olusturan yalnız gecmis ∧ görür","tamam":true,"olusturan":"Eski Ad","fatKullanici":"Eski Fatura Kişisi"}
+{"grup":"E2","kim":"tg","ad":"arşiv + çöp (iki zarf): olusturan yalnız gecmis ∧ görür","tamam":true,"arsiv":"Eski Ad","cop1":"Eski Ad","cop2":"Eski Ad"}
+{"grup":"E1","kim":"cg","ad":"teklif_oku: olusturan yalnız gecmis ∧ görür","tamam":true}
+{"grup":"E2","kim":"cg","ad":"arşiv + çöp (iki zarf): olusturan yalnız gecmis ∧ görür","tamam":true}
+{"grup":"F1","ad":"yalnız gecmis izni: teklif tutarı / notu hâlâ gizli, damga da yok","tamam":true,"sizdi":false,"damga":false}
+{"grup":"G1","kim":"yon","ad":"gorebilir('gecmis') (varsayılan kapalı; Yönetici açık)","tamam":true,"deger":true}
+{"grup":"G1","kim":"g","ad":"gorebilir('gecmis') (varsayılan kapalı; Yönetici açık)","tamam":true,"deger":true}
+{"grup":"G1","kim":"s","ad":"gorebilir('gecmis') (varsayılan kapalı; Yönetici açık)","tamam":true,"deger":false}
+{"grup":"G1","kim":"sg","ad":"gorebilir('gecmis') (varsayılan kapalı; Yönetici açık)","tamam":true,"deger":true}
+{"grup":"G1","kim":"t","ad":"gorebilir('gecmis') (varsayılan kapalı; Yönetici açık)","tamam":true,"deger":false}
+{"grup":"G1","kim":"tg","ad":"gorebilir('gecmis') (varsayılan kapalı; Yönetici açık)","tamam":true,"deger":true}
+{"grup":"G1","kim":"cg","ad":"gorebilir('gecmis') (varsayılan kapalı; Yönetici açık)","tamam":true,"deger":true}
+{"grup":"G2","ad":"bilinmeyen alan hâlâ 22023","tamam":true,"olcum":{"kod":"22023"}}
+{"grup":"G3","ad":"iz_kisi() istemciye açık değil","tamam":false,"kod":"42501"}
+# SONUÇ geçen 58 kalan 0

@@ -1,5 +1,15 @@
 // Günlük ekranı. Kayıtlar buluttan TALEP ÜZERİNE çekiliyor, açılışta değil: günlük hızla
 // büyüyen tek tablo ve her açılışta indirmek uygulamayı yavaşlatırdı.
+// KİM YAPTI (M7b4, dilim 6): sunucu kişiyi YALNIZ "geçmiş görme" izni olan ve satırı görebilen çağırana döner (gunluk_oku). Diğerlerinde ad
+// boştur ve `ben` bayrağı kendi kaydını işaretler. Eski sunucuda (M7b4 kurulu değil) `ben` hiç yoktur: eski "Bilinmeyen" davranışı korunur.
+// Gizli kişi ile "kayıt girişsiz yapıldı" (Bilinmeyen) bilerek ayrı gösterilir.
+function gunlukKisi(k) {
+  if (k && k.kullanici_ad) return k.kullanici_ad;
+  if (k && k.ben === true) return "Siz";
+  if (k && k.ben === false) return "Gizli";
+  return "Bilinmeyen";
+}
+
 function GunlukPaneli({ showToast }) {
   const [kayitlar, setKayitlar] = useState(null);
   const [yukleniyor, setYukleniyor] = useState(false);
@@ -33,13 +43,13 @@ function GunlukPaneli({ showToast }) {
   const kapsamAd = (k) => KAPSAM_AD[k] || (k ? k.charAt(0).toLocaleUpperCase("tr-TR") + k.slice(1) : "Diğer");
   const sinir = gunAraligi ? Date.now() - gunAraligi * 86400000 : 0;
   const aralikta = (kayitlar || []).filter((k) => (!sinir || (k.zaman && new Date(k.zaman).getTime() >= sinir))
-    && (!kullaniciSuzgec || (k.kullanici_ad || "Bilinmeyen") === kullaniciSuzgec));
-  const kullanicilar = Array.from(new Set((kayitlar || []).map((k) => k.kullanici_ad || "Bilinmeyen"))).sort((a, b) => a.localeCompare(b, "tr"));
+    && (!kullaniciSuzgec || gunlukKisi(k) === kullaniciSuzgec));
+  const kullanicilar = Array.from(new Set((kayitlar || []).map((k) => gunlukKisi(k)))).sort((a, b) => a.localeCompare(b, "tr"));
   // MATRİS: satır kullanıcı, sütun modül, hücre işlem sayısı; ikinci tablo gün × kullanıcı.
   const matris = (() => {
     const kul = {}; const kapsamSet = new Set(); const gunler = {};
     aralikta.forEach((k) => {
-      const ad = k.kullanici_ad || "Bilinmeyen"; const kp = k.kapsam || "diger";
+      const ad = gunlukKisi(k); const kp = k.kapsam || "diger";
       kapsamSet.add(kp);
       kul[ad] = kul[ad] || { toplam: 0 }; kul[ad][kp] = (kul[ad][kp] || 0) + 1; kul[ad].toplam++;
       const g = k.zaman ? k.zaman.slice(0, 10) : "—";
@@ -71,7 +81,7 @@ function GunlukPaneli({ showToast }) {
       if (!k.zaman) return;
       const t = new Date(k.zaman);
       const gun = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
-      const ad = k.kullanici_ad || "Bilinmeyen";
+      const ad = gunlukKisi(k);
       const anahtar = `${gun}|${ad}`;
       if (!kova[anahtar]) kova[anahtar] = { gun, ad, ilk: t, son: t, adet: 0, kapsamlar: {} };
       const g = kova[anahtar];
@@ -259,7 +269,7 @@ function GunlukPaneli({ showToast }) {
                 <tr key={k.id} style={{ borderLeft: `3px solid ${renk}` }}>
                   <td className="mono" style={{ padding: "6px 8px", borderBottom: "1px solid var(--erp-line-soft)", whiteSpace: "nowrap", fontSize: 12, color: "var(--erp-text-2)" }}>
                     {k.zaman ? new Date(k.zaman).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"}</td>
-                  <td style={{ padding: "6px 8px", borderBottom: "1px solid var(--erp-line-soft)", fontWeight: 700, whiteSpace: "nowrap" }}>{k.kullanici_ad || "Bilinmeyen"}</td>
+                  <td style={{ padding: "6px 8px", borderBottom: "1px solid var(--erp-line-soft)", fontWeight: 700, whiteSpace: "nowrap" }}>{gunlukKisi(k)}</td>
                   <td style={{ padding: "6px 8px", borderBottom: "1px solid var(--erp-line-soft)" }}>
                     <span style={{ fontSize: 11, fontWeight: 700, color: renk, background: alfaEkle(renk, "18"), borderRadius: "var(--erp-r-pill)", padding: "2px 8px" }}>{kapsamAd(k.kapsam)}</span></td>
                   <td style={{ padding: "6px 8px", borderBottom: "1px solid var(--erp-line-soft)" }}>{k.eylem}</td>

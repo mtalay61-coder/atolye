@@ -608,7 +608,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
       };
     });
     onSave({ ...tanimlar, kullanicilar: liste });
-    const adlar = { "fiyat.cariGor": "cari tutarı görme", "fiyat.alisGor": "alış fiyatı görme", "fiyat.satisGor": "satış fiyatı görme" };
+    const adlar = { "fiyat.cariGor": "cari tutarı görme", "fiyat.alisGor": "alış fiyatı görme", "fiyat.satisGor": "satış fiyatı görme", "fiyat.gecmisGor": "işlemi yapan kişiyi görme" };
     const ek = korunan.length ? ` — açıkça atanmış ${korunan.length} izin korundu (${korunan.map((x) => adlar[x] || x).join(", ")}); gerekmiyorsa ayrıca kaldırın` : "";
     showToast(rolKey ? `${rolKey} şablonu uygulandı${ek}` : "Yetkiler elle düzenlenecek");
   }
@@ -2526,7 +2526,10 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                               </div>
                             </div>
                           </div>
-                          {[["alisGor", "Alış fiyatlarını görebilir", "Alış fişi / alış fiyatı ve bundan gelen cari satırı tutarı (S-3: cari satırında ayrıca cari tutarı görme gerekir)."],
+                          {/* İŞLEMİ YAPAN KİŞİYİ GÖRME (M7b4, dilim 6; 238 §3.4 / 229 K-A4-5): yeni aile DEĞİL — aynı kutuda `fiyat.gecmisGor`. Varsayılan
+                              KAPALI. Tutar / açıklama AÇMAZ: yalnız "kim yaptı" bilgisi ve yalnız görebildiği belgelerde. Yönetici her zaman görür. */}
+                          {[["gecmisGor", "İşlemi yapan kişiyi görebilir", "Günlük / geçmişte ve teklif-fatura hazırlayanında kimin yaptığı. Tutar ve açıklamaları AÇMAZ; yalnız görebildiği belgelerde geçerli."],
+                            ["alisGor", "Alış fiyatlarını görebilir", "Alış fişi / alış fiyatı ve bundan gelen cari satırı tutarı (S-3: cari satırında ayrıca cari tutarı görme gerekir)."],
                             ["satisGor", "Satış fiyatlarını görebilir", "Satış fişi / satış fiyatı ve bundan gelen cari satırı tutarı (S-3: cari satırında ayrıca cari tutarı görme gerekir)."]].map(([a, ad, ac]) => (
                             <div key={a} style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12, marginTop: 6 }}>
                               <input type="checkbox" data-fiyat-gor={a} data-fiyat-gor-kullanici={k.kullaniciAdi}

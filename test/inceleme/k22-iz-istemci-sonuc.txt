@@ -1,0 +1,88 @@
+# K22 — işlem izi + 7b-3 kalan ölçümler, gerçek istemci; şablon tk_m7b4k; 'teklif' bayrağı açık (yalnız k22_<rol>_<pid> kopyaları)
+
+── g (geçmiş görme VAR; teklif / fatura tutarını görmez) ──
+  ✓ [g giriş] "hazir"
+  ✓ [g A sunucuda TEK sipariş] 1
+  ✓ [g A istek 'olusturan' taşımıyor] true
+  ✓ [g A istemci günlüğe 'dönüştü' POST'u atmadı] 0
+  ✓ [g A sunucuda TEK iz, sunucu kimliğiyle] ["k22-g|k22g|siparis|true"]
+  · [g B Günlük metni (kısa)] "Günlük Kim ne yaptı — son 500 kayıt. Bu kayıtlar değiştirilemez ve silinemez. Yenile Matris Akış (tablo) Mesai / Aktivite Bugün 7 gün 30 gün Tümü Tüm kullanıcılar Eski Satış Kişisi k22g Siz 5 işlem Kullanıcı × modül (işlem sayısı) — hücreye tıklayınca o işleml"
+  ✓ [g B başka kullanıcının adı görünür] true
+  ✓ [g B gizli kişi «Gizli» yazıyor] false
+  ✓ [g B kendi kaydı adıyla] true
+  ✓ [g B e-posta yok] false
+  ✓ [g C çöpte teklif kartı görünüyor] true
+  ✓ [g C çöp ekranında görmeyende tutar / not tohumu] []
+  ✓ [g C NaN / undefined yok] false
+  · [g C çöp ekranı tutar görünür mü] false
+  ✓ [g D fatura penceresi açıldı] 1
+  ✓ [g D pencerede görmeyende not tohumu] []
+  ✓ [g D NaN / undefined yok] false
+  ✓ [g D görmeyen maskeli taslağı kaydedemez: sunucu satırı aynen] true
+  ✓ [g D görmeyen için kayıt isteği hiç gitmedi] 0
+  ✓ [g D ret iletisi] true
+  ✓ [g sayfa hatası yok] []
+
+── t (geçmiş görme yok; teklif / fatura tutarını görür) ──
+  ✓ [t giriş] "hazir"
+  ✓ [t A sunucuda TEK sipariş] 1
+  ✓ [t A istek 'olusturan' taşımıyor] true
+  ✓ [t A istemci günlüğe 'dönüştü' POST'u atmadı] 0
+  ✓ [t A sunucuda TEK iz, sunucu kimliğiyle] ["k22-t|k22t|siparis|true"]
+  · [t B Günlük metni (kısa)] "Günlük Kim ne yaptı — son 500 kayıt. Bu kayıtlar değiştirilemez ve silinemez. Yenile Matris Akış (tablo) Mesai / Aktivite Bugün 7 gün 30 gün Tümü Tüm kullanıcılar Gizli Siz 5 işlem Kullanıcı × modül (işlem sayısı) — hücreye tıklayınca o işlemler listelenir KUL"
+  ✓ [t B başka kullanıcının adı görünmez] false
+  ✓ [t B gizli kişi «Gizli» yazıyor] true
+  ✓ [t B kendi kaydı «Siz»] true
+  ✓ [t B e-posta yok] false
+  ✓ [t C çöpte teklif kartı görünüyor] true
+  ✓ [t C çöp ekranında — tutar / not tohumu] []
+  ✓ [t C NaN / undefined yok] false
+  · [t C çöp ekranı tutar görünür mü] false
+  ✓ [t D fatura penceresi açıldı] 1
+  ✓ [t D pencerede — not tohumu] []
+  ✓ [t D NaN / undefined yok] false
+  ✓ [t D gören kaydedebildi (kayıt değişti)] true
+  ✓ [t D hazırlayan adı sunucudan değil istemciden DEĞİL: saklı değer korundu] "Eski Fatura Kişisi"
+  ✓ [t sayfa hatası yok] []
+
+── tg (geçmiş görme VAR; teklif / fatura tutarını görür) ──
+  ✓ [tg giriş] "hazir"
+  ✓ [tg A sunucuda TEK sipariş] 1
+  ✓ [tg A istek 'olusturan' taşımıyor] true
+  ✓ [tg A istemci günlüğe 'dönüştü' POST'u atmadı] 0
+  ✓ [tg A sunucuda TEK iz, sunucu kimliğiyle] ["k22-tg|k22tg|siparis|true"]
+  · [tg B Günlük metni (kısa)] "Günlük Kim ne yaptı — son 500 kayıt. Bu kayıtlar değiştirilemez ve silinemez. Yenile Matris Akış (tablo) Mesai / Aktivite Bugün 7 gün 30 gün Tümü Tüm kullanıcılar Eski Satış Kişisi k22tg 5 işlem Kullanıcı × modül (işlem sayısı) — hücreye tıklayınca o işlemler "
+  ✓ [tg B başka kullanıcının adı görünür] true
+  ✓ [tg B gizli kişi «Gizli» yazıyor] false
+  ✓ [tg B kendi kaydı adıyla] true
+  ✓ [tg B e-posta yok] false
+  ✓ [tg C çöpte teklif kartı görünüyor] true
+  ✓ [tg C çöp ekranında — tutar / not tohumu] []
+  ✓ [tg C NaN / undefined yok] false
+  · [tg C çöp ekranı tutar görünür mü] false
+  ✓ [tg D fatura penceresi açıldı] 1
+  ✓ [tg D pencerede — not tohumu] []
+  ✓ [tg D NaN / undefined yok] false
+  ✓ [tg D gören kaydedebildi (kayıt değişti)] true
+  ✓ [tg D hazırlayan adı sunucudan değil istemciden DEĞİL: saklı değer korundu] "Eski Fatura Kişisi"
+  ✓ [tg sayfa hatası yok] []
+
+── E yerel kopyalar: kullanıcı değişimi + yetki daralması ──
+  ✓ [E tg girdi] "hazir"
+  · [E1 görende (tg) yerel] {"teklifBayt":505,"faturaBayt":0,"tutarVar":true,"anahtarlar":["teklif:data"]}
+  · [E1 teklif sunucuda durumu] "Gönderildi"
+  ✓ [E1 gören kullanıcının yerel kopyasında teklif var (kopya kullanılıyor)] true
+  ✓ [E2 g girdi] "hazir"
+  · [E2 görmeyene geçişten sonra (g) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22tg@atolye.local#1797490578983"]}
+  ✓ [E2 kullanıcı değişince önceki kullanıcının tutar / not tohumu yerel kopyada KALMADI] []
+  ✓ [E2 görmeyen ekranında tohum yok] []
+  ✓ [E3 tg yeniden girdi] "hazir"
+  · [E3 tg yeniden, yazmadan sonra (kopya sahipli) yerel] {"teklifBayt":1029,"faturaBayt":0,"tutarVar":true,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797490592804","teklif:data"]}
+  ✓ [E3 daraltmadan ÖNCE yerel kopya var (ölçüm anlamlı)] true
+  · [E4 yetki daraldıktan sonra (tg) yerel] {"teklifBayt":0,"faturaBayt":0,"tutarVar":false,"anahtarlar":["tanimlar:data@park:k22g@atolye.local#1797490592804"]}
+  ✓ [E4 yetki daralınca yerel kopyada tutar / not tohumu KALMADI] []
+  ✓ [E4 ekranda tohum yok] []
+  ✓ [E sayfa hatası yok] []
+
+# özet: geçen 65 · kalan 0
+rc=0

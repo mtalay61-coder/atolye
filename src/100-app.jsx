@@ -2884,10 +2884,11 @@ function AtolyeUygulamasi() {
     try {
       const r = await supabaseIstek("rpc/teklif_siparise_cevir", { method: "POST", body: JSON.stringify({ p: {
         teklif_id: t.id, imza, siparis_id: sipId, siparis_no: sipNo, kalem_idler: kalemIdleri,
-        tarih: bugunYerel(), olusturuldu: new Date().toISOString(), olusturan: damgaKullaniciAdi() || undefined } }) });
+        tarih: bugunYerel(), olusturuldu: new Date().toISOString() } }) });
       teklifImzalariniBirlestir({ [t.id]: r && r.imza });
       await bulutDegisikligiUygula(["teklifler", "siparisler"]);
-      gunlukYaz(`Teklif siparişe dönüştü: ${t.teklifNo} → ${(r && r.siparis_no) || sipNo}`, "siparis", { teklifId: t.id, siparisId: (r && r.siparis_id) || sipId, kalem: r && r.kalem, sunucu: true });
+      // İZ: dönüşümün günlük satırı SUNUCUDA, işlemle aynı işlemde ve doğrulanmış kullanıcı kimliğiyle yazılır (M7b4). Burada ayrıca
+      // gunlukYaz çağrılmaz (çift satır olurdu) ve `olusturan` gönderilmez: istemcinin adı güvenilir değildir.
       showToast(`${t.teklifNo} → ${(r && r.siparis_no) || sipNo} siparişi açıldı${r && r.tekrar ? " (daha önce açılmıştı)" : ""}`);
       setSiparisHedefId((r && r.siparis_id) || sipId);
       setTab("siparis");

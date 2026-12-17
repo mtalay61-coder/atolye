@@ -174,6 +174,7 @@ ver lf $M/M7b1-cari-tutar-gizliligi.sql
 ver lf $M/M7b1-cari-fis-kasa-gizliligi.sql
 ver lf $M/M7b2-siparis-fiyat-gizliligi.sql
 ver lf $M/M7b3-teklif-fatura-gizliligi.sql   # 7b-3 (17 Aralık): teklif / fatura (eski liste) maskesi + sunucudan güvenli teklif → sipariş dönüşümü (M7b2'den SONRA: mg__siparis_yazma_denetlenir'i genişletir)
+ver lf $M/M7b4-islem-izi.sql   # dilim 6 (17 Aralık): işlemi yapan kişi sunucu kimliğinden; gunluk kimlik tetikleyicisi, gecmis izni, dönüşüm izi aynı işlemde (M7b3'ten SONRA)
 
 echo "── 4b. A5 satış sevki (M5; kapsam 242) — gizlilik paketlerinden SONRA: stk2_ihtiyac_v / stk2_a3_ih_toplam / stk2_s3_bagla son tanımları üstüne kurulur"
 ver lf $M/M5-satis-sevki.sql
