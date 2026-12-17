@@ -98,7 +98,10 @@ useEffect(() => {
           // sayılır — önce yalnız ürün okuması bakılıyordu; yalnız 'cari' bayrağı açık kurulumda etiket hiç yazılmıyor, eski tam cari kopyası
           // bekleyen varken belleğe giriyordu (K13 ÖNCE).
           // 7b-2 (17 Aralık, M7b2): sipariş kalem fiyatının maskeli okuması da (yalnız 'siparis' bayrağı açık kurulum) mali yol sayılır.
-          const maliYolGoruldu = ["urunler", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri", "teklifler", "faturalar"].some((t) => maskeliOkumaKullaniliyorMu(t));
+          // 7a (955): Tanımlar okumasında ücret / maaş yolu gizli işaretliyse de (sunucu M11) mali yol sayılır — ürün okuması maskesiz yoldan
+          // gelse bile ücret görmeyen oturumda sahiplik (görme özeti "U") uygulanır.
+          const maliYolGoruldu = ["urunler", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri", "teklifler", "faturalar"].some((t) => maskeliOkumaKullaniliyorMu(t))
+            || !!(bulut.tanimlar && Array.isArray(bulut.tanimlar.__gizliAlanlar) && bulut.tanimlar.__gizliAlanlar.some((x) => UCRET_GIZLI_YOL.test(String(x))));
           if (maliYolGoruldu || ((yerelSahipOku() || {}).maskeli === true)) {
             const simdikiMali = yerelSahipSimdiki(bulut.tanimlar, maliYolGoruldu);
             maliYerelGor = simdikiMali.gor;
@@ -214,7 +217,8 @@ useEffect(() => {
               // tabana çekilir — yoksa yeniden gönderim çakışmayı göremez, bu cihaz öbürünü sessizce ezerdi. Yazma çakışmayı bulur,
               // kayıt "inceleme"ye düşer, kullanıcıya sorulur.
               if (o.deger) {
-                const yerelT = JSON.parse(o.deger);
+                // 7a: sunucu ücreti bu oturuma gizliyorsa yerel kopyadaki maaş / ücret / işçilik atılır (096 `tanimYerelUcretMaskele`).
+                const yerelT = tanimYerelUcretMaskele(JSON.parse(o.deger), bulut.tanimlar);
                 if (!bulut.tanimlar) bulut.tanimlar = tanimlarUzlastir(yerelT, bulut.tanimlar, undefined, tanimSilinenleriOku()).tanimlar;
                 else {
                   const sakli = tanimBekleyenTabanOku();

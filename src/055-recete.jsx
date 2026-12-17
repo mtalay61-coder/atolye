@@ -754,8 +754,11 @@ function sablonuUruneUygula(sablon, product, ctx) {
   const ekAlanlar = {};
   let iscilikSayisi = 0;
   const isc = sablon.iscilik || {};
+  // 7a (955): işçilik ÜCRETLERİ yalnız ücret · görme + tanımlama yetkili oturumda ve hedefin ücreti görünürken kopyalanır. Gizliyse hedefin
+  // mevcut ücretleri bilinmez (boş sanılıp ezilirdi); yetkisizde sunucu ürün yazmasının tamamını 42501 ile reddederdi (reçete de yazılmazdı).
+  const ucretKopyala = !urunUcretGizliMi(product) && oturumUcretYazabilirMi();
   const pu = { ...(product.prosesUcretleri || {}) };
-  Object.entries(isc.prosesUcretleri || {}).forEach(([p, u]) => { if (u > 0 && !(pu[p] > 0)) { pu[p] = u; iscilikSayisi++; } });
+  if (ucretKopyala) Object.entries(isc.prosesUcretleri || {}).forEach(([p, u]) => { if (u > 0 && !(pu[p] > 0)) { pu[p] = u; iscilikSayisi++; } });
   if (iscilikSayisi) ekAlanlar.prosesUcretleri = pu;
   const ape = { ...(product.araProsesEklentileri || {}) };
   let apeSayisi = 0;
@@ -763,7 +766,7 @@ function sablonuUruneUygula(sablon, product, ctx) {
   if (apeSayisi) ekAlanlar.araProsesEklentileri = ape;
   const apu = { ...(product.araProsesUcretleri || {}) };
   let apuSayisi = 0;
-  Object.entries(isc.araProsesUcretleri || {}).forEach(([id, u]) => { if (apu[id] == null) { apu[id] = u; apuSayisi++; } });
+  if (ucretKopyala) Object.entries(isc.araProsesUcretleri || {}).forEach(([id, u]) => { if (apu[id] == null) { apu[id] = u; apuSayisi++; } });
   if (apuSayisi) ekAlanlar.araProsesUcretleri = apu;
   // Hammaddesiz prosesler (v1.744.304) ve hiçbir renkte eşleşmeyen şablon satırları (bekleyen listesi; bkz. `receteEslesmeBekleyenleri`).
   const ekp = receteEkProsesBirlestir(product.receteEkProsesler, isc.receteEkProsesler);
@@ -1440,8 +1443,10 @@ function stoktanReceteKopyala(kaynak, hedef, tumUrunler) {
   sonuc.bedenEksikler = Array.from(bedenEksik);
   // İşçilik: şablondaki kuralın aynısı — hedefte boş olan dolar, dolu olan ezilmez.
   const isc = urundenSablonIsciligi(kaynak);
+  // 7a (955): ücretler yalnız yetkili oturumda ve iki üründe de görünürken (yukarıdaki şablon kuralıyla aynı gerekçe).
+  const ucretKopyala = !urunUcretGizliMi(hedef) && !urunUcretGizliMi(kaynak) && oturumUcretYazabilirMi();
   const pu = { ...(hedef.prosesUcretleri || {}) };
-  Object.entries(isc.prosesUcretleri).forEach(([p, u]) => { if (u > 0 && !(pu[p] > 0)) { pu[p] = u; sonuc.iscilikSayisi++; } });
+  if (ucretKopyala) Object.entries(isc.prosesUcretleri).forEach(([p, u]) => { if (u > 0 && !(pu[p] > 0)) { pu[p] = u; sonuc.iscilikSayisi++; } });
   if (sonuc.iscilikSayisi) sonuc.ekAlanlar.prosesUcretleri = pu;
   const ape = { ...(hedef.araProsesEklentileri || {}) };
   let n = 0;
@@ -1449,7 +1454,7 @@ function stoktanReceteKopyala(kaynak, hedef, tumUrunler) {
   if (n) sonuc.ekAlanlar.araProsesEklentileri = ape;
   const apu = { ...(hedef.araProsesUcretleri || {}) };
   let m = 0;
-  Object.entries(isc.araProsesUcretleri).forEach(([id, u]) => { if (apu[id] == null) { apu[id] = u; m++; } });
+  if (ucretKopyala) Object.entries(isc.araProsesUcretleri).forEach(([id, u]) => { if (apu[id] == null) { apu[id] = u; m++; } });
   if (m) sonuc.ekAlanlar.araProsesUcretleri = apu;
   sonuc.iscilikSayisi += n;
   const ekp = receteEkProsesBirlestir(hedef.receteEkProsesler, isc.receteEkProsesler);

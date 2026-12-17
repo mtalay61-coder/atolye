@@ -24,7 +24,7 @@ function personelKaydiniYaz(tanimlar, cariId, bolumId, alanlar) {
   return { ...tanimlar, bolumler };
 }
 
-function PersonelBilgileriPaneli({ cari, tanimlar, onTanimlarKaydet, onAddHareket, onParaFisi, showToast }) {
+function PersonelBilgileriPaneli({ cari, tanimlar, onTanimlarKaydet, onAddHareket, onParaFisi, showToast, aktifKullanici }) {
   const { bolum, kayit } = personelBolumKaydi(tanimlar, cari.id);
   const ayar = mesaiAyari(tanimlar);
   const bugun = new Date();
@@ -35,7 +35,15 @@ function PersonelBilgileriPaneli({ cari, tanimlar, onTanimlarKaydet, onAddHareke
     if (!bolumId) { if (showToast) showToast("Önce bölüm seçin (Tanımlar › Üretim › Atölye İçi Bölümler)"); return; }
     onTanimlarKaydet(personelKaydiniYaz(tanimlar, cari.id, bolumId, alanlar));
   };
-  const maas = Number(kayit && kayit.maas) || 0;
+  // 7a (955): maaş bu oturuma gizliyse (sunucu M11; ücret · görme yok) değer YOK — 0 sayılmaz: kutu "gizli", saat ücreti ve mesai
+  // hesaplanmaz (eskiden `Number(undefined) || 0` → saat ücreti 0, mesai bölümü sessizce kaybolurdu). Görüp tanımlayamayan salt okur.
+  // Bölüm değişince personel satırı maaşsız taşınır: gizli maaş sunucuda eski bölüm anahtarında kalır, yeni bölümde "tanımsız" görünür
+  // (tahakkuk şeridinde "maaşı tanımlı değil" — sıfır yazılmaz); maaşı ücret tanımlama yetkilisi girer.
+  const maasGizli = !!(bolum && maasGizliMi(tanimlar, bolum.id, cari.id));
+  // Cari kartı oturum kullanıcısını taşımaz: sunucunun okuduğu Tanımlar kaydı (049 `_oturumTanimKullanicisi`, e-postayla) kullanılır.
+  const maasYazabilir = !maasGizli && ucretYazabilirMi(tanimlar, aktifKullanici || _oturumTanimKullanicisi(tanimlar));
+  const maasHam = kayit ? kayit.maas : undefined;
+  const maas = !maasGizli && maasHam != null && Number.isFinite(Number(maasHam)) ? Number(maasHam) : 0;
   const aylikSaat = Number(kayit && kayit.aylikSaat) || ayar.aylikSaat;
   const h = mesaiHesapla(maas, aylikSaat, saat, ayar);
   const fisNo = mesaiFisNo(ay, cari);
@@ -55,8 +63,19 @@ function PersonelBilgileriPaneli({ cari, tanimlar, onTanimlarKaydet, onAddHareke
           </select>
         </Field>
         <Field label="Aylık maaş (₺)">
-          <input data-personel-maas type="text" inputMode="decimal" key={`m${maas}`} defaultValue={maas || ""} disabled={!bolum}
-            onBlur={(e) => bolum && yaz(bolum.id, { maas: parseFloat(String(e.target.value).replace(",", ".")) || 0 })} style={kutu} />
+          {maasGizli ? (
+            <span data-personel-maas-gizli className="mono" title="Maaş bu kullanıcıya gizli (ücret · görme yetkisi yok)" style={{ ...kutu, display: "inline-block", color: "var(--erp-text-3)" }}>{GIZLI_HUCRE}</span>
+          ) : !maasYazabilir ? (
+            <span data-personel-maas-salt className="mono" title="Maaşı değiştirmek için ücret · tanımlama yetkisi gerekir" style={{ ...kutu, display: "inline-block" }}>{maasHam != null ? maasHam : "tanımsız"}</span>
+          ) : (
+          <input data-personel-maas type="text" inputMode="decimal" key={`m${maasHam}`} defaultValue={maasHam ?? ""} disabled={!bolum}
+            onBlur={(e) => {
+              if (!bolum) return;
+              const v = ucretGirdisi(e.target.value);   // boş → null (açık temizleme), sayı değil → yazma yok (eskiden || 0)
+              if (v === undefined) { if (showToast) showToast("Maaş geçerli bir sayı değil — değiştirilmedi"); return; }
+              if (v !== (maasHam ?? null)) yaz(bolum.id, { maas: v });
+            }} style={kutu} />
+          )}
         </Field>
         <Field label="İşe başlangıç">
           <input data-personel-baslangic type="date" value={(kayit && kayit.iseBaslangic) || ""} disabled={!bolum}
@@ -66,9 +85,14 @@ function PersonelBilgileriPaneli({ cari, tanimlar, onTanimlarKaydet, onAddHareke
           <input data-personel-saat type="number" key={`s${aylikSaat}`} defaultValue={(kayit && kayit.aylikSaat) || ""} placeholder={String(ayar.aylikSaat)} disabled={!bolum}
             onBlur={(e) => bolum && yaz(bolum.id, { aylikSaat: parseFloat(e.target.value) || undefined })} style={{ ...kutu, width: 90 }} />
         </Field>
-        <div style={{ fontSize: 12, color: "var(--erp-text-2)", paddingBottom: 8 }}>Saat ücreti: <b>{h.saatUcreti.toLocaleString("tr-TR")} ₺</b></div>
+        <div style={{ fontSize: 12, color: "var(--erp-text-2)", paddingBottom: 8 }}>Saat ücreti: <b data-personel-saat-ucreti>{maasGizli ? GIZLI_HUCRE : `${h.saatUcreti.toLocaleString("tr-TR")} ₺`}</b></div>
       </div>
-      {bolum && maas > 0 && (
+      {bolum && maasGizli && (
+        <div data-mesai-gizli style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--erp-line-soft)", fontSize: 12, color: "var(--erp-text-2)" }}>
+          Mesai hesaplanamaz: maaş bu kullanıcıya gizli (mesai tutarı maaştan hesaplanır). Mesaiyi ücret görme yetkisi olan kullanıcı yazar.
+        </div>
+      )}
+      {bolum && !maasGizli && maas > 0 && (
         <div data-mesai style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--erp-line-soft)" }}>
           <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 6 }}>Mesai <span style={{ fontSize: 11, fontWeight: 400, color: "var(--erp-text-2)" }}>
             katlar: hafta içi ×{ayar.haftaIci} · Cumartesi ×{ayar.cumartesi} · Pazar ×{ayar.pazar} (Tanımlar › Atölye İçi Bölümler)</span></div>

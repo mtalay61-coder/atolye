@@ -94,6 +94,11 @@ const ACIK = {
   fis_yaz: "fis_kes'in eski adı (aynı sınıf)",
   fis_bag_coz: "İ: eski bağlı fiş bağını çözer",
   fis_iptal: "İ", fis_iptal_rez: "İ", fis_iptal_toplu: "İ", uretim_sil: "İ (üretimin fişlerini iptal eder)", uretim_plan_geri_al: "İ (plan fişlerini iptal eder)",
+  // M10 (954) — eklendiğinde bu katalog yeniden koşulmamıştı; 7a koşusunda (955) yakalandı: siparişe bağlı planın üretimlerini `uretim_sil` ile
+  // geri alır (yeni mali kayıt yok) → İ.
+  siparis_uretim_plan_geri_al: "İ (sipariş planının üretimlerini uretim_sil ile geri alır)",
+  // 7a (M11, 955): maaş tahakkuku — stoksuz MAŞ para fişi + cari satırı; tutarı sunucu ayrı tablodan koyar, ay / kişi anahtarıyla tekil → B.
+  maas_tahakkuk_kes: "B: maaş tahakkuku (stoksuz MAŞ fişi; tutar sunucudan, ay / kişi anahtarı tekil)",
   stk2_sevk_faturali_yaz: "A1: sevk + satış faturası birlikte (bağ birlikte + grup kapısı)",
   stk2_satis_faturasi_yaz: "D1: satış faturası → önceki irsaliye satırları",
   stk2_alis_faturasi_yaz: "D2: alış faturası (bekleyen) → mal kabul satırları",
@@ -170,9 +175,9 @@ async function main() {
   const bAgac = (await c.query(`with recursive a(ad, kok) as (select unnest($1::text[]) collate "C", unnest($1::text[])
       union select (q.proname::text) collate "C", a.kok from a join pg_proc p on p.proname = a.ad and p.pronamespace = 'public'::regnamespace
         join pg_proc q on q.pronamespace = 'public'::regnamespace and q.prokind = 'f' and p.prosrc ~ ('\\m' || q.proname || '\\s*\\(') and q.proname <> a.ad)
-    select kok, bool_or(ad = 'stk2_s3_bagla') bag from a group by kok order by kok`, [["stk2_hakedis_onayla", "stk2_hakedis_duzeltme_kesinlestir", "kas_yaz", "fis_kes", "car_yaz"]])).rows;
-  ok("K-6 B sınıfı yazıcıların (hakediş onay / düzeltme, kas_yaz, fis_kes, car_yaz) çağrı ağacında stok bağı (stk2_s3_bagla) YOK",
-    bAgac.length === 5 && bAgac.every((y) => !y.bag), bAgac.map((y) => `${y.kok}:${y.bag ? "BAĞ" : "yok"}`).join(" · "));
+    select kok, bool_or(ad = 'stk2_s3_bagla') bag from a group by kok order by kok`, [["stk2_hakedis_onayla", "stk2_hakedis_duzeltme_kesinlestir", "kas_yaz", "fis_kes", "car_yaz", "maas_tahakkuk_kes"]])).rows;
+  ok("K-6 B sınıfı yazıcıların (hakediş onay / düzeltme, kas_yaz, fis_kes, car_yaz, maaş tahakkuku) çağrı ağacında stok bağı (stk2_s3_bagla) YOK",
+    bAgac.length === 6 && bAgac.every((y) => !y.bag), bAgac.map((y) => `${y.kok}:${y.bag ? "BAĞ" : "yok"}`).join(" · "));
   yaz("BİLGİ K sınıf tablosu (açık uçlar): " + Object.entries(ACIK).map(([a, s]) => `${a} = ${s}`).join(" · "));
   const ef = await satir(`select has_table_privilege('authenticated', 'public.eski_faturalar', 'INSERT') i,
       (select count(*) from pg_trigger where tgrelid = 'public.eski_faturalar'::regclass and not tgisinternal)::int tetik`);

@@ -13,8 +13,8 @@ let hata = 0;
 const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
 
 console.log("Y — yerel mali kopya kararı");
-// Y bölümü A / S mantığını sınar: etiketler 937 biçiminde (cari: 1). Eski biçimin "C vardı" varsayımı Y2'de ayrıca.
-const K = (kullanici, gor, maskeli) => ({ firma: "f1", kullanici, gor, maskeli, cari: 1 });
+// Y bölümü A / S mantığını sınar: etiketler 955 biçiminde (cari: 1, ucret: 1). Eski biçimlerin "C vardı" / "U vardı" varsayımı Y2 / Y3'te.
+const K = (kullanici, gor, maskeli) => ({ firma: "f1", kullanici, gor, maskeli, cari: 1, ucret: 1 });
 // 937: cari ailesi (cari:data, muhasebe:data, fisdefter:data) da kararda — bekleyen yoksa "sil", varsa "park" (demet sahibine + görmesine bağlı).
 // 7b-2 (939): `siparis:data` (sipariş kalem fiyatı) aynı aileye katıldı — aynı park / sil kararını alır.
 const CARI3 = (v) => ({ "cari:data": v, "muhasebe:data": v, "fisdefter:data": v, "siparis:data": v, "teklif:data": v, "fatura:data": v });   // 7b-3: teklif / fatura yerel kopyaları da aile (M7b3)
@@ -38,7 +38,7 @@ bekle("boş inceleme nesnesi bekleyen sayılmaz → sil",
 
 console.log("Y2 — cari ailesi (7b-1, 937)");
 const ESKI = (kullanici, gor, maskeli) => ({ firma: "f1", kullanici, gor, maskeli });   // 936 biçimi: cari işareti yok
-const K2 = (kullanici, gor, maskeli) => ({ firma: "f1", kullanici, gor, maskeli, cari: 1 });
+const K2 = (kullanici, gor, maskeli) => ({ firma: "f1", kullanici, gor, maskeli, cari: 1, ucret: 1 });
 bekle("aynı kullanıcı, cari görme KALDIRILDI (CAS → AS), cari:data bekliyor → cari ailesi park, ürün sil",
   E.yerelMaliKarar(K2("a", "CAS", true), K2("a", "AS", true), { "cari:data": { ts: 1 } }, {}, {}), { "stok:items": "sil", "cop:data": "sil", ...CARI3("park") });
 bekle("aynı kullanıcı, cari görme kaldırıldı, bekleyen yok → hepsi sil", E.yerelMaliKarar(K2("a", "CAS", true), K2("a", "AS", true), {}, {}, {}), sil);
@@ -48,13 +48,27 @@ bekle("belirsiz fiş doğrulaması bekliyor → cari ailesi park",
 bekle("muhasebe kayıt defterinde → park", E.yerelMaliKarar(K2("a", "C", true), K2("a", "", true), {}, { muhasebe: {} }, {})["muhasebe:data"], "park");
 bekle("cari işaretsiz ESKİ etiket (936: 'AS') + şimdi 'AS' → cari VARDI sayılır → daralma → sil",
   E.yerelMaliKarar(ESKI("a", "AS", true), K2("a", "AS", true), {}, {}, {}), sil);
-bekle("cari işaretsiz eski etiket 'AS', şimdi 'CAS' → tut", E.yerelMaliKarar(ESKI("a", "AS", true), K2("a", "CAS", true), {}, {}, {}), tut);
+// 955: işaretsiz eski etiket ücreti de izlemiyordu → "U vardı" sayılır; şimdi U yoksa daralma (bir kez sil), U varsa tut.
+bekle("cari işaretsiz eski etiket 'AS', şimdi 'CASU' → tut", E.yerelMaliKarar(ESKI("a", "AS", true), K2("a", "CASU", true), {}, {}, {}), tut);
+bekle("cari işaretsiz eski etiket 'AS', şimdi 'CAS' (ücret görmüyor) → U daraldı → sil", E.yerelMaliKarar(ESKI("a", "AS", true), K2("a", "CAS", true), {}, {}, {}), sil);
 bekle("park sahibi adı: kullanıcı~görme", E.maliParkSahibi("u@x", "CA"), "u@x~CA");
-bekle("park sahibi: görme bilinmiyor → en geniş (CAS)", E.maliParkSahibi("u@x", "?"), "u@x~CAS");
+bekle("park sahibi: görme bilinmiyor → en geniş (CASU, 955)", E.maliParkSahibi("u@x", "?"), "u@x~CASU");
 bekle("geri koyma: CA parkı, şimdi CAS → evet", E.maliParkGeriKonurMu("CA", "CAS"), true);
 bekle("geri koyma: CA parkı, şimdi A → hayır", E.maliParkGeriKonurMu("CA", "A"), false);
 bekle("geri koyma: şimdi bilinmiyor → hayır", E.maliParkGeriKonurMu("C", "?"), false);
 bekle("geri koyma: boş görme parkı (yetkisiz yapılmış) → her görmede evet", E.maliParkGeriKonurMu("", ""), true);
+
+console.log("Y3 — ücret görme «U» (7a, 955)");
+const K937 = (kullanici, gor, maskeli) => ({ firma: "f1", kullanici, gor, maskeli, cari: 1 });   // 937–954 biçimi: ücret işareti yok
+bekle("aynı kullanıcı, ücret görmesi KALDIRILDI (CASU → CAS) → sil", E.yerelMaliKarar(K("a", "CASU", true), K("a", "CAS", true), {}, {}, {}), sil);
+bekle("aynı kullanıcı, CASU → CASU → tut", E.yerelMaliKarar(K("a", "CASU", true), K("a", "CASU", true), {}, {}, {}), tut);
+bekle("ücret işaretsiz 937 etiketi 'CAS', şimdi 'CAS' → U vardı sayılır → sil (bir kez)", E.yerelMaliKarar(K937("a", "CAS", true), K("a", "CAS", true), {}, {}, {}), sil);
+bekle("ücret işaretsiz 937 etiketi 'CAS', şimdi 'CASU' → tut", E.yerelMaliKarar(K937("a", "CAS", true), K("a", "CASU", true), {}, {}, {}), tut);
+bekle("ücret daraldı, stok:items bekliyor → maskele", E.yerelMaliKarar(K("a", "ASU", true), K("a", "AS", true), { "stok:items": { ts: 1 } }, {}, {})["stok:items"], "maskele");
+bekle("görme özeti: Yönetici → CASU", E.kullaniciMaliGormeOzeti({ rol: "Yönetici" }), "CASU");
+bekle("görme özeti: ucret.gor → U", E.kullaniciMaliGormeOzeti({ rol: "Kullanıcı", yetkiler: { fiyat: { alisGor: true }, ucret: { gor: true } } }), "AU");
+bekle("görme özeti: ucret.tanimla tek başına → U yok", E.kullaniciMaliGormeOzeti({ rol: "Kullanıcı", yetkiler: { ucret: { tanimla: true } } }), "");
+bekle("geri koyma: CASU parkı, şimdi CAS → hayır", E.maliParkGeriKonurMu("CASU", "CAS"), false);
 
 console.log("G — gizli alan tanıma");
 const tam = { id: "u", gizliAlanlar: ["alis_fiyati", "satis_fiyati", "fiyat_kurallari", "ek.ekFiyatlar", "ek.fiyatGecmisi"] };

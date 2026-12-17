@@ -415,13 +415,23 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
     if (mevcut.some((p) => p.ad.toLowerCase() === temizAd.toLowerCase())) {
       return showToast("Bu ara proses zaten tanımlı");
     }
-    onSave(prosesGiderKartlariniTamamla({ ...tanimlar, araProsesler: [...mevcut, kullaniciKaydi({ id: uid("araproses"), ad: temizAd, cariId, ucret: parseFloat(ucret) || 0 })] }));
+    // 7a: ücret yalnız ücret · görme + tanımlama yetkisiyle ve DOLUYSA yazılır (boş → anahtar hiç yok; eskiden 0 yazılırdı). Yetkisiz kullanıcı
+    // ücretsiz ara proses açabilir; ücretini yetkili girer (sunucu da yetkisiz ücreti 42501 ile reddeder, bütün Tanımlar yazması düşerdi).
+    const u = ucretYazabilirMi(tanimlar, aktifKullanici) ? ucretGirdisi(ucret) : null;
+    if (u === undefined) return showToast("Ücret geçerli bir sayı değil — ara proses eklenmedi");
+    onSave(prosesGiderKartlariniTamamla({ ...tanimlar, araProsesler: [...mevcut, kullaniciKaydi({ id: uid("araproses"), ad: temizAd, cariId, ...(u != null ? { ucret: u } : {}) })] }));
   }
 
+  // 7a: boş kutu = açık temizleme (null — sunucuda gerçek silme), 0 DEĞİL; sayı değilse yazma yok. Gizli / yetkisizde kutu zaten salt okunur.
   function araProsesUcretGuncelle(id, ucret) {
+    const ap = (tanimlar.araProsesler || []).find((p) => p.id === id);
+    if (!ap || araUcretGizliMi(tanimlar, id) || !ucretYazabilirMi(tanimlar, aktifKullanici)) return;
+    const u = ucretGirdisi(ucret);
+    if (u === undefined) return showToast("Ücret geçerli bir sayı değil — değiştirilmedi");
+    if ((ap.ucret ?? null) === u) return;
     onSave({
       ...tanimlar,
-      araProsesler: (tanimlar.araProsesler || []).map((p) => (p.id === id ? { ...p, ucret: parseFloat(ucret) || 0 } : p)),
+      araProsesler: (tanimlar.araProsesler || []).map((p) => (p.id === id ? { ...p, ucret: u } : p)),
     });
   }
 
@@ -2036,6 +2046,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
               <option key={c.id} value={c.id}>{c.unvan}</option>
             ))}
           </select>
+          {ucretYazabilirMi(tanimlar, aktifKullanici) && (
           <input
             type="number" step="0.01" min="0"
             value={yeniAraProsesUcret}
@@ -2043,6 +2054,7 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
             placeholder="Ücret (₺/adet)"
             style={{ ...inputStyle, width: 130 }}
           />
+          )}
           <button
             className="btn-primary"
             onClick={() => {
@@ -2076,14 +2088,21 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                   <span style={{ fontSize: 14, fontWeight: 600, flex: 1, color: "#8A6A2E" }}>{p.ad}</span>
                   <span className="mono" style={{ fontSize: 12, color: "var(--erp-purple)", fontWeight: 600 }}>{cariAdi || "—"}</span>
                   <label style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                    {araUcretGizliMi(tanimlar, p.id) ? (
+                      <span data-ara-ucret-gizli={p.ad} className="mono" title="Ücret bu kullanıcıya gizli (ücret · görme yetkisi yok)" style={{ fontSize: 11, color: "var(--erp-text-3)" }}>{GIZLI_HUCRE}</span>
+                    ) : !ucretYazabilirMi(tanimlar, aktifKullanici) ? (
+                      <span data-ara-ucret-salt={p.ad} className="mono" title="Ücreti değiştirmek için ücret · tanımlama yetkisi gerekir" style={{ fontSize: 11 }}>{p.ucret != null ? p.ucret : "—"}</span>
+                    ) : (
                     <input
                       type="number" step="0.01" min="0"
-                      defaultValue={p.ucret || ""}
+                      defaultValue={p.ucret ?? ""}
+                      data-ara-ucret={p.ad}
                       onBlur={(e) => araProsesUcretGuncelle(p.id, e.target.value)}
-                      placeholder="0"
+                      placeholder="—"
                       className="mono"
                       style={{ width: 64, padding: "3px 5px", fontSize: 11, border: "1px solid var(--erp-line)", borderRadius: "var(--erp-r-sm)" }}
                     />
+                    )}
                     <span style={{ fontSize: 10, color: "var(--erp-text-3)" }}>₺/adet</span>
                   </label>
                   {/* GİDER KARTI (v1.694): ara proses işçiliği de bir gider kartına yazılır. */}
@@ -2172,16 +2191,30 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
               return (
                 <div key={p.cariId} data-bolum-personel={c ? c.unvan : p.cariId} style={{ display: "flex", alignItems: "center", gap: 8, padding: "4px 0" }}>
                   <span style={{ flex: 1, fontSize: 13 }}>{c ? c.unvan : "silinmiş cari"}</span>
-                  <input type="text" inputMode="decimal" defaultValue={p.maas || ""} data-bolum-maas={c ? c.unvan : p.cariId} placeholder="aylık maaş" className="mono"
-                    onBlur={(e) => { const v = parseFloat(String(e.target.value).replace(",", ".")) || 0; if (v !== (p.maas || 0)) bolumGuncelle(b.id, { personel: uyeler.map((x) => (x.cariId === p.cariId ? { ...x, maas: v } : x)) }); }}
+                  {/* 7a: maaş gizliyse (ücret · görme yok) "gizli" — kutu yok, değer 0 sayılmaz; görüp tanımlayamayan salt okur. Boş kutu = açık
+                      temizleme (null; sunucuda gerçek silme), eskiden 0 yazılırdı ve tahakkuk "sıfır maaş" diye giderdi. */}
+                  {maasGizliMi(tanimlar, b.id, p.cariId) ? (
+                    <span data-bolum-maas-gizli={c ? c.unvan : p.cariId} className="mono" title="Maaş bu kullanıcıya gizli (ücret · görme yetkisi yok)"
+                      style={{ width: 110, textAlign: "right", fontSize: 13, color: "var(--erp-text-3)" }}>{GIZLI_HUCRE}</span>
+                  ) : !ucretYazabilirMi(tanimlar, aktifKullanici) ? (
+                    <span data-bolum-maas-salt={c ? c.unvan : p.cariId} className="mono" title="Maaşı değiştirmek için ücret · tanımlama yetkisi gerekir"
+                      style={{ width: 110, textAlign: "right", fontSize: 13 }}>{p.maas != null ? p.maas : "tanımsız"}</span>
+                  ) : (
+                  <input type="text" inputMode="decimal" defaultValue={p.maas ?? ""} data-bolum-maas={c ? c.unvan : p.cariId} placeholder="aylık maaş" className="mono"
+                    onBlur={(e) => {
+                      const v = ucretGirdisi(e.target.value);
+                      if (v === undefined) { showToast("Maaş geçerli bir sayı değil — değiştirilmedi"); return; }
+                      if (v !== (p.maas ?? null)) bolumGuncelle(b.id, { personel: uyeler.map((x) => (x.cariId === p.cariId ? { ...x, maas: v } : x)) });
+                    }}
                     style={{ width: 110, padding: "4px 8px", fontSize: 13, textAlign: "right", border: "1px solid var(--erp-border-2)", borderRadius: "var(--erp-r-sm)" }} />
+                  )}
                   <span style={{ fontSize: 12, color: "var(--erp-text-3)" }}>₺ / ay</span>
                   <button type="button" className="btn-ghost" style={{ padding: "2px 8px", fontSize: 12 }} title="Bölümden çıkar"
                     onClick={() => bolumGuncelle(b.id, { personel: uyeler.filter((x) => x.cariId !== p.cariId) })}>×</button>
                 </div>
               );
             })}
-            <select value="" data-bolum-personel-ekle={b.ad} onChange={(e) => { const id = e.target.value; if (id) bolumGuncelle(b.id, { personel: [...uyeler, { cariId: id, maas: 0 }] }); }}
+            <select value="" data-bolum-personel-ekle={b.ad} onChange={(e) => { const id = e.target.value; if (id) bolumGuncelle(b.id, { personel: [...uyeler, { cariId: id }] }); }}
               style={{ ...inputStyle, width: "auto", minWidth: 220, fontSize: 12, padding: "4px 8px", marginTop: 4 }}>
               <option value="">+ personel ekle (Personel tipli cari)…</option>
               {personelCariler.filter((c) => !uyeler.some((x) => x.cariId === c.id)).map((c) => <option key={c.id} value={c.id}>{c.unvan}</option>)}

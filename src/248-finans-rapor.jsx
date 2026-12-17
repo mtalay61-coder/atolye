@@ -171,8 +171,12 @@ function finansMamulBirimDegeri(urun, renk, beden, yontem, stok, kurlar, araPros
     if (bf.pb !== "TRY" && !(parseFloat((kurlar || {})[bf.pb]) > 0)) kurYok = bf.pb;
     hammadde += (parseFloat(r.miktar) || 0) * bf.tl;
   });
-  const iscilik = yontem === "hammadde" ? 0 : finansIscilikBirim(urun, araProsesler);
+  // 7a (955): işçilik ücreti bu oturuma gizliyse (sunucu M11 — ürün ücret alanları işaretli) işçilik 0 sayılmaz: değer gizli (NaN), "işçilik
+  // yok" notu yazılmaz. Tanımlar ara proses ücreti gizliliği ürün ücretiyle aynı yetkiye bağlı (ucret.gor): ürün işareti yeter.
+  const iscilikGizli = yontem !== "hammadde" && urunUcretGizliMi(urun);
+  const iscilik = yontem === "hammadde" ? 0 : (iscilikGizli ? NaN : finansIscilikBirim(urun, araProsesler));
   const tl = hammadde + iscilik;
+  if (iscilikGizli) return { tl: NaN, hammadde: gizli ? NaN : hammadde, iscilik: NaN, kurYok, fiyatsiz: false, iscilikYok: false, gizli: true };
   if (gizli) return { tl: NaN, hammadde: NaN, iscilik, kurYok, fiyatsiz: false, iscilikYok: yontem !== "hammadde" && !(iscilik > 0), gizli: true };
   return { tl, hammadde, iscilik, kurYok, fiyatsiz: !(tl > 0), iscilikYok: yontem !== "hammadde" && !(iscilik > 0) };
 }

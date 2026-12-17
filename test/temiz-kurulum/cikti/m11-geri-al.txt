@@ -1,0 +1,6 @@
+# M11 geri alma sınaması — paket stok-v2/model2/M11-ucret-maas-gizliligi.sql / -geri-al.sql
+GEÇTİ G-1 ayrı tabloda değer varken geri alma biter; değerler Tanımlar satırına döner, ayrı tablo kalkar — çıkış 0 · önce satırda değer: f, ayrı tabloda 2 · sonra satırda 7/21000 · tablo kalktı: t 
+GEÇTİ G-2 geri alınmış şema M11'siz zincirle birebir (veri_sifirla sarmalayıcısı, E1 öneri yaması, sarılan okumalar dahil) — çıkış 0 · 261b58736720e1a665d7f8f2e451e150 / 261b58736720e1a665d7f8f2e451e150 
+GEÇTİ G-3 geri alınmış tabana M11 yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · a5ac7b6254b232e0f28a845aa5f4f2db / a5ac7b6254b232e0f28a845aa5f4f2db psql:stok-v2/model2/M11-ucret-maas-gizliligi.sql:185: NOTICE:  trigger "a1_m11_ucret_ayir" for relation "public.tanimlar" does not exist, skipping
+psql:stok-v2/
+# SONUÇ: 3 geçti, 0 kaldı

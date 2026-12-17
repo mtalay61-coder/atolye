@@ -694,9 +694,12 @@ function MaliyetYazdir({ product, tumUrunler, tanimlarProsesler, tanimlarAraPros
     });
   }
   // İşçilik
-  const iscilik = iscilikSiraliSatirlar(product, tanimlarProsesler, tanimlarAraProsesler)
+  // 7a (955): ürünün işçilik ücretleri bu oturuma gizliyse (sunucu M11) satırlar ücretsiz gelir ve toplam 0 basılırdı — gizli ≠ 0: tek "gizli"
+  // satırı, toplam / tam maliyet / kâr NaN → `para` "gizli" yazar (alış fiyatı gizliliğiyle aynı zincir).
+  const iscilikGizli = urunUcretGizliMi(product);
+  const iscilik = iscilikGizli ? [{ proses: "İşçilik ücretleri", ucret: NaN }] : iscilikSiraliSatirlar(product, tanimlarProsesler, tanimlarAraProsesler)
     .map((x) => ({ proses: x.tur === "ana" ? x.proses : `${x.ad} (${x.anaProses} sonrası)`, ucret: x.ucret }));
-  const isciligToplami = iscilik.reduce((t, x) => t + x.ucret, 0);
+  const isciligToplami = iscilikGizli ? NaN : iscilik.reduce((t, x) => t + x.ucret, 0);
   const hedefAdet = parseFloat(aylikUretimHedefi) || 0;
   const aylikGenel = (genelGiderler || []).reduce((t, k) => t + (parseFloat(k.aylikTutar) || 0), 0);
   // Ürüne özel çift başı genel gider varsa o (ürün kartıyla aynı kural, 21 Eylül).

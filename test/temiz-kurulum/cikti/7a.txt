@@ -1,0 +1,73 @@
+# 7a ücret / maaş gizliliği (M11) — uygulama sürümü 1.744.955; zincir stok-v2/temiz-kurulum/kur.sh
+# taban: taze kurulum (kur.sh)
+# hazırlık: kullanıcılar:ok · cariler:ok · bölüm + maaş + ücret + işçilik:ok · ürün:ok
+GEÇTİ H hazırlık (Yönetici)
+
+## T — taban tablo ve yayılma
+GEÇTİ T-1 Tanımlar satırında maaş / ücret / işçilik yok
+GEÇTİ T-2 ayrı tabloda 4 değer (15000, 12500, 3, işçilik) — {"maas:bl-kesim:c-p1":"15000","maas:bl-kesim:c-p2":"12500","araProsesUcret:ap-1:":"3","sablonIscilik:rs-1:":"{\"prosesUcretleri\": {\"prs-dikim\": 5}}"}
+GEÇTİ T-3 yayılma taraması: hiçbir tabloda (arşiv / görüntü kopyası, iz, ayna, günlük) değer yok — yok
+
+## O — okuma (yetkisiz: depo, sevk, mali olmayan Tanımlar; yetkili: ücret gören)
+GEÇTİ O-1 depo: tanimlar_oku tutarsız + işaretli — işaret 5
+GEÇTİ O-1 sevk: tanimlar_oku tutarsız + işaretli — işaret 5
+GEÇTİ O-1 Tanımlar: tanimlar_oku tutarsız + işaretli — işaret 5
+GEÇTİ O-1 muhasebe: tanimlar_oku tutarsız + işaretli — işaret 5
+GEÇTİ O-2 ücret gören: maaş 15000 / 12500, tanımsız personelde anahtar yok, ücret 3, işçilik var, işaret yok
+GEÇTİ O-3 doğrudan okuma (REST select): tanimlar ve ayrı tablo 42501 (ücret yetkilisine de) — ret 42501 permission denied for table tanimlar | ret 42501 permission denied for table tnm_ucret_gizli | ret 42501 permission denied for table tnm_ucret_gizli
+GEÇTİ O-4 urunler_oku depo: proses_ucretleri / ek.araProsesUcretleri yok + işaret; ek'in mali olmayan anahtarı duruyor — kabul
+GEÇTİ O-5 urunler_oku ücret gören: iki alan var
+GEÇTİ O-6 depo: arşiv (eski Tanımlar görüntüsü) tutarsız — kabul, 2 kopya
+GEÇTİ O-7 depo: çöp (eski ara proses / bölüm öğesi) tutarsız — kabul
+GEÇTİ O-6 Tanımlar: arşiv (eski Tanımlar görüntüsü) tutarsız — kabul, 2 kopya
+GEÇTİ O-7 Tanımlar: çöp (eski ara proses / bölüm öğesi) tutarsız — kabul
+GEÇTİ O-8 ücret gören: eski kopyada değer görünür (veri değiştirilmedi) — kabul
+
+## Y — yazma koruması (doğrudan sunucu denemesi: update tanimlar / urunler, REST PATCH eşdeğeri)
+GEÇTİ Y-1 Tanımlar (ücretsiz): maskeli veriyi geri yazıp bölüm adını değiştirir → kabul; maaşlar aynı — kabul
+GEÇTİ Y-2 Tanımlar (ücretsiz): maaşı farklı değer 1 yazar → 42501, maaş 15000 — ret 42501 Yetki yok: maaş değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)
+GEÇTİ Y-2 Tanımlar (ücretsiz): maaşı null yazar → 42501, maaş 15000 — ret 42501 Yetki yok: maaş değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)
+GEÇTİ Y-2 Tanımlar (ücretsiz): maaşı boş metin yazar → 42501, maaş 15000 — ret 42501 Yetki yok: maaş değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)
+GEÇTİ Y-2 Tanımlar (ücretsiz): maaşı 0 yazar → 42501, maaş 15000 — ret 42501 Yetki yok: maaş değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)
+GEÇTİ Y-3 Tanımlar (ücretsiz): ara proses ücreti / şablon işçiliği değiştirme / boşaltma → 42501, değerler aynı — ret 42501 Yetki yok: ara proses ücreti değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | ret 42501 Yetki yok: reçete şablonu işçiliği değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)
+GEÇTİ Y-4 Tanımlar (ücretsiz): personeli bölümden çıkarır → kabul; ayrı tabloda maaş duruyor, ücret gören listede görmüyor — kabul
+GEÇTİ Y-5 aynı personel geri eklenir (maaşsız) → maaş 15000 geri görünür — kabul
+GEÇTİ Y-6 Tanımlar (ücretsiz): bölüm, ara proses, şablon listeleri boşaltılır → kabul; 4 değer ayrı tabloda duruyor — kabul
+GEÇTİ Y-7 geri eklenince (çöpten dönüş — değersiz öğe) değerler geri gelir — kabul
+GEÇTİ Y-8 Tanımlar (ücretsiz): yeni personele maaş veremez (42501); maaşsız ekler (kabul) — ret 42501 Yetki yok: maaş değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | kabul
+GEÇTİ Y-9 depo: doğrudan REST PATCH (tam veri / jsonb_set) ile maaş yazma → ret, maaş 15000 — ret 42501 Yetki yok: maaş değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | ret 42501 permission denied for table tanimlar
+GEÇTİ Y-9 sevk: doğrudan REST PATCH (tam veri / jsonb_set) ile maaş yazma → ret, maaş 15000 — ret 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da hiçbir modülde yazma yetkisi yok (tablo tanimlar, UPDATE). Hiçbir şey değişmedi. | ret 42501 permission denied for table tanimlar
+GEÇTİ Y-10 ücret görüp tanımlayamayan: değiştiremez (42501) — ret 42501 Yetki yok: maaş değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)
+GEÇTİ Y-11 ücret tanımlayan (gor + tanimla): maaşı değiştirir — kabul
+GEÇTİ Y-12 ücret tanımlayan: null yazar → GERÇEK temizleme (ayrı tabloda yok, okumada anahtar yok) — kabul
+GEÇTİ Y-13 ücret tanımlayan: maaşı yeniden girer — kabul
+GEÇTİ Y-14 Y-1…Y-13 boyunca alınan Tanımlar görüntü kopyalarında değer yok — değerli yeni kopya 0
+GEÇTİ Y-15 ürün kartı (stok düzenleyen, ücretsiz): korumali_yaz ve doğrudan REST PATCH ile farklı ücret → 42501; korumali_yaz null'lama (sütun / ek anahtarı) → yazılmaz (7-0a), değer aynı — ret 42501 Yetki yok: ürün işçilik ücreti (proses_ucretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | ret 42501 Yetki yok: ürün işçilik ücreti (ek.araProsesUcretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | kabul | kabul | ret 42501 Yetki yok: ürün işçilik ücreti (proses_ucretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)
+GEÇTİ Y-16 ürün kartı (ücretsiz): ad + maskeli `ek` (ücret anahtarı yok) yazar → kabul; ücret alanları korunur — kabul
+GEÇTİ Y-17 ürün kartı (ücretsiz): yeni ürüne ücret veremez (42501); ücretsiz açar — ret 42501 Yetki yok: ürün işçilik ücreti (proses_ucretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | kabul
+GEÇTİ Y-18 Yönetici: ürün ücretini değiştirir — kabul
+GEÇTİ Y-19 üretim kaydı ücret alanları D1'de yazılamaz (M2403); tabanda dolu satır 0 — ret M2403 Açık dönem D1: üretim UR-7A kaydına mali alan (bolumTahakkuklari) eski yoldan eklenemez / değiştirilemez (yalnız var olan öğe çıkarılabilir; eski üretimler D0'da kapatılmalıdır; yeni modelde ücret teslimde sabitlenir) —  · dolu 0 / 0
+
+## M — maaş tahakkuku sunucuda
+GEÇTİ M-1 muhasebe (cari kaydetme, ücret görmez): durum listesi — p1/p2 bekliyor, p3/p4 eksik; TUTAR YOK — kabul
+GEÇTİ M-2 ücret gören: tutarlar görünür — kabul
+GEÇTİ M-3 depo: durum listesi 42501 — ret 42501 Bu işlem için yetkiniz yok (gereken: cari kaydetme ya da ücret görme)
+GEÇTİ M-4 muhasebe onaylar (yük TUTARSIZ): MAŞ fişi + cari satırı 15000 (sunucudan); yanıtta tutar YOK — MAŞ-261217001 {"ft":"15000","tur":"Maaş","a":"MAAS-2026-12-0007","ht":"15000","yon":"Alacak"}
+GEÇTİ M-5 aynı istekle yeniden gönderim ve yeni istekle ikinci onay: ikinci fiş YOK, ilk fiş döner — kabul MAŞ-261217001 | MAŞ-261217001 · fiş 1
+GEÇTİ M-6 maaşı tanımsız personel: M7A01 — sıfır yazılmaz, hiçbir satır yok — ret M7A01 Maaş tanımlı değil: Usta Üç (Kesimhane bölümü) — tahakkuk yazılmadı, sıfır yazılmaz. Maaşı ücret tanımlama yetkisi olan kullanıcı girmeli.
+GEÇTİ M-7 istemci tutar (1) gönderse de sunucu 12500 yazar; mali ek anahtarları düşer — {"tutar":"12500","ek":{"bolumId":"bl-kesim","maasAnahtari":"MAAS-2026-12-0008"}}
+GEÇTİ M-8 eşzamanlı iki onay (iki cihaz): tek fiş — kabul | kabul · fiş 1
+GEÇTİ M-9 depo (cari yetkisi yok) onaylayamaz; fiş yok — ret 42501 Bu işlem için yetkiniz yok (gereken: cari kaydetme)
+GEÇTİ M-10 eski istemci yolu (fis_kes, istemcide hesaplanmış maaş tutarı + ay anahtarı) → M7A04 — ret M7A04 Maaş tahakkuku yalnız sunucu işleviyle yazılır (tutarı sunucu belirler) — kayıt yapılmadı. Uygulamayı güncelleyin.
+GEÇTİ M-11 Yönetici (ücret görür) onaylar: yanıtta tutar 15000 — kabul
+GEÇTİ M-12 bölümde olmayan personel / geçersiz ay → açık ret — ret M7A03 Usta Bir bu bölümün personeli değil — tahakkuk yazılmadı | ret 22023 Ay biçimi YYYY-AA olmalı (2026-13)
+GEÇTİ M-13 durum listesi onaydan sonra: p1/p2/p4 yazıldı (fiş no), p3 eksik — kabul
+GEÇTİ M-14 tahakkuktan sonra yayılma: değer yalnız ayrı tabloda ve fiş / cari satırında (tutar sütunu) — cop, silinen_arsiv
+
+## E · öteki okuyucular
+GEÇTİ E-1 E1 ücret önerisi ara proses tanım ücretini ayrı tablodan görür (kaynak tanimlar.araProsesler.ucret, değer ayrı tablodakiyle aynı) — kabul · ayrı tablo 3
+GEÇTİ E-2 depo E1 öneri listesini okuyamaz — ret 42501 Bu işlem için yetkiniz yok (gereken: ucret modüllerinden birinde gor)
+GEÇTİ V-1 veri_sifirla oturumdan → 42501 (özgün denetim sarmalayıcıda da geçerli) — ret 42501 permission denied for function veri_sifirla
+GEÇTİ V-2 veri_sifirla (SQL düzenleyicisi) ayrı maaş / ücret tablosunu da boşaltır, sonuçta gösterir — boşaltılan 5 · kalan 0
+
+# SONUÇ: 58 geçti, 0 kaldı

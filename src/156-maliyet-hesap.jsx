@@ -65,8 +65,14 @@ function urunMaliyetHesabi(urun, ctx = {}) {
     const ap = (ctx.tanimlarAraProsesler || []).find((x) => x.id === apId);
     return t + (ap ? (ap.ucret || 0) : 0);
   }, 0);
-  const iscilik = ana + ara;
-  if (!(iscilik > 0)) eksikler.push("işçilik ücreti girilmemiş");
+  // 7a (955): işçilik ücreti bu oturuma gizliyse (sunucu M11: ürün `proses_ucretleri` / `ek.araProsesUcretleri` ya da Tanımlar ara proses
+  // ücreti işaretli) toplam 0 DEĞİL — "girilmemiş" de değil: işçilik ve tam maliyet hesaplanamaz (NaN / null, `gizli`), eksik veri ile yetki
+  // ayrı söylenir (alış fiyatı gizliliğiyle aynı kural, 7b-1).
+  const araGizli = !!ctx.tanimlar && araProsesCiftleri(urun).some(([, apId]) => apId && (urun.araProsesUcretleri || {})[apId] == null && araUcretGizliMi(ctx.tanimlar, apId));
+  const iscilikGizli = urunUcretGizliMi(urun) || araGizli;
+  const iscilik = iscilikGizli ? NaN : ana + ara;
+  if (iscilikGizli) { gizli = true; eksikler.push(`işçilik ücreti ${GIZLI_HUCRE}`); }
+  else if (!(iscilik > 0)) eksikler.push("işçilik ücreti girilmemiş");
   const hedefAdet = parseFloat(ctx.aylikUretimHedefi) || 0;
   const aylikGenel = (ctx.genelGiderler || []).reduce((t, k) => t + (parseFloat(k.aylikTutar) || 0), 0);
   const ozelGenel = urun.genelGiderCiftBasi != null && urun.genelGiderCiftBasi !== "" ? parseFloat(urun.genelGiderCiftBasi) : null;

@@ -1363,7 +1363,8 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
                             const ucret2 = urun2 && urun2.prosesUcretleri ? (urun2.prosesUcretleri[p.proses] || 0) : 0;
                             return (
                               <div key={a.id} style={{ color: "var(--erp-purple)", fontWeight: 600, fontSize: 11, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                                <span>{personelAdi} · {a.miktar} adet × {ucret2} ₺ = {(a.miktar * ucret2).toLocaleString("tr-TR")} ₺</span>
+                                {/* 7a (955): ürün ücreti bu oturuma gizliyse "× 0 ₺ = 0 ₺" basılmaz — gizli ≠ 0 (tamir ücreti atamada; ayrı). */}
+                                <span>{personelAdi} · {a.miktar} adet × {!a.tamirMi && urunUcretGizliMi(urun2) ? GIZLI_HUCRE : `${ucret2} ₺ = ${(a.miktar * ucret2).toLocaleString("tr-TR")} ₺`}</span>
                                 {a.tamamlandiMi && !fisIptalGizliMi() && (
                                   sonrakilerBaslamamis ? (
                                     <button

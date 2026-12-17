@@ -3661,7 +3661,10 @@ function AtolyeUygulamasi() {
   // YAZILMAZ; bekleyenler şeritte görünür, "Onayla" ile her personele MAŞ fişi kesilir. Ayın / kişinin anahtarı
   // ("MAAS-2026-10-0007") satırda `maasAnahtari` alanında — sunucu numara verdiği için tekrar kontrolü onunla.
   const [maasBekleyen, setMaasBekleyen] = useState([]);
+  const [maasEksik, setMaasEksik] = useState([]);   // 7a (955): maaşı tanımsız / bozuk / sıfır — yazılmaz, şeritte adlarıyla
   const [maasErtelendi, setMaasErtelendi] = useState(false);
+  const maasIstekRef = useRef({});    // ay anahtarı → istek kimliği (bu oturumda aynı onay aynı kimlikle; sunucu zaten anahtarla tekil)
+  const maasOkumaRef = useRef(0);     // eski okuma yanıtı yenisinin üstüne yazmasın
   // Adlı yazıcı (kapidenetim.js `IZINLI_YAZICILAR`): cari hareketini yalnız bu fonksiyon yazar; efekt yalnız çağırır.
   const maasTahakkukEt = useCallback(() => {
     const bolumler = tanimlar.bolumler || [];
@@ -3669,6 +3672,21 @@ function AtolyeUygulamasi() {
     const simdi = new Date();
     const ay = `${simdi.getFullYear()}-${String(simdi.getMonth() + 1).padStart(2, "0")}`;
     const ayAdi = simdi.toLocaleDateString("tr-TR", { month: "long", year: "numeric" });
+    // SUNUCU YOLU (7a, 955 — 096): bekleyenleri ve tutarı SUNUCU belirler; maaş bu oturuma inmemiş olabilir (ücret görme yok) ve
+    // istemcinin hesabına güvenilmez. Aşağıdaki istemci hesabı yalnız sunucusuz (yerel) kipte çalışır.
+    if (fisKesYolu()) {
+      const sira = ++maasOkumaRef.current;
+      maasDurumuOku(ay).then((liste) => {
+        if (sira !== maasOkumaRef.current) return;
+        const { bekleyen, eksik } = maasDurumundanSerit(liste, { ay, ayAdi, cariler, tanimlar, istekler: maasIstekRef.current });
+        setMaasBekleyen(bekleyen); setMaasEksik(eksik);
+      }).catch((e) => {
+        if (sira !== maasOkumaRef.current) return;
+        if (maasYetkisizMi(e)) { setMaasBekleyen([]); setMaasEksik([]); return; }
+        console.warn("Maaş tahakkuku durumu okunamadı:", e && e.message);   // ağ: sonraki tazelemede yeniden
+      });
+      return;
+    }
     const yeniler = [];
     bolumler.forEach((b) => (b.personel || []).forEach((p) => {
       const maas = parseFloat(p.maas) || 0;
@@ -3683,7 +3701,7 @@ function AtolyeUygulamasi() {
         // GİDER KARTI (v1.587.0): bölümün işçilik kartı — Kâr-Zarar bu maaşı "Kesimhane işçiliği" gideri olarak sayar.
         fisNo, bolumId: b.id, giderKartId: (bolumGiderKarti(tanimlar, b) || {}).id, aciklama: `${b.ad} — ${ayAdi} maaşı`, kullanici: "sistem" } });
     }));
-    if (fisKesYolu()) { setMaasBekleyen(yeniler.map((y) => ({ ...y, ay, ayAdi }))); return; }
+    if (fisKesYolu()) return;   // (yukarıda döndü; savunma)
     if (!yeniler.length) return;
     const imza = yeniler.map((y) => y.h.fisNo).join("|");
     if (maasImzaRef.current === imza) return;
@@ -3694,30 +3712,49 @@ function AtolyeUygulamasi() {
     gunlukYaz(`${ayAdi} maaşları tahakkuk etti: ${yeniler.length} personel`, "cari", { ay, fisler: yeniler.map((y) => y.h.fisNo) });
     showToast(`${ayAdi}: ${yeniler.length} bölüm personeline maaş tahakkuk etti (kasadan ödeme kapatır)`);
   }, [tanimlar, cariler, showToast]);
+  // OTURUM BAĞI (7a, 955 — 7a-ekran M-1'de ölçüldü): sunucu yolunda durum okuması oturum gerektirir. Uygulama girişten ÖNCE yüklenirse ilk
+  // okuma "Oturum kapalı" ile düşer; giriş Tanımlar / cariler değişmeden olursa şerit hiç çıkmazdı. Oturum açılınca (`yazmaOturumu`) yeniden okunur.
   useEffect(() => {
     if (loading || baglantiYok) return;
+    if (fisKesYolu() && yazmaOturumu !== "acik") return;
     maasTahakkukEt();
-  }, [loading, baglantiYok, maasTahakkukEt]);
+  }, [loading, baglantiYok, maasTahakkukEt, yazmaOturumu]);
   // Onay: her personele ayrı MAŞ fişi (sırayla); yazılamayan şeritte kalır (cari değişince yeniden hesaplanır).
   const maasOnaySuruyorRef = useRef(false);
   const maasTahakkukOnayla = useCallback(async () => {
-    if (maasOnaySuruyorRef.current || !paraFisiKesRef.current) return;
+    if (maasOnaySuruyorRef.current) return;
+    if (donemKilidiEngel(maasBekleyen.map((y) => y.h.tarih), showToast, "Maaş tahakkuku")) return;
     maasOnaySuruyorRef.current = true;
-    let yazilan = 0;
+    let yazilan = 0, zaten = 0;
+    const hatalar = [];
+    const kullaniciAd = (aktifKullanici && aktifKullanici.ad) || damgaKullaniciAdi() || null;
     try {
+      // Her personele ayrı MAŞ fişi (sırayla). Yük 078 `paraFisiYuku`yla (fişin öteki alanları aynı), TUTARSIZ: tutarı sunucu koyar (096).
       for (const y of maasBekleyen) {
-        const r = await paraFisiKesRef.current({
-          fis: { tur: "Maaş", onek: paraFisOneki("Maaş"), kaynak: "Maaş tahakkuku", ek: { maasAnahtari: y.h.fisNo, bolumId: y.h.bolumId } },
-          cariId: y.cariId, hareketler: [{ ...y.h, maasAnahtari: y.h.fisNo, islemTipi: undefined }], anahtar: `maas|${y.h.fisNo}`, hataEtiketi: "Maaş tahakkuku",
-        });
-        if (r) yazilan++;
+        const h = paraFisiYuku({ fis: { tur: "Maaş", onek: paraFisOneki("Maaş"), kaynak: "Maaş tahakkuku", ek: { bolumId: y.bolumId } },
+          cariId: y.cariId, hareketler: [{ ...y.h, islemTipi: undefined }], istek: y.istek, zaman: new Date().toISOString(), kullaniciAd });
+        try {
+          const r = await maasTahakkukGonder({ istek: y.istek, ay: y.ay, bolumId: y.bolumId, cariId: y.cariId, yuk: h.yuk });
+          if (r && r.zatenVar) zaten++; else if (r && r.fisNo) yazilan++;
+        } catch (e) {
+          // Sunucu reddi (eksik maaş, yetki, dönem…) → hiçbir şey yazılmadı. Ağ / yanıt kaybı → sonuç bilinmiyor AMA yeniden onay güvenli:
+          // sunucu aynı ay anahtarıyla ikinci fiş yazmaz, ilkini döndürür.
+          hatalar.push(`${y.ad}: ${String((e && e.message) || e).slice(0, 220)}`);
+        }
       }
     } finally { maasOnaySuruyorRef.current = false; }
-    if (yazilan) {
-      gunlukYaz(`Maaş tahakkuku onaylandı: ${yazilan} personel`, "cari", { sayi: yazilan });
-      showToast(`${yazilan} personele maaş tahakkuk etti (MAŞ fişi)`);
+    // Yazılan fiş ve cari satırları sunucudan okunur (tutar yetkiye göre maskeli gelir — 7b-1); şerit yeniden hesaplanır.
+    try { await bulutDegisikligiUygula(["cariler", "fisDefteri"]); } catch (e) { /* yoklama birazdan tazeler */ }
+    maasTahakkukEt();
+    if (yazilan || zaten) {
+      gunlukYaz(`Maaş tahakkuku onaylandı: ${yazilan} personel${zaten ? ` (${zaten} zaten yazılmıştı)` : ""}`, "cari", { sayi: yazilan, zaten });
+      showToast(`${yazilan} personele maaş tahakkuk etti (MAŞ fişi, tutar sunucudan)${zaten ? ` · ${zaten} kişinin bu ayki fişi zaten vardı — ikinci fiş yazılmadı` : ""}`);
     }
-  }, [maasBekleyen, showToast]);
+    if (hatalar.length) {
+      showToast(`Maaş tahakkuku — ${hatalar.length} personel yazılamadı: ${hatalar.join(" · ")}. Bağlantı koptuysa "Onayla"ya yeniden basmak güvenlidir`
+        + " (aynı ay için ikinci fiş yazılmaz).", "error");
+    }
+  }, [maasBekleyen, showToast, aktifKullanici, bulutDegisikligiUygula, maasTahakkukEt]);
   // BÖLÜM GİDER KARTLARI (v1.587.0): kartı olmayan bölüme (v1.585'te açılmış Kesimhane gibi) "<Bölüm> işçiliği" kartı
   // açılır; maaş tahakkukları oraya bağlanır. Tanımlar bütün olarak, bulutla birleşerek yazılır (v1.552). Bir kez.
   // OTOMATİK TANIM YAZMASI (v1.744.16 — 11 Kasım 20:19 kaydının olası tetikleyicisi): ortak girişten (`otomatikTanimYaz`):
@@ -5888,13 +5925,29 @@ function AtolyeUygulamasi() {
           </div>
         )}
         {/* MAAŞ TAHAKKUKU BEKLİYOR (v1.740.0, karar 3): ay başı maaşları kendiliğinden yazılmaz — onaylanınca MAŞ fişi kesilir. */}
+        {maasBekleyen.length === 0 && maasEksik.length > 0 && !maasErtelendi && (
+          <div data-maas-eksik={maasEksik.length} style={{ marginBottom: 8, background: "var(--erp-purple-bg, #F1ECF7)", border: "1.5px solid var(--erp-purple, #6B4E8A)",
+            borderRadius: "var(--erp-r-md)", padding: "7px 12px", fontSize: 13 }}>
+            <b>Maaş tahakkuku yazılamıyor:</b> {maasEksik.map((x) => `${x.ad} — ${MAAS_EKSIK_ADI[x.durum] || x.durum}`).join(", ")}. Sıfır yazılmaz; maaşı ücret
+            tanımlama yetkisi olan kullanıcı Tanımlar › Bölümler'de girmeli.
+            <button type="button" className="btn-ghost" data-maas-sonra="1" onClick={() => setMaasErtelendi(true)} style={{ padding: "4px 10px", fontSize: 12, marginLeft: 8 }}>Sonra</button>
+          </div>
+        )}
         {maasBekleyen.length > 0 && !maasErtelendi && (
           <div data-maas-bekliyor={maasBekleyen.length} style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 8,
             background: "var(--erp-purple-bg, #F1ECF7)", border: "1.5px solid var(--erp-purple, #6B4E8A)", borderRadius: "var(--erp-r-md)", padding: "7px 12px", fontSize: 13 }}>
             <span style={{ flex: "1 1 260px" }}>
               <b>Maaş tahakkuku bekliyor — {maasBekleyen[0].ayAdi}:</b> {maasBekleyen.length} personel,
-              {" "}{maasBekleyen.reduce((t, y) => t + (y.h.tutar || 0), 0).toLocaleString("tr-TR")} ₺
+              {/* 7a (955): toplam yalnız HER satırın tutarı biliniyorsa (ücret gören); değilse "tutar gizli" — 0 ₺ YAZILMAZ. Sunucusuz kipte h.tutar. */}
+              {" "}{maasBekleyen.every((y) => typeof (y.tutar ?? y.h.tutar) === "number")
+                ? `${maasBekleyen.reduce((t, y) => t + (y.tutar ?? y.h.tutar), 0).toLocaleString("tr-TR")} ₺`
+                : <span data-maas-tutar-gizli="1">tutar gizli (sunucu Tanımlar'daki maaşı yazar)</span>}
               <span style={{ color: "var(--erp-text-2)" }}> ({maasBekleyen.map((y) => { const c = (cariler || []).find((x) => x.id === y.cariId); return c ? c.unvan : "?"; }).join(", ")})</span>
+              {maasEksik.length > 0 && (
+                <span data-maas-eksik={maasEksik.length} style={{ display: "block", color: "var(--erp-red, #B3261E)" }}>
+                  Yazılmayacak (sıfır yazılmaz): {maasEksik.map((x) => `${x.ad} — ${MAAS_EKSIK_ADI[x.durum] || x.durum}`).join(", ")}
+                </span>
+              )}
             </span>
             <button type="button" className="btn-primary" data-maas-onayla="1" onClick={maasTahakkukOnayla} style={{ padding: "6px 14px", fontSize: 13 }}>Onayla</button>
             <button type="button" className="btn-ghost" data-maas-sonra="1" onClick={() => setMaasErtelendi(true)} style={{ padding: "6px 12px", fontSize: 12 }}>Sonra</button>

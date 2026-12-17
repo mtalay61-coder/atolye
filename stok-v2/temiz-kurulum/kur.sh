@@ -208,6 +208,9 @@ echo "── 4f. Eski fatura arşivi (eski_faturalar) uygulama rollerine yazmaya
 # Hak düzenlemesi olduğundan hak yeniden kuran adımların (4c sıkılaştırma, 4e M7b4) ARDINDA. İstemci bu tabloyu kullanmaz (faturalar → lst_kayit).
 ver lf stok-v2/temiz-kurulum/eski-faturalar-yazma-kapat.sql
 
+echo "── 4g. 7a ücret / maaş gizliliği (M11; plan 247) — M7b4'ten SONRA: arsiv_oku / cop_oku'yu sarar; Tanımlar maaş / ücret ayrı kapalı tabloda"
+ver lf $M/M11-ucret-maas-gizliligi.sql   # okuma ucret.gor; yazma ucret.tanimla + gor (B6); sunucuda maaş tahakkuku (maas_tahakkuk_durumu / _kes)
+
 echo "── 5. Başlangıç: ilk Yönetici, D1, sürüm kapısı, gizlilik bayrakları"
 # Tanımlar: yalnız ilk Yönetici + giriş açık (öteki tanımlar uygulamadan girilir — 241 Z-6). Hesap ve yetkiler açıkça atanır (K-T4).
 sql "ilk Yönetici + giriş açık" "insert into public.tanimlar (id, veri) values ('tekil', '{}'::jsonb) on conflict (id) do nothing;

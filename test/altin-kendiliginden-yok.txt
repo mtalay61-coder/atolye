@@ -1,16 +1,27 @@
 {
  "acilis": {
   "cariMaasYazildi": false,
+  "eksikSatiri": "Yazılmayacak (sıfır yazılmaz): Müşteri B — maaşı tanımlı değil",
   "fissizNumarasi": null,
   "otomatikDefterKaydi": [],
-  "seritMaas": "Maaş tahakkuku bekliyor — AY: 1 personel, 30.000 ₺ (Tedarikçi A) Onayla Sonra"
+  "seritMaas": "Maaş tahakkuku bekliyor — AY: 1 personel, 30.000 ₺ (Tedarikçi A) Yazılmayacak (sıfır yazılmaz): Müşteri B — maaşı tanımlı değil Onayla Sonra"
+ },
+ "dusunce": {
+  "istekSayisi": 2,
+  "serit": 0
+ },
+ "gizli": {
+  "serit": "Maaş tahakkuku bekliyor — AY: 1 personel, tutar gizli (sunucu Tanımlar'daki maaşı yazar) (Tedarikçi A) Yazılmayacak (sıfır yazılmaz): Müşteri B — maaşı tanımlı değil Onayla Sonra",
+  "sifirTL": false
  },
  "hatalar": [],
+ "istekKimligiTek": true,
  "istekler": [
-  "fis_kes:Maaş:MAŞ:30000:anahtarli"
+  "maas_tahakkuk_kes:Maaş:c1:tutarsiz:fisTutarsiz",
+  "maas_tahakkuk_kes:Maaş:c1:tutarsiz:fisTutarsiz"
  ],
  "sonra": {
-  "maasSatiri": "MAŞ-261101001:30000:MAAS-AY-0001",
+  "eksikSerit": "Maaş tahakkuku yazılamıyor: Müşteri B — maaşı tanımlı değil. Sıfır yazılmaz; maaşı ücret tanımlama yetkisi olan kullanıcı Tanımlar › Bölümler'de girmeli.Sonra",
   "serit": 0
  }
 }

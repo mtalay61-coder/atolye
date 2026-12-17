@@ -365,6 +365,11 @@ function ProductMatrixCard({
   onEkFiyatEkle, onEkFiyatSil, tumUrunler, onKullanilanUrunAc, onHizliCariEkle, onHizliHammaddeEkle, onReceteSilToplu, onReceteGrubuGuncelle: receteGrubuGuncelleHam, onProsesUcretGuncelle, tanimlarProsesler, tanimlarAraProsesler, tanimlarBirimler, tanimlarHammaddeTipleri, onUrunGuncelle,
   onMinStokGuncelle, baslangicAcik, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, tanimlarOzelKodAlanlari, tanimlarKombinasyonlar, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, firmaBilgileri, tanimlarFiyatGruplari, onPencereAc, onKombinasyonOlustur, onGoToUrun, showToast, koliler, asortiler, tanimlarCeviriler, onCevirilerKaydet, tanimlarSiteGruplari, onSiteGruplariKaydet }) {
   const [open, setOpen] = useState(!!baslangicAcik);
+  // 7a (955): ürünün işçilik ücretleri (prosesUcretleri, ek.araProsesUcretleri) bu oturuma gizliyse (sunucu M11 — ücret · görme yok) değer
+  // YOK: "gizli" gösterilir, 0 sayılmaz, düzenletilmez. Değiştirme ücret · görme + ücret · tanımlama ister (sunucu da 42501 ile reddeder;
+  // ekran o reddi baştan doğurmaz). Kart oturum kullanıcısını taşımaz: sunucunun okuduğu Tanımlar kaydı (049, e-postayla).
+  const ucretGizli = urunUcretGizliMi(product);
+  const ucretDuzenlenebilir = !ucretGizli && ucretYazabilirMi(tanimlarTum, _oturumTanimKullanicisi(tanimlarTum));
   // RENK AÇI FOTOĞRAFLARI (1.744.385, 116): liste yalnız kart AÇIKKEN ve açıldıkça sunucudan okunur (kapalı kartlar istek atmaz).
   const renkAciDurumu = useRenkAcilari(product.id, open);
   // Hammadde kartının "Stok durumu" sekmesi için ortak ihtiyaç (6 Aralık, inceleme 401-B4). Yalnız kart AÇIKKEN hesaplanır: liste her
@@ -3017,10 +3022,13 @@ function ProductMatrixCard({
                   const { satirlar, atlananlar } = recetedenSablonSatirlari(product.recete, product.variants);
                   if (satirlar.length === 0) { (showToast || (() => {}))("Şablona girecek satır yok — şablon oluşmadı"); return; }
                   const pozisyonlu = satirlar.filter((x) => x.pozisyon).length;
-                  onReceteSablonuKaydet(kullaniciKaydi({ id: uid("rsab"), ad: ad.trim(), satirlar, iscilik: urundenSablonIsciligi(product) }));
+                  // 7a (955): işçilik (ücretler) yalnız ücret · görme + tanımlama yetkisiyle şablona girer — gizliyse ürün kopyasında yoktur
+                  // (boş işçilik 0 ücret gibi yazılmasın), görüp tanımlayamayanınki sunucuda 42501 alırdı (bütün Tanımlar yazması düşerdi).
+                  const iscilikDahil = ucretDuzenlenebilir;
+                  onReceteSablonuKaydet(kullaniciKaydi({ id: uid("rsab"), ad: ad.trim(), satirlar, ...(iscilikDahil ? { iscilik: urundenSablonIsciligi(product) } : {}) }));
                   (showToast || (() => {}))(`"${ad.trim()}" şablonu ${satirlar.length} malzemeyle kaydedildi`
                     + (pozisyonlu ? ` · ${pozisyonlu} malzemenin rengi mamul renginden alınacak` : "")
-                    + " · işçilik ve ara prosesler dahil"
+                    + (iscilikDahil ? " · işçilik ve ara prosesler dahil" : " · işçilik ücretleri DAHİL DEĞİL (ücret yetkisi yok)")
                     + (atlananlar.length ? ` · ${atlananlar.length} malzeme girmedi (tüm bedenler ve beden satırı karışık): ${atlananlar.join(", ")}` : "")
                     + ". Tanımlar › Üretim'den düzenlenir.");
                 }}
@@ -4097,6 +4105,11 @@ function ProductMatrixCard({
                     ) : pg.proses !== "Belirtilmemiş" && (
                       <label style={{ display: "flex", alignItems: "center", gap: 4, marginLeft: "auto" }}>
                         <span style={{ fontSize: 13, color: "var(--erp-text-2)" }}>İşçilik (₺/adet):</span>
+                        {ucretGizli ? (
+                          <span data-proses-ucret-gizli={pg.proses} className="mono" title="İşçilik ücreti bu kullanıcıya gizli (ücret · görme yetkisi yok)" style={{ fontSize: 13, color: "var(--erp-text-3)" }}>{GIZLI_HUCRE}</span>
+                        ) : !ucretDuzenlenebilir ? (
+                          <span data-proses-ucret-salt={pg.proses} className="mono" title="Değiştirmek için ücret · tanımlama yetkisi gerekir" style={{ fontSize: 13 }}>{(product.prosesUcretleri || {})[pg.proses] ?? "—"}</span>
+                        ) : (
                         <input
                           type="number" step="any" min="0"
                           defaultValue={(product.prosesUcretleri || {})[pg.proses] || ""}
@@ -4105,6 +4118,7 @@ function ProductMatrixCard({
                           className="mono"
                           style={{ width: 64, padding: "3px 5px", fontSize: 13, border: "1px solid var(--erp-line)", borderRadius: "var(--erp-r-sm)" }}
                         />
+                        )}
                       </label>
                     )}
                     {pg.bosMu && !bekleyenKartlar.some((b) => (b.proses || "Belirtilmemiş") === pg.proses) && (
@@ -4170,6 +4184,11 @@ function ProductMatrixCard({
                                       </label>
                                     );
                                 })()}
+                                {ucretGizli ? (
+                                  <span data-ara-ozel-ucret-gizli={secili.id} className="mono" title="İşçilik ücreti bu kullanıcıya gizli (ücret · görme yetkisi yok)" style={{ fontSize: 12, color: "var(--erp-text-3)" }}>ücret {GIZLI_HUCRE}</span>
+                                ) : !ucretDuzenlenebilir ? (
+                                  <span data-ara-ozel-ucret-salt={secili.id} className="mono" style={{ fontSize: 12, color: "var(--erp-text-3)" }}>{ozelUcret != null ? `${ozelUcret} ₺/adet — ürüne özel` : "genel ücret"}</span>
+                                ) : (
                                 <span style={{ display: "flex", alignItems: "center", gap: 3 }} title="Bu ürüne özel ücret — boş bırakırsanız Tanımlar'daki genel ücret kullanılır">
                                   <input
                                     type="number" step="any" min="0"
@@ -4183,6 +4202,7 @@ function ProductMatrixCard({
                                   />
                                   <span className="mono" style={{ fontSize: 12, color: "var(--erp-text-3)" }}>₺/adet {ozelUcret != null ? "— ürüne özel" : "— genel"}</span>
                                 </span>
+                                )}
                                 <select
                                   value={ozelCariId || ""}
                                   title="Bu ürüne özel cari (personel) — boş bırakırsanız Tanımlar'daki genel cari kullanılır"
@@ -5579,7 +5599,7 @@ function ProductMatrixCard({
               const tanimliAp = (tanimlarAraProsesler || []).find((ap) => ap.id === araProsesId);
               return s + (tanimliAp ? (tanimliAp.ucret || 0) : 0);
             }, 0);
-            const isciligToplami = anaProsesIscilik + araProsesIscilik;
+            const isciligToplami = ucretGizli ? NaN : anaProsesIscilik + araProsesIscilik;   // 7a: gizli ≠ 0 — toplam / tam maliyet / kâr "gizli"
             const receteRenkleri = renkler.filter((mr) => (product.recete || []).some((r) => r.mamulRenk === mr));
             const receteVarRenk = (maliyetRenk && receteRenkleri.includes(maliyetRenk)) ? maliyetRenk : receteRenkleri[0];
             const maliyetBedenleri = bedenSirala(Array.from(new Set((product.recete || []).filter((r) => r.mamulRenk === receteVarRenk)
@@ -5863,11 +5883,17 @@ function ProductMatrixCard({
                       {/* İŞÇİLİK DETAYLI (kullanıcı, 21 Eylül: "işçilik fiyatları da detaylı şekilde
                           yazsın"): her proses ayrı satır, ara prosesler ayrı, altta toplam. */}
                       {/* Proses sırasıyla, ara proses kendi ana prosesinin altında (v1.582.0, `iscilikSiraliSatirlar`). */}
-                      {iscilikSiraliSatirlar(product, tanimlarProsesler, tanimlarAraProsesler).map((x) => x.tur === "ana" ? (
+                      {ucretGizli && (
+                        <React.Fragment key="isc-gizli">
+                          <span style={{ fontSize: 12, color: "var(--erp-text-2)", paddingLeft: 12 }}>İşçilik ücretleri</span>
+                          <span className="mono" data-ozet-iscilik-gizli="1" style={{ textAlign: "right", fontSize: 12, color: "var(--erp-text-3)" }}>{GIZLI_HUCRE}</span>
+                        </React.Fragment>
+                      )}
+                      {!ucretGizli && iscilikSiraliSatirlar(product, tanimlarProsesler, tanimlarAraProsesler).map((x) => x.tur === "ana" ? (
                         <React.Fragment key={`isc-${x.proses}`}>
                           <span style={{ fontSize: 12, color: "var(--erp-text-2)", paddingLeft: 12 }}>İşçilik · {x.proses}</span>
                           <span className="mono" data-ozet-iscilik-satir={x.proses} style={{ textAlign: "right", fontSize: 12, color: "var(--erp-text-2)", whiteSpace: "nowrap" }}>
-                            {sayiKutusu(hedefe(x.ucret || 0), (v) => onUrunGuncelle(product.id, { prosesUcretleri: { ...(product.prosesUcretleri || {}), [x.proses]: Math.round(tlye(v) * 100) / 100 } }), `isc-${x.proses}`, 70)} {PB_SIMGE[hedefPb]}
+                            {!ucretDuzenlenebilir ? yaz(x.ucret || 0) : sayiKutusu(hedefe(x.ucret || 0), (v) => onUrunGuncelle(product.id, { prosesUcretleri: { ...(product.prosesUcretleri || {}), [x.proses]: Math.round(tlye(v) * 100) / 100 } }), `isc-${x.proses}`, 70)} {PB_SIMGE[hedefPb]}
                           </span>
                         </React.Fragment>
                       ) : (

@@ -68,14 +68,24 @@ const siparisDemeti = () => { bellek["bekleyen:yazma"] = JSON.stringify({ "sipar
   console.log("M — yerel maske (sunucu mg_urun_maskele 'kopya' ile aynı kural)");
   const u = { id: "u1", ad: "Bot", alisFiyati: 10, satisFiyati: 20, fiyatKurallari: [{ tip: "Alış", fiyat: 1 }, { tip: "Satış", fiyat: 2 }, { fiyat: 3 }],
     ekFiyatlar: [{ tip: "Alış", tutar: 4 }, { tip: "Satış", tutar: 5 }], fiyatGecmisi: [{ tip: "Alış" }, { tip: "Satış" }] };
-  bekle("AS → aynen", E.yerelUrunMaskele(u, "AS"), u);
-  const mS = E.yerelUrunMaskele(u, "S");
+  bekle("ASU → aynen", E.yerelUrunMaskele(u, "ASU"), u);
+  const mS = E.yerelUrunMaskele(u, "SU");   // 955: "U" ücret görme — bu satır alış maskesini sınar
   bekle("S → alış alanı yok, Alış tipi öğeler yok (tipsiz = Satış), işaretler", [mS.alisFiyati, mS.satisFiyati, mS.fiyatKurallari, mS.ekFiyatlar, mS.fiyatGecmisi.length, mS.gizliAlanlar],
     [undefined, 20, [{ tip: "Satış", fiyat: 2 }, { fiyat: 3 }], [{ tip: "Satış", tutar: 5 }], 1, ["alis_fiyati", "fiyat_kurallari[Alış]", "ek.ekFiyatlar[Alış]", "ek.fiyatGecmisi[Alış]"]]);
   const mH = E.yerelUrunMaskele(u, "");
   bekle("'' → hiçbir fiyat alanı yok", ["alisFiyati", "satisFiyati", "fiyatKurallari", "ekFiyatlar", "fiyatGecmisi"].filter((k) => k in mH), []);
   bekle("'?' (bilinmiyor) → '' ile aynı (temkinli)", E.yerelUrunMaskele(u, "?"), mH);
   bekle("çöp: ürün kopyası `veri` altında maskelenir", "alisFiyati" in E.yerelCopMaskele({ id: "c", tur: "urun", veri: u }, "S").veri, false);
+  // 7a (955): ücret görmeyene işçilik ücretleri (sunucu M11 mg_urun_maskele ile aynı adlar)
+  const uu = { ...u, prosesUcretleri: { Kesim: 2 }, araProsesUcretleri: { ap1: 1 } };
+  const mAS = E.yerelUrunMaskele(uu, "AS");
+  bekle("AS (U yok) → ücret alanları yok + işaretli, fiyatlar aynen", ["prosesUcretleri" in mAS, "araProsesUcretleri" in mAS, mAS.alisFiyati, mAS.satisFiyati, mAS.gizliAlanlar],
+    [false, false, 10, 20, ["proses_ucretleri", "ek.araProsesUcretleri"]]);
+  bekle("ASU → ücret alanları aynen", E.yerelUrunMaskele(uu, "ASU"), uu);
+  const ct = { id: "c", tur: "tanim", veri: { alan: "bolumler", kayit: { id: "b1", ad: "Kesim", personel: [{ cariId: "p1", maas: 9 }] } } };
+  bekle("çöp: Tanımlar bölüm öğesi (U yok) → personel maaşı yok", E.yerelCopMaskele(ct, "CAS").veri.kayit.personel, [{ cariId: "p1" }]);
+  bekle("çöp: Tanımlar ara proses (U yok) → ücret yok", "ucret" in E.yerelCopMaskele({ id: "c", tur: "tanim", veri: { alan: "araProsesler", kayit: { id: "a", ucret: 3 } } }, "").veri.kayit, false);
+  bekle("çöp: Tanımlar öğesi U varsa aynen", E.yerelCopMaskele(ct, "U"), ct);
   bekle("çöp: ürün olmayan kayıt dokunulmaz", E.yerelCopMaskele({ id: "c", tur: "siparis", veri: { tutar: 9 } }, ""), { id: "c", tur: "siparis", veri: { tutar: 9 } });
 
   console.log("U — uygula (sahte pencere)");

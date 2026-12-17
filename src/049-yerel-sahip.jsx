@@ -34,6 +34,12 @@ const MALI_YEREL_ANAHTARLAR = { "stok:items": "urunler", "cop:data": "cop", ...C
 // Sahip etiketinin cari görmeyi de izlediğini söyleyen işaret (937). İşaretsiz etiket (936 ve öncesi) cari görmeyi bilmez: o etikette
 // görme özeti "cari VARDI" sayılır (en geniş varsayım → daralma kaçmaz).
 const MALI_ETIKET_CARI = 1;
+// 7a (1.744.955): görme özetine "U" (ücret / maaş görme, `yetkiler.ucret.gor`; sunucu M11 `m11_ucret_gorur` aynı kayıttan okur). Önce özet
+// yalnız C/A/S idi: ücret gören kullanıcıdan sonra aynı cihazda ücret görmeyen açınca ürün kopyasındaki işçilik ücretleri (proses_ucretleri,
+// ek.araProsesUcretleri) silinmiyor / maskelenmiyordu, ücret görmesi kaldırılan kullanıcıda daralma hiç görülmüyordu. İşaretsiz (954 ve öncesi)
+// etiket ücreti İZLEMİYORDU: o etikette "U vardı" sayılır (cari işaretindeki gibi en geniş varsayım — daralma kaçmaz; ilk açılışta ücret
+// görmeyen kullanıcının yeniden okunabilir ürün / çöp kopyası bir kez silinir, buluttan maskeli okunur).
+const MALI_ETIKET_UCRET = 1;
 const YEREL_PARK_TABAN = "bekleyen:park";
 
 function _yerelFirma() {
@@ -63,21 +69,24 @@ function maliGormeOzeti(tanimlar) { return kullaniciMaliGormeOzeti(_oturumTanimK
 // Bir Tanımlar kullanıcı kaydının görme özeti (7b-2: 320 `siparisTipFiyatGorur` ekrandaki kullanıcı kaydıyla çağırır). Kayıt yoksa "?".
 function kullaniciMaliGormeOzeti(k) {
   if (!k) return "?";
-  if (k.rol === "Yönetici") return "CAS";
+  if (k.rol === "Yönetici") return "CASU";
   const f = (k.yetkiler && k.yetkiler.fiyat) || {};
-  return `${f.cariGor === true ? "C" : ""}${f.alisGor === true ? "A" : ""}${f.satisGor === true ? "S" : ""}`;
+  const u = (k.yetkiler && k.yetkiler.ucret) || {};
+  return `${f.cariGor === true ? "C" : ""}${f.alisGor === true ? "A" : ""}${f.satisGor === true ? "S" : ""}${u.gor === true ? "U" : ""}`;
 }
 function yerelSahipSimdiki(tanimlar, maskeli) {
   let kullanici = "oturumsuz";
   try { kullanici = stk2OturumKullanicisi() || "oturumsuz"; } catch (e) { /* */ }
-  return { firma: _yerelFirma(), kullanici, gor: tanimlar ? maliGormeOzeti(tanimlar) : "?", maskeli: !!maskeli, cari: MALI_ETIKET_CARI };
+  return { firma: _yerelFirma(), kullanici, gor: tanimlar ? maliGormeOzeti(tanimlar) : "?", maskeli: !!maskeli, cari: MALI_ETIKET_CARI, ucret: MALI_ETIKET_UCRET };
 }
 // Etiketin görme özeti (937): cari işareti olmayan eski etikette "C" EKLENİR (o sürüm cariyi izlemiyordu; vardı say — daralma kaçmasın).
 function _etiketGorme(et) {
   if (!et) return "?";
-  const g = String(et.gor == null ? "?" : et.gor);
-  if (g === "?" || et.cari === MALI_ETIKET_CARI || g.includes("C")) return g;
-  return `C${g}`;
+  let g = String(et.gor == null ? "?" : et.gor);
+  if (g === "?") return g;
+  if (et.cari !== MALI_ETIKET_CARI && !g.includes("C")) g = `C${g}`;
+  if (et.ucret !== MALI_ETIKET_UCRET && !g.includes("U")) g = `${g}U`;   // 7a: ücret işaretsiz eski etiket — "U vardı"
+  return g;
 }
 // Görme daraldı mı: eskide olup yenide olmayan harf varsa ya da yeni "?" ise.
 function _gormeDaraldiMi(eski, yeni) {
@@ -120,7 +129,7 @@ function yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme, beli
 }
 // Mali park sahibi adı: `<kullanıcı>~<görme>`. Görme bilinmiyorsa (eski etiket yok) en geniş ("CAS") sayılır — geri koyma ancak tam görmeyle
 // (temkinli yön; seçim — 240 §26). Saf.
-function maliParkSahibi(kullanici, gor) { return `${kullanici}~${gor && gor !== "?" ? gor : "CAS"}`; }
+function maliParkSahibi(kullanici, gor) { return `${kullanici}~${gor && gor !== "?" ? gor : "CASU"}`; }
 // Park geri konabilir mi: şimdiki görme parktakinin bütün harflerini içeriyor. Saf.
 function maliParkGeriKonurMu(parkGor, simdikiGor) {
   if (simdikiGor == null || simdikiGor === "?") return false;   // "" = BİLİNEN "hiç mali görme yok" (bilinmiyor değil)
@@ -184,7 +193,7 @@ async function yerelMaliSahiplikUygula(yeni) {
     else if (k === "maskele" && !rapor.parklanan) rapor.maskelenecek.push(anahtar);
   }
   // Etiket: park edildiyse ESKİ (geniş) görme korunmaz — park kendi görmesini adında taşır; etiket şimdiki görmeyle yazılır.
-  yerelSahipYaz({ ...yeni, maskeli: !!((eski && eski.maskeli) || yeni.maskeli), cari: MALI_ETIKET_CARI });
+  yerelSahipYaz({ ...yeni, maskeli: !!((eski && eski.maskeli) || yeni.maskeli), cari: MALI_ETIKET_CARI, ucret: MALI_ETIKET_UCRET });
   try { rapor.bekleyenMaliPark = _parkAnahtarlari(`${YEREL_PARK_TABAN}@${firma}/${yeni.kullanici}~`).length; } catch (e) { /* */ }
   return rapor;
 }
@@ -519,9 +528,13 @@ function yerelUrunMaskele(u, gor) {
   if (!u || typeof u !== "object" || Array.isArray(u)) return u;
   const a = gor !== "?" && String(gor || "").includes("A");
   const s = gor !== "?" && String(gor || "").includes("S");
-  if (a && s) return u;
+  const uc = gor !== "?" && String(gor || "").includes("U");
+  if (a && s && uc) return u;
   const r = { ...u };
   const g = new Set(Array.isArray(u[GIZLI_ALAN_ADI]) ? u[GIZLI_ALAN_ADI] : []);
+  // 7a: ücret görmeyene işçilik ücretleri (sunucu M11 `mg_urun_maskele` ile aynı adlar). Alanı YOK + işaretli → yazma katmanı göndermez (036).
+  if (!uc) { delete r.prosesUcretleri; delete r.araProsesUcretleri; g.add("proses_ucretleri"); g.add("ek.araProsesUcretleri"); }
+  if (a && s) { r[GIZLI_ALAN_ADI] = [...g]; return r; }
   const tipSuz = (dizi, alis) => (Array.isArray(dizi) ? dizi.filter((x) => (((x && x.tip) || "Satış") === "Alış") === alis) : []);
   if (!a) { delete r.alisFiyati; g.add("alis_fiyati"); }
   if (!s) { delete r.satisFiyati; g.add("satis_fiyati"); }
@@ -536,8 +549,19 @@ function yerelUrunMaskele(u, gor) {
 }
 // Çöp kopyası: ürün kopyalarının `veri`si maskelenir (sunucu `cop_oku` ile aynı: tur='urun').
 function yerelCopMaskele(c, gor) {
-  if (!c || typeof c !== "object" || c.tur !== "urun" || !c.veri) return c;
+  if (!c || typeof c !== "object" || !c.veri) return c;
+  // 7a (955): Tanımlar öğesi (bölüm → personel maaşı, ara proses → ücret, reçete şablonu → işçilik) — sunucu `m11_tanim_oge_gizle` ile aynı.
+  if (c.tur === "tanim") return gor !== "?" && String(gor || "").includes("U") ? c : { ...c, veri: { ...c.veri, kayit: tanimOgeUcretAt(c.veri.alan, c.veri.kayit) } };
+  if (c.tur !== "urun") return c;
   return { ...c, veri: yerelUrunMaskele(c.veri, gor) };
+}
+function tanimOgeUcretAt(alan, k) {
+  if (!k || typeof k !== "object" || Array.isArray(k)) return k;
+  const r = { ...k };
+  if (alan === "araProsesler") delete r.ucret;
+  else if (alan === "receteSablonlari") delete r.iscilik;
+  else if (alan === "bolumler" && Array.isArray(r.personel)) r.personel = r.personel.map((p) => { if (!p || typeof p !== "object") return p; const q = { ...p }; delete q.maas; return q; });
+  return r;
 }
 
 // Bulut okunamadığında (çevrimdışı açılış) yerel mali kopya kullanılabilir mi? Etiket bu kullanıcıya ait ve maskeli yol görülmüşse evet;
