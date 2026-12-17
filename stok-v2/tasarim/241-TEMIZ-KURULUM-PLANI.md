@@ -648,6 +648,14 @@ sayacı yoklaması, K14 notu); gerçek ortam ölçümü deneme projesinde (245 A
 | K-E6-1 | "şablonun kaybolması kapanış kanıtı değildir. Mevcut temiz kurulum ve HTTPS düzeneğiyle ilgili dar ölçümü yeniden kur" | o4 taze kur.sh + HTTPS `TEST_KOK`: bayrak açık 24/0, kapalı 15/0. Kullanıcı değişimi (a4de S): iki düzenek hatası düzeltildi (çıkış sonrası yeniden bağlama; sahte oturumun her yüklemede ilk kullanıcıya dönmesi → `oturumBirKez`), birleşik şablonda 5/0 |
 | K-E9-1 | "7b-3 ve dilim 6: zorunlu bitiş listesinde kalsın; park düzeltmesinden sonra devam et" | sıradaki iş |
 
+#### 10.8.11 944 yerel kabul kaydı ve 7b-3 (17 Aralık; YALNIZ YEREL — yayın / main / canlı / yeni proje / silme YOK)
+
+**944 (kullanıcı: "ölçülen kapsamıyla yerel kabul kaydına al"):** park dönüşü sürüm / alan korumasıyla (K18 ayni 30/0, farkli 22/0, kapali 23/0, kayip 19/0; birim 17/17), açılış stoğu ACL fişi ekranı (e8-acilis-ekran 12/0), o4 taze kur.sh tabanında bayrak açık 24/0 / kapalı 15/0, kullanıcı değişimi a4de S 5/0. Kabul yalnız bu kapsam içindir; genel stok denetimi, genel kullanım, canlı hazırlığı değildir. Commit: uygulama `78b1d2d5b0bb3ede5881098b233f4ab09e2efd9f`, plan `d268d5917ce32e46933780ee793d8cd5fc4f5f77`.
+
+**7b-3 (K-E4-2, K-E9-1):** M7b3 sunucu paketi (teklif / fatura maskeli okuma `teklif_oku`, arşiv / çöp maskesi, `lst_yaz` var olan kayıt koruması, `teklif_siparise_cevir`) + istemci 1.744.945. Fatura ve teklif için görme kuralları ve seçimler: teklif = satış fiyatı izni; fatura = cari ∧ alış ∧ satış (tür alanı yok, en sıkı kural — seçim); açık sıfır fiyat kabul, eksik fiyat KR170; kaynak imzası `lst_kayit.guncelleme` (KR169); görmeyen çağıranda teklif / kalem notları siparişe kopyalanmaz (seçim). Ölçüm: K19 sunucu 95/0 (taze kur.sh tabanı), geri-al = M7b2 durumu, K20 istemci 89/0 (cg / s / yon: liste, kart, PDF, yerel kopya, dönüşüm, bayat, fiyatsız, yanıt kaybı sonrası yeniden gönderim); K18 / K17 / e8 yeniden temiz. Tam regresyon koşulmadı.
+
+**Açık (7b-3 sonrası):** görmeyenin teklif durumunu değiştirememesi (yeni izin ailesi açılmadı); fatura ekranı ve çöp kutusu ekranı gerçek ekran ölçümü; `teklif:data` için K18 deseni park ölçümü; kullanıcıların kendi oturumlarındaki "Cari kartları" bekleyen yazmasının NEDENİ ölçülmedi (veri kaybı ve başka kullanıcıya gönderim YOK); canlıya kurulum yok. "Genel kullanıma hazır", "mali gizlilik tamamlandı", "S-3 tamamlandı", "teklif / fatura gizli" denmez. Sıradaki: dilim 6 iz.
+
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
 Önceki "2–4 hafta" bu ölçümden önceydi; satış sevki ve fatura eksikleri o zaman net değildi. Şimdiki tahmin, oturum başına bir iş
