@@ -44,6 +44,52 @@ function SatinalmaBelirsizSerit({ onPlanlaSatinAlma }) {
   );
 }
 
+// SONUCU BELİRSİZ D1 ÜRETİM PLANI İSTEĞİ ŞERİDİ (1.744.953; kayıt 078 `uretimBelirsizOku`, 158 sahip kovası). Satın alma şeridiyle aynı ilke:
+// yalnız BU oturumun (firma + kullanıcı) kaydı; başkasınınki yalnız sayıyla; KENDİLİĞİNDEN GÖNDERMEZ; silme / vazgeç düğmesi YOK (kayıt yalnız
+// sunucunun kesin yanıtıyla kalkar). Tek eylem "Sonucu sunucudan öğren": aynı kimlik + aynı gövde — yazıldıysa ilk işlemin sonucu gelir.
+function UretimPlanBelirsizSerit({ onPlanlaUretim }) {
+  const [, setSayac] = useState(0);
+  const [gonderiliyor, setGonderiliyor] = useState(false);
+  useEffect(() => {
+    const yenile = () => setSayac((n) => n + 1);
+    window.addEventListener(URETIM_BELIRSIZ_OLAY, yenile);
+    window.addEventListener("storage", yenile);
+    return () => { window.removeEventListener(URETIM_BELIRSIZ_OLAY, yenile); window.removeEventListener("storage", yenile); };
+  }, []);
+  const k = uretimBelirsizOku();
+  const diger = uretimBelirsizDigerSayisi();
+  if (!k && !diger) return null;
+  const gonder = async () => {
+    if (!k || gonderiliyor || !onPlanlaUretim) return;
+    setGonderiliyor(true);
+    try { await onPlanlaUretim(k.satisSiparisId, k.girdiListesi, { belirsizCoz: true, ...(k.sa ? { satinalma: k.sa } : {}) }); }
+    finally { setGonderiliyor(false); }
+  };
+  return (
+    <div data-uretim-belirsiz="1" style={{ margin: "0 0 10px", padding: "8px 12px", borderRadius: 8, fontSize: 12.5, lineHeight: 1.5,
+      background: "var(--erp-warn-soft, rgba(255,170,0,.10))", border: "1px solid var(--erp-warn, #c80)" }}>
+      {k && (
+        <div data-uretim-belirsiz-kendi="1" data-istek={k.yuk.istek}>
+          <b>Sonucu belirsiz üretim planlama isteği:</b> {k.siparisNo || k.satisSiparisId} — {k.kalemMetni}.
+          Sunucuya bütünüyle yazıldı ya da hiç yazılmadı; bilinmiyor. Kendiliğinden gönderilmez. Çözülene kadar yeni üretim planlaması yapılmaz.{" "}
+          <button type="button" data-uretim-belirsiz-gonder="1" disabled={gonderiliyor} onClick={gonder}
+            style={{ marginLeft: 6, padding: "3px 10px", borderRadius: 6, cursor: gonderiliyor ? "wait" : "pointer" }}>
+            {gonderiliyor ? "Sorgulanıyor…" : "Sonucu sunucudan öğren"}
+          </button>
+          <div style={{ fontSize: 11.5, opacity: 0.85 }}>Aynı istek kimliği ve aynı içerik gider: ilk gönderim yazıldıysa o sonuç getirilir (ikinci emir oluşmaz);
+            sunucuya hiç ulaşmadıysa bu onay şimdi yazılır ya da neden yazılamadığı söylenir.</div>
+        </div>
+      )}
+      {diger > 0 && (
+        <div data-uretim-belirsiz-diger={diger}>
+          Bu cihazda başka bir kullanıcıya / firmaya ait {diger} sonucu belirsiz üretim planlama isteği var. İçeriği gösterilmez, bu oturumla
+          gönderilmez ve silinmez — sahibi bu cihazda oturum açınca kendi ekranında görür.
+        </div>
+      )}
+    </div>
+  );
+}
+
 function PlanlamaBolumu({ siparis, stok, cariler, tumSiparisler, uretimSiparisleri, onPlanlaUretim, onPlanlaSatinAlma, onSiparisGit, onGoToUretim, onFiseGitNo, onPlanlamaTemizle, asortiler, varsayilanTip, sonrasindaYonlendir, firmaBilgileri, showToast }) {
   const planlanacaklar = siparis.kalemler.filter((k) => k.miktar - (k.karsilanan || 0) > 0);
   // ÇOKLU SEÇİM (v1.532.0 — kullanıcı: "Tedarik planlama çoktan seçmeli yapalım, çoklu halde alış veya üretime
@@ -122,6 +168,7 @@ function PlanlamaBolumu({ siparis, stok, cariler, tumSiparisler, uretimSiparisle
   return (
     <div style={{ marginTop: 16 }}>
       <SatinalmaBelirsizSerit onPlanlaSatinAlma={onPlanlaSatinAlma} />
+      <UretimPlanBelirsizSerit onPlanlaUretim={onPlanlaUretim} />
       <StitchDivider color="#C97B3D" />
       <div style={{ border: "1.5px solid #C97B3D", borderRadius: "var(--erp-r-md)", overflow: "hidden", background: "var(--erp-hover)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 12px", borderBottom: "1px solid #E8D4BE" }}>

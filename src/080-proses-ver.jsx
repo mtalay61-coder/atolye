@@ -87,6 +87,17 @@ function uretimProsesAdimlari(urun, renk, tanimlar, renkId) {
   return sonuc;
 }
 
+// YENİ EMRİN İLK İLERLEMESİ (v1.744.953): D1'de (eski yol kapalı, bulut) yeni emir yeni modelin KENDİ başlangıç hâliyle yazılır —
+// boş liste (sunucu stk2_a3_durum_hesap'in başlamamış üretim için yazdığı değerle aynı). Adımlar yeni modelde reçeteden kurulur ve
+// başlatmadan sonra eski alanlara durum hesabı yazar. Eski adım şablonu yazılırsa sunucu başlatma kuralı (K-A3-3: "proses ilerlemesi
+// boş") ve Stok (yeni model) › Üretim listesi onu "proses ilerlemesi var" sayıp emri BAŞLATILAMAZ bırakıyordu (uçtan uca ekran
+// sınamasında bulundu: planlamadan doğan emir başlatılamıyordu). Kural değiştirilmedi; istemci yanlış başlangıç değeri yazıyordu.
+// Elle açılan (siparişe bağsız) emir de aynı kapıdan geçer — stok için bağımsız üretim meşru akış. Eski kip (D0 / yerel) aynen.
+function uretimIlkIlerleme(urun, renk, tanimlar, renkId) {
+  if (supabaseAcikMi() && eskiYolD1Kapali()) return [];
+  return uretimProsesAdimlari(urun, renk, tanimlar, renkId);
+}
+
 // Yer tutucuyu aileye göre doldurur (saf, v1.733.1): aynı işlemde birden çok fiş doğduğunda (ardışık ara prosesler) her satır
 // KENDİ fişinin numarasını alır — `uretimFisAdi` → numara.
 function fisYerTutucuAileyeDoldur(kayitlar, numaralar) {

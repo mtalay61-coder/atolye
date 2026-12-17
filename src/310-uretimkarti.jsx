@@ -469,6 +469,9 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
     s.tip === "Satış" && s.kalemler.some((k) => k.planlama && k.planlama.tip === "Üretim" && k.planlama.referansNo === o.siparisNo)
   );
   const bagliMusteri = bagliSatisSiparisi ? (cariler || []).find((c) => c.id === bagliSatisSiparisi.cariId) : null;
+  // D1 (1.744.953): sipariş kaleminden planlanmış emirde silme = PLANI GERİ ALMA (M10 `siparis_uretim_plan_geri_al`, 076): köken iptal + emir silme +
+  // kalem bağı temizliği tek işlem. Etiket ve onay metni bunu söyler; yalnız başlamamış emir geri alınır (sunucu M2605 ile açıkça reddeder).
+  const d1PlanGeriAl = !!bagliSatisSiparisi && supabaseAcikMi() && eskiYolD1Kapali();
   // SİPARİŞ NOTLARI (v1.476.0): bağlı satış kalemlerinden CANLI (planlamadan sonra eklenen de gelir).
   // Genel notlar kartın başında, proses notları kendi prosesinin satırında ve iş emrinde.
   const siparisNotlari = uretimSiparisNotlari(o, siparisler);
@@ -498,7 +501,7 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
         { k: "barkod", etiket: "Barkod etiketi (6×4)", ikon: Printer, baslik: "Bu üretimin barkod etiketi — bohçaya yapıştırılır", onClick: () => uretimEtiketiYazdir(o, stok) },
         { k: "is-emri", etiket: "İş emri yazdır (A4)", ikon: FileText, baslik: "Model görseli, müşteri, beden dağılımı ve proses bazlı hammadde ihtiyacı", onClick: () => isEmriYazdir() },
         { ayrac: true },
-        { k: "sil", etiket: "Üretimi sil", ikon: Trash2, renk: "var(--erp-warn)", gizli: !onRemove, onClick: () => { setAcik(true); setSilOnayGoster(true); } },
+        { k: "sil", etiket: d1PlanGeriAl ? "Planı geri al (emri sil)" : "Üretimi sil", ikon: Trash2, renk: "var(--erp-warn)", gizli: !onRemove, onClick: () => { setAcik(true); setSilOnayGoster(true); } },
       ]} />
       <div
         onClick={() => setAcik((v) => !v)}
@@ -644,12 +647,15 @@ function UretimSiparisKarti({ order: o, onTamEkran, baslangicAcik, acikDisaridan
               </>
             ) : (
               <>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-warn)", marginBottom: 8 }}>
-                  Bu üretim siparişini silmek istediğinize emin misiniz?
+                <div data-uretim-sil-soru={d1PlanGeriAl ? "plan-geri-al" : "sil"} style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-warn)", marginBottom: 8 }}>
+                  {d1PlanGeriAl
+                    ? `Bu emir ${bagliSatisSiparisi.siparisNo} siparişinin planından açıldı. Plan geri alınsın mı? Emir silinir, sipariş kalemi yeniden planlanabilir; `
+                      + "bölünmüş kalemler birleştirilmez (ayrı kalem olarak kalır). Yeni modelde başlatılmış emrin planı geri alınamaz — önce üretim geri alınır."
+                    : "Bu üretim siparişini silmek istediğinize emin misiniz?"}
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button className="btn-primary" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => { onRemove(o.id, false); setSilOnayGoster(false); }}>
-                    Evet, Sil
+                  <button className="btn-primary" data-uretim-sil-onay="1" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => { onRemove(o.id, false); setSilOnayGoster(false); }}>
+                    {d1PlanGeriAl ? "Evet, planı geri al" : "Evet, Sil"}
                   </button>
                   <button className="btn-ghost" style={{ padding: "6px 12px", fontSize: 12 }} onClick={() => setSilOnayGoster(false)}>
                     Vazgeç

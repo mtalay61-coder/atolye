@@ -94,6 +94,26 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
   // alınır). Bölünmüş kalemler BİRLEŞTİRİLMEZ (seçim: sunucu birleştirmez, ekran da birleştirmez — kalan parça ayrı kalem olarak durur).
   // Paket yoksa açık iletiyle durur; eski yol (174) D1'de zaten reddedilirdi.
   const d1KokenPlani = eskiYolD1Kapali() && (siparisler || []).some((s) => (s.kalemler || []).some((k) => k.planlama && k.planlama.tip === "Üretim" && k.planlama.referansNo === siparis.siparisNo));
+  // D1 plan geri alma reddinin ANLAŞILIR metni (1.744.953 — kullanıcı: "mevcut sunucu retleri anlaşılır gösterilsin"). Sunucu kodu korunur.
+  const planGeriAlHataMetni = (e) => {
+    const m = String((e && e.message) || e || "");
+    const kod = (e && e.kod) || ((m.match(/\b(M26\d\d|42501)\b/) || [])[1]) || null;
+    const no = siparis.siparisNo;
+    if (kod === "M2605") return `Plan geri alınmadı — ${no} yeni modelde başlatılmış (üretim kaydı ya da verilmiş iş var). Önce Stok (yeni model) › Üretim'de `
+      + "teslimleri ve verilen işleri geri alıp üretimi geri alın, sonra planı geri alın. Hiçbir kayıt değişmedi. [M2605]";
+    if (kod === "M2604") return `Plan geri alınmadı — ${no} için aktif sipariş kökeni yok: plan zaten geri alınmış olabilir (başka cihaz ya da önceki deneme). `
+      + "Sayfayı yenileyip siparişin ve üretimin güncel durumuna bakın. Hiçbir kayıt değişmedi. [M2604]";
+    if (kod === "M2606") return `Plan geri alınmadı — ${no} ile sipariş kalemi arasındaki kayıtlar tutarsız; elle düzeltme yapılmadı. Yöneticinize bildirin. `
+      + "Hiçbir kayıt değişmedi. [M2606]";
+    // Yetki reddi: sunucu (stk_yetki) 42501 + "Bu işlem için yetkiniz yok: … (gereken: …)" döndürür; 030 bu yoldaki (rpc/stk2_ dışı)
+    // yetki iletisini KODSUZ düz hata olarak geçirir — bu yüzden ileti metninden de tanınır. Sunucunun "gereken" kısmı aynen gösterilir.
+    if (kod === "42501" || /^Bu işlem için yetkiniz yok/.test(m)) {
+      const gereken = (m.match(/\(gereken:\s*([^)]*)\)/) || [])[1];
+      return `Plan geri alınmadı — bu işlem için yetkiniz yok${gereken ? ` (eksik: ${gereken})` : ""}. Planı geri almak için üretim silme ve sipariş `
+        + "kaydetme yetkisi birlikte gerekir. Hiçbir kayıt değişmedi. [42501]";
+    }
+    return planKaydiHataMetni(e, "Plan geri alma", "M10: siparis_uretim_plan_geri_al");
+  };
   const planGeriAlGonder = async (sonrakiSiparisler, stokIdler, cariIdler) => {
     if (d1KokenPlani) {
       const onceSiparisler = siparisler;   // fark bekleme ÖNCESİ fotoğraftan (eski yolla aynı: planKalemFarki tek fotoğraf), uygulama güncel listeye
@@ -290,7 +310,7 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
         planSonucu = await planGeriAlGonder(nextSiparislerRez, stokIdler, cariIdler);
       } catch (e) {
         // Ağ düşüşünde sonuç BİLİNMİYOR (sunucu silmiş olabilir): "SİLİNMEDİ" denmez — metin durumu kendisi söyler (bağımsız inceleme 11).
-        showToast(`⚠ ${planKaydiHataMetni(e, "Üretim silme")}`);
+        showToast(`⚠ ${d1KokenPlani ? planGeriAlHataMetni(e) : planKaydiHataMetni(e, "Üretim silme")}`);
         gunlukYaz(`Üretim silme (plan geri alma) reddedildi (${siparis.siparisNo})`, "uretim", { uretimId, hata: String((e && e.message) || e).slice(0, 220) });
         return { ok: false };
       }
@@ -452,12 +472,13 @@ const uretimSil = useCallback(async (uretimId, cascade) => {
     try {
       planSonucuSade = await planGeriAlGonder(nextSiparisler, [], []);
     } catch (e) {
-      showToast(`⚠ ${planKaydiHataMetni(e, "Üretim silme")}`);
+      showToast(`⚠ ${d1KokenPlani ? planGeriAlHataMetni(e) : planKaydiHataMetni(e, "Üretim silme")}`);
       gunlukYaz(`Üretim silme (plan geri alma) reddedildi (${siparis.siparisNo})`, "uretim", { uretimId, hata: String((e && e.message) || e).slice(0, 220) });
       return { ok: false };
     }
     planGeriAlUygula(planSonucuSade);
-    showToast("Üretim siparişi silindi" + (etkilendiMi ? " — bağlı satış kalemi yeniden planlanabilir" : ""));
+    showToast(d1KokenPlani ? `Plan geri alındı — ${siparis.siparisNo} silindi; sipariş kalemi yeniden planlanabilir (bölünmüş kalemler ayrı kalır).`
+      : "Üretim siparişi silindi" + (etkilendiMi ? " — bağlı satış kalemi yeniden planlanabilir" : ""));
     return { ok: true };
   }
   if (fisKesYolu()) {

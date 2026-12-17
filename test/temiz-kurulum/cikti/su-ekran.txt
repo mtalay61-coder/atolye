@@ -1,14 +1,14 @@
-# M10 / K-3 Teslim Al ekran sınaması — uygulama sürümü 1.744.952; ekran src/159-stk2-teslim.jsx; taban: birleşik temiz kurulum (kur.sh)
+# M10 / K-3 Teslim Al ekran sınaması — uygulama sürümü 1.744.953; ekran src/159-stk2-teslim.jsx; taban: birleşik temiz kurulum (kur.sh)
 # taban: taze kurulum (kur.sh)
 GEÇTİ H-0 hazırlık: iki dar kullanıcı, SS-1 sk-1 10, plan (köken), başlatma, İşi Ver 10 — 19 adım · emir 1
 GEÇTİ T-1 Teslim Al: emrin kaynak siparişi ve kalemi görünür (SS-1 · sk-1 · planlanan 10; 'ayırma değildir' notu) — sk-1 · Kaynak sipariş: SS-1 · Sınama Ayakkabı / Siyah / 40 · planlanan 10 · siparişe henüz ayırma yok(bu bağ ayırma değildir — mal siparişe yalnız açıkça ayrılınca ayrılır)
 GEÇTİ T-2 ayırma yetkisi yok: kutu KAPALI + yetki notu; 'SERBEST stoğa girer' açıkça yazılı — secilmedi · kapalı true · Seçilmedi: bu teslimdeki 3 sağlam mamul SERBEST stoğa girer, siparişe ayrılmaz (sonradan Satış › Ayırma ile ayrılabilir).
-GEÇTİ T-3 teslim 3 (ayırmasız): mamul 3 serbest, ayrılmış 0; ileti 'Mamul SERBEST stoğa girdi' — mamul 0 · ayrılmış 0 · sk-1 - · iş açık 10 → mamul 3 · ayrılmış 0 · sk-1 - · iş açık 7 · Teslim alındı: Sınama Usta · 1. Dikim · sağlam 3 · işlem uis-ba960435e3c74372b6002108db2131c8 · bağlı belgeler TUK-261217000004, MAM-261217000005. Kalan malzeme ustada kaldı. Mamul SERBEST stoğa girdi (kaynak siparişe ayrılmadı).
+GEÇTİ T-3 teslim 3 (ayırmasız): mamul 3 serbest, ayrılmış 0; ileti 'Mamul SERBEST stoğa girdi' — mamul 0 · ayrılmış 0 · sk-1 - · iş açık 10 → mamul 3 · ayrılmış 0 · sk-1 - · iş açık 7 · Teslim alındı: Sınama Usta · 1. Dikim · sağlam 3 · işlem uis-4da5252571ed47cfb090700dac460e19 · bağlı belgeler TUK-261217000004, MAM-261217000005. Kalan malzeme ustada kaldı. Mamul SERBEST stoğa girdi (kaynak siparişe ayrılmadı).
 GEÇTİ T-4 sayfa hatası yok (Teslimci)
 GEÇTİ A-1 ayırma yetkili: kutu AÇILABİLİR ama varsayılan İŞARETSİZ; 'Seçilmedi … SERBEST stoğa girer' yazılı — secilmedi
 GEÇTİ A-2 teslimden fazla ayırma (5 > bu teslimde giren 4): ekran sorunu + gönder KAPALI — sınır 4|?
-GEÇTİ A-3 teslim 4 + kaynak siparişe ayır 4 TEK işlem: mamul 7, ayrılmış 4, sk-1 10/4/6, iş açık 3; ileti 'Kaynak siparişe ayrıldı: 4' — mamul 3 · ayrılmış 0 · sk-1 - · iş açık 7 → mamul 7 · ayrılmış 4 · sk-1 10/4/6 · iş açık 3 · Teslim alındı: Sınama Usta · 1. Dikim · sağlam 4 · işlem uis-a101048394b14302941dec71f980406b · bağlı belgeler TUK-261217000006, MAM-261217000007. Kalan malzeme ustada kaldı. Kaynak siparişe ayrıldı: 4 (SS-1 · AYR-261217000008); kalan sağlam serbest stokta.
-BİLGİ A-3 iç istekler (sonek): wi-expp,ab/ayir,/teslim
+GEÇTİ A-3 teslim 4 + kaynak siparişe ayır 4 TEK işlem: mamul 7, ayrılmış 4, sk-1 10/4/6, iş açık 3; ileti 'Kaynak siparişe ayrıldı: 4' — mamul 3 · ayrılmış 0 · sk-1 - · iş açık 7 → mamul 7 · ayrılmış 4 · sk-1 10/4/6 · iş açık 3 · Teslim alındı: Sınama Usta · 1. Dikim · sağlam 4 · işlem uis-a4f6e52d984941f5bc5fc584fbd0ec80 · bağlı belgeler TUK-261217000006, MAM-261217000007. Kalan malzeme ustada kaldı. Kaynak siparişe ayrıldı: 4 (SS-1 · AYR-261217000008); kalan sağlam serbest stokta.
+BİLGİ A-3 iç istekler (sonek): yl-3zx8,ii/ayir,/teslim
 GEÇTİ S-1 arada başka kullanıcı sk-1'in açığını 1'e indirdi (ekran bayat: 3 ayırmaya izin veriyor) → sunucu M2613; TESLİM DE YAZILMADI (mamul / ayrılmış / iş açık aynı) — kabul · mamul 9 · ayrılmış 9 · sk-1 10/9/1 · iş açık 3 → mamul 9 · ayrılmış 9 · sk-1 10/9/1 · iş açık 3 · Kaydedilmedi — hiçbir değişiklik yapılmadı. M2613: Ayrılmak istenen (3) siparişin açık ihtiyacını (1) aşıyor — fazlası serbest stokta kalmalı; başka kaleme aktarılmaz. Teslim de yazılmadı [M2613]
 GEÇTİ A-4 sayfa hatası yok (Ayirici)
 # SONUÇ: 10 geçti / 0 kaldı

@@ -53,7 +53,7 @@ function uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, st
     const urun = stok.find((p) => p.id === satirlar[0].urunId);
     // Elle açılan üretimle AYNI adım kuralı (v1.477.0, `uretimProsesAdimlari`): ara prosesler baştan
     // yerinde (önceden iş verilirken sonradan ekleniyordu) ve ara proses adı normal adım olmuyor.
-    const prosesIlerleme = uretimProsesAdimlari(urun, renk, tanimlar, (satirlar.find((x) => x.renkId) || {}).renkId || null);
+    const prosesIlerleme = uretimIlkIlerleme(urun, renk, tanimlar, (satirlar.find((x) => x.renkId) || {}).renkId || null);
     yeniUretimler.push({
       id: uid("uretim"),
       siparisNo: uretimNo,
@@ -266,6 +266,39 @@ function satinalmaBelirsizDigerSayisi() {
   catch (e) { /* depo yok */ }
   return n;
 }
+// SONUCU BELİRSİZ D1 ÜRETİM PLANI İSTEĞİ (1.744.953 — kullanıcı, 17 Aralık: "yanıt kaybında çift emrin reddedilmesi tek başına sonuç doğrulama
+// değildir. Mevcut kalıcı, sahipli istek mekanizmasını kullanarak kullanıcıya ilk işlemin sonucunu buldur; sayfa yenilemesinde belirsiz işlem
+// kaybolmasın. Yeni kuyruk sistemi kurma."). Satın alma kaydıyla AYNI mekanizma (158 sahip kovası, `STK2_BELIRSIZ_TABANLAR`), ayrı taban.
+// Kayıt gönderimden ÖNCE yazılır (yalnız D1 `siparis_uretim_planla`; karışık onayda satın alma yarısı aynı kayıttadır — tek işlem). Sonucu
+// bulmak: "Sonucu sunucudan öğren" AYNI istek kimliği + AYNI gövdeyi gönderir; sunucu (M10) `pln_istek`te bu kimliği bulursa İLK işlemin kayıtlı
+// sonucunu döndürür (zatenVar) — ekran o sonucu uygular. İlk gönderim sunucuya hiç ulaşmadıysa aynı onay şimdi yazılır ya da nedeni söylenir.
+// Salt-okur bir "sonuç sorgula" işlevi YOK (seçim: sunucu değişikliği gerektirirdi; aynı kimlikli yeniden gönderim bunu güvenle karşılıyor).
+const URETIM_BELIRSIZ_TABAN = "stk2:uretim-plan-belirsiz";
+const URETIM_BELIRSIZ_OLAY = "uretim-belirsiz-degisti";
+let _uretimBelirsizBellek = {};
+function uretimBelirsizOku() {
+  const a = stk2SahipliAnahtar(URETIM_BELIRSIZ_TABAN);
+  try {
+    const x = JSON.parse(window.localStorage.getItem(a) || "null") || _uretimBelirsizBellek[a] || null;
+    return x && x.yuk && x.yuk.istek && x.parmak && x.satisSiparisId && x.plan ? x : null;
+  } catch (e) { return _uretimBelirsizBellek[a] || null; }
+}
+function uretimBelirsizYaz(x) {
+  const a = stk2SahipliAnahtar(URETIM_BELIRSIZ_TABAN);
+  let kalici = true;
+  try { if (x) window.localStorage.setItem(a, JSON.stringify(x)); else window.localStorage.removeItem(a); }
+  catch (e) { kalici = false; }
+  if (x && !kalici) _uretimBelirsizBellek[a] = x; else delete _uretimBelirsizBellek[a];
+  try { window.dispatchEvent(new Event(URETIM_BELIRSIZ_OLAY)); } catch (e) { /* */ }
+  return kalici;
+}
+function uretimBelirsizDigerSayisi() {
+  const benim = stk2SahipliAnahtar(URETIM_BELIRSIZ_TABAN);
+  let n = 0;
+  try { Object.keys(window.localStorage).forEach((k) => { if (k !== benim && (k === URETIM_BELIRSIZ_TABAN || k.startsWith(URETIM_BELIRSIZ_TABAN + "@"))) n += 1; }); }
+  catch (e) { /* depo yok */ }
+  return n;
+}
 // Yanıt kesin "yazılmadı" mı? Yazılmadığı ancak sunucu istek defterine BAKTIKTAN sonra dönen retlerde kesindir. Defterden ÖNCE dönebilen
 // retler (yetki 42501, oturum, paket yok, başkasının isteği M2426) ilk gönderimin sonucunu söylemez: yeniden gönderimde kayıt KALIR.
 // İlk gönderimde (kayıt bu çağrıda yazıldı) her kodlu ret kesindir — sunucu hiçbir şey yazmadan döndü.
@@ -395,19 +428,37 @@ function usePlanlama(d) {
 // Sonucu bilinmeyen istek için ayrı kalıcı kayıt BU DİLİMDE YOK (seçim): aynı kalemin yeni bir istekle yeniden planlanması sunucuda KR131
 // ile reddedilir (siparis-uretim P-13 ölçümü) — çift emir / çift alış oluşmaz; ileti sonucu bilinmediğini söyler.
 const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) => {
-  const satisSiparis = (siparisler || []).find((s) => s.id === satisSiparisId);
-  if (!satisSiparis) return false;
   const d1 = eskiYolD1Kapali();
+  const sa0 = d1 && secenek && secenek.satinalma && (secenek.satinalma.girdiler || []).length ? secenek.satinalma : null;
+  // Seçimin parmak izi (sipariş + üretim kalemleri / miktarları + aynı onaydaki satın alma kalemleri ve tedarikçisi).
+  const sirala = (l) => (l || []).map((g) => [String(g.kalemId), g.miktar == null ? null : Number(g.miktar)]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+  const parmak = JSON.stringify([satisSiparisId, sirala(girdiListesi), sa0 ? [sa0.cariId || "", sirala(sa0.girdiler)] : null]);
+  const belirsiz = d1 ? uretimBelirsizOku() : null;
+  // Çözüm isteği yalnız kayıttaki isteği gönderir; kayıt yoksa (başka sekmede çözüldü / dönem değişti) YENİ planlama açmaz.
+  if (secenek && secenek.belirsizCoz && (!belirsiz || belirsiz.parmak !== parmak)) {
+    showToast("Bu oturumda sonucu belirsiz üretim planlama isteği bulunamadı (başka sekmede çözülmüş olabilir). Hiçbir şey gönderilmedi.");
+    return false;
+  }
+  if (belirsiz && belirsiz.parmak !== parmak) {
+    showToast(`Sonucu belirsiz bir üretim planlama isteği var (${belirsiz.siparisNo || belirsiz.satisSiparisId}: ${belirsiz.kalemMetni || ""}). `
+      + "Önce onu çözün: \"Sonucu sunucudan öğren\" düğmesi (sipariş listesinin ya da planlama bölümünün başında) ilk isteğin sonucunu getirir. "
+      + "Yeni planlama yapılmadı.");
+    return false;
+  }
+  const satisSiparis = belirsiz ? belirsiz.satisSiparis : (siparisler || []).find((s) => s.id === satisSiparisId);
+  if (!satisSiparis) return false;
   // bayat-muaf: tek bekleme sunucu yanıtı; plan ve yük ondan ÖNCE bu fotoğraftan kurulur, uygulama güncel listeye yalnız dokunulan kalemleri işler.
-  const plan = uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, stok, tanimlar, siparisler, stokRezervasyonlari, numara: PLAN_YER });
+  // Yeniden gönderimde plan, satın alma planı ve yük KAYITTAN gelir (aynı kimlik + aynı gövde) — bugünkü ekrandan yeniden kurulmaz.
+  const plan = belirsiz ? belirsiz.plan
+    : uretimPlaniKur({ satisSiparis, satisSiparisId, girdiListesi, uretim, stok, tanimlar, siparisler, stokRezervasyonlari, numara: PLAN_YER });
   if (!plan) return true;
-  if (d1) {
+  if (d1 && !belirsiz) {
     plan.yeniUretimler = plan.yeniUretimler.map((u) => ({ ...u, rezervasyonSiparisId: null }));
     plan.yeniStokRez = [];
   }
-  const sa = d1 && secenek && secenek.satinalma && (secenek.satinalma.girdiler || []).length ? secenek.satinalma : null;
-  let saPlan = null;
-  if (sa) {
+  const sa = belirsiz ? belirsiz.sa : sa0;
+  let saPlan = belirsiz ? belirsiz.saPlan : null;
+  if (sa && !belirsiz) {
     try {
       saPlan = satinAlmaPlaniKur({ satisSiparis: { ...satisSiparis, kalemler: plan.yeniKalemler }, satisSiparisId, girdiListesi: sa.girdiler, cariId: sa.cariId,
         ayriAyri: false, stok, alisFiyatAlani, numara: (i) => ALIS_YER(i) });
@@ -422,7 +473,7 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) 
   const tamFark = planKalemFarki([satisSiparis], [yeniSiparis]);
   const kalemOnce = tamFark.kalemOnce.filter((x) => dokunulan.has(x.id));
   const kalemSatirlari = tamFark.kalemSatirlari.filter((x) => dokunulan.has(x.id));
-  const yuk = {
+  const yuk = belirsiz ? belirsiz.yuk : {
     istek: uid("pln"), siparisId: satisSiparisId, noTaban: String(enBuyukUretimNo(uretim, cop)),
     kalemOnce, kalemSatirlari,
     // Bölünen yeni kalemin kaynağı (yalnız dokunulanlar): sunucu yeni kalemi kaynağın GÜNCEL satırından kurar — bu ekranın bayat fiyat / notu gitmez.
@@ -432,18 +483,33 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) 
     ...(d1 ? {} : { rezervasyonlar: plan.yeniStokRez.map((r) => TABLO_SEMA.stok_rezervasyonlari.satir(r)) }),
     ...(saPlan ? { satinalma: satinAlmaNiyetYuku(saPlan, sa.cariId) } : {}),
   };
+  const kalemMetni = [...dokunulan].map((id) => plan.yeniKalemler.find((k) => k.id === id)).filter((k) => k && plan.referanslar[k.id])
+    .map((k) => `${k.renk || ""} ${k.beden || ""} × ${k.miktar}`.trim()).join(", ")
+    + (saPlan ? ` + satın alma ${saPlan.planlananlar.map((x) => `${x.kalem.renk || ""} ${x.kalem.beden || ""} × ${x.miktar}`.trim()).join(", ")}` : "");
+  // GÖNDERİMDEN ÖNCE KALICI KAYIT (yalnız D1 ve yalnız ilk gönderimde; yeniden gönderimde kayıt zaten var — kimlik ve gövde aynen).
+  if (d1 && !belirsiz) {
+    uretimBelirsizYaz({ parmak, satisSiparisId, siparisNo: satisSiparis.siparisNo, girdiListesi, sa, kalemMetni,
+      emirSayisi: plan.yeniUretimler.length, satisSiparis, plan, saPlan, yuk, zaman: new Date().toISOString() });
+  }
   let r;
   try {
     r = d1 ? await siparisUretimPlanlaGonder(yuk) : await uretimPlanlaGonder(yuk);
   } catch (e) {
+    const bilinmiyor = d1 && satinalmaSonucuBelirsizMi(e, !!belirsiz);
+    if (d1 && !bilinmiyor) uretimBelirsizYaz(null);
     const metin = planKaydiHataMetni(e, saPlan ? "Üretim + satın alma (tek işlem)" : "Üretim açma",
       d1 ? (saPlan ? "M10: siparis_uretim_planla ve içinden çağrılan M7b2b: satinalma_planla" : "M10: siparis_uretim_planla") : undefined)
-      + (saPlan && !(e && e.agHatasi) ? " Aynı onaydaki satın alma da yazılmadı." : "");
+      + (bilinmiyor
+        ? ` Bu onay (${kalemMetni}) ya bütünüyle yazıldı ya hiç yazılmadı — sonuç BİLİNMİYOR. İstek bu cihazda sizin adınıza saklandı (sayfa yenilense `
+          + "de kalır, kendiliğinden gönderilmez). \"Sonucu sunucudan öğren\" aynı isteği gönderir: ilk gönderim yazıldıysa o sonuç getirilir, "
+          + "ikinci emir oluşmaz. Çözülene kadar yeni üretim planlaması yapılmaz."
+        : (saPlan && !(e && e.agHatasi) ? " Aynı onaydaki satın alma da yazılmadı." : ""));
     showToast(metin);
     gunlukYaz(`Üretim planlama kaydedilemedi (${satisSiparis.siparisNo}): ${String((e && e.message) || e).slice(0, 200)}`, "siparis",
-      { siparisId: satisSiparisId, kod: (e && e.kod) || null, agHatasi: !!(e && e.agHatasi) });
+      { siparisId: satisSiparisId, kod: (e && e.kod) || null, agHatasi: !!(e && e.agHatasi), istek: yuk.istek, sonucBilinmiyor: !!bilinmiyor });
     return false;
   }
+  if (d1) uretimBelirsizYaz(null);
   const doldur = (x) => planYerTutucuDoldur(x, r.numaralar);
   const uretimYeni = doldur(plan.yeniUretimler);
   const rezYeni = doldur(plan.yeniStokRez);
@@ -474,8 +540,10 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) 
   const alisNolar = saPlan && r.satinalma ? satinAlmaSonucUygula(siparisYeni, satisSiparisId, saPlan, r.satinalma.numaralar || {}) : [];
   gunlukYaz(`Üretim planlandı (tek işlem${d1 ? ", yeni model: köken bağı" : ""}): ${satisSiparis.siparisNo} → ${nolar.join(", ")}${alisNolar.length ? ` + alış ${alisNolar.join(", ")}` : ""}${r.zatenVar ? " (yeniden gönderim: sunucu ilk sonucu döndürdü)" : ""}`,
     "siparis", { siparisId: satisSiparisId, uretimNolar: nolar, alisNolar, istek: yuk.istek });
-  showToast((uretimYeni.length === 1 ? `${nolar[0]} üretim siparişi oluşturuldu` : `${uretimYeni.length} üretim siparişi oluşturuldu`)
+  showToast((r.zatenVar && belirsiz ? "Sonuç bulundu — ilk istek sunucuda YAZILMIŞTI: " : "")
+    + (uretimYeni.length === 1 ? `${nolar[0]} üretim siparişi oluşturuldu` : `${uretimYeni.length} üretim siparişi oluşturuldu`)
     + (alisNolar.length ? ` + ${alisNolar.join(", ")} alış siparişi (aynı işlem)` : "")
+    + (belirsiz && !r.zatenVar ? " (ilk istek sunucuya ulaşmamıştı; onay şimdi yazıldı)" : "")
     + (d1 ? ". Mal siparişe kendiliğinden ayrılmaz — teslimde «kaynak siparişe ayır» ile ayrılır." : ""));
   return true;
 };
@@ -483,6 +551,9 @@ const uretimPlaniSunucuyaKaydet = async (satisSiparisId, girdiListesi, secenek) 
 const planlaUretim = useCallback((satisSiparisId, girdiler, secenek) => {
   const girdiListesi = (Array.isArray(girdiler) ? girdiler : [girdiler])
     .map((x) => (typeof x === "string" ? { kalemId: x, miktar: null } : x));
+  // SONUCU BELİRSİZ İSTEĞİN ÇÖZÜMÜ (1.744.953, şerit "Sonucu sunucudan öğren"): kayıttaki AYNI istek gönderilir — kapılar yeniden işletilmez
+  // (ilk gönderimde geçti; bugünkü ekran durumu ilk işlemin sonucunu öğrenmeyi engellememeli). Sunucu kuralları her durumda yeniden işler.
+  if (secenek && secenek.belirsizCoz) return supabaseAcikMi() ? uretimPlaniSunucuyaKaydet(satisSiparisId, girdiListesi, secenek) : false;
   // REÇETE ONAY KAPISI (v1.634.0 — kullanıcı: "reçete onaysız üretim başlamasın"). Güncelleyicinin DIŞINDA:
   // içeride uyarı göstermek yan etki olurdu. Toplu planlamada tek bir modelin reçetesi bile onaysızsa HİÇBİR üretim
   // açılmıyor — yarısı açılıp yarısı açılmayan bir toplu işlem, hangi satırın planlandığını karıştırırdı.

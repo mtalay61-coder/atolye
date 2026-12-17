@@ -80,7 +80,7 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
       termin, not: not.trim(),
       asama: "Planlandı",
       stogaEklendiMi: false,
-      prosesIlerleme: prosesIlerlemeOlustur(seciliUrun, renk),
+      prosesIlerleme: uretimIlkIlerleme(seciliUrun, renk, tanimlar),   // D1'de [] (bkz. 080 uretimIlkIlerleme)
       olusturuldu: new Date().toISOString(),
     };
     onSave([order, ...orders]);
