@@ -275,3 +275,36 @@ Kapsam dışında: canlı kurulum, main, yayın, silme ve D0 davranışı (174 a
 
 **Ölçülmedi:** D1 plan geri al EKRAN yolu (yalnız sunucu R-*); K16 M10'la (tabanı M10 içermiyor); §8 ekran uçtan uca zincirin
 sevk adımı bu dilimde ayrıca koşulmadı.
+
+### 11.5 Ekran yollarının hedefli doğrulaması — istemci 1.744.953 adayı (17 Aralık, yalnız yerel)
+
+Kullanıcı kararları (yeniden onaya açılmaz): aktif plan varken sipariş iptalinin reddi (M2608) ve geri alınan parçaların otomatik
+birleşmemesi uygun; siparişe bağsız üretim emri sırf bağsız diye kapatılmaz (stok için bağımsız üretim meşru; mevcut üretim yetkileri
+geçerli); yanıt kaybında çift emrin reddi tek başına sonuç doğrulama değildir → mevcut kalıcı, sahipli istek mekanizmasıyla sonuç
+bulunur, yeni kuyruk kurulmaz. Tam regresyon bilerek koşulmadı (kullanıcı). Sunucu M10 değişmedi.
+
+- **Belirsiz planlama sonucu (§5'in uygulaması):** D1 planlama isteği gönderilmeden sahipli kalıcı kayda yazılır
+  (`stk2:uretim-plan-belirsiz@<firma>/<kullanıcı>`, B-1c ile aynı düzen); yanıt gelince silinir; sonuç bilinmiyorsa kalır. Sipariş
+  listesi ve planlama bölümünde şerit; «Sonucu sunucudan öğren» AYNI istek kimliği + AYNI gövdeyi gönderir; M10 aynı istekte kayıtlı
+  sonucu `zatenVar` ile döndürür ya da ilk istek ulaşmadıysa şimdi yazar. Yenilemede kayıt korunur, kendiliğinden gönderilmez;
+  çözülmeden yeni üretim planlaması yapılmaz. **Seçim:** salt okur "sonuç sorgula" işlevi yazılmadı — mevcut idempotent yeniden
+  gönderim sonucu buluyor; kritik sunucu değişikliği gerekmedi. İsteğe bağlı iyileştirme olarak kalır (göndermeden bakma).
+- **Plan geri al ekranı:** D1'de siparişe bağlı emrin menüsü "Planı geri al (emri sil)", onay sorusu sonucu anlatır; ret iletileri
+  M2605 (başlatılmış: önce teslim / iş / üretim geri alınır), M2604 (zaten geri alınmış: yenile), M2606 (tutarsız: yönetici), 42501
+  (eksik yetki sunucu metninden).
+- **Bulunan ürün hatası (952'de de vardı) ve düzeltme:** D1'de planlamadan ve elle açılan yeni emre eski adım şablonu yazılıyordu
+  (`proses_ilerleme` dolu); sunucu başlatma kuralı K-A3-3 ("proses ilerlemesi boş") ve Stok (yeni model) › Üretim listesi emri
+  başlatılamaz sayıyordu. İstemci (080 `uretimIlkIlerleme`) D1 + bulutta `[]` yazar — yeni modelin kendi başlangıç değeri; kural
+  değişmedi; eski kip aynen. Hurda telafi (084, eski model yolu) dokunulmadı.
+
+Ölçüm — `test/temiz-kurulum/su-uctan-uca.js` taze kur.sh **20 / 0** (`cikti/su-uctan-uca.txt`): Z-1…Z-6 (planlama → yenileme →
+başlatma → İşi Ver → teslim 6 + kaynak siparişe ayır 6 tek işlem → sevk 6), G-1…G-5 (M2605, ekrandan geri alma, bayat ekran M2604,
+yetkisiz 42501, sayfa hatası yok), Y-1…Y-5 (yanıt kaybı, yenileme, yeni planlama engeli, sonucu öğren: "YAZILMIŞTI"; istek kaybı:
+"ulaşmamıştı; onay şimdi yazıldı"; her durumda tek emir), H-2. Hedefli koşular: yap.sh temiz; ilgili 8 birim temiz; 7 senaryo AYNI
+(toplu-planlama, siparis-planlama-toplu, proses-planlama, uretim, sapma-silinen-uretim, siparis-iptal, kismi-teslim); K21 40 / 0, K24 46 / 0, su-ekran taze kur.sh 10 / 0.
+
+Gözlem: Teslim Al'da satış ihtiyacı henüz açık değilse ayırma miktarı önerisi boş gelir ("ihtiyaç ilk ayırmada açılır" yazılı);
+kullanıcı yazar. Mevcut davranış, değiştirilmedi.
+
+**Ölçülmedi:** tam kosu.sh; K16 / K17 / K20 / e8 / dar-yetki 953 ile; elle açılan bağsız emrin D1'de ekrandan başlatılması;
+hurda telafi; çok cihazda eşzamanlı belirsiz kayıt; canlı.
