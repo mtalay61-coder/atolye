@@ -1,4 +1,4 @@
-# K20 — E-4 kalan ekran ölçümü (fiyatsız yeni kalem + satın alma planlaması); uygulama 1.744.948; taban taze kur.sh (HTTPS TEST_KOK)
+# K20 — E-4 kalan ekran ölçümü (fiyatsız yeni kalem + satın alma planlaması); uygulama 1.744.949; taban taze kur.sh (HTTPS TEST_KOK)
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H 'siparis' mali gizlilik bayrağı açık (kur.sh)] "t"
   ✓ [H tohum kalemler] "40:10|71717.17,41:10|72727.27"
@@ -44,9 +44,9 @@
   ✓ [P Onayla etkin (fiyat izni yüzünden kapalı değil)] true
   ✓ [P alış siparişi sunucuda oluştu (+1)] ["0","1"]
   ✓ [P ALS: tedarikçi, kalem 40 × 4, fiyat NULL (ürün alış fiyatı / 0 değil)] "ALS-n|c-ted|Bekliyor|40:4|null"
-  ✗ [P satış kalemi bölündü: 40 planlanan 4 + kalan 6, İKİSİNDE de fiyat aynen; ötekiler aynen] "40:4|71717.17|Satınalma,40:6|null,41:10|72727.27,42:3|null,43:5|null" · beklenen "40:4|71717.17|Satınalma,40:6|71717.17,41:10|72727.27,42:3|null,43:5|null"
+  ✓ [P satış kalemi bölündü: 40 planlanan 4 + kalan 6, İKİSİNDE de fiyat aynen; ötekiler aynen] "40:4|71717.17|Satınalma,40:6|71717.17,41:10|72727.27,42:3|null,43:5|null"
   ✓ [P KR168 yok] []
-  · [P yazma hataları (4xx/5xx, GET dışı)] ["404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","403 HEAD cari_hareketleri {\"code\":\"42501\",\"message\":\"permission denied for table car_hareket\",\"details\":null,\"hint\":null}","400 PATCH tanimlar {\"code\":\"KR040\",\"message\":\"Bu değişiklik için yetkiniz yok: birimler listesine ekleme (gereken: tanımlar: düzenleme). Hiçbir şey kaydedilmed"]
+  · [P yazma hataları (4xx/5xx, GET dışı)] ["404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","404 POST rpc/site_kayit_listesi {\"code\":\"PGRST202\",\"message\":\"Could not find the function public.site_kayit_listesi\",\"details\":null,\"hint\":null}","400 PATCH tanimlar {\"code\":\"KR040\",\"message\":\"Bu değişiklik için yetkiniz yok: birimler listesine ekleme (gereken: tanımlar: düzenleme). Hiçbir şey kaydedilmed","403 HEAD cari_hareketleri {\"code\":\"42501\",\"message\":\"permission denied for table car_hareket\",\"details\":null,\"hint\":null}"]
   ✓ [P cg satış kartı (sonra): gizli fiyat tohumu yok] []
   ✓ [P cg satış kartı (sonra): NaN / undefined yok] false
   ✓ [P cg satış kartı (sonra): "gizli" yazıyor] true
@@ -59,20 +59,23 @@
 ■ Yönetici (fiyatı gören) aynı kartta fiyatları görür
   ✓ [yon açıldı] true
   ✓ [yon kartta fiyat görünür (birim aralığının üst ucu 41 fiyatı)] true
-  ✗ [yon kartta eksik fiyat birim aralığında 0 olarak yazılmıyor] "0" · beklenen null
+  ✓ [yon kartta eksik fiyat birim aralığında 0 olarak yazılmıyor] true
+  ✓ [B-3 yon genel toplam: 'fiyat eksik' (rakam değil)] "fiyat eksik"
+  ✓ [B-3 yon renk satırı: bilinen aralık + 'fiyat eksik'] true
+  · [B-3 yon renk satırı metni] "Siyah 10 10 3 5 28 Çift 71.717,17–72.727,27 ₺ · fiyat eksik fiyat eksik Planlanacak SİPARİŞ TOPLAMI 1 model · 5 kalem 28 Çift fiyat eksik Tedarik"
   ✓ [yon kartta NaN / undefined yok] false
-  · [yon kartta 42/43 (fiyatı boş kalem) için yazılan — 0,00 mı eksik mi] [": 1.014.141,38 ₺ E4 Ayakkabı RENK 40 41 42 43 ADET BİRİM TUTAR DURUM Siyah 10 10 3 5 28 Çift 0–72.727,"]
-  ✗ [son sunucu durumu değişmedi] "40:4|71717.17|Satınalma,40:6|null,41:10|72727.27,42:3|null,43:5|null" · beklenen "40:4|71717.17|Satınalma,40:6|71717.17,41:10|72727.27,42:3|null,43:5|null"
+  · [yon kartta 42/43 (fiyatı boş kalem) için yazılan — 0,00 mı eksik mi] ["t Kapat Bekliyor E4 Ayakkabı RENK 40 41 42 43 ADET BİRİM TUTAR DURUM Siyah 10 10 3 5 28 Çift 71.717,17"]
+  ✓ [son sunucu durumu değişmedi] "40:4|71717.17|Satınalma,40:6|71717.17,41:10|72727.27,42:3|null,43:5|null"
 
 ■ Y3 · Yönetici, fiyatı eksik 42 kaleminin miktarını 3 → 4 yapar (fiyat kutusuna dokunmadan)
   · [Y3 önce 42] "3|null"
   ✓ [Y3 düzenleme formu açıldı] true
   · [Y3 42 kutusu / satırdaki sayı kutuları] {"deger":"3","fiyatKutulari":["6","10","3","5",""]}
-  · [Y3 formda 42 satırı metni] "Siyah Genel 4 — — — 71717.17 TRY 286.868,68 ₺ Genel 727.272,7 ₺ Toplam: 1.014.141,38 ₺ Fiş P.Birimi: TRY USD EUR Toplam: 1.014.141,38 ₺"
+  · [Y3 formda 42 satırı metni] "Siyah Genel 4 — — — 71717.17 TRY 286.868,68 ₺ Genel fiyat eksik Toplam: fiyat eksik"
   ✓ [Y3 form kaydedildi] true
-  ✗ [Y3 42 kalemi: miktar 4, fiyat hâlâ NULL (0'a dönmedi)] "4|0" · beklenen "4|null"
-  ✗ [Y3 öteki fiyatı eksik kalemler aynen NULL] "43:0" · beklenen "43:null"
-  · [Y3 sonrası bütün kalemler] "40:4|71717.17|Satınalma,40:6|0,41:10|72727.27,42:4|0,43:5|0"
+  ✓ [Y3 42 kalemi: miktar 4, fiyat hâlâ NULL (0'a dönmedi)] "4|null"
+  ✓ [Y3 öteki fiyatı eksik kalemler aynen NULL] "43:null"
+  · [Y3 sonrası bütün kalemler] "40:4|71717.17|Satınalma,40:6|71717.17,41:10|72727.27,42:4|null,43:5|null"
   ✓ [yon sayfa hatası yok] []
 
-# özet: geçen 48 · kalan 5
+# özet: geçen 55 · kalan 0

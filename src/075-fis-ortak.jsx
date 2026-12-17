@@ -397,16 +397,21 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
     g.toplam += k.miktar || 0;
     // 7b-2 (17 Aralık): gizli sipariş fiyatı (320 `siparisFiyatGizliMi`) 0 sayılmaz — satırın birim fiyatı / tutarı, modelin, para
     // biriminin ve ödeme özetinin toplamı "gizli" yazar (PDF / WhatsApp / e-posta aynı HTML'den). Kısmi toplam basılmaz.
-    if (siparisFiyatGizliMi(k)) g.fiyatGizli = true;
-    else g.tutar += (k.miktar || 0) * (k.birimFiyat || 0);
+    // B-3 (v1.744.949): fiyatı EKSİK kalem (gizli değil, değer yok) de 0 sayılmaz — `fiyatGizli` artık "hesaplanamaz" demek, etiket
+    // `fiyatDurum`dan (gizli > bozuk > eksik → "gizli" / "hatalı veri" / "fiyat eksik"). Gerçek 0 fiyat toplama 0 olarak girer.
+    const fd = siparisKalemFiyatDurumu(k);
+    if (fd !== "tamam") { g.fiyatGizli = true; g.fiyatDurum = durumBirlestir(g.fiyatDurum || "tamam", fd); }
+    else g.tutar += (k.miktar || 0) * (Number(k.birimFiyat) || 0);
     if (g.birimFiyat !== k.birimFiyat) g.birimFiyat = null; // farklı fiyatlar → "çeşitli"
   });
   const para = (v, pb) => `${Number(v || 0).toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pb] || pb || ""}`;
   const toplamAdet = gruplar.reduce((t, g) => t + g.toplam, 0);
   const pbToplam = {};
-  const pbGizli = new Set(gruplar.filter((g) => g.fiyatGizli).map((g) => g.paraBirimi));
+  const pbDurum = {};
+  gruplar.filter((g) => g.fiyatGizli).forEach((g) => { pbDurum[g.paraBirimi] = durumBirlestir(pbDurum[g.paraBirimi] || "tamam", g.fiyatDurum); });
+  const pbGizli = new Set(Object.keys(pbDurum));
   gruplar.forEach((g) => { pbToplam[g.paraBirimi] = (pbToplam[g.paraBirimi] || 0) + g.tutar; });
-  const pbPara = (pb, v) => (pbGizli.has(pb) ? GIZLI_HUCRE : para(v, pb));
+  const pbPara = (pb, v) => (pbGizli.has(pb) ? hesaplanamazMetni(pbDurum[pb]) : para(v, pb));
   const resimBul = (g) => { const u = (stok || []).find((x) => x.ad === g.urunAd); return u ? (((u.renkResimleri || {})[g.renk]) || u.kapakResmi || "") : ""; };
   // MODEL MODEL GRUPLU (v1.510.0 — kullanıcı: "Siparişteki gibi model model gruplandırarak yazsın").
   // Renk satırları modele göre toplanıyor (ilk görünüş sırası korunur). Resim modelin kapağı (yoksa ilk
@@ -426,7 +431,7 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
     m.renkler.push(g);
   });
   const modelResmi = (m) => { const u = (stok || []).find((x) => x.ad === m.urunAd); return (u && u.kapakResmi) || resimBul(m.renkler[0]) || ""; };
-  const modelPbToplam = (m) => { if (m.renkler.some((g) => g.fiyatGizli)) return GIZLI_HUCRE; const t = {}; m.renkler.forEach((g) => { t[g.paraBirimi] = (t[g.paraBirimi] || 0) + g.tutar; }); return Object.entries(t).map(([pb, v]) => para(v, pb)).join(" + "); };
+  const modelPbToplam = (m) => { if (m.renkler.some((g) => g.fiyatGizli)) return hesaplanamazMetni(m.renkler.reduce((d, g) => durumBirlestir(d, g.fiyatDurum || "tamam"), "tamam")); const t = {}; m.renkler.forEach((g) => { t[g.paraBirimi] = (t[g.paraBirimi] || 0) + g.tutar; }); return Object.entries(t).map(([pb, v]) => para(v, pb)).join(" + "); };
   // BAĞLI ÖDEMELER (v1.615.0 — kullanıcı: "Sipariş yazdırda siparişin altında bağlantılı ödeme görünsün"). Siparişe bağlı
   // tahsilatlar (satış) / ödemeler (alış): tarih · fiş no · kasa/banka · tutar; altta Ödenen ve (tek para birimli
   // siparişte) Kalan. Kaynak sipariş kartındakiyle aynı: `siparisOdemeOzeti` (320). Ödeme yoksa bölüm hiç çizilmez.
@@ -444,7 +449,9 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
     const tahsilat = oz.beklenenTip === "Ödeme" ? "Ödeme" : "Tahsilat";
     // 7b-1 (17 Aralık, 937): gizli ödemede (320 `gizli`) o birimin toplamı ve kalan NaN — `para`nın `Number(v || 0)`ı onu "0" yapıp
     // "KALAN BAKİYE 0" gibi yanlış ama inandırıcı bir çıktı veriyordu; gizli ödeme satırı da "− 0" yazıyordu. Artık "gizli".
-    const odemePara = (v, pb) => (Number.isNaN(v) ? GIZLI_HUCRE : para(v, pb));
+    const odemePara = (v, pb, d = "gizli") => (Number.isNaN(v) ? hesaplanamazMetni(d) : para(v, pb));
+    // Kalan: ödenen bilinirken NaN ise nedeni sipariş fiyatıdır (gizli / eksik) — etiketi oradan (B-3).
+    const kalanDurum = siparisPB && pbGizli.has(siparisPB) && !Number.isNaN(oz.odenen) ? pbDurum[siparisPB] : "gizli";
     const tarihYaz = (t) => (t ? String(t).slice(0, 10).split("-").reverse().join(".") : "");
     const satirStil = "font-size:13px;padding:5px 10px;border-bottom:1px solid #eee";
     const satirlar = [...oz.odemeler].sort((x, y) => String(x.tarih || "").localeCompare(String(y.tarih || ""))).map((h) => {
@@ -463,9 +470,9 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
           <td class="mono" style="font-size:14px;font-weight:700;padding:7px 10px;text-align:right;white-space:nowrap;border-bottom:1px solid #ccc">${Object.entries(pbToplam).map(([pb, v]) => pbPara(pb, v)).join(" + ")}</td>
         </tr>
         ${satirlar}
-        ${kalanVar ? `<tr data-cikti-kalan="${Number.isNaN(oz.kalan) ? GIZLI_HUCRE : oz.kalan}" style="background:#FFF1B8">
+        ${kalanVar ? `<tr data-cikti-kalan="${Number.isNaN(oz.kalan) ? hesaplanamazMetni(kalanDurum) : oz.kalan}" style="background:#FFF1B8">
           <td style="font-size:17px;font-weight:800;padding:10px;border-top:2px solid #33281C">KALAN BAKİYE</td>
-          <td class="mono" style="font-size:20px;font-weight:800;padding:10px;text-align:right;white-space:nowrap;border-top:2px solid #33281C">${odemePara(oz.kalan, siparisPB)}</td>
+          <td class="mono" style="font-size:20px;font-weight:800;padding:10px;text-align:right;white-space:nowrap;border-top:2px solid #33281C">${odemePara(oz.kalan, siparisPB, kalanDurum)}</td>
         </tr>` : `<tr><td style="font-size:13px;font-weight:700;padding:8px 10px;border-top:2px solid #33281C">Toplam ${tahsilat.toLocaleLowerCase("tr-TR")}</td>
           <td class="mono" style="font-size:14px;font-weight:700;padding:8px 10px;text-align:right;border-top:2px solid #33281C">${Object.entries(oz.toplamlar).map(([pb, v]) => odemePara(v, pb)).join(" + ")}</td></tr>`}
       </tbody></table></div>`;
@@ -512,8 +519,8 @@ function siparisCiktisiHTML(siparis, cari, firmaBilgileri, stok, secenek = {}) {
           <td class="mono" style="font-weight:700">${esc(olcuGoster(g.renk))}${notlariTekille(g.notlar || []).map((n) => `<div style="font-family:-apple-system,'Segoe UI',sans-serif;font-size:10px;font-weight:400;color:#7A6A50">${n.proses ? `<b>${esc(n.proses)}:</b> ` : ""}${esc(n.metin)}</div>`).join("")}</td>
           ${mBedenler.map((b) => `<td class="mono" style="text-align:center">${g.hucreler[b] || "—"}</td>`).join("")}
           <td class="mono" style="text-align:right;font-weight:700;border-left:1px dashed #999;white-space:nowrap">${g.toplam} ${esc(g.birim)}</td>
-          <td class="mono" style="text-align:right;white-space:nowrap">${g.fiyatGizli ? GIZLI_HUCRE : g.birimFiyat == null ? "çeşitli" : para(g.birimFiyat, g.paraBirimi)}</td>
-          <td class="mono" style="text-align:right;white-space:nowrap">${g.fiyatGizli ? GIZLI_HUCRE : para(g.tutar, g.paraBirimi)}</td>
+          <td class="mono" style="text-align:right;white-space:nowrap">${g.fiyatGizli ? hesaplanamazMetni(g.fiyatDurum) : g.birimFiyat == null ? "çeşitli" : para(g.birimFiyat, g.paraBirimi)}</td>
+          <td class="mono" style="text-align:right;white-space:nowrap">${g.fiyatGizli ? hesaplanamazMetni(g.fiyatDurum) : para(g.tutar, g.paraBirimi)}</td>
         </tr>`).join("")}
         ${cok ? `<tr data-model-toplam="${esc(m.urunAd)}" style="border-top:2px solid #bbb;background:#F6F1E8;font-weight:700">
           <td style="font-size:11px">Toplam</td>

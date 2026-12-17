@@ -7,6 +7,11 @@ begin
     raise notice 'M7b3 kurulu değil; yapılacak bir şey yok.';
     return;
   end if;
+  -- M7b2b (17 Aralık) aynı yazma kapısı listesini genişletir; bu geri alma kapıyı M7b2 hâline döndürürken satinalma_planla kalırsa onun
+  -- yazmaları kapıya takılırdı. Önce M7b2b geri alınır.
+  if to_regprocedure('public.satinalma_planla(jsonb)') is not null then
+    raise exception 'M7b3 geri alma: M7b2b (satinalma_planla) kurulu — önce M7b2b-satinalma-planla-geri-al.sql. Hiçbir şey değişmedi.' using errcode = '55000';
+  end if;
   if public.mg__teklif_bayrak() then
     raise exception 'M7b3 geri alma: teklif bayrağı açık — önce mali_gizlilik_ayarla(''teklif'', false). Hiçbir şey değişmedi.' using errcode = '55000';
   end if;

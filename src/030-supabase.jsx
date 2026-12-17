@@ -599,7 +599,7 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
     let islemKodu = null;
     try { islemKodu = JSON.parse(metin).code; } catch (e) { /* geçersiz yanıt: normal hata */ }
     // Bu SQLSTATE'lerde transaction tamamen geri alınmıştır. Aynı istek kimliğiyle sınırlı tekrar güvenlidir.
-    const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir|uretim_planla|uretim_plan_geri_al|is_verme_iptal|stk2_fis_yaz|stk2_geri_al|stk2_kabul_(?:yaz|tartim|sayim|onay)|stk2_kalem_esle)(?:\?|$)/.test(yol);
+    const atomikRpc = /^rpc\/(?:fis_(?:kes|iptal|iptal_toplu|bag_coz)|kas_yaz|alt_yaz|stk_yaz|tanim_renk_ad_degistir|uretim_planla|uretim_plan_geri_al|satinalma_planla|is_verme_iptal|stk2_fis_yaz|stk2_geri_al|stk2_kabul_(?:yaz|tartim|sayim|onay)|stk2_kalem_esle)(?:\?|$)/.test(yol);
     if (atomikRpc && (islemKodu === "40P01" || islemKodu === "40001") && islemDenemesi < 2) {
       await new Promise((r) => setTimeout(r, 40 * (islemDenemesi + 1)));
       return supabaseIstek(yol, secenekler, tekrarMi, islemDenemesi + 1);

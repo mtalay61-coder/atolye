@@ -290,16 +290,23 @@ function tutarDurumu(x, alan = "tutar") {
 }
 // İki durumun birleşimi: gizli > bozuk > tamam. Gizli öncelikli: bir toplamda gizli satır varsa toplamın asıl engeli yetkidir
 // ("hatalı veri" demek gizli satırın varlığını örtüp kullanıcıyı veri düzeltmeye yöneltirdi).
-function durumBirlestir(a, b) { return a === "gizli" || b === "gizli" ? "gizli" : a === "bozuk" || b === "bozuk" ? "bozuk" : "tamam"; }
+// B-3 (v1.744.949): dördüncü durum "eksik" — değer GERÇEKTEN yok (gizli değil, bozuk değil). Yalnız sipariş fiyatı verir (320
+// `siparisKalemFiyatDurumu`); cari / kasa / fiş durumları bunu hiç üretmez, onlarda davranış aynı. Sıra: gizli > bozuk > eksik > tamam.
+function durumBirlestir(a, b) {
+  return a === "gizli" || b === "gizli" ? "gizli" : a === "bozuk" || b === "bozuk" ? "bozuk" : a === "eksik" || b === "eksik" ? "eksik" : "tamam";
+}
+// Eksik fiyatın metni (B-3): kullanıcı (17 Aralık) "gizli fiyat, eksik fiyat ve gerçek sıfır ayrı gösterilsin. Eksik fiyat içeren toplam
+// tamamlanmış bir rakam gibi sunulmasın." Gerçek 0 "0" yazılır; gizli "gizli"; eksik bu metin.
+const EKSIK_HUCRE = "fiyat eksik";
 // Toplam taşıyıcı (saf; yeni nesne döner): { toplam, durum }. Gizli / bozuk girdi toplama EKLENMEZ ve durumu bozar — kısmi
 // toplam gösterilmez (240 S-2: kısmi toplam gizli tutarı farkla ele verir; bozuk veride de yanlış ama inandırıcı rakam olur).
 function gizliToplamEkle(acc, durum, deger) {
   const a = acc || { toplam: 0, durum: "tamam" };
-  if (durum === "gizli" || durum === "bozuk") return { toplam: a.toplam, durum: durumBirlestir(a.durum, durum) };
+  if (durum === "gizli" || durum === "bozuk" || durum === "eksik") return { toplam: a.toplam, durum: durumBirlestir(a.durum, durum) };
   return { toplam: a.toplam + (Number(deger) || 0), durum: a.durum };
 }
 // Hesaplanamayan değerin metni: gizli → "gizli", aksi (bozuk / bilinmeyen NaN) → "hatalı veri". NaN tek başına "gizli" demez.
-function hesaplanamazMetni(durum) { return durum === "gizli" ? GIZLI_HUCRE : BOZUK_HUCRE; }
+function hesaplanamazMetni(durum) { return durum === "gizli" ? GIZLI_HUCRE : durum === "eksik" ? EKSIK_HUCRE : BOZUK_HUCRE; }
 // Taşıyıcı metni: durum tamam ve toplam sonluysa `bicim(toplam)`, değilse hesaplanamaz metni.
 function gizliToplamMetni(acc, bicim) {
   const a = acc || { toplam: 0, durum: "tamam" };

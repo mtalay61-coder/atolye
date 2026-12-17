@@ -962,10 +962,11 @@ function planKalemleriUygula(guncel, hedef, idler, kaynaklar) {
   return sonuc;
 }
 // Ret / hata iletisi (saf). Paket yoksa ve bağlantı yoksa ayrı, açık metin; ağ düşüşünde sonucun BİLİNMEDİĞİ söylenir (sunucu yazmış olabilir).
-function planKaydiHataMetni(e, islem) {
+// `paket` (v1.744.949): eksik paketin adı — satın alma planlaması (M7b2b) kendi paketini söyler.
+function planKaydiHataMetni(e, islem, paket = "174: uretim_planla / uretim_plan_geri_al") {
   const m = String((e && e.message) || e || "bilinmeyen hata");
   if (/PGRST202|Could not find the function|Supabase 404/.test(m)) {
-    return `${islem} yapılmadı — sunucuda plan kaydı paketi (174: uretim_planla / uretim_plan_geri_al) kurulu değil. Planlama yalnız bu tek `
+    return `${islem} yapılmadı — sunucuda plan kaydı paketi (${paket}) kurulu değil. Planlama yalnız bu tek `
       + "işlemli yoldan kaydedilir; hiçbir şey yazılmadı. Yöneticinize bildirin.";
   }
   if (e && e.yazmaKapisi) return `${islem} yapılmadı — ${m.slice(0, 200)}. Hiçbir şey yazılmadı.`;
@@ -982,6 +983,12 @@ function planKaydiHataMetni(e, islem) {
 async function uretimPlanlaGonder(yuk) {
   const r = await supabaseIstek("rpc/uretim_planla", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
   if (!r || !r.numaralar || typeof r.numaralar !== "object") throw new Error("Sunucu üretim numarası döndürmedi");
+  return r;
+}
+// Satın alma planlaması (v1.744.949, M7b2b — B-1): alış + satış kalem bağı + bölünen kalan parça tek sunucu işleminde.
+async function satinAlmaPlanlaGonder(yuk) {
+  const r = await supabaseIstek("rpc/satinalma_planla", { method: "POST", body: JSON.stringify({ p: { ...yuk, istemci: fisIstemciBilgisi() } }) });
+  if (!r || !r.numaralar || typeof r.numaralar !== "object") throw new Error("Sunucu alış sipariş numarası döndürmedi");
   return r;
 }
 async function uretimPlanGeriAlGonder(yuk) {

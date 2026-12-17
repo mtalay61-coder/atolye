@@ -289,7 +289,10 @@ const TABLO_SEMA = {
         // kalıp sipariş kartını çökertiyordu.
         // KORUNAN MALİ ALAN (v1.744.923, 7-0a — 036 `korunanAltSutun`): kalemde fiyat yoksa (okunmadı / gizli) sütun HİÇ çıkmaz — eskiden
         // `|| 0` ile 0 gidiyor, buluttaki fiyat siliniyordu. Bütün yazma yolları (REST, alt_yaz, fis_kes, plan, teslim) bu satırı kullanır.
-        karsilanan: k.karsilanan || 0, ...korunanAltSutun(k, "birimFiyat", "fiyat", k.birimFiyat || 0), para_birimi: k.paraBirimi || "TRY",
+        // B-2 (v1.744.949, K20 Y3): `k.birimFiyat || 0` boş fiyatı (null / "") sıfıra çeviriyordu — fiyatı görmeyen kullanıcının eklediği
+        // fiyatsız kalemi Yönetici başka bir alanı için kaydedince sunucuda "0 TL" oluyordu. Üç durum ayrı: alan YOK (okunmadı / gizli) →
+        // sütun hiç gitmez; açık boş (null / "") → null; açık sayı (0 dahil) → aynen.
+        karsilanan: k.karsilanan || 0, ...korunanAltSutun(k, "birimFiyat", "fiyat", bosMaliNull(k.birimFiyat)), para_birimi: k.paraBirimi || "TRY",
         birim: k.birim || null, planlama: k.planlama || null, ambalaj: k.ambalaj || null,
         rezervasyonlar: k.rezervasyonlar || [], sira: i,
         ...semaDisiAlanlar(k, SIPARIS_KALEM_SUTUNLARI),

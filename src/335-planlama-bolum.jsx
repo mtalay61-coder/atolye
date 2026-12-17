@@ -31,7 +31,8 @@ function PlanlamaBolumu({ siparis, stok, cariler, tumSiparisler, uretimSiparisle
     if (tip === "Uretim") { if ((await onPlanlaUretim(siparis.id, girdiler)) === false) return; }
     else {
       if (!topluCariId) { if (showToast) showToast("Önce tedarikçi seçin"); return; }
-      onPlanlaSatinAlma(siparis.id, girdiler, topluCariId, { ayriAyri: !tekAlis });
+      // B-1 (v1.744.949): bulutta tek sunucu işlemi (satinalma_planla); reddedilirse (false) seçim korunur.
+      if ((await onPlanlaSatinAlma(siparis.id, girdiler, topluCariId, { ayriAyri: !tekAlis })) === false) return;
     }
     setTopluSonuc({ tip: tip === "Uretim" ? "Üretim" : "Satınalma", kalemIdler: girdiler.map((g) => g.kalemId) });
     setSecili({});
@@ -603,7 +604,8 @@ function PlanlamaSatiri({ grup, siparis, stok, cariler, tumSiparisler, uretimSip
                 // Reçete onay kapısı (v1.634.0) reddederse hiçbir şey yapılmaz: satın alma yarısı da açılmasın,
                 // girilen miktarlar kalsın.
                 if (uretimGirdileri.length > 0 && (await onPlanlaUretim(siparis.id, uretimGirdileri)) === false) return;
-                if (satinalmaGirdileri.length > 0) onPlanlaSatinAlma(siparis.id, satinalmaGirdileri, secilenCariId);
+                // B-1 (v1.744.949): satın alma da sunucuda tek işlem; reddedilirse (false) girilen miktarlar ve tedarikçi kalır.
+                if (satinalmaGirdileri.length > 0 && (await onPlanlaSatinAlma(siparis.id, satinalmaGirdileri, secilenCariId)) === false) return;
                 setKalemTipleri({});
                 setMiktarlar({});
                 setCariId("");

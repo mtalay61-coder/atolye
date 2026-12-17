@@ -1,0 +1,116 @@
+# satinalma_planla hedefli ölçüm (M7b2b); uygulama 1.744.948; taban taze kur.sh
+  ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
+  ✓ [H 'siparis' mali gizlilik bayrağı açık] "t"
+  ✓ [H sk-f karşılanan 2 (düzenek)] 2
+  ✓ [H işlev hakları: anon yok, authenticated var] "false/true"
+## 1. Kısmi planlama — fiyat görmeyen kullanıcı (cg), satış kalemi bölünür
+  ✓ [1 sonuç] "ok"
+  ✓ [1 numara (ALS-1003 var → en büyük + 1)] "ALS-1004"
+  ✓ [1 yanıtta fiyat / tutar yok] false
+  ✓ [1 kaynak: miktar 4, bağ Satınalma + numara, fiyat / pb / ek / ambalaj aynen] [4,{"tip":"Satınalma","referansNo":"ALS-1004"},71717.17,"USD",{"stk2":{"birim_id":"brm-fe61e8d576eb4e5bb01c481680056355","varyant_id":"vry-5d6d9efe086c46ee83327c0888a06be2"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift"]
+  ✓ [1 kalan parça: miktar 6, bağ yok, karşılanan 0, fiyat / pb / ek / birim KAYNAKTAN, sıra yükten] [6,null,0,71717.17,"USD",{"stk2":{"birim_id":"brm-fe61e8d576eb4e5bb01c481680056355","varyant_id":"vry-5d6d9efe086c46ee83327c0888a06be2"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift","ss-1",99]
+  ✓ [1 kalan parça ambalajı kaynaktan] "{\"koli\": 12}"
+  ✓ [1 alış kalemi: 40 × 4, fiyat NULL (satış fiyatı türetilmedi), pb TRY, ek yalnız tanım kimlikleri, bağ yok, sıra 0] [4,null,"TRY",{"olcuId":"b-40","renkId":"r-siyah"},null,0,"als-1"]
+  ✓ [1 alış kalemi ambalajı yok] "null"
+  ✓ [1 alış başlığı (tür, cari, durum, defter = satışın, not, ek)] {"no":"ALS-1004","tip":"Alış","cari":"c-ted","durum":"Bekliyor","defter":"Resmi","not":"Kaynak: SS-1","ek":{"olusturan":"sınama","teslimSayaci":0,"rezervasyonSiparisId":"ss-1"},"tarih":"2026-12-17"}
+  ✓ [1 toplam miktar korunur (4 + 6 = 10)] 10
+  · [1 işlem izi (islem_izi) satırı] "3"
+## 2. Aynı istekle tekrar
+  ✓ [2a aynı istek + aynı içerik → ilk sonuç (zatenVar), yeni satır yok] ["ok",true,"ALS-1004","5/15/1"]
+  ✓ [2b aynı istek + farklı içerik — ret kodu] "KR132"
+  · [2b aynı istek + farklı içerik — ileti] "KR132: Aynı istek kimliği farklı içerikle gönderildi — hiçbir kayıt değişmedi"
+  ✓ [2b aynı istek + farklı içerik — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [2c aynı istek, başka kullanıcının yetkisiz denemesi (kayıtlı sonuç dönmez) — ret kodu] "42501"
+  · [2c aynı istek, başka kullanıcının yetkisiz denemesi (kayıtlı sonuç dönmez) — ileti] "Bu işlem için yetkiniz yok: bu işlem (gereken: sipariş modüllerinden birinde kaydetme)"
+  ✓ [2c aynı istek, başka kullanıcının yetkisiz denemesi (kayıtlı sonuç dönmez) — bütünlük (hiçbir satır değişmedi)] true
+## 3. Tam planlama — Yönetici, alış fiyatıyla
+  ✓ [3 sonuç + numara] ["ok","ALS-1005"]
+  ✓ [3 kaynak bölünmedi: miktar 10, bağ, fiyat / ek aynen] [10,{"tip":"Satınalma","referansNo":"ALS-1005"},72727.27,{"stk2":{"birim_id":"brm-fe61e8d576eb4e5bb01c481680056355","varyant_id":"vry-f0d0438d8de04e0a829b7ff860af2b32"},"olcuId":"b-41","renkId":"r-siyah"}]
+  ✓ [3 ss-1 kalem sayısı (9 tohum + 1 bölme; bölme yok → +0)] "10"
+  ✓ [3 alış kalemi fiyatı = gönderilen alış fiyatı] 61616.16
+## 4. Kullanıcı yetkileri
+  ✓ [4a yalnız alış gören: fiyatlı planlama kabul] "ok"
+  ✓ [4a sk-c fiyatı 0 (gerçek sıfır) kalan parçada da 0] [0,0]
+  ✓ [4b yalnız satış gören fiyat gönderir — ret kodu] "KR168"
+  · [4b yalnız satış gören fiyat gönderir — ileti] "KR168: Alış siparişi fiyatını görme izniniz yok; alış kalemine fiyat yazılamaz. Hiçbir kayıt değişmedi."
+  ✓ [4b yalnız satış gören fiyat gönderir — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [4c fiyat görmeyen fiyat gönderir (0 dahil — değer bağımsız) — ret kodu] "KR168"
+  · [4c fiyat görmeyen fiyat gönderir (0 dahil — değer bağımsız) — ileti] "KR168: Alış siparişi fiyatını görme izniniz yok; alış kalemine fiyat yazılamaz. Hiçbir kayıt değişmedi."
+  ✓ [4c fiyat görmeyen fiyat gönderir (0 dahil — değer bağımsız) — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [4d sipariş kaydetme yetkisi yok — ret kodu] "42501"
+  · [4d sipariş kaydetme yetkisi yok — ileti] "Bu işlem için yetkiniz yok: bu işlem (gereken: sipariş modüllerinden birinde kaydetme)"
+  ✓ [4d sipariş kaydetme yetkisi yok — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [4e yalnız satış gören, fiyatsız: kabul; NULL fiyat iki parçada da NULL (0'a dönmez)] ["ok",null,null]
+## 5. Bayat ekran / miktar / kaynak durumu (her biri: açık ret + bütünlük)
+  ✓ [5a zaten planlanmış kalem (sk-b) — ret kodu] "KR131"
+  · [5a zaten planlanmış kalem (sk-b) — ileti] "KR131: Kalemin planlaması başka cihazda değişmiş (kalem sk-b: bu ekranda planlanmamış, sunucuda ALS-1005) — siparişi yenileyip yeniden deneyin. Hiçbir"
+  ✓ [5a zaten planlanmış kalem (sk-b) — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5b önceki miktar bayat — ret kodu] "KR131"
+  · [5b önceki miktar bayat — ileti] "KR131: Kalemin miktarı / teslim edileni başka cihazda değişmiş (kalem sk-e: bu ekranda 7 / 0, sunucuda 6 / 0) — siparişi yenileyip yeniden deneyin. Hi"
+  ✓ [5b önceki miktar bayat — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5c kalanı aşan miktar (kırpılmaz) — ret kodu] "KR132"
+  · [5c kalanı aşan miktar (kırpılmaz) — ileti] "KR132: Planlanan miktar kalemin kalanını aşıyor ya da bölme bilgisi uyuşmuyor (sk-e (planlanan 7, kalan 6)) — hiçbir kayıt değişmedi"
+  ✓ [5c kalanı aşan miktar (kırpılmaz) — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5d kısmi ama kalan parça kimliği yok — ret kodu] "KR132"
+  · [5d kısmi ama kalan parça kimliği yok — ileti] "KR132: Planlanan miktar kalemin kalanını aşıyor ya da bölme bilgisi uyuşmuyor (sk-e (planlanan 2, kalan 6)) — hiçbir kayıt değişmedi"
+  ✓ [5d kısmi ama kalan parça kimliği yok — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5e tam ama kalan parça kimliği var — ret kodu] "KR132"
+  · [5e tam ama kalan parça kimliği var — ileti] "KR132: Planlanan miktar kalemin kalanını aşıyor ya da bölme bilgisi uyuşmuyor (sk-e (planlanan 6, kalan 6)) — hiçbir kayıt değişmedi"
+  ✓ [5e tam ama kalan parça kimliği var — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5f karşılananı hesaba katmadan aşma (sk-f 7, karşılanan 2 → en çok 5) — ret kodu] "KR132"
+  · [5f karşılananı hesaba katmadan aşma (sk-f 7, karşılanan 2 → en çok 5) — ileti] "KR132: Planlanan miktar kalemin kalanını aşıyor ya da bölme bilgisi uyuşmuyor (sk-f (planlanan 6, kalan 5)) — hiçbir kayıt değişmedi"
+  ✓ [5f karşılananı hesaba katmadan aşma (sk-f 7, karşılanan 2 → en çok 5) — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5g olmayan kalem — ret kodu] "KR130"
+  · [5g olmayan kalem — ileti] "KR130: Sipariş kalemi bulunamadı (kalem sk-yok) — başka cihazda silinmiş olabilir; siparişi yenileyip yeniden deneyin. Hiçbir kayıt değişmedi"
+  ✓ [5g olmayan kalem — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5h kalem başka siparişin (ss-2'nin kalemi ss-1 diye) — ret kodu] "KR132"
+  · [5h kalem başka siparişin (ss-2'nin kalemi ss-1 diye) — ileti] "KR132: Kalem bu siparişin değil — hiçbir kayıt değişmedi"
+  ✓ [5h kalem başka siparişin (ss-2'nin kalemi ss-1 diye) — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5i iptal edilmiş sipariş — ret kodu] "KR006"
+  · [5i iptal edilmiş sipariş — ileti] "İptal edilmiş siparişe satın alma planlanamaz (sipariş SS-IP) — siparişi yenileyin. Hiçbir kayıt değişmedi"
+  ✓ [5i iptal edilmiş sipariş — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5j alış siparişinden planlama — ret kodu] "KR132"
+  · [5j alış siparişinden planlama — ileti] "KR132: Satın alma yalnız satış siparişinden planlanır (sipariş ALS-1003, tür Alış) — hiçbir kayıt değişmedi"
+  ✓ [5j alış siparişinden planlama — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5k pasif tedarikçi — ret kodu] "KR132"
+  · [5k pasif tedarikçi — ileti] "KR132: Seçilen cari etkin bir tedarikçi değil (SP Pasif Tedarikçi) — hiçbir kayıt değişmedi"
+  ✓ [5k pasif tedarikçi — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5l müşteri carisi — ret kodu] "KR132"
+  · [5l müşteri carisi — ileti] "KR132: Seçilen cari etkin bir tedarikçi değil (SP Müşteri) — hiçbir kayıt değişmedi"
+  ✓ [5l müşteri carisi — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5m olmayan cari — ret kodu] "KR130"
+  · [5m olmayan cari — ileti] "KR130: Tedarikçi bulunamadı (cari c-yok) — silinmiş olabilir. Hiçbir kayıt değişmedi"
+  ✓ [5m olmayan cari — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5n yeni kimlik zaten var (alış kimliği = ss-2) — ret kodu] "KR132"
+  · [5n yeni kimlik zaten var (alış kimliği = ss-2) — ileti] "KR132: Yeni kayıt kimliği zaten var — hiçbir kayıt değişmedi"
+  ✓ [5n yeni kimlik zaten var (alış kimliği = ss-2) — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5o miktar 7 ondalık — ret kodu] "KR132"
+  · [5o miktar 7 ondalık — ileti] "KR132: Kalem satırı tutarsız (sk-e) — kimlik, alış kalemi kimliği, sıfırdan büyük miktar (en çok 6 ondalık), önceki hâl, geçerli alış ve sayı ya da bo"
+  ✓ [5o miktar 7 ondalık — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5p istek kimliği yok — ret kodu] "22023"
+  · [5p istek kimliği yok — ileti] "İstek kimliği yok (yeniden gönderimde çift alış siparişi olmasın diye zorunlu) — hiçbir kayıt değişmedi"
+  ✓ [5p istek kimliği yok — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [5q karşılananlı tam planlama (5 = 7 − 2), Her İkisi carisi: kabul, miktar 7 kalır] ["ok",7,2]
+## 6. Ara yazmada ret → hepsi geri alınır (alış başlığı + alış kalemi + kaynak güncellemesi yazılmışken kalan parça reddedilir)
+  ✓ [6 tetikleyici reddi — ret kodu] "P0001"
+  · [6 tetikleyici reddi — ileti] "SINAMA: kalan parça reddedildi"
+  ✓ [6 tetikleyici reddi — bütünlük (hiçbir satır değişmedi)] true
+  ✓ [6 alış siparişi / alış kalemi / istek kaydı yok] "0/0/0"
+## 7. Numara: çöp ve istemci tabanı
+  ✓ [7a çöpteki ALS-1500 → ALS-1501] "ALS-1501"
+  ✓ [7b istemci tabanı 2000 → ALS-2001] "ALS-2001"
+## 8. Eşzamanlı planlama (iki ayrı bağlantı)
+  ✓ [8a ikinci çağrı birincinin işlemi açıkken bekliyor] false
+  ✓ [8a birinci kabul, ikinci KR131 (çift planlama yok)] [false,"KR131"]
+  ✓ [8a sk-g tek bağ, toplam miktar 4 korunur] "1/4"
+  ✓ [8b farklı sipariş: numara kilidinde bekliyor] false
+  ✓ [8b iki numara ayrı ve ardışık] ["ALS-2003","ALS-2004"]
+  ✓ [8c aynı istek eşzamanlı: ikincisi zatenVar, aynı numara] [false,true,true]
+  ✓ [8d birinci geri alındı → ikinci kabul; birincinin alışı yok] ["ok","0"]
+## 9. Son durum
+  · [9 satış kalemleri] "kk-1-0:6|71717.17,kk-13-0:6|null,kk-5-0:3|0,kk-51-0:5|71717.17,kk-53-0:5|71717.17,kk-55-0:3|71717.17,kk-59-0:5|71717.17,kk-61-0:5|71717.17,kk-63-0:8|72727.27,kk-67-0:4|72727.27,sk-a:4|71717.17|ALS-1004,sk-b:10|72727.27|ALS-1005,sk-c:2|0|ALS-1006,sk-d:2|null|ALS-1007,sk-e:1|71717.17|ALS-1501,sk-f:7|72727.27|ALS-1008,sk-g:1|71717.17|ALS-2002,sk-h:1|72727.27|ALS-2005,sk-j:1|71717.17|ALS-2004,sk-k:2|72727.27|ALS-2006,sk-l:1|71717.17|ALS-2001,sk-n:1|71717.17|ALS-2003"
+  ✓ [9 satış miktar toplamları korunur (ss-1: 10+10+5+8+6+7+6+6+6 = 64; ss-2: 4+9+6 = 19)] "ss-1=64,ss-2=19"
+  ✓ [9 fiyatlı kaynaktan bölünen her parçanın fiyatı kaynakla aynı (null'a / 0'a dönen yok)] "0"
+  ✓ [9 her alış kaleminin planlanan miktarı satış bağlarıyla eşleşir] "0"
+
+SONUÇ: 80 geçti · 0 kaldı

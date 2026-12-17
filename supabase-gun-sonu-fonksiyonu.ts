@@ -37,7 +37,7 @@ const yanit = (durum: number, govde: unknown) =>
   new Response(JSON.stringify(govde), { status: durum, headers: { ...CORS, "Content-Type": "application/json" } });
 
 // ---- ÇEKİRDEK: atolye-erp.jsx'ten OTOMATİK çıkarıldı (gun-sonu-sunucu.js) — ELLE DÜZENLEMEYİN ----
-// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, GIZLI_ALAN_ADI, GIZLI_HUCRE, gizliAlanKumesi, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, hareketEkAlanGizliMi, GIZLI_BAKIYE, gizliBakiye, bakiyeGizliMi, cariTutarGizliMi, alanGizliMi, BOZUK_HUCRE, tutarDurumu, hesaplanamazMetni, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuGizliMi, gunSonuYuv, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, GS_CARI_EK_GUVENLI, GS_CARI_KOPYA_GUVENLI, GS_KASA_GUVENLI, GS_CEK_GUVENLI, gunSonuSuz, gunSonuAliciGormesi, gunSonuSatirGorur, gunSonuGirdiMaskele, gunSonuDenetimSuz, gunSonuAliciVerileri, gunSonuAlicilari, htmlKacis
+// Tanımlar: alisPbKodu, YAZIM_KIMLIK_ALANI, GIZLI_ALAN_ADI, GIZLI_HUCRE, gizliAlanKumesi, _gizlilikGoruldu, gizlilikGorulduIsaretle, OKUMA_ISTISNA, alanAdi, ekiKokeAc, ekAcilacak, kayitaCevir, TARIH_BICIM, SAAT_BICIM, tarihYaz, stokYuvarla, stokHareketUrunOnbellek, stokHareketUrunDizini, hareketUrunKimligi, urunAdDizinOnbellek, urunAdDizini, hareketUrunAdi, FIS_ON_EKI, fisOnEki, PDF_CIKTI_STILI, pdfCiktiBelgesi, hareketEkAlanGizliMi, GIZLI_BAKIYE, gizliBakiye, bakiyeGizliMi, cariTutarGizliMi, alanGizliMi, BOZUK_HUCRE, tutarDurumu, EKSIK_HUCRE, hesaplanamazMetni, bakiyeMetni, hareketDefterde, cariDefterHareketleri, defterKapsar, PARA_SEMBOLU, cariMutabakatBakiyesi, gunSonuGun, gunSonuGizliMi, gunSonuYuv, gunSonuPara, gunSonuPBToplam, gunSonuSonAlislar, gunSonuAlisFiyati, gunSonuVerisi, gunSonuPBMetni, GUN_SONU_HARF_BEDEN, gunSonuBedenSirala, gunSonuMatris, gunSonuMatrisBolumu, gunSonuBolumleri, fisDenetimiSorunSayisi, karsilananHTML, fisDenetimiHTML, gunSonuHTML, GS_CARI_EK_GUVENLI, GS_CARI_KOPYA_GUVENLI, GS_KASA_GUVENLI, GS_CEK_GUVENLI, gunSonuSuz, gunSonuAliciGormesi, gunSonuSatirGorur, gunSonuGirdiMaskele, gunSonuDenetimSuz, gunSonuAliciVerileri, gunSonuAlicilari, htmlKacis
 
 function alisPbKodu(urun) {
   const ham = String((urun && urun.alisParaBirimi) || "").trim();
@@ -209,7 +209,9 @@ function tutarDurumu(x, alan = "tutar") {
   return Number.isFinite(Number(v)) ? "tamam" : "bozuk";
 }
 
-function hesaplanamazMetni(durum) { return durum === "gizli" ? GIZLI_HUCRE : BOZUK_HUCRE; }
+const EKSIK_HUCRE = "fiyat eksik";
+
+function hesaplanamazMetni(durum) { return durum === "gizli" ? GIZLI_HUCRE : durum === "eksik" ? EKSIK_HUCRE : BOZUK_HUCRE; }
 
 function bakiyeMetni(bakiyeler, isaretli = true) {
   if (bakiyeGizliMi(bakiyeler)) return GIZLI_HUCRE;

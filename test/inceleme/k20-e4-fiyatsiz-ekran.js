@@ -274,7 +274,12 @@ const kalem = (id) => sql(`select (miktar::float8)::text || '|' || coalesce(fiya
     k_("yon kartta fiyat görünür (birim aralığının üst ucu 41 fiyatı)", yk.includes(trSayi(F41)), true);
     // Fiyatı EKSİK kalem (NULL) fiyatı gören kullanıcıya 0 olarak gösterilmemeli (934 kararı: boş mali tutar sessizce sıfıra dönüşmez).
     const aralik = (yk.match(/Çift\s+(\S+)–/) || [])[1] || null;
-    k_("yon kartta eksik fiyat birim aralığında 0 olarak yazılmıyor", aralik, null);
+    k_("yon kartta eksik fiyat birim aralığında 0 olarak yazılmıyor", aralik === null || !/^0(,0+)?$/.test(aralik), true);
+    // B-3 (1.744.949): eksik fiyatlı siparişin toplamı rakam olarak sunulmaz — "fiyat eksik"; renk satırı bilinen aralık + "fiyat eksik".
+    const genelTutar = await sayfa.evaluate(() => ((document.querySelector('[data-siparis-karti="ss-e4"] [data-siparis-genel-tutar]') || {}).innerText || "").trim());
+    k_("B-3 yon genel toplam: 'fiyat eksik' (rakam değil)", genelTutar, "fiyat eksik");
+    k_("B-3 yon renk satırı: bilinen aralık + 'fiyat eksik'", yk.includes(`${trSayi(F40).replace(/,00$/, "")}–${trSayi(F41).replace(/,00$/, "")} ₺ · fiyat eksik`), true);
+    gozlem("B-3 yon renk satırı metni", (yk.match(/Siyah.{0,140}/) || [""])[0]);
     k_("yon kartta NaN / undefined yok", /\bNaN\b|undefined/.test(yk), false);
     gozlem("yon kartta 42/43 (fiyatı boş kalem) için yazılan — 0,00 mı eksik mi", (yk.match(/.{0,40}\b4[23]\b.{0,60}/g) || []).slice(0, 4));
     k_("son sunucu durumu değişmedi", kalemler(), `40:4|${F40}|Satınalma,40:6|${F40},41:10|${F41},42:3|null,43:5|null`);

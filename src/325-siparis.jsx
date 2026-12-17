@@ -2328,7 +2328,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                                 key={`${g.key}-farkli-${g.kalemler.map((k) => k.birimFiyat).join("|")}`}
                                 type="number" step="0.01" min="0" placeholder="farklı"
                                 data-form-kalem-farkli-fiyat="1"
-                                title={`Bedenlerin fiyatı farklı (${Array.from(new Set(g.kalemler.map((k) => k.birimFiyat || 0))).join(" / ")}) — yazılan fiyat bütün bedenlere uygulanır`}
+                                title={`Bedenlerin fiyatı farklı (${Array.from(new Set(g.kalemler.map((k) => (siparisKalemFiyatDurumu(k) === "eksik" ? EKSIK_HUCRE : k.birimFiyat)))).join(" / ")}) — yazılan fiyat bütün bedenlere uygulanır`}
                                 onBlur={(e) => {
                                   const yeni = parseFloat(e.target.value);
                                   if (!(yeni >= 0)) return;
@@ -2343,6 +2343,8 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                                   key={`${g.key}-${g.kalemler[0].birimFiyat}-${g.kalemler[0].paraBirimi}`}
                                   type="number" step="0.01" min="0"
                                   defaultValue={g.kalemler[0].birimFiyat}
+                                  // B-3: fiyatı olmayan satır boş kutuyla "0" sanılmasın — ipucu "fiyat eksik" (gerçek 0 kutuda 0 yazar).
+                                  placeholder={siparisKalemFiyatDurumu(g.kalemler[0]) === "eksik" ? EKSIK_HUCRE : undefined}
                                   onBlur={(e) => {
                                     const yeni = parseFloat(e.target.value);
                                     if (!(yeni >= 0) || yeni === g.kalemler[0].birimFiyat) return;
@@ -2662,7 +2664,8 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
           if (oz.karisik) karisikSayisi++;
           if (!pbToplamlar[oz.paraBirimi]) pbToplamlar[oz.paraBirimi] = { tutar: 0, adet: 0 };
           // 7b-2: gizli fiyatlı siparişin toplamı bilinmez — o para biriminin toplamı "gizli" (kısmi toplam gösterilmez).
-          if (oz.gizli) pbToplamlar[oz.paraBirimi].gizli = true;
+          // B-3 (v1.744.949): fiyatı eksik sipariş de aynı: toplam "fiyat eksik" (gizli > bozuk > eksik).
+          if (oz.durum && oz.durum !== "tamam") pbToplamlar[oz.paraBirimi].durum = durumBirlestir(pbToplamlar[oz.paraBirimi].durum || "tamam", oz.durum);
           else pbToplamlar[oz.paraBirimi].tutar += oz.toplam;
           pbToplamlar[oz.paraBirimi].adet += s.kalemler.reduce((t, k) => t + k.miktar, 0);
         });
@@ -2728,7 +2731,7 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
                 </span>
                 {Object.entries(pbToplamlar).map(([pbx, v]) => (
                   <span key={pbx} className="mono" style={{ fontSize: 12, fontWeight: 700, color: "var(--erp-text)" }}>
-                    {v.gizli ? GIZLI_HUCRE : `${v.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pbx] || pbx}`}
+                    {v.durum && v.durum !== "tamam" ? hesaplanamazMetni(v.durum) : `${v.tutar.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${PARA_SEMBOLU[pbx] || pbx}`}
                     <span style={{ fontWeight: 400, color: "var(--erp-text-3)" }}> · {Math.round(v.adet * 100) / 100} adet</span>
                   </span>
                 ))}

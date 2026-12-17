@@ -31,14 +31,26 @@ function siparisTipFiyatGorur(kullanici, tip) {
   return g.includes("A") && g.includes("S");
 }
 // Kalem tutarının durumu: "gizli" | "bozuk" | "tamam" (200 `tutarDurumu` sözleşmesi).
-function siparisKalemFiyatDurumu(k) { return siparisFiyatGizliMi(k) ? "gizli" : tutarDurumu(k, "birimFiyat"); }
-// Kalemler toplamı taşıyıcısı { toplam, durum } (miktar × birim fiyat). Gizli / bozuk kalem toplamı bozar, kısmi toplam gösterilmez.
+// B-3 (v1.744.949): gizli DEĞİL ama fiyat yok (undefined / null / "") → "eksik" (eskiden "tamam" sayılıp toplama 0 olarak giriyordu —
+// eksik fiyatlı siparişin toplamı tamamlanmış bir rakam gibi görünüyordu). Gerçek 0 "tamam"dır (0 yazılır).
+function siparisKalemFiyatDurumu(k) {
+  if (siparisFiyatGizliMi(k)) return "gizli";
+  const v = k ? k.birimFiyat : undefined;
+  if (v === undefined || v === null || v === "") return "eksik";
+  return tutarDurumu(k, "birimFiyat");
+}
+// Kalemler toplamı taşıyıcısı { toplam, durum } (miktar × birim fiyat). Gizli / bozuk / eksik kalem toplamı bozar, kısmi toplam gösterilmez.
 function siparisKalemToplami(kalemler) {
   return (kalemler || []).reduce((acc, k) => gizliToplamEkle(acc, siparisKalemFiyatDurumu(k), (Number(k.miktar) || 0) * (Number(k.birimFiyat) || 0)), null)
     || { toplam: 0, durum: "tamam" };
 }
 // Birim fiyat hücresi: gizliyse "gizli", değilse `bicim(fiyat)`.
-function siparisFiyatMetni(k, bicim) { return siparisFiyatGizliMi(k) ? GIZLI_HUCRE : bicim(k ? k.birimFiyat : undefined); }
+function siparisFiyatMetni(k, bicim) {
+  const d = siparisKalemFiyatDurumu(k);
+  return d === "tamam" ? bicim(k.birimFiyat) : hesaplanamazMetni(d);
+}
+// Sipariş başlığı / kart için tek bakış (saf): kalemlerin birleşik fiyat durumu (gizli > bozuk > eksik > tamam).
+function siparisFiyatDurumuToplu(kalemler) { return (kalemler || []).reduce((d, k) => durumBirlestir(d, siparisKalemFiyatDurumu(k)), "tamam"); }
 
 // SESLİ SİPARİŞ KALDIRILDI (v1.639.0, denetim): düğme Anthropic API'ye anahtarsız istek atıyordu (her zaman 401,
 // hiç çalışmadı) ve bütün cari ünvanlarıyla ürün adlarını dışarı gönderiyordu — proje kuralı: dışarıya veri gönderen
