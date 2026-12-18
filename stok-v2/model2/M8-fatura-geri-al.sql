@@ -42,6 +42,7 @@ drop function public.stk2_fatura_onizle(jsonb);
 drop function public.stk2_m8_cari_yaz(public.stk2_fatura);
 drop function public.stk2_m8_no(text, date);
 drop function public.stk2_m8_baslik(jsonb, text);
+drop function public.stk2_m8_cari_kilit(text);
 drop function public.stk2_m8_hesap(text, jsonb, boolean, text);
 drop function public.stk2_m8_yetki_ad(text, text);
 drop function public.stk2_m8_pb(text);

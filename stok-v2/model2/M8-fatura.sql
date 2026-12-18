@@ -1,5 +1,5 @@
 -- M8 — DİLİM 8: SATIŞ / ALIŞ FATURASI (YALNIZ YEREL). Canlıya / deneme projesine kurulmaz.
--- Kapsam ve kararlar: stok-v2/tasarim/243-DILIM-8-FATURA-KAPSAMI.md (§6 K-8-1…K-8-7, kullanıcı 17 Aralık). Hata kodları M2800–M2829.
+-- Kapsam ve kararlar: stok-v2/tasarim/243-DILIM-8-FATURA-KAPSAMI.md (§6 K-8-1…K-8-7, kullanıcı 17 Aralık). Hata kodları M2800–M2829 (958: M2814 cari yok, M2815 cari pasif).
 -- Önkoşul: M4-5 (bağ defteri) + M5 (SEV) + M7b2 (sipariş fiyat gizliliği) kurulu. Dosya tek işlemdir. Geri alma: M8-fatura-geri-al.sql.
 --
 -- RESMÎ E-FATURA DEĞİLDİR. Buradaki fatura uygulamanın İÇ mali kaydıdır (cari + stok bağı). Numara (SF-/AF-yıl-sıra) iç belge numarasıdır;
@@ -278,6 +278,7 @@ declare
   v_siparisler text[] := '{}';
   v_kalem text;
   v_gkat numeric;
+  v_pasif boolean;
 begin
   if p_kip not in ('hareket', 'kalem') or (p_kip = 'kalem' and p_tur <> 'satis') then
     raise exception 'Hesap kipi geçersiz' using errcode = 'M2800';
@@ -432,10 +433,47 @@ begin
       v_izk := v_izk || jsonb_build_array(jsonb_build_array(r.kalem_id, v_fiyat, v_kpb, v_oran, v_okaynak, v_kat, trim_scale(v_m)));
     end;
   end loop;
+  -- 958 (5-K3): cari VAR ve PASİF DEĞİL. Ortak hesap yolu: önizleme (sonradan satış / alış ve faturalı sevk), sonradan satış / alış yazımı,
+  -- faturalı sevkin iki hesabı ve alış onayı buradan geçer — hepsi aynı kuralla reddeder. Burada kilitsiz okuma (işlev `stable`; önizleme
+  -- kilit tutmaz); yazan yollar ayrıca `stk2_m8_cari_kilit` ile paylaşımlı kilit altında yeniden denetler (pasifleştirme yarışı).
+  -- Okuma ekranları / eski kesin belgeler bu işlevden geçmez → etkilenmez.
+  if v_cari is not null then
+    select coalesce(c.pasif, false) into v_pasif from public.cariler c where c.id = v_cari;
+    if not found then
+      raise exception 'Cari % bulunamadı (silinmiş olabilir) — fatura hesaplanmadı, kayıt yapılmadı', v_cari using errcode = 'M2814';
+    end if;
+    if v_pasif then
+      raise exception 'Cari % pasif — pasif cariye fatura / faturalı sevk yazılmaz ve bekleyen fatura onaylanmaz; kayıt yapılmadı (cari önce aktife alınmalı)',
+        coalesce((select nullif(c.unvan, '') from public.cariler c where c.id = v_cari), v_cari) using errcode = 'M2815';
+    end if;
+  end if;
   return jsonb_build_object('tur', p_tur, 'cari_id', v_cari, 'para_birimi', v_pb, 'matrah', v_matrah, 'kdv_tutari', v_kdv,
     'toplam', v_matrah + v_kdv, 'satirlar', v_satirlar,
     'iz', case when p_kip = 'hareket' then md5(jsonb_build_array(p_tur, v_cari, v_pb, v_iz)::text) end,
     'iz_kalem', md5(jsonb_build_array(p_tur, v_cari, v_pb, v_izk)::text));
+end $$;
+
+-- 958 (5-K3): yazan yolların cari kilidi. Cari satırı PAYLAŞIMLI (FOR SHARE) kilitlenir ve pasiflik kilit altında yeniden okunur
+-- (READ COMMITTED: kilit beklenirse en son işlenmiş sürüm döner). Sonuç: pasifleştirme (cariler UPDATE — korumali_yaz / doğrudan yazma)
+-- ile fatura yazımı sıraya girer — pasifleştirme önce işlenirse yazım M2815 ile durur; yazım önce kilitlediyse pasifleştirme yazımın
+-- bitmesini bekler (o an aktif olan cariye yazılmış belge geçerlidir). Mevcut desen: `satinalma_planla`, `stk2_is_ver` (cari FOR SHARE).
+-- KİLİT SIRASI (yeni terslik yok): yazımda stk2_ayar (paylaşımlı, kapı) → stk2_fatura / stk2_hareket → CARİ → değişiklik sayacı
+-- (stk_fis / car_hareket / sipariş tetikleyicileri); pasifleştirme cari → değişiklik sayacı. Faturalı sevkte kilit sevk yazılmadan
+-- (sevk yarısı sayaç tetikleyicisine dokunmadan) alınır. Pasifleştirme stk2_ayar / stk2_fatura / stk2_hareket kilitlemez.
+create function public.stk2_m8_cari_kilit(p_cari text) returns void
+language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_pasif boolean;
+  v_unvan text;
+begin
+  select coalesce(c.pasif, false), nullif(c.unvan, '') into v_pasif, v_unvan from public.cariler c where c.id = p_cari for share;
+  if p_cari is null or not found then
+    raise exception 'Cari % bulunamadı (silinmiş olabilir) — fatura hesaplanmadı, kayıt yapılmadı', coalesce(p_cari, '(boş)') using errcode = 'M2814';
+  end if;
+  if v_pasif then
+    raise exception 'Cari % pasif — pasif cariye fatura / faturalı sevk yazılmaz ve bekleyen fatura onaylanmaz; kayıt yapılmadı (cari önce aktife alınmalı)',
+      coalesce(v_unvan, p_cari) using errcode = 'M2815';
+  end if;
 end $$;
 
 -- Başlık alanlarının denetimi: tarih, para birimi / kur, defter. Döner: {tarih, kur, kur_tarihi, defter, aciklama}.
@@ -724,6 +762,7 @@ begin
     case when jsonb_typeof(p -> 'satirlar') = 'array' then p -> 'satirlar' else '[]'::jsonb end) x
     where (x ->> 'stok_hareket_id') ~ '^[0-9]{1,18}$') order by id for update;
   h := public.stk2_m8_hesap(p_tur, p -> 'satirlar', true, 'hareket');
+  perform public.stk2_m8_cari_kilit(h ->> 'cari_id');   -- 958: pasifleştirme yarışı (kilit stok satırlarından SONRA)
   b := public.stk2_m8_baslik(p, h ->> 'para_birimi');
   if nullif(p ->> 'onizleme_iz', '') is null then
     raise exception 'Önizleme izi zorunlu: fatura önce önizlenir (oran, kaynak, tutar, tarih, kur, defter) — kayıt yapılmadı' using errcode = 'M2810';
@@ -799,6 +838,9 @@ begin
   -- denetim (aşağıda) aradaki eşzamanlı değişikliği yakalar; o yolda ve cari yazma koşulu (b2) reddinde kayıt kalmaz ama SEV sıra numarası
   -- tüketilmiş olur (PostgreSQL dizisi işlemle geri alınmaz; faturasız sevkte M2060 / M2523 / M2526 retlerinde de böyledir).
   h := public.stk2_m8_sevk_hesap(p, v_donem);
+  -- 958: cari kilidi SEVK YAZILMADAN (sevk yarısı değişiklik sayacına dokunmadan önce; pasifleştirmeyle aynı sıra: cari → sayaç). Pasifse
+  -- sevk numarası da tüketilmez.
+  perform public.stk2_m8_cari_kilit(h ->> 'cari_id');
   b := public.stk2_m8_baslik(v_fat, h ->> 'para_birimi');
   if v_fat ->> 'onizleme_iz' <> public.stk2_m8_iz(h ->> 'iz_kalem', b) then
     raise exception 'Önizleme bayat: önizlemeden sonra fiyat / KDV / para birimi / miktar ya da tarih / kur / defter değişti — sevk de fatura da yazılmadı; yeniden önizleyin'
@@ -867,6 +909,7 @@ begin
   end if;
   h := public.stk2_m8_hesap('alis', (select jsonb_agg(jsonb_build_object('stok_hareket_id', stok_hareket_id, 'miktar', miktar) order by satir_no)
     from public.stk2_fatura_satir where fatura_id = f.id), false, 'hareket');
+  perform public.stk2_m8_cari_kilit(f.cari_id);   -- 958: bekleyen faturanın carisi onaydan önce pasifleştirildiyse onaylanmaz (M2815)
   select count(*) into v_fark from public.stk2_fatura_satir fs join jsonb_array_elements(h -> 'satirlar') x on (x ->> 'satir_no')::int = fs.satir_no
     where fs.fatura_id = f.id and ((x ->> 'birim_fiyat')::numeric is distinct from fs.birim_fiyat or (x ->> 'kdv_orani')::numeric is distinct from fs.kdv_orani
       or x ->> 'kdv_kaynak' is distinct from fs.kdv_kaynak or (x ->> 'katsayi')::numeric is distinct from fs.katsayi

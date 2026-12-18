@@ -480,15 +480,107 @@ async function main() {
   const { fno: f9n, ...kk9 } = a9, { fno: f8n, ...kk8 } = a8;
   ok("F8-2n (5-K2) gerçek A1 faturalı sevkte yetersiz stok (stoksuz depodan 1 çift) → ret; fiş, hareket, fatura, cari, istek, eşleme, bağ, fatura numarası aynı",
     onN.ok && !rbN.ok && esit(kk9, kk8), `önizleme ${onN.ok ? "ok" : sonuc(onN)} · ${sonuc(rbN)} · SEV ${f8n}→${f9n} · öteki sayılar ${esit(kk9, kk8) ? "aynı" : JSON.stringify([kk8, kk9])}`);
+  { // 958 bloğu: adlar sonraki bölümlerle çakışmasın diye kendi kapsamında.
+  // 958 (5-K3 düzeltmesi): M8 ortak hesap yolu cari VAR + PASİF DEĞİL denetler (M2814 / M2815); yazan yollar cariyi FOR SHARE kilitleyip
+  // kilit altında yeniden denetler. Ret sonrası irsaliye / stok / fatura / cari tabloları ve SEV numarası değişmez (kilit sevk yazılmadan).
   const onP = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-1", 1)], { siparis_id: "ss-1" });
+  const SP = await sv("ss-1", [["sk-1", 1]]);                       // sonradan satış faturası için faturasız irsaliye (aktif cari)
+  const hP = H(SP, "sk-1");
+  const onT1 = await onizle(KUL.fs, "satis", [L(hP, 1)]);
+  const eskiOku = async () => satir(`select (select json_agg(json_build_object('no', no, 'durum', durum, 'toplam', toplam) order by no) from stk2_fatura_v where cari_id in ('c-mus', 'c-ted')) fv,
+      (select md5(coalesce(string_agg(to_jsonb(h)::text, '|' order by h.id), '')) from car_hareket h where h.cari_id in ('c-mus', 'c-ted')) ch,
+      (select md5(coalesce(string_agg(to_jsonb(f)::text, '|' order by f.id), '')) from stk2_fatura f where f.cari_id in ('c-mus', 'c-ted')) ft`);
+  const fvYon0 = await oturum(KUL.yon, "select count(*)::int r from stk2_fatura_v where cari_id = 'c-mus' and durum = 'kesin'");
   await fx("update cariler set pasif = true where id = 'c-mus'");
   const aP = await ayak();
   const rbP = await sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 1)], fatura: { onizleme_iz: onP.ok ? onP.d.iz : "x", defter: "Genel" } });
   const aP2 = await ayak();
+  ok("F8-2o (5-K3) gerçek A1 faturalı sevkte pasif cari → ret M2815 (önizleme cari aktifken alındı); sevk yarısı da yazılmaz — fiş, hareket, fatura, cari, istek, eşleme, bağ, fatura numarası VE SEV numarası aynı",
+    onP.ok && ret(rbP, "M2815") && esit(aP2, aP), `${sonuc(rbP)} · ${esit(aP2, aP) ? "sayılar aynı (SEV dahil)" : JSON.stringify([aP, aP2])}`);
+  const rPs = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-1", 1)], { siparis_id: "ss-1" });
+  const rPt = await onizle(KUL.fs, "satis", [L(hP, 1)]);
+  ok("F8-2o2 pasif caride önizleme reddedilir: faturalı sevk önizlemesi ve sonradan satış önizlemesi → M2815", ret(rPs, "M2815") && ret(rPt, "M2815"), `${sonuc(rPs)} · ${sonuc(rPt)}`);
+  const rT = await sfYaz(KUL.fs, { istek: ist("sf"), satirlar: [L(hP, 1)], onizleme_iz: onT1.ok ? onT1.d.iz : "x", defter: "Genel" });
+  const aP3 = await ayak();
+  ok("F8-2o3 sonradan satış faturası: önizlemeden SONRA cari pasifleştirildi → kesinleştirme M2815; irsaliye, stok, fatura, cari tabloları aynı",
+    onT1.ok && ret(rT, "M2815") && esit(aP3, aP), `${sonuc(rT)} · ${esit(aP3, aP) ? "aynı" : JSON.stringify([aP, aP3])}`);
+  const fvYon1 = await oturum(KUL.yon, "select count(*)::int r from stk2_fatura_v where cari_id = 'c-mus' and durum = 'kesin'");
   await fx("update cariler set pasif = false where id = 'c-mus'");
-  const { fno: fP2, ...kP2 } = aP2, { fno: fP, ...kP } = aP;
-  ok("F8-2o (5-K3) gerçek A1 faturalı sevkte pasif cari → ret; sevk yarısı da yazılmaz (fiş, hareket, fatura, cari, istek, eşleme, bağ, fatura numarası aynı)",
-    onP.ok && !rbP.ok && esit(kP2, kP), `${sonuc(rbP)} · SEV ${fP}→${fP2} · öteki sayılar ${esit(kP2, kP) ? "aynı" : JSON.stringify([kP, kP2])}`);
+  const onT2 = await onizle(KUL.fs, "satis", [L(hP, 1)]);
+  const rT2 = await sfYaz(KUL.fs, { istek: ist("sf"), satirlar: [L(hP, 1)], onizleme_iz: onT1.ok ? onT1.d.iz : "x", defter: "Genel" });
+  x = rT2.ok ? await satir("select durum, (select count(*) from car_hareket where ek ->> 'faturaId' = f.id)::int car from stk2_fatura f where id = $1", [rT2.d.fatura_id]) : {};
+  ok("F8-2o4 cari yeniden aktif: aynı önizleme iziyle sonradan satış faturası yazılır (kesin, tek cari satırı)",
+    onT2.ok && onT2.d.iz === onT1.d.iz && rT2.ok && x.durum === "kesin" && x.car === 1, `${sonuc(rT2)} · ${JSON.stringify(x)}`);
+
+  // Alış: yeni mal kabul (4 çift) → bekleyen fatura (2) + yazılmamış önizleme (2); tedarikçi pasif.
+  const kbP = await oturum(KUL.depo, "select stk2_kabul_yaz($1::jsonb) r", [JSON.stringify({ istek: ist("kbl"), tur: "siparisli", siparis_id: "as-1", cari_id: "c-ted", depo_id: D.B,
+    satirlar: [{ alis_kalem_id: "ak-1", varyant_id: V40, kaynak: "sayim", kabul: { girilen_miktar: 4, birim_id: B.cf } }] })]);
+  const hB = await deger("select alg_hareket_id from stk2_kabul_satir where alis_kalem_id = 'ak-1' order by id desc limit 1");
+  const onAB = await onizle(KUL.fa, "alis", [L(hB, 2)]);
+  const faB = await afYaz(KUL.fa, { istek: ist("af"), satirlar: [L(hB, 2)], onizleme_iz: onAB.ok ? onAB.d.iz : "x", defter: "Genel", tedarikci_belge_no: "T-958A" });
+  const onAC = await onizle(KUL.fa, "alis", [L(hB, 2)]);
+  ok("H-958 alış hazırlığı: 4 çift mal kabul, 2 çiftlik BEKLEYEN alış faturası, kalan 2 çiftin önizlemesi (tedarikçi aktif)",
+    kbP.ok && hB && faB.ok && onAC.ok, `${sonuc(kbP)} · ${sonuc(faB)} · ${sonuc(onAC)}`);
+  await fx("update cariler set pasif = true where id = 'c-ted'");
+  const okunanOnce = await eskiOku();   // taban: iki cari de pasifken (c-mus F8-2o'dan sonra yeniden aktifti; burada c-ted pasif) — retlerden ÖNCE
+  const bA = await ayak();
+  const rAo = await onizle(KUL.fa, "alis", [L(hB, 2)]);
+  const rAy = await afYaz(KUL.fa, { istek: ist("af"), satirlar: [L(hB, 2)], onizleme_iz: onAC.ok ? onAC.d.iz : "x", defter: "Genel", tedarikci_belge_no: "T-958B" });
+  const rAn = await oturum(KUL.fo, "select stk2_alis_faturasi_onayla($1::jsonb) r", [JSON.stringify({ istek: ist("on"), fatura_id: faB.ok ? faB.d.fatura_id : "x" })]);
+  const bA2 = await ayak();
+  x = await satir("select durum, stk_fis_id, car_hareket_id, onaylayan, (select string_agg(durum, ',') from stk2_s3_bag where mali_belge_id = f.id) bag from stk2_fatura f where id = $1", [faB.ok ? faB.d.fatura_id : "x"]);
+  ok("F8-2o5 pasif tedarikçi: alış önizlemesi, sonradan alış faturası (önizleme aktifken alındı) ve bekleyen faturanın ONAYI → M2815; fatura BEKLEYEN kalır (para fişi / cari satırı / onaylayan yok, bağ bekleyen); tablolar aynı",
+    ret(rAo, "M2815") && ret(rAy, "M2815") && ret(rAn, "M2815") && x.durum === "bekleyen" && !x.stk_fis_id && !x.car_hareket_id && !x.onaylayan && x.bag === "bekleyen" && esit(bA2, bA),
+    `${[rAo, rAy, rAn].map(sonuc).join(" · ")} · ${JSON.stringify(x)} · ${esit(bA2, bA) ? "aynı" : JSON.stringify([bA, bA2])}`);
+  const okunanPasif = await eskiOku();
+  const fvTed = await oturum(KUL.fo, "select count(*)::int r from stk2_fatura_v where cari_id = 'c-ted' and durum = 'kesin' and toplam is not null");
+  // Eski belgelerin okunması: c-mus pasifken (yukarıda) ve c-ted pasifken kesin faturalar görünüm üstünden aynen okunur; fatura ve cari satırları değişmedi.
+  ok("F8-2o6 pasif carinin eski kesin belgeleri okunur ve geçmiş kayıtları değişmez: stk2_fatura_v (Yönetici / onaylayan), fatura ve cari satırlarının parmak izi aynı",
+    fvYon0.ok && fvYon1.ok && fvYon0.d === fvYon1.d && fvYon0.d > 0 && fvTed.ok && fvTed.d > 0 && okunanPasif.ch === okunanOnce.ch && okunanPasif.ft === okunanOnce.ft && JSON.stringify(okunanPasif.fv) === JSON.stringify(okunanOnce.fv),
+    `c-mus kesin ${fvYon0.d}/${fvYon1.d} · c-ted kesin (tutarlı) ${fvTed.ok ? fvTed.d : sonuc(fvTed)} · pasif tedarikçide retlerden önce / sonra: cari satırları ${okunanPasif.ch === okunanOnce.ch ? "aynı" : "FARKLI"}, fatura satırları ${okunanPasif.ft === okunanOnce.ft ? "aynı" : "FARKLI"}, görünüm ${JSON.stringify(okunanPasif.fv) === JSON.stringify(okunanOnce.fv) ? "aynı" : "FARKLI"}`);
+  await fx("update cariler set pasif = false where id = 'c-ted'");
+  const rAn2 = await oturum(KUL.fo, "select stk2_alis_faturasi_onayla($1::jsonb) r", [JSON.stringify({ istek: ist("on"), fatura_id: faB.ok ? faB.d.fatura_id : "x" })]);
+  const rAy2 = await afYaz(KUL.fa, { istek: ist("af"), satirlar: [L(hB, 2)], onizleme_iz: onAC.ok ? onAC.d.iz : "x", defter: "Genel", tedarikci_belge_no: "T-958B" });
+  x = await satir("select durum, (select count(*) from car_hareket where ek ->> 'faturaId' = f.id)::int car from stk2_fatura f where id = $1", [faB.ok ? faB.d.fatura_id : "x"]);
+  ok("F8-2o7 tedarikçi yeniden aktif: bekleyen fatura onaylanır (kesin, tek cari satırı); kalan 2 çiftin alış faturası aynı önizlemeyle yazılır (bekleyen)",
+    rAn2.ok && x.durum === "kesin" && x.car === 1 && rAy2.ok, `${sonuc(rAn2)} · ${JSON.stringify(x)} · ${sonuc(rAy2)}`);
+
+  // Yarış (iki bağlantı; mevcut kilit düzeni): (A) pasifleştirme önce kilitler → yazım bekler, sonra M2815; (B) faturalı sevk önce cariyi
+  // kilitler → pasifleştirme bekler, ikisi de biter (40P01 yok). B, sevk yarısının değişiklik sayacına dokunduğu yoldur (sayaç cariden SONRA).
+  const cY2 = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
+  await cY2.connect();
+  // Gözcü bağlantı (oturumsuz): cY2 işlem içinde `authenticated` rolündeyken başka oturumun bekleme durumunu göremez.
+  const cY3 = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
+  await cY3.connect();
+  const bekliyor = async (pid) => { for (let k = 0; k < 40; k++) { const w = (await cY3.query("select wait_event_type from pg_stat_activity where pid = $1", [pid])).rows[0]; if (w && w.wait_event_type === "Lock") return true; await new Promise((z) => setTimeout(z, 50)); } return false; };
+  const pidC = (await c.query("select pg_backend_pid() p")).rows[0].p;
+  const onRA = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-1", 1)], { siparis_id: "ss-1" });
+  const rA0 = await ayak();
+  await cY2.query("begin");
+  await cY2.query("update cariler set pasif = true where id = 'c-mus'");
+  const sozA = sfs(KUL.sevkfat, { istek: ist("sfs"), siparis_id: "ss-1", satirlar: [sevkSat("sk-1", 1)], fatura: { onizleme_iz: onRA.ok ? onRA.d.iz : "x", defter: "Genel" } });
+  const bekA = await bekliyor(pidC);
+  await cY2.query("commit");
+  const rRA = await sozA;
+  const rA1 = await ayak();
+  ok("F8-2o8 yarış A: pasifleştirme (işlenmemiş) önce → faturalı sevk cari kilidinde BEKLER; pasifleştirme işlenince M2815, hiçbir tablo / numara değişmez",
+    onRA.ok && bekA && ret(rRA, "M2815") && esit(rA1, rA0), `bekledi ${bekA} · ${sonuc(rRA)} · ${esit(rA1, rA0) ? "aynı" : JSON.stringify([rA0, rA1])}`);
+  await fx("update cariler set pasif = false where id = 'c-mus'");
+  const onRB = await onizle(KUL.sevkfat, "satis_sevk", [sevkSat("sk-1", 1)], { siparis_id: "ss-1" });
+  await cY2.query("begin");
+  let rRB;
+  try { rRB = { ok: true, d: (await oturumla(cY2, KUL.sevkfat, "select stk2_sevk_faturali_yaz($1::jsonb) r", [JSON.stringify({ istek: ist("sfs"), siparis_id: "ss-1",
+    satirlar: [sevkSat("sk-1", 1)], fatura: { onizleme_iz: onRB.ok ? onRB.d.iz : "x", defter: "Genel" } })])).rows[0].r }; } catch (e) { rRB = { ok: false, kod: e.code, ileti: e.message }; }
+  const sozB = fx("update cariler set pasif = true where id = 'c-mus'");
+  const bekB = await bekliyor(pidC);
+  if (rRB.ok) await cY2.query("commit"); else await cY2.query("rollback");
+  const rPB = await sozB;
+  x = rRB.ok ? await satir("select f.durum, (select pasif from cariler where id = 'c-mus') pasif from stk2_fatura f where id = $1", [rRB.d.fatura.fatura_id]) : {};
+  ok("F8-2o9 yarış B: faturalı sevk önce cariyi kilitler → pasifleştirme BEKLER; sevk + fatura işlenir (o an aktif), ardından cari pasif olur; kilitlenme (40P01) yok",
+    onRB.ok && rRB.ok && bekB && rPB.ok && x.durum === "kesin" && x.pasif === true, `${sonuc(rRB)} · bekledi ${bekB} · pasifleştirme ${sonuc(rPB)} · ${JSON.stringify(x)}`);
+  await fx("update cariler set pasif = false where id = 'c-mus'");
+  await cY2.end(); await cY3.end();
+  }
   // Faturasız sevk ve sonradan fatura yolları korunur; kanca faturasız sevke işlem grubu yazmaz.
   const S8 = await sv("ss-1", [["sk-1", 2]]);
   const h81 = H(S8, "sk-1");
