@@ -125,3 +125,35 @@ kapsam ölçüldü, sınırları §5.4'te.
 
 Bitiş listesinde kalır: K16 (M10 tabanı), S-3 kalan hedefli kontroller (5-K2 / 5-K3 gerçek A1, `fis_bag_coz` / `fis_iptal_rez`
 erişilebilirlik, O-B8), son adayda tek temiz kurulum + kabul koşuları + tam regresyon.
+
+## 6. Yerel kabul kaydı (18 Aralık, sürüm 1.744.956 — yalnız yerel)
+
+Kullanıcı (18 Aralık): "7a'nın ölçülen sunucu kapsamını yerelde kabul edildi olarak kaydet; aşağıdaki sınırları kabul dışında açık tut …".
+
+**Kabul edilen (yerel):** §5.1'deki M11 sunucu kapsamı — ayrı kapalı tablo, maskeli okuma, B6 doğrudan sunucu yazma reddi, sunucuda maaş
+tahakkuku, E1 önerisi, veri_sifirla, geri alma — 956 ekleriyle birlikte, ölçüldüğü kadarıyla (taze kur.sh, aşağıdaki tablo). Kabul canlı
+kurulumu, genel kullanımı ya da "7a tamamlandı"yı içermez. Aşağıdaki sınırlar kabulün DIŞINDA, açık.
+
+### 6.1 Kabul dışı tutulan sınırlar ve 956'da ölçülenler
+
+| Sınır (kullanıcı) | 956'da yapılan | Ölçüm (taze kur.sh) | Açık kalan |
+|---|---|---|---|
+| Aynı tarayıcıda ücret gören kullanıcıdan Depo / Sevk'e geçiş; bellek, cihaz kopyası, günlük yedek, bekleyen kayıt üzerinden ücret görünmesin; bekleyen yazma silinmeden sahibine bağlı kalsın | **Gerçek açık bulundu ve düzeltildi:** açık Tanımlar kopyası (`tanimlar:data`) "Tanımlar canlıda kalır" kuralıyla yeni kullanıcıya önceki kullanıcının maaş / ara ücret / işçilik değerleriyle kalıyordu. 049: görme özetinde U yoksa bu değerler atılır (`tanimUcretDegerleriniAt`). | `7a-ekran` S-1…S-4: bekleyen maaş yazması (17500, sunucuya ulaşmadı) → Depo ve Sevk aynı sekmede: ekranda ve uygulamanın okuduğu depoda (Tanımlar, günlük yedek, ürün) değer yok; canlı bekleyen demette değer yok; yazma sahibine park edildi, silinmedi, gönderilmedi (PATCH 0, DB 16000). Sahibi dönünce aynen geri geldi ve gönderildi (DB 17500, Tanımlar satırında maaş yok). | Park kaydı tarayıcının ham deposunda sahibin değerini taşır (uygulama göstermez, sahibe bağlı; tarayıcı araçlarıyla okunabilir — çevrimdışı kayıt defterinin doğası, seçim). Ölçüm test köprüsünde; gerçek Supabase ölçülmedi. |
+| Maliyet yazdırmada gizli ücret 0 sayılmasın; türetilmiş maliyet / kârdan ücret çıkarılamasın | **Gerçek açık bulundu ve düzeltildi:** `marjlaSatisFiyati` gizli (NaN) maliyeti 0'a çeviriyordu → yazdırmada "Toplam fiyat 0,00 ₺", kartta satış önerisi 0. Maliyet onayının **tutarı** (`ek.maliyetOnay.tamTL`, ücret + alıştan türetilir) maskelenmiyordu → M11 `mg_urun_maskele` ücret ya da alış görmeyene tutarı çıkarır ve işaretler; `m11_urun_ucret_koru` bu kullanıcının onay yazmasını korur (maskeli geri yazma tutarı korur, değiştirme / yeni onay 42501). 156 / 157: onay "gizli" durumu. | `7a-ekran` D-1f / D-1g: Depo'da onay kutusu "tutar gizli", 321,50 ve 0,00 yok, Maliyet OK kapalı; yazdırmada işçilik / tam maliyet / kâr / toplam "gizli". `7a.js` O-5b / O-5c, Y-16b…d. | Ücret görmeyen kullanıcının **yeni** üründe (INSERT) onay yazması engellenmez (sızıntı değil, yalnız yazma; seçim). |
+| Maaş fişi iptalinden sonra aynı ay / kişi tahakkuku; iptal yetkisi mevcut mali görme kurallarını korusun; yeniden denemeler çift aktif tahakkuk oluşturmasın; desteklenmeyen durumda açık ret | **Gerçek açık bulundu ve düzeltildi:** iptal edilmiş fişin istek kimliğiyle yeniden gönderim sessizce iptal fişi "yazıldı" diye dönüyordu; başka ay / kişinin istek kimliği o fişi döndürüyordu. `maas_tahakkuk_kes`: bu durumlarda açık ret **M7A06**; istemci (030 / 096 / 100) M7A06'da o ay / kişinin istek kimliğini bırakır, sonraki onay yeni kimlikle gider. İptal yolu değişmedi (`fis_iptal`: silme + mali görme). | `7a.js` Mİ-1…Mİ-10: depo / sevk / yalnız ücret gören iptal edemez; muhasebe fikstürde silme yetkisiz → iptal Yönetici'yle; fiş ve cari satırı iptal, anahtar boşa çıkar, durum "bekliyor"; eski kimlik → M7A06; yeni kimlik → yeni fiş, tutar sunucudan; yeniden denemeler ve iki cihazdan eşzamanlı deneme → tek aktif fiş; toplam 3 fiş (2 iptal + 1 aktif), 1 aktif cari satırı. | Muhasebe rolünün iptal edebilmesi rol yetkisine bağlı (fikstürde silme yok; yeni karar açılmadı). `fis_kes` doğrudan yolu maaşta M7A04 ile kapalı (955). |
+| Depo'da "Alış: 0.00 TRY" → "gizli"; DB'deki 100 değişmesin | 160 ürün kartı başlığı: alış / satış gizliyse "gizli"; kâr, stok değeri ve hammadde değeri gizli fiyattan hesaplanmaz. | `7a-ekran` D-1e: alış / satış / stok değeri "gizli", kâr satırı yok, DB 100 / 250. | — |
+| Cari kaydetme şartı mevcut mali yazma koşulu olarak kalsın; ücret görme otomatik verilmesin | Değişiklik yok (onay cari · kaydetme ister; ücret görme ayrı izin, kendiliğinden verilmez). | `7a.js` M-9 (955) ve Mİ grubu: onaylayan muhasebe ücret görmeden tutarı sunucudan yazar. | — |
+
+### 6.2 956 ölçümleri (yalnız ilgili testler)
+
+| Takım | Sonuç |
+|---|---|
+| `7a.js` (taze kur.sh) | **73/0** (955: 58/0; + O-5b/c, Y-16b…d, Mİ-1…10) |
+| `7a-ekran.js` (taze kur.sh) | **30/0** (955: 19/0; + D-1e/f/g, S-1…S-4) |
+| `m11-geri-al.sh` | **3/0** (M11 gövdeleri değişti; geri-al dosyası değişmedi) |
+| `dar-yetki.js` / `s3-yazicilar.js` | **18/0** / **44/0** (yeni işlev yok; gövde değişikliğinden sonra yeniden) |
+| birim | `birim-7a-ucret` (+ K grubu: kullanıcı geçişi, gizli onay, satış önerisi NaN) ve ilgili 16 birim temiz |
+| senaryolar (hedefli, 38) | 38 AYNI (maliyet / fiyat / ürün kartı / standart / işçilik / bekleyen / kullanıcı / oturum / Tanımlar) |
+
+Tam regresyon yapılmadı (son adayda). Bitiş listesinde kalır: K16, S-3 kalan kontroller (5-K2 / 5-K3 gerçek A1, `fis_bag_coz` /
+`fis_iptal_rez` erişilebilirlik, O-B8), son adayda tek temiz kurulum + kabul koşuları + tam regresyon, M11 canlı kurulumu (kapsam dışı).
