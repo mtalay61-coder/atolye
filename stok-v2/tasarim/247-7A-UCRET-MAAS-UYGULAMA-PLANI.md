@@ -198,3 +198,28 @@ sınırı olarak kaydet …". Yeni izin / kapsam açılmadı.
 | ekran / dar-yetki / s3 | yeniden koşulmadı — istemci ve işlev listesi değişmedi (yalnız tetikleyici gövdesi) |
 
 Tam regresyon yapılmadı (son adayda).
+
+## 8. 7a kabul dışı sınırlar — somut durum (18 Aralık, son aday 1.744.959 — yalnız yerel)
+
+Kullanıcı (18 Aralık): "'7a kabul dışı sınırlar' ifadesini somutlaştır: kullanıcı değişimi, maliyet çıktısı ve yeniden tahakkuk kontrolleri
+956'da tamamlandı. Kapananları yeniden engel listesine koyma; yalnız gerçekten açık maddeler kalsın."
+
+**Kapandı (engel listesinde DEĞİL):**
+
+| Madde | Kapanış | Kanıt |
+|---|---|---|
+| Aynı tarayıcıda kullanıcı değişimi (bellek, cihaz kopyası, günlük yedek, bekleyen kayıt) | 956 | `7a-ekran` S-1…S-4 (§6.1) |
+| Maliyet çıktısında gizli ücretin 0 sayılması; türetilmiş maliyet / kârdan ücret çıkarılması | 956 | `7a-ekran` D-1f / D-1g, `7a.js` O-5b / O-5c, Y-16b…d |
+| Maaş fişi iptalinden sonra yeniden tahakkuk; yeniden denemede çift aktif tahakkuk | 956 | `7a.js` Mİ-1…Mİ-10 |
+| Yeni ürün (INSERT) yolunda maliyet onayı | 957 | `7a.js` Y-16e / Y-16f (75/0) |
+| Ücret görmeyen kullanıcının kendi bekleyen yazmasının bilinmeyen görmeli parkta takılması (955 gerilemesi) | 959 | K22 157/0, 7a-ekran 30/0 (241 §10.11.2) |
+
+**Gerçekten açık olanlar:**
+
+| Madde | Türü | Ne gerekiyor |
+|---|---|---|
+| M11 gerçek Supabase'de (PostgREST, RLS, Realtime, gerçek JWT) | **gerçek Supabase'de doğrulanacak** | bütün 7a ölçümleri yerel PG + test köprüsünde; canlı kurulum ve orada ölçüm kapsam dışı (ayrı onay) |
+| Ham cihaz deposundaki sahipli park verisi | güvenlik sınırı (kayıtlı, §7.2) — pilot engeli DEĞİL (seçim) | şifreli saklama değildir; işletme önlemi kullanıcı kararı |
+| Muhasebe rolünün maaş fişini iptal edebilmesi | rol yetkisi ayarı (yeni karar açılmadı) | fikstürde muhasebe `silme` yetkisiz → iptal Yönetici'yle ölçüldü; pilotta muhasebe iptal etmeli ise rol şablonuna silme yetkisi verilir (kullanıcı ayarı, kod değil) |
+
+"7a tamamlandı" ya da "mali gizlilik tamamlandı / sağlandı" DENMEZ; kabul 956'daki ölçülmüş sunucu kapsamı + 957 / 959 eklemeleridir.

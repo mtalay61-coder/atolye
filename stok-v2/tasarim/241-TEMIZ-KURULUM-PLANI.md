@@ -738,12 +738,12 @@ karar kullanıcının. §10.9'daki kanıtlar ve kabuller aynen geçerli; bu tabl
 | E-1 | **kabul** (değişmedi) | — | düzeltme belgesi yazdırma yok | M9 canlı kurulumu |
 | E-2 | ölçüldü (değişmedi) | — | — | Realtime + eski istemci dışlama deneme projesinde |
 | E-3 | ölçüldü (değişmedi) | — | — | Supabase kurulum provası, O-4, sıfırlama |
-| E-4 / 7b-2 | B-1 / B-1b / B-1c düzeltildi ve ölçüldü; park **kabul** (944); 7b-3 dönüşüm koruması ölçüldü; **kesin kabul kapsamı aşağıda (§10.10.1) ilk kez sunuluyor** | ~~K16'nın M10'lu tabanda koşulması~~ **957: son M10 + M11 zincirinde 242/0** (§10.10.1); kalan: kullanıcının 7b-2 kesin kabul kararı | — | M7b2 / M7b2b canlı kurulumu |
-| E-5 / 7a | 943 + 955 M11 + **956 ölçülen sunucu kapsamı yerel kabul** (247 §6) | son adayda tek temiz kurulumda 7a / 7a-ekran yeniden; 247 §6.1 açık sınırlar (957: yeni ürün onay yolu kapatıldı, park verisi güvenlik sınırı olarak kaydedildi — 247 §7) | — | M11 canlı kurulumu |
+| E-4 / 7b-2 | **7b-2 yerel KABUL (18 Aralık, §10.11.1)** — §10.10.1 kapsamı + K16 242/0 (957, son M10 + M11 zinciri) + tamamlanan ekran ölçümleri; park **kabul** (944) | — (son adayda yeniden koşu, §10.11) | — | M7b2 / M7b2b canlı kurulumu (gerçek Supabase'de doğrulanacak) |
+| E-5 / 7a | 943 + 955 M11 + **956 ölçülen sunucu kapsamı yerel kabul** (247 §6); 956: kullanıcı değişimi, maliyet çıktısı, yeniden tahakkuk TAMAMLANDI; 957: yeni ürün onay yolu kapatıldı; 959: ücret görmeyenin park dönüşü düzeltildi (§10.11.2) | — (son adayda 7a / 7a-ekran yeniden, §10.11) | ham cihaz deposundaki park verisi (güvenlik sınırı, 247 §7.2 — şifreli saklama değil); muhasebe rolünün maaş fişini iptal edebilmesi rol yetkisine bağlı (247 §8) | M11 canlı kurulumu (gerçek Supabase'de doğrulanacak) |
 | E-6 | **kabul** (944) | — | — | "7-0b açılabilir" kararı |
 | E-7 / S-3 | 5-K1 **kabul**, M4-5b **kabul**, eski_faturalar kapatıldı | §10.10.3'te "engel" işaretli olanlar | §10.10.3'te "engel değil" işaretli olanlar | M4-5b / eski_faturalar canlı |
 | E-8 | birleşik zincir **kabul**; **D1 sipariş → üretim KABUL** (17 Aralık, 246 §11.6: M10 + 953 / 954, ölçülmüş kapsamla) | — | ürün kartı yazma düğmeleri yetkisize gizlenmiyor (sunucu KR040 reddeder) | M10 canlı kurulumu |
-| E-9 | dilim 6 **kabul**; 7b-3 ölçüldü | 7b-3 kabul kararı (kullanıcı); açıkları: görmeyenin teklif durumu değiştirmesi, `teklif:data` park, "Cari kartları" bekleyen nedeni | dilim 6 ölçülmeyen yollar (kas_yaz, fis_bag_coz, stk_renk_tasi, M10 planla / geri al izi — `uretim` / `siparis_kalemleri` iz tetikleyicisi var, işlem başına tek iz ölçülmedi): son kabul koşusunda tek satır sayımıyla bakılır; S-1, iz okuma ekranı yok | M7b3 / M7b4 canlı |
+| E-9 | dilim 6 **kabul**; **7b-3 yerel KABUL (18 Aralık, §10.11.1)** — K19 / K20 / K22'de doğrulanan kapsamla | — | kabul dışı (§10.11.1): görmeyenin teklif durumunu değiştirememesi (işlev sınırı, yeni izin açılmadı); "Cari kartları" bekleyen yazmasının NEDENİ (kayıp / başkasına gönderim yok, ölçüldü) | dilim 6 ölçülmeyen yollar (kas_yaz, fis_bag_coz, stk_renk_tasi, M10 planla / geri al izi — `uretim` / `siparis_kalemleri` iz tetikleyicisi var, işlem başına tek iz ölçülmedi): son kabul koşusunda tek satır sayımıyla bakılır; S-1, iz okuma ekranı yok | M7b3 / M7b4 canlı |
 | E-10 | ölçüldü (değişmedi) | — | — | — |
 | Son | — | **son aday** (§10.10.4): tek temiz kurulum + kabul koşuları + tam regresyon | — | "kurulum kabul edildi" kararı |
 
@@ -775,7 +775,9 @@ Model 2 ücret / hakediş tabloları zaten kapalı doğdu (değişmez). 943 yaln
   (4) ekran ölçümü (personel, kâr-zarar, Tanımlar, ürün kartı ücret sütunu, reçete şablonu). Model 1 teslim tahakkuku D1'de kapalı (X-8).
 - **Karar verildi (17 Aralık):** pilot yalnız Yönetici ile sınırlı değil → 7a pilot öncesi. **955'te (1)–(4) yerelde uygulandı ve ölçüldü**
   (247 §5: M11, 1.744.955; 7a.js 58/0, 7a-ekran 19/0). Bu bölümün "Bugünkü durum" paragrafı 955 öncesini anlatır. **956 (18 Aralık):**
-  ölçülen sunucu kapsamı yerel kabul edildi (247 §6; 7a.js 73/0, 7a-ekran 30/0). Kalan: son adayda yeniden koşu; 247 §6.1'deki kabul dışı sınırlar.
+  ölçülen sunucu kapsamı yerel kabul edildi (247 §6; 7a.js 73/0, 7a-ekran 30/0). Kalan: son adayda yeniden koşu (§10.11). Kabul dışı sınırların somut hâli 247 §8: kullanıcı değişimi, maliyet çıktısı,
+  yeniden tahakkuk 956'da, yeni ürün onayı 957'de, park dönüşü 959'da kapandı; açık kalan yalnız gerçek Supabase doğrulaması, park verisinin
+  ham depo sınırı (kayıtlı güvenlik sınırı) ve muhasebe iptalinin rol yetkisine bağlılığı.
 
 #### 10.10.3 S-3 kalanları — sınıflama
 
@@ -793,13 +795,53 @@ Model 2 ücret / hakediş tabloları zaten kapalı doğdu (değişmez). 943 yaln
 #### 10.10.4 Son aday — sıra (yeni özellik yok; kapanmış takımlar yalnız bu tek koşuda)
 
 1. Yukarıdaki yerel engeller: ~~7b-2 için K16 M10'lu tabanda~~ (957: 242/0); ~~S-3 5-K2~~ ve ~~`fis_bag_coz` / `fis_iptal_rez`~~ (957: ölçüldü /
-   sınıflandı); ~~5-K3 pasif cari ürün açığı~~ (957'de bulundu; 958'de düzeltildi ve ölçüldü — §10.10.3); 7a kararı verildi, iş 955–957; 7b-3 kabul kararı.
+   sınıflandı); ~~5-K3 pasif cari ürün açığı~~ (958 düzeltildi; **yerel kabul 18 Aralık**); ~~7a~~ (956 kabul + 957 + 959); ~~7b-2 / 7b-3 kabul kararı~~ (**18 Aralık yerel kabul**, §10.11.1). Kalan: §10.11'deki son aday koşusu.
 2. Son aday sürümü belirlenir (sürüm artırılır, `surum.json` / main / yayın YOK).
 3. **Tek temiz kurulum** (taze `kur.sh`) üstünde **kabul koşuları**: sina, dar-yetki, k208, s3-yazicilar, eski-faturalar, e1-kapanis, f8, a5,
    e8-birlesik, siparis-uretim, su-ekran, su-uctan-uca, satinalma-planla, K16–K24, birleşik a1–a4 + a4o / a4d / a4s3 (O-B8 izlenir),
    dilim 6 iz sayımı (M10 dahil).
 4. **Tam regresyon** (`./yap.sh` + `test/kosu.sh`).
 5. Sonuç tek tabloda sunulur; "kurulum kabul edildi" kararı kullanıcının. Canlı / main / yayın / proje kurulumu / silme bu adımlarda YOK.
+
+### 10.11 Son aday (18 Aralık, istemci 1.744.959; YALNIZ YEREL — canlı / main / yayın / proje kurulumu / silme YOK)
+
+Kullanıcı (18 Aralık): "958'in pasif cari düzeltmesini yerelde kabul edildi olarak kaydet. Ayrıca: 7b-2'yi son K16 ve tamamlanan ekran
+ölçümleriyle, 7b-3'ü K19/K20/K22'de doğrulanan kapsamıyla yerelde kabul edildi olarak kaydet. Genel mali gizlilik veya gerçek Supabase kurulumu
+kabulü verme. '7a kabul dışı sınırlar' ifadesini somutlaştır … Kapananları yeniden engel listesine koyma; yalnız gerçekten açık maddeler kalsın.
+Son aday koşusuna geç …"
+
+#### 10.11.1 Yerel kabul kayıtları (kullanıcı kararı; yalnız ölçülen kapsam)
+
+| Kalem | Kabul kapsamı (ölçülmüş) | Kabul dışı |
+|---|---|---|
+| 958 pasif cari (5-K3) | M8 ortak hesap yolu cari varlığı (M2814) ve pasifliği (M2815) denetler; önizleme, sonradan satış / alış faturası, alış onayı, faturalı sevk; önizlemeden sonra pasifleştirme ve eşzamanlı pasifleştirme kilit altında yakalanır; retten sonra irsaliye / stok / fatura / cari tabloları aynı; aktif caride aynı yollar çalışır; eski belgeler okunur (`f8.js` 96/0, `m8-geri-al.sh` 3/0 — §10.10.3) | M9 düzeltme belgesi yolunda pasif carinin eski faturasının düzeltmesi (ölçülmedi); gerçek Supabase |
+| 7b-2 | §10.10.1: M7b2 + M7b2b sunucu, K16 **242/0** (957, son M10 + M11 zinciri), K17 84/0, K20 fiyatsız 55/0 + teklif-fatura 89/0, K21 40/0, K24 46/0, park K18 (944 kabul), satinalma-planla 119/0 | teklif / fatura görme (7b-3 — ayrı satır), maliyet / indirim / kâr (7c), maaş (7a), canlı. "Sipariş fiyatı gizli" / "Sipariş yazma koruması hazır" DENMEZ |
+| 7b-3 | M7b3 sunucu: `teklif_oku` maskeli okuma, arşiv / çöp maskesi, `lst_yaz` var olan kayıt koruması, `teklif_siparise_cevir` (fiyat sunucudaki kaynak belgeden, eksik fiyat KR170, bayat KR169, yeniden gönderimde tek sipariş) — K19 **95/0**; istemci liste / kart / PDF / yerel kopya / dönüşüm / bayat / fiyatsız / yanıt kaybı — K20 **89/0**; fatura ekranı, çöp ekranı, kullanıcı / yetki değişiminde `teklif:data` / `fatura:data`, fatura / teklif bekleyen yazmasının sahibine park edilip sahibinin oturumuyla gönderilmesi — K22 **157/0** (959 düzeltmesiyle; §10.11.2) | görmeyenin teklif durumunu değiştirememesi (işlev sınırı; yeni izin ailesi açılmadı — engel değil, seçim); "Cari kartları" bekleyen yazmasının NEDENİ ölçülmedi (veri kaybı ve başka kullanıcıya gönderim YOK — a4de S, K22 F); canlı. "Teklif / fatura gizli" DENMEZ |
+
+Genel mali gizlilik kabulü VERİLMEDİ ("mali gizlilik tamamlandı / sağlandı" denmez); gerçek Supabase kurulumu kabulü VERİLMEDİ.
+
+#### 10.11.2 Son aday öncesi bulunan ve düzeltilen hata (959)
+
+Son aday ön denemesinde (taze `kur.sh` tabanı `tk_son`) K22 **150/7**: F fatura/kes, fatura/kayıp, teklif/kes — ücret görmeyen tg'nin
+(cari + alış + satış) kendi bekleyen teklif / fatura yazması parkta takılı kaldı, gönderilmedi (veri düşmedi). Kök neden: 955'te bilinmeyen
+görmeli mali parkın varsayılan adı `~CAS` → `~CASU` oldu; tg dönüşünde mali etiket önceki kullanıcınındı (görmesi "?"), park `k22tg~CASU`
+açıldı, `maliParkGeriKonurMu("CASU","CAS")` hiç tutmadı. 948'deki son K22 157/0 idi; 955 / 956'da K22 koşulmamıştı (gerileme o turlarda
+yakalanmadı). Düzeltme (049, 1.744.959): bilinmeyen görmede "U" yalnız park içeriğinde ücret DEĞERİ varsa (Tanımlar maaş / ara proses
+ücreti / şablon işçiliği; ürün / çöp kopyasında proses ücretleri) ya da içerik ölçülemezse istenir; C/A/S şartı değişmedi (temkinli yön
+gevşemedi). Ölçüm: K22 **157/0**, 7a-ekran **30/0** (S-1…S-4 ücretli park sahibine döner), K20 **89/0**, birim 155 dosya temiz
+(+ `birim-bekleyen-sahip` U10, `birim-mali-gizlilik` 959 satırları).
+
+Sınama düzeneği düzeltmesi (ürün değil): 957 dış istek kapısı (`test/ortak.js`) `requestfailed` olayını her hata kodunda sızıntı sayıyordu;
+K20 / K22'nin bilinçli ağ kesmeleri (route abort → ERR_CONNECTION_RESET, çevrimdışı → ERR_INTERNET_DISCONNECTED) rc=3 veriyordu. Artık
+yalnız vekil engeli (ERR_PROXY_CONNECTION_FAILED / ERR_TUNNEL_CONNECTION_FAILED) sızıntı sayılır; K20 / K22 rc=0.
+
+`m9-geri-al.sh` güncel bağımlılık sırasıyla yeniden yazıldı (M7b4 / M11, `m8-geri-al.sh` ile aynı desen): taban M9 / M7b4 / M11 hariç,
+geri alma M11 → M7b4 → M9, yeniden kurma M9 → M7b4 → eski_faturalar kapatma → M11; karşılaştırmada `islem_izi` (M7b4 geri-alı bilerek
+korur) dışarıda. Geliştirme koşusu **3/0** (son adayda yeniden).
+
+#### 10.11.3 Son aday koşusu — sonuç
+
+(koşu sonunda doldurulur)
 
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
