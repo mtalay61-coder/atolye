@@ -14,7 +14,10 @@ mali gizliliğin tamamı için kabul DEĞİLDİR.
 - **Dokunulmayacak projeler** (hiçbirinde komut çalıştırılmaz, hiçbiri silinmez):
   - `mqdgucoomgqcvhvgixbl` — canlı (kur.sh supabase kipi bu kimliği adlarda görürse bağlanmadan durur);
   - `drtmnovafswzcmpacubl` — G-25 deneme projesi (kur.sh bu kimliği TANIMAZ; korumayı P-0a elle denetimi ve P-0b "boş mu" sağlar);
-  - B4 yalıtılmış deneme projesi (kimliği depoda yok; kullanıcıdan alınıp yasak listeye eklenir).
+  - B4 yalıtılmış deneme projesi: **kimliği DOĞRULANAMADI** (18 Aralık; bütün uzak dallar ve git geçmişi `<20 harf>.supabase.co` için
+    tarandı → yalnız canlı ve G-25 kimliği var; `27-b4-deneme` kimliği ortamdan alır, `PAKET-B4-YALITILMIS-DENEME.md` "hiçbir adım
+    uygulanmadı" der; B4 projesinin açıldığına dair kayıt da yok). Kimlik UYDURULMAZ; pilot ref'i canlı ve G-25'ten farklı olmalı, B4
+    ile çakışmadığı kullanıcı beyanıyla kaydedilir.
 - Pilotta gerçek firma verisi yok. Main'e firma kodu / adres eklenmez; yayın yok; silme yok (gereken olursa ayrı onay).
 - Paket SABİTTİR: pilot sırasında kaynak değişmez. Pilotta bir adım düşerse yarım projeye elle yama yapılmaz — sorun yerelde yeniden
   üretilir, düzeltme yeni sürümle pakete girer, pilot projesi kullanıcı kararıyla yeniden açılır.
@@ -40,14 +43,26 @@ mali gizliliğin tamamı için kabul DEĞİLDİR.
 | **P-1** paket doğrulama | Kullanıcı makinesi (git, bash, psql 16+, perl, awk, sha256sum) | boş klasöre `git archive 42d8725b \| tar -x`; sonra `ONCEKI=bc4b4b86 test/temiz-kurulum/paket-manifest.sh 42d8725b atolye-erp-v1.744.959.html` | çıktı `PAKET-MANIFEST-1.744.959.txt`'nin "## 1"den sonrasıyla `diff` → fark 0 | herhangi fark |
 | **P-2** kurulum | Kullanıcı makinesi, P-1 klasöründe | `KUR_KIP=supabase YONETICI_EPOSTA=<pilot yöneticisi> PGHOST=<oturum havuzu ya da doğrudan bağlantı adresi> PGPORT=5432 PGUSER=<postgres.<ref> ya da postgres> PGSSLMODE=require stok-v2/temiz-kurulum/kur.sh postgres` → `KUR` yazılır; parolayı psql sorar. Çıktının tamamı `p2-kur-cikti.txt`'ye | 107 adım ✓; §6 özeti §1'deki beklenen özetle birebir (parmak izi dahil) | kur.sh'ın herhangi DUR satırı; özet farkı |
 | **P-3** hak envanteri | Kullanıcı makinesi | `psql -X -At -v ON_ERROR_STOP=1 -f stok-v2/pilot/p2-hak-envanteri-salt-okur.sql > p2-gercek.txt` ; `diff stok-v2/pilot/p2-hak-beklenen-1.744.959.txt p2-gercek.txt` | fark 0 hedef. Yalnız `varsayilan\|` satırlarında fark olabilir (Supabase'in varsayılan kayıtları yerel taklitten farklı olabilir) — yine de her satır ayrı karar, kendiliğinden kabul yok | `islev` / `iliski` / `dizi` / `sutun` / `politika` / `sema` / `yayin` / `ozet` satırında herhangi fark |
-| **P-4** Edge Function | Kullanıcı: panel | manifest §3'teki dosyalar ve sha256'ları. **Bu paketle ENGELLİ (§6 B-1, yerelde ölçüldü):** kullanıcı işlevi `service_role` ile `tanimlar.veri` okur; pakette `service_role`'ün `tanimlar` hakkı yok. Gün sonu / site bildirimi işlevlerinin okuduğu `gun_sonu_gonderim`, `site_talepleri` tabloları pakette yok. `pg_cron` işleri kurulmaz. Karar verilene kadar P-4 ATLANIR; kullanıcılar P-6'daki panel yoluyla açılır | — | — |
+| **P-4** Edge Function | — | **KARAR (kullanıcı, 18 Aralık): pilotta Edge Function KURULMAZ; `service_role`'e geniş hak VERİLMEZ** (§6 B-1 seçenek a). Gün sonu ve site bildirimi devre dışı: işlev yüklenmez, `pg_cron` işi kurulmaz, Ayarlar'da gün sonu / site bildirimi açılmaz. Önceki durum: **bu paketle ENGELLİ (§6 B-1, yerelde ölçüldü):** kullanıcı işlevi `service_role` ile `tanimlar.veri` okur; pakette `service_role`'ün `tanimlar` hakkı yok. Gün sonu / site bildirimi işlevlerinin okuduğu `gun_sonu_gonderim`, `site_talepleri` tabloları pakette yok. `pg_cron` işleri kurulmaz. P-4 ATLANIR; kullanıcılar P-6'daki panel yoluyla açılır | panelde Edge Functions listesi boş | herhangi işlev yüklü |
 | **P-5** pilot istemci | Kullanıcı makinesi | `atolye-erp-v1.744.959.html` (sha256 §1) + korumalı yerel sunucu (G-25 `korumali-sunucu.js` deseninin pilot kimliği parametreli eşleniği — **yazılacak**, yerelde sınanır): yalnız 127.0.0.1, sabit HTML sha'sı, CSP yalnız pilot ref + esm.sh, gizli anahtar ve yasak ref'ler reddedilir | sunucunun kendi denetim çıktısı; tarayıcıda yasak projeye istek ağa çıkmaz | sha farkı, CSP dışı istek |
-| **P-6** kullanıcılar | Kullanıcı: panel Authentication (kayıt / signup KAPALI; kullanıcı panelden e-posta + parola ile açılır) + uygulamada Yönetici'nin Tanımlar kullanıcı listesine kaydı (Edge Function'sız yol; bu yolun gerçek projede çalıştığı ÖLÇÜLMEDİ) | ilk Yönetici = `YONETICI_EPOSTA` (kur.sh Tanımlar'a yazar); dar kullanıcılar: ücret görmeyen, alış / satış görmeyen, planlama, depo (dar-yetki ve K16 rollerinin eşleniği) | her kullanıcı giriş yapar; rolü ekranda doğru | giriş ya da rol çözümü tutmaz |
+| **P-6** kullanıcılar | Kullanıcı: (1) panel Authentication → kullanıcıyı e-posta + parola ile açar (kayıt / signup KAPALI); (2) SQL Editor'de `stok-v2/pilot/p6-kullanici-ekle.sql` (dört değer doldurulur; hesap yoksa / e-posta ya da kullanıcı adı yinelenirse / rol geçersizse DUR; yetkiler boş eklenir); (3) Yönetici uygulamada Tanımlar › Kullanıcılar'dan yetkileri verir. Uygulamadaki "Kullanıcı ekle / sil / şifre değiştir" `kullanici` işlevine bağlı → pilotta KULLANILMAZ (ekle "EKLENMEDİ" der, sil kaydı bırakır); parola ve hesap kapatma panelden. Yerelde ölçüldü (taklit `auth.users`); gerçek projede ÖLÇÜLMEDİ | ilk Yönetici = `YONETICI_EPOSTA` (kur.sh Tanımlar'a yazar); dar kullanıcılar: ücret görmeyen, alış / satış görmeyen, planlama, depo (dar-yetki ve K16 rollerinin eşleniği) | her kullanıcı giriş yapar; rolü ekranda doğru | giriş ya da rol çözümü tutmaz |
 | **P-7** önkoşul kontrolleri | §3 | §3 | §3 | §3 |
 
 Bağlantı seçimi: kur.sh çok deyimli dosyaları `psql -f` ile gönderir. İşlem havuzu (6543) kullanılmaz; oturum havuzu (5432) ya da
 doğrudan bağlantı (seçim — Supabase'de ölçülmedi). Oturum havuzunda kullanıcı adı `postgres.<ref>` olduğundan kur.sh'ın eski canlı
 kimliği denetimi kullanıcı adında da çalışır.
+
+### 2.1 Edge Function'sız çalışma — yerel ölçüm (18 Aralık; kanıt uygulama dalında `test/inceleme/ef-yok-sonuc.txt`)
+
+- Ekran takımları gerçek PG üzerinde, bütün `/functions/v1/*` istekleri 404 iken: su-uctan-uca 22/0, 7a-ekran 30/0, f8-ekran 27/0.
+  Sayılan tek işlev isteği açılıştaki otomatik kur (`functions/kur`, 404, sessiz). `kullanici`, `eposta`, `gun-sonu`, `site-bildirim`
+  hiç çağrılmadı. Giriş `auth/v1`, ERP okuma / yazmaları `rest/v1` — Edge Function kullanmaz (kod taraması: işlev çağıran 5 yer).
+- p6 SQL'i: hesap yok → DUR; var → EKLENDİ; tekrar → DUR. Yönetici JWT'siyle yetki verme yazıldı, etkin yetki doğru; kullanıcının kendine
+  yetki yazması `tanimlar_kullanici_koruma` ile reddedildi.
+- **Pilotta çalışmayanlar (bilinçli):** e-posta gönderimi (fiş / mutabakat / gün sonu e-postası — PDF indirme ve yazdırma yerel çalışır),
+  otomatik kur (kur elle girilir: kur rozeti), gün sonu sunucu gönderimi, site bildirimi, uygulama içinden kullanıcı ekle / sil / parola.
+  Pilotta Tanımlar listesinden kullanıcı çıkarma yolu YOK (uygulama silmesi işlevsiz kaydı bırakır) — gerekirse ayrı SQL şablonu ve karar.
+- **ÖLÇÜLMEDİ:** gerçek GoTrue girişi (yerelde Supabase yığını yok; takımlar sahte oturumla açılır) → K-1 açık kalır.
 
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
@@ -71,7 +86,7 @@ fark kanıtı (çıktı + taban dökümü) saklanır, temiz geçiş çözüm say
 
 1. P-5 korumalı pilot sunucusu (G-25 deseni, ref parametreli, yasak ref listesi: canlı + G-25 + B4).
 2. K-3 yetkisiz erişim betiği (curl; yalnız publishable anahtar) ve K-4 abonelik betiği — yerel HTTPS düzeneğinde sınanır.
-3. B4 deneme projesinin kimliği kullanıcıdan alınıp §0 yasak listesine eklenir.
+3. Pilot projesinin URL'si kullanıcıdan alınır; P-0a'da ref canlı ve G-25'ten farklı mı karşılaştırılır (B4 kimliği doğrulanamadı, §0).
 
 ## 6. Bulgu ve açık riskler
 
@@ -81,7 +96,8 @@ fark kanıtı (çıktı + taban dökümü) saklanır, temiz geçiş çözüm say
 ile bu tabloları okur → bu paketle kullanıcı açma işlevi büyük olasılıkla "Tanımlar okunamadı" ile döner; gün sonu ve site bildirimi
 kurulamaz. Gerçek Supabase'in `service_role` hakları yerel taklitten farklıysa P-3'te görünür (ölçülmedi). **Karar gerekir (yeni kapsam,
 bu turda açılmadı):** (a) pilotta Edge Function'sız kalmak (P-6 panel yolu), (b) `service_role`'e yalnız gereken tablo / sütunlarda
-okuma hakkı veren ayrı paket, (c) işlevleri tanımlayıcı haklı dar RPC'lere bağlamak. Karar verilip yerelde sınanmadan P-4 yapılmaz.
+okuma hakkı veren ayrı paket, (c) işlevleri tanımlayıcı haklı dar RPC'lere bağlamak. **Pilot için (a) seçildi (kullanıcı, 18 Aralık);**
+(b) / (c) pilot sonrasına; karar verilip yerelde sınanmadan Edge Function kurulmaz.
 
 **Açık riskler (ölçülmedi):**
 

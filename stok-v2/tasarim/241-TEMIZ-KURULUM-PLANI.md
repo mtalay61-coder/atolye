@@ -911,6 +911,9 @@ DEĞİLDİR.
   pilot kabulünün önkoşulu (248 §3). Yerelde ölçülen engel: Edge Function'ların `service_role` ile okuduğu tablolarda pakette hak yok /
   tablo yok (248 §6 B-1) — karar bekliyor.
 - **O-B8:** açık gözlem; yeniden oluşursa fark kanıtı saklanır.
+- **Pilot kararı (kullanıcı, 18 Aralık):** Edge Function kurulmaz, `service_role`'e geniş hak verilmez; gün sonu ve site bildirimi kapalı;
+  kullanıcılar panel + `stok-v2/pilot/p6-kullanici-ekle.sql` ile açılır. Yerelde işlevler 404 iken su-uctan-uca / 7a-ekran / f8-ekran
+  geçti (yalnız otomatik kur çağrısı, sessiz). Gerçek GoTrue girişi ölçülmedi (248 K-1). B4 kimliği depoda yok → doğrulanamadı.
 
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
