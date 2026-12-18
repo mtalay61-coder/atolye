@@ -1,0 +1,19 @@
+P-6 dar kullanıcı sınaması — taban k25s_taze + P-5a, 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+  ✓ 0 taban: P-5a uygulanmış
+  ✓ 1 onaysız → rc=3, 'onay verilmedi', veri aynı
+  ✓ 2 kadi yok → rc=3, 'kadi verilmedi', veri aynı
+  ✓ 3 kadi ASCII değil → rc=3, 'yalnız küçük ASCII', veri aynı
+  ✓ 4 rol Yönetici → rc=3, 'rol yalnız Personel ya da', veri aynı
+  ✓ 5 hesap yok → rc=3, 'hesabı yok ya da onaysız (bulunan 0)', veri aynı
+  ✓ 6 hesap onaysız → rc=3, 'hesabı yok ya da onaysız (bulunan 0)', veri aynı
+  ✓ 7 DENE → rc=3, 'DENE — denetimler geçti', veri aynı
+  ✓ 7 DENE içinde TEMİZ
+  ✓ 8 UYGULA rc=0
+  ✓ 8 liste = önceki + yalnız yeni öğe; öğe biçimi p6-kullanici-ekle ile aynı
+    değişen sayaçlar: tekil.stk_olcu tekil.stk_renk tekil.tanimlar
+  ✓ 8 sayaç: yalnız tanimlar/stk_renk/stk_olcu
+  ✓ 9 aynı kadi yeniden → rc=3, 'listede zaten var', veri aynı
+  ✓ 10 ikinci kullanıcı (rol Kullanıcı) → liste 3
+  ✓ 11 yan etkili tetikleyici → rc=3, 'tanimlar dışındaki veri değişti', veri aynı
+  ✓ 12 büyük harf yinelenen kadi → rc=3, 'listede zaten var', veri aynı
+SONUÇ: TEMİZ
