@@ -841,7 +841,57 @@ korur) dışarıda. Geliştirme koşusu **3/0** (son adayda yeniden).
 
 #### 10.11.3 Son aday koşusu — sonuç
 
-(koşu sonunda doldurulur)
+Aday: uygulama dalı `claude/model2-yerel` `bc4b4b86` (1.744.959). Koşu boyunca kaynak ve test paketi değişmedi: önce / sonra
+listesinde HEAD aynı, değişen izlenen dosyaların tamamı çıktı (`cikti/`, `-sonuc.txt`). Koşu sonrası düzeltmeler ayrı commit:
+`42d8725b` (aşağıda "koşu sonrası"). Özet dosyası: uygulama dalında `test/temiz-kurulum/cikti/son-aday-959.txt`.
+
+Taban: tek temiz kurulum `tk_son` (kur.sh 107 adım rc=0; işlev parmak izi `7c26f4b1f160d026a42181b4c8f5e391`, 649 işlev;
+sema-kaynak 1448 AYNI / kısıt farkı 0). Şablon destekli takımlar bunun kopyalarında; sina, dar-yetki, k208, satinalma-planla,
+K16, K20-e4, K21-coklu, K23, K24, e8-ekran, e8-acilis-ekran kendi `kur.sh`'larını aynı dondurulmuş zincirden kurar. K17 / K18
+belgelenmiş tabanları `den210y_m7g` üstünde. Model 2 takımları `birlesik-sablon.sh` ile kurulan ayrı şablonda (şema md5
+`tk_birlesik_m70a` ile aynı; korunan taban yeniden kurulmadı).
+
+| Kalem | Sonuç | Durum |
+|---|---|---|
+| Temiz kurulum + sema-kaynak | 107 adım rc=0 · 1448 AYNI / 0 | geçti |
+| f8 (958 pasif cari dahil) | 96 / 0 | geçti |
+| a5 · e1 · e1-kapanis · eski-faturalar | 73/0 · 43/0 · 16/0 · 15/0 | geçti |
+| s3-yazicilar · siparis-uretim · 7a | 44/0 · 50/0 · 75/0 | geçti |
+| sina · dar-yetki · k208 · satinalma-planla | 45/0 · 18/0 · 7/0 · 119/0 | geçti |
+| e8-zincir · e8-birlesik | 13/0 · 23/0 | geçti |
+| K16 (7b-2, son M10 + M11 zinciri) | 242 / 0 · görmeyen rolün değiştirdiği fiyat 0 | geçti |
+| K19 · K20 · K22 (7b-3) | 95/0 · 89/0 · 157/0 | geçti |
+| K21 (yüzey dahil) · K21-coklu · K20-e4 · K23 · K24 | 105/0 · 40/0 · 55/0 · 44/0 · 46/0 | geçti |
+| K17 · K18 aynı / farklı / kapalı / kayıp | 84/0 · 30/0 · 22/0 · 23/0 · 19/0 | geçti |
+| Ekran: e1 · f8 · a5 · e8 · e8-açılış · su · su-uçtan-uca · 7a | 24/0 · 27/0 · 17/0 · 10/0 · 12/0 · 10/0 · 22/0 · 30/0 | geçti |
+| m8-geri-al · m9-geri-al (güncel sıra) · m11-geri-al · a6-karsilastir | 3/0 · 3/0 · 3/0 · 5/0 | geçti |
+| a1 M2+M3+M4 · a1 M2 · a1 M1 | 184/0/2⚠ · 184/0/2⚠ · 182/0/2⚠ | geçti (⚠ önceden belgelenmiş sınırlar) |
+| a2 M3M4 · a2 Ş · a3 · a4 · a4K · a4h · a4d · a4s3 | 88/0/1⚠ · 20/0 · 260/0 · 119/0 · 5/0 · 95/0 · 95/0 · 141/0 | geçti |
+| a4o (O-B8) | 85 / 0 — O-B8 bu koşuda düşmedi | geçti; kök neden çözümü DEĞİL, karar kullanıcıda |
+| a5-geri-al | koşuda kaldı (betik M10 öncesinden kalmıştı) → koşu sonrası düzeltildi → 4 / 0 | geçti (düzeltmeyle) |
+| yap.sh | rc=0, denetimler temiz (koşu sonrası da) | geçti |
+| kosu.sh tam regresyon | ilk koşu rc=1 (yalnız birim kaydı) → yeniden rc=0, 285 / 285 AYNI | geçti (düzeltmeyle) |
+| M10 planla / geri al izinin işlem başına tek satır olması | İ-1 yalnız ≥ 1 bakar (koşuda 4 satır) | ölçülmedi |
+| M5 / M8 / M9 / M10 / M11 / M7b* gerçek kurulumu | — | gerçek Supabase'de doğrulanacak |
+| Supabase varsayılan haklarının işlev yetkilerine etkisi (service_role) | yerelde 16 + M10 yeniden kurulumuyla görüldü, düzeltildi | gerçek Supabase'de doğrulanacak |
+| Realtime · gerçek JWT / PostgREST | — | gerçek Supabase'de doğrulanacak |
+
+Geçersiz sayılan koşular (kanıtlar ayrıldı, sonuca katılmadı): ilk `tk_son` kurulumu takımların beklediğinden farklı yönetici
+e-postasıyla yapıldı (H-0'da 42501; 8 koşu atıldı, kurulum yinelendi); e8-ekran / e8-acilis-ekran şablon kipinde koşturuldu
+(kendi varsayılan taze kurulum kiplerinde 10/0, 12/0).
+
+Koşu sonrası ayrılan ve düzeltilenler (yalnız etkilenen koşular yinelendi):
+1. `kosu.sh` rc=1: `birim-7a-ucret.js` listede yoktu ("ATLANDI"); 285 senaryo zaten AYNI. Kaydedildi, tam regresyon yeniden rc=0.
+2. `a5-geri-al.sh` M10 öncesinden kalmıştı ("M10 önkoşulu eksik"). Sıra: geri al M11 → M7b4 → M10 → M9 → M8 → M5; yeniden kur
+   M5 → M8 → M9 → M10 → M7b4 → eski_faturalar → M11; `islem_izi` karşılaştırma dışı.
+3. Bu betik gerçek bir kurulum farkı buldu: 16'nın varsayılan hakları yürürlükteyken M10 yeniden kurulunca 9 işleve `service_role`
+   ALL düşüyordu (taze kurulumda düşmüyordu). M10'a açık `service_role` revoke eklendi; taze kurulum şeması değişmedi (md5
+   `b4d1c3e2…` aynı), a5-geri-al 4 / 0. Sonra `yap.sh` yeniden temiz.
+
+Not: `kosu.sh` proje tasarımı gereği `/tmp/yeni-*` dosyaları yazar (karşılaştırma çıktıları).
+
+Bu tablo yerel bir aday koşusudur; genel kullanım, canlıya hazırlık, mali gizliliğin tamamı ya da gerçek Supabase kurulumu kabulü
+DEĞİLDİR.
 
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
