@@ -18,6 +18,8 @@ görmez; her adımı kullanıcı çalıştırır ya da açıkça onaylar. Sıfı
 
 ## A. Deneme Supabase projesi (E-2 / B-13) — onay A1…A4
 
+> **18 Aralık:** Bu bölüm 1.744.959 paketi (`42d8725b`) için `248-PILOT-SUPABASE-KURULUM-PLANI.md` ile somutlaştırıldı; pilot adımları ve doğrulamaları orada.
+
 Amaç: yerelde taklitle ölçülen Realtime, eski istemci dışlama (sürüm kapısı, Z-2 / Z-4) ve kurulum sırasının GERÇEK Supabase'de ölçümü.
 Gerçek firma verisi girmez.
 

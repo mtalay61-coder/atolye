@@ -893,6 +893,25 @@ Not: `kosu.sh` proje tasarımı gereği `/tmp/yeni-*` dosyaları yazar (karşıl
 Bu tablo yerel bir aday koşusudur; genel kullanım, canlıya hazırlık, mali gizliliğin tamamı ya da gerçek Supabase kurulumu kabulü
 DEĞİLDİR.
 
+#### 10.11.4 959 yerel kabul kaydı + sabit paket + M10 iz incelemesi (18 Aralık)
+
+- **Kabul (kullanıcı, 18 Aralık):** 959'un yerel test sonuçları (§10.11.3) YEREL KABUL KANITI olarak kaydedildi. Gerçek Supabase kurulumu,
+  genel kullanım ve mali gizliliğin tamamı için kabul DEĞİLDİR.
+- **Sabit kurulum paketi: `42d8725b`.** Manifest uygulama dalında `stok-v2/temiz-kurulum/PAKET-MANIFEST-1.744.959.txt` (üretici
+  `test/temiz-kurulum/paket-manifest.sh`: commit ağacından, kur.sh'ı kayıtçı psql ile — bağlantısız — çalıştırır; 107 adımın kip / kaynak /
+  git blob / UYGULANAN içerik sha256'sı, Edge Function özetleri, istemci). bc4b4b86 → 42d8725b: pakette YALNIZ adım 95 (M10 `service_role`
+  revoke); kosu.sh ve a5-geri-al.sh düzenek; src ve Edge Function kaynakları aynı. 42d8725b ağacından yeni yerel kurulum (`tk_pm42`) ile
+  koşu tabanı (`tk_son`): işlev parmak izi `7c26f4b1…` ve şema + hak dökümü md5 `2f879129…` BİREBİR; hak envanteri (1311 satır) aynı.
+  İstemci HTML sha256 `cfdf48d3…`, iki derlemede aynı.
+- **M10 dört iz satırı (hedefli; yalnız siparis-uretim.js, 50/0):** dördü dört ayrı başarılı planlama işlemi (P-1, P-7 bölme, P-11 karışık
+  onay — satın alma alt yükü aynı satırda, ur-g) → ayrı islem_no + ayrı istek kimliği; aynı olayın tekrarı DEĞİL. P-2 / P-12 / R-2
+  yeniden denemeleri ikinci satır üretmedi, ret dalları 0 satır, plan geri alma tek satır. 948 iz kararıyla uyumlu. Kanıt dökümdür
+  (`test/temiz-kurulum/cikti/m10-iz-inceleme.txt`); takımın İ-1 denetimi hâlâ "≥ 1" — takıma tek satır denetimi EKLENMEDİ.
+- **Pilot planı:** 248 (dosya / sıra / doğrulama; çalıştırılmadı). Gerçek JWT / PostgREST, işlev hakları, yetkisiz erişim ve Realtime
+  pilot kabulünün önkoşulu (248 §3). Yerelde ölçülen engel: Edge Function'ların `service_role` ile okuduğu tablolarda pakette hak yok /
+  tablo yok (248 §6 B-1) — karar bekliyor.
+- **O-B8:** açık gözlem; yeniden oluşursa fark kanıtı saklanır.
+
 ## 11. Süre tahmini (tek kurulum sınamasından sonra; kesin takvim DEĞİL)
 
 Önceki "2–4 hafta" bu ölçümden önceydi; satış sevki ve fatura eksikleri o zaman net değildi. Şimdiki tahmin, oturum başına bir iş
