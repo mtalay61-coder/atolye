@@ -1,0 +1,21 @@
+# K-1 ek ölçüm: depo (stok görüntüleme + kaydetme) — Stok (yeni model) sekmelerinin sunucu işlevleri, geçerli yükle; taban k26_k1 kopyası
+# depo yetkileri (pilotla aynı): {"stok":{"kaydetme":true,"goruntuleme":true}}
+# hazırlık: tamam
+# sekme | işlev | depo (geri alındı) | yetkili dar kullanıcı (kalıcı) | beklenen | sonuç
+1 | Mal kabul | stk2_kabul_yaz | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde mal_kabul) | kabul: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+2 | Yeni fiş (giriş) | stk2_fis_yaz | depo: KABUL | depo: KABUL | beklenen depo KABUL, yetkili KABUL | UYGUN
+3 | Tanımlar (depo ekle) | stk2_depo_ekle | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: tanimlar, stok modüllerinden birinde duzenleme) | stoktanim: KABUL | beklenen depo RET 42501 (stok düzenleme gerekir), yetkili KABUL | UYGUN
+4 | Reçete doğrulama | stk2_recete_dogrula | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: uretim modüllerinden birinde recete_dogrula) | urt: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+5 | Üretime başlat | stk2_uretim_baslat | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: uretim modüllerinden birinde uretim_baslat) | urt: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+6 | İhtiyaçlar (ayırma) — üretim malzemesi | stk2_tahsis_yaz | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde ayirma) | ayir: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+7 | İşi Ver | stk2_is_ver | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: uretim modüllerinden birinde malzeme_ver) | urt: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+8 | Teslim Al | stk2_teslim_al | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: uretim modüllerinden birinde teslim_al) | urt: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+9 | Teslim Al (ustadan iade) | stk2_iade_al | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: uretim modüllerinden birinde malzeme_ver) | urt: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+10 | İhtiyaçlar (satış ihtiyacı aç) | stk2_satis_ihtiyac_ac | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde ayirma) | ayir: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+11 | İhtiyaçlar (ayırma) — satış mamulü | stk2_tahsis_yaz | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde ayirma) | ayir: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+12 | Satış sevki | stk2_sevk_yaz | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde sevk) | sevk: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+13 | Malzeme hesabı (kapat) | stk2_malzeme_kapat | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: uretim modüllerinden birinde malzeme_ver) | urt: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+14 | Üretim tanımları (bölüme proses bağla) | stk2_bolum_proses_bagla | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: hakedis modüllerinden birinde sinif_yonet) | sinif: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+15 | Üretim tanımları (çalışan sınıfı) | stk2_calisan_sinif_tanimla | depo: RET 42501 Bu işlem için yetkiniz yok (gereken: hakedis modüllerinden birinde sinif_yonet) | sinif: KABUL | beklenen depo RET 42501, yetkili KABUL | UYGUN
+# depo adına islem_izi satırı: 0 (stk2 işlevleri kendi izini tutar; bilgi amaçlı)
+K1 ÜRETİM YETKİ: 15/15 uygun — TEMİZ
