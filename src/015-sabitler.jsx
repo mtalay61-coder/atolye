@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.958";
+const SURUM = "1.744.959";
 const SURUM_TARIHI = "2026-12-18";
-const SURUM_NOTU = "YALNIZ YEREL (958): pasif cariye fatura kesilmez — satış / alış faturası, faturalı sevk ve bekleyen alış faturasının onayı pasif caride açıkça reddedilir (önizlemeden sonra pasifleştirilse de); hiçbir kayıt yazılmaz. Cari yeniden aktife alınınca aynı işlemler çalışır; eski faturalar aynen okunur.";
+const SURUM_NOTU = "YALNIZ YEREL (959): ücret görmeyen kullanıcının yetki değişiminde park edilen kendi teklif / fatura kayıtları yeniden gönderilebiliyor (955'ten beri parkta takılı kalıyordu); ücret değeri taşıyan park içeriğinde ücret görme şartı aynen sürüyor.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.959", tarih: "18.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL (049, 959 — son aday K22 ölçümü): görmesi bilinmeyen mali park 955'ten beri koşulsuz `~CASU` adıyla açılıyordu; ücret görmeyen kullanıcı (cari + alış + satış) kendi teklif / fatura parkını geri alamıyor, kayıtlar gönderilmeden parkta kalıyordu (veri düşmedi). Artık \"U\" yalnız park içeriği ücret taşıyorsa (Tanımlar, ürün / çöp kopyası) ya da içerik bilinmiyorsa istenir; C/A/S şartı ve temkinli yön değişmedi."] },
   { surum: "1.744.958", tarih: "18.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL (M8, 958): pasif cariye faturalı sevk / satış / alış faturası yazılabiliyor ve bekleyen alış faturası onaylanabiliyordu — artık önizleme, yazım ve onay pasif caride açık ret (M2815; cari yoksa M2814) verir, irsaliye / stok / fatura / cari kaydı değişmez. Önizlemeden sonra pasifleştirilen cari de yakalanır; pasifleştirme ile aynı anda yazılan fatura sıraya girer."] },
   { surum: "1.744.957", tarih: "18.12.2026", eklenen: [], degisen: ["YALNIZ YEREL (7a, M11, 957): maliyet onayı koruması yeni ürün yolunda da — ücret ve alış fiyatı görme yetkisi olmayan kullanıcı yeni üründe maliyet onayı oluşturamaz (açık ret, kayıt yapılmaz); maliyet onaysız ürün açma değişmedi."], duzeltilen: [] },
   { surum: "1.744.956", tarih: "18.12.2026", eklenen: [], degisen: ["YALNIZ YEREL (7a, 956): maliyet onayının tutarı (işçilik + hammadde alışından türetilen tam maliyet) ücret ya da alış fiyatı görme yetkisi olmayan kullanıcıya gösterilmez; onay kutusu ve fiyat listesi yalnız onay tarihini ve «tutar gizli»yi gösterir. Bu kullanıcı maliyet onayını değiştiremez (sunucu da reddeder)."], duzeltilen: ["YALNIZ YEREL (7a, 956): fiyat görme yetkisi olmayan kullanıcıda (ör. Depo) ürün kartı başlığı «Alış: 0.00 TRY» gösteriyordu — artık «gizli»; satış, stok değeri, hammadde değeri ve kâr da gizli fiyattan hesaplanmaz. Kayıtlı fiyat değişmez.", "YALNIZ YEREL (7a, 956): iptal edilen maaş fişinin istek kimliğiyle yeniden gönderim artık açık ret verir (iptal fişi «yazıldı» sayılmaz, başka ayın fişi bu ayınki sanılmaz); uygulama yeni kimlikle yeniden dener, ay / kişi için yine tek aktif fiş yazılır.", "YALNIZ YEREL (7a, 956): maliyet yazdırmada ve ürün kartı satış önerisinde gizli maliyet «0,00» toplam / satış fiyatı üretiyordu — artık «gizli»; türetilmiş maliyet ya da kârdan ücret çıkarılamaz.", "YALNIZ YEREL (7a, 956): aynı tarayıcıda ücret gören kullanıcıdan Depo / Sevk kullanıcısına geçişte açık Tanımlar kopyasında önceki kullanıcının maaş / ücret / işçilik değerleri kalıyordu — artık atılır; bekleyen yazma sahibine bağlı park edilir, silinmez, sahibi dönünce gönderilir."] },

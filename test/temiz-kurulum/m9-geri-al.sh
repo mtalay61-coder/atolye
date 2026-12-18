@@ -14,14 +14,19 @@ gec=0; kal=0; : > "$IS/c"
 yaz() { echo "$1" | tee -a "$IS/c"; }
 ok() { if [ "$2" = 1 ]; then gec=$((gec + 1)); yaz "GEÇTİ $1 — $3"; else kal=$((kal + 1)); yaz "KALDI $1 — $3"; fi; }
 md5s() { pg_dump -U postgres -h localhost --schema-only --no-owner "$1" | grep -v -E '^\\(un)?restrict ' | md5sum | cut -c1-32; }
+# G-2 için: M7b4 geri alması islem_izi tablosunu BİLEREK bırakır (iz silinmez; M7b4-islem-izi-geri-al.sql); karşılaştırmada yalnız o tablo dışarıda.
+md5x() { pg_dump -U postgres -h localhost --schema-only --no-owner --exclude-table=public.islem_izi --exclude-table=public.islem_izi_id_seq "$1" | grep -v -E '^\\(un)?restrict ' | md5sum | cut -c1-32; }
 kur() { $P -d postgres -c "drop database if exists $1" >/dev/null; YONETICI_EPOSTA=tk-yonetici@atolye.local "$2" "$1" > "$IS/kur-$1.txt" 2>&1; }
 
 yaz "# M9 geri alma sınaması — paket stok-v2/model2/M9-fatura-duzeltme.sql / -geri-al.sql"
 kur tk_m9g_bir stok-v2/temiz-kurulum/kur.sh || { yaz "KALDI kurulum (M9'lu) — $(tail -2 "$IS/kur-tk_m9g_bir.txt")"; exit 1; }
-# M9'suz başvuru: aynı zincir, yalnız M9 satırı yok (geçici kopya depo içinde gizli dosya; iş bitince silinir).
+# M9'suz başvuru (geçici kopya depo içinde gizli dosya; iş bitince silinir). 958 (son aday): zincirin sonundaki M7b4 M9 görünümlerini
+# (stk2_fatura_duzeltme_v / _iade_v) yeniden kurar ve M11 arsiv_oku / cop_oku'yu M7b4 sarmalayıcısının üstüne sarar → başvuru M9 / M7b4 /
+# M11'siz; geri alma M11 → M7b4 → M9; yeniden kurma zincir sırasıyla M9 → M7b4 → eski fatura arşivi kapatma → M11 (m8-geri-al.sh ile aynı).
+# Eski betik yalnız M9 satırını çıkarıyordu: M7b4 eklendikten sonra başvuru tabanı kurulamaz (stk2_fatura_duzeltme yok).
 GK=stok-v2/temiz-kurulum/.kur-m9suz-$$.sh
-grep -v 'M9-fatura-duzeltme.sql' stok-v2/temiz-kurulum/kur.sh > "$GK"; chmod +x "$GK"
-[ "$(diff stok-v2/temiz-kurulum/kur.sh "$GK" | grep -c '^<')" = 1 ] || { yaz "KALDI M9'suz kopya tek satır farkla üretilemedi"; rm -f "$GK"; exit 1; }
+grep -v -e 'M9-fatura-duzeltme.sql' -e 'M7b4-islem-izi.sql' -e 'M11-ucret-maas-gizliligi.sql' stok-v2/temiz-kurulum/kur.sh > "$GK"; chmod +x "$GK"
+[ "$(diff stok-v2/temiz-kurulum/kur.sh "$GK" | grep -c '^<')" = 3 ] || { yaz "KALDI M9 / M7b4 / M11'siz kopya üç satır farkla üretilemedi"; rm -f "$GK"; exit 1; }
 kur tk_m9g_once "$GK"; rc=$?; rm -f "$GK"
 [ $rc = 0 ] || { yaz "KALDI kurulum (M9'suz) — $(tail -2 "$IS/kur-tk_m9g_once.txt")"; exit 1; }
 M_ILK=$(md5s tk_m9g_bir); M_ONCE=$(md5s tk_m9g_once)
@@ -35,19 +40,24 @@ SONRA=$(md5s tk_m9g_veri); SAY=$($P -d tk_m9g_veri -c "select count(*) from stk2
 ok "G-1 düzeltme kaydı varken geri alma durur, şema ve kayıt değişmez" "$([ $rc != 0 ] && [ "$ON" = "$SONRA" ] && [ "$SAY" = 1 ] && echo 1)" \
   "çıkış $rc · $(grep -m1 -o 'M9 geri alınamaz[^\"]*' "$IS/g1.txt" | head -c 90)$(head -c 120 "$IS/g1-hazir.txt") · sayaç $SAY"
 
-# G-2
-$P -d tk_m9g_bir -f stok-v2/model2/M9-fatura-duzeltme-geri-al.sql > "$IS/g2.txt" 2>&1; rc=$?
-M_GERI=$(md5s tk_m9g_bir)
-ok "G-2 kayıtsız tabanda geri alma biter; şema M9'suz zincirle birebir (değiştirilen M4-5b gövdeleri + istek denetimi dahil)" "$([ $rc = 0 ] && [ "$M_GERI" = "$M_ONCE" ] && echo 1)" "çıkış $rc · $M_GERI / $M_ONCE $(head -c 160 "$IS/g2.txt")"
-if [ "$M_GERI" != "$M_ONCE" ]; then
-  pg_dump -U postgres -h localhost --schema-only --no-owner tk_m9g_bir | grep -v -E '^\\(un)?restrict ' > "$IS/geri.sql"
-  pg_dump -U postgres -h localhost --schema-only --no-owner tk_m9g_once | grep -v -E '^\\(un)?restrict ' > "$IS/once.sql"
+# G-2: M11 → M7b4 → M9.
+$P -d tk_m9g_bir -f stok-v2/model2/M11-ucret-maas-gizliligi-geri-al.sql > "$IS/g2y.txt" 2>&1; rc11=$?
+$P -d tk_m9g_bir -f stok-v2/model2/M7b4-islem-izi-geri-al.sql > "$IS/g2z.txt" 2>&1; rc4=$?
+$P -d tk_m9g_bir -f stok-v2/model2/M9-fatura-duzeltme-geri-al.sql > "$IS/g2.txt" 2>&1; rc=$?; [ $rc4 = 0 ] || rc=4$rc; [ $rc11 = 0 ] || rc=11$rc
+M_GERI=$(md5x tk_m9g_bir); M_ONCE_X=$(md5x tk_m9g_once)
+ok "G-2 kayıtsız tabanda geri alma (M11 → M7b4 → M9) biter; şema M9 / M7b4 / M11'siz zincirle birebir (değiştirilen M4-5b gövdeleri + istek denetimi dahil)" "$([ $rc = 0 ] && [ "$M_GERI" = "$M_ONCE_X" ] && echo 1)" "çıkış $rc · $M_GERI / $M_ONCE_X (islem_izi tablosu hariç — M7b4 geri alması izi silmez) $(head -c 160 "$IS/g2.txt")"
+if [ "$M_GERI" != "$M_ONCE_X" ]; then
+  pg_dump -U postgres -h localhost --schema-only --no-owner --exclude-table=public.islem_izi --exclude-table=public.islem_izi_id_seq tk_m9g_bir | grep -v -E '^\\(un)?restrict ' > "$IS/geri.sql"
+  pg_dump -U postgres -h localhost --schema-only --no-owner --exclude-table=public.islem_izi --exclude-table=public.islem_izi_id_seq tk_m9g_once | grep -v -E '^\\(un)?restrict ' > "$IS/once.sql"
   diff "$IS/once.sql" "$IS/geri.sql" | head -30 | sed 's/^/#   /' | tee -a "$IS/c"
 fi
 # G-3
 $P -d tk_m9g_bir -f stok-v2/model2/M9-fatura-duzeltme.sql > "$IS/g3.txt" 2>&1; rc=$?
+$P -d tk_m9g_bir -f stok-v2/model2/M7b4-islem-izi.sql >> "$IS/g3.txt" 2>&1 || rc=4$rc
+$P -d tk_m9g_bir -f stok-v2/temiz-kurulum/eski-faturalar-yazma-kapat.sql >> "$IS/g3.txt" 2>&1 || rc=5$rc
+$P -d tk_m9g_bir -f stok-v2/model2/M11-ucret-maas-gizliligi.sql >> "$IS/g3.txt" 2>&1 || rc=11$rc
 M_YENI=$(md5s tk_m9g_bir)
-ok "G-3 geri alınmış tabana M9 yeniden kurulur; şema ilk kurulumla birebir" "$([ $rc = 0 ] && [ "$M_YENI" = "$M_ILK" ] && echo 1)" "çıkış $rc · $M_YENI / $M_ILK"
+ok "G-3 geri alınmış tabana M9 + M7b4 + M11 zincir sırasıyla yeniden kurulur; şema ilk kurulumla birebir" "$([ $rc = 0 ] && [ "$M_YENI" = "$M_ILK" ] && echo 1)" "çıkış $rc · $M_YENI / $M_ILK"
 
 yaz "# SONUÇ: $gec geçti, $kal kaldı"
 mkdir -p "$(dirname "$CIKTI")"; sed "s#$KOK#<depo>#g" "$IS/c" > "$CIKTI"

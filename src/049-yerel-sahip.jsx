@@ -127,9 +127,38 @@ function yerelMaliKarar(eski, yeni, bekleyenYazma, bekleyenKayit, inceleme, beli
   }
   return sonuc;
 }
-// Mali park sahibi adı: `<kullanıcı>~<görme>`. Görme bilinmiyorsa (eski etiket yok) en geniş ("CAS") sayılır — geri koyma ancak tam görmeyle
+// Mali park sahibi adı: `<kullanıcı>~<görme>`. Görme bilinmiyorsa (eski etiket yok) en geniş sayılır — geri koyma ancak tam görmeyle
 // (temkinli yön; seçim — 240 §26). Saf.
-function maliParkSahibi(kullanici, gor) { return `${kullanici}~${gor && gor !== "?" ? gor : "CASU"}`; }
+// BİLİNMEYEN GÖRMEDE "U" YALNIZ ÜCRET DEĞERİ TAŞIYAN PARKTA (1.744.959, son aday K22 ölçümü). 955 varsayılanı koşulsuz "CASU" yaptı. K22
+// F (fatura / teklif × kes / kayıp): tg (cari + alış + satış, ücret görmez) yazar, ağ keser, g girer (genel sahiplik parkı), tg döner; genel
+// park geri konunca mali karar önceki kullanıcının etiketini görür (görmesi "?") ve demeti `k22tg~CASU` adıyla yeniden park eder.
+// `maliParkGeriKonurMu("CASU","CAS")` hiç tutmadığı için tg kendi bekleyenini bir daha GÖNDEREMEDİ (veri düşmedi, parkta takıldı; K22 7 ✗,
+// 948'de 157/0 idi). "U" yalnız ücret DEĞERİNİ korur; ücret değeri demette yalnız Tanımlar (maaş / ara proses ücreti / şablon işçiliği),
+// ürün ve çöp kopyasında (proses / ara proses ücretleri) bulunur. Çağıran park içeriğinde gerçekten ücret değeri olup olmadığını ölçer
+// (`_parkIcerikUcretTasiyorMu`); ölçülemediyse (`ucretli` verilmedi / okunamadı) "U" yine istenir — temkinli yön gevşemez. C/A/S harfleri
+// bilinmeyen görmede her zaman istenir (fiyat / cari değerinin hangi kopyada olduğu ayrıca ölçülmüyor; seçim).
+function maliParkSahibi(kullanici, gor, ucretli) {
+  if (gor && gor !== "?") return `${kullanici}~${gor}`;
+  return `${kullanici}~CAS${ucretli === false ? "" : "U"}`;
+}
+// Park edilecek içerikte ücret DEĞERİ var mı (yalnız bilinmeyen görmeli parkın adı için). Okunamayan / tanınmayan biçim → true (temkinli).
+function _urunUcretDegeriVar(u) {
+  return !!u && typeof u === "object" && ["prosesUcretleri", "araProsesUcretleri"].some((k) => k in u && u[k] != null);
+}
+async function _parkIcerikUcretTasiyorMu(icerik) {
+  for (const a of icerik) {
+    if (!["tanimlar:data", "stok:items", "cop:data"].includes(a)) continue;
+    let v;
+    try { const r = await window.storage.get(a, true); v = r && r.value != null ? JSON.parse(r.value) : null; } catch (e) { return true; }
+    if (v == null) continue;
+    if (a === "tanimlar:data") { if (tanimUcretDegerleriniAt(v) !== v) return true; continue; }
+    if (!Array.isArray(v)) return true;
+    if (a === "stok:items" && v.some(_urunUcretDegeriVar)) return true;
+    if (a === "cop:data" && v.some((c) => c && c.veri && ((c.tur === "urun" && _urunUcretDegeriVar(c.veri))
+      || (c.tur === "tanim" && JSON.stringify(tanimOgeUcretAt(c.veri.alan, c.veri.kayit)) !== JSON.stringify(c.veri.kayit))))) return true;
+  }
+  return false;
+}
 // Park geri konabilir mi: şimdiki görme parktakinin bütün harflerini içeriyor. Saf.
 function maliParkGeriKonurMu(parkGor, simdikiGor) {
   if (simdikiGor == null || simdikiGor === "?") return false;   // "" = BİLİNEN "hiç mali görme yok" (bilinmiyor değil)
@@ -181,7 +210,9 @@ async function yerelMaliSahiplikUygula(yeni) {
   // geri konmayan cari anahtarı önceki kullanıcının yeniden okunabilir kopyasıdır, silinir.
   if (rapor.geriKonan) Object.keys(karar).forEach((a) => { if (geriKonanIcerik.has(a)) karar[a] = "tut"; else if (karar[a] === "park") karar[a] = "sil"; });
   if (Object.values(karar).includes("park")) {
-    const sahip = maliParkSahibi(yeni.kullanici, eski ? _etiketGorme(eski) : "?");
+    let ucretli;   // undefined → ölçülemedi → "U" istenir (maliParkSahibi)
+    try { const g = {}; BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { g[a] = _lsOku(a); }); ucretli = await _parkIcerikUcretTasiyorMu(bekleyenDemetIcerikAnahtarlari(g)); } catch (e) { ucretli = undefined; }
+    const sahip = maliParkSahibi(yeni.kullanici, eski ? _etiketGorme(eski) : "?", ucretli);
     await _demetiParkEt(firma, sahip);
     rapor.parklanan = sahip;
     for (const a of Object.keys(CARI_MALI_YEREL)) {

@@ -156,6 +156,23 @@ const siparisDemeti = () => { bellek["bekleyen:yazma"] = JSON.stringify({ "sipar
   r = await E.bekleyenSahiplikUygula({ firma: FIRMA, kullanici: "oturumsuz" }, { yenidenYuklenecek: true });
   bekle("U9 giriş yolu, demet değişmedi → onay (kapı açık)", [r.geriKonan, r.parklanan, E.bekleyenGonderimKapaliMi()], [false, null, false]);
 
+  // U10 (959, son aday K22): bilinmeyen görmeli mali parkın "U" harfi — park içeriğinde ücret DEĞERİ var mı (049 _parkIcerikUcretTasiyorMu).
+  temizle();
+  depo["tanimlar:data"] = JSON.stringify({ bolumler: [{ id: "b1", personel: [{ cariId: "c1" }] }], __gizliAlanlar: ["bolumler[b1].personel[c1].maas"] });
+  depo["fatura:data"] = JSON.stringify([{ id: "f1", not: "x" }]);
+  bekle("U10 ücretsiz Tanımlar + fatura → ücret yok", await E._parkIcerikUcretTasiyorMu(["fatura:data", "tanimlar:data"]), false);
+  depo["tanimlar:data"] = JSON.stringify({ bolumler: [{ id: "b1", personel: [{ cariId: "c1", maas: 17500 }] }] });
+  bekle("U10 Tanımlar'da maaş değeri → ücret var", await E._parkIcerikUcretTasiyorMu(["fatura:data", "tanimlar:data"]), true);
+  bekle("U10 Tanımlar içerikte değilse bakılmaz", await E._parkIcerikUcretTasiyorMu(["fatura:data"]), false);
+  depo["stok:items"] = JSON.stringify([{ id: "u1", prosesUcretleri: { p1: 3 } }]);
+  bekle("U10 ürün kopyasında proses ücreti → ücret var", await E._parkIcerikUcretTasiyorMu(["stok:items"]), true);
+  depo["stok:items"] = JSON.stringify({ bozuk: true });
+  bekle("U10 tanınmayan ürün kopyası biçimi → temkinli (var say)", await E._parkIcerikUcretTasiyorMu(["stok:items"]), true);
+  depo["cop:data"] = JSON.stringify([{ tur: "tanim", veri: { alan: "araProsesler", kayit: { id: "a1", ucret: 4 } } }]);
+  bekle("U10 çöpte ara proses ücreti → ücret var", await E._parkIcerikUcretTasiyorMu(["cop:data"]), true);
+  depo["cop:data"] = JSON.stringify([{ tur: "tanim", veri: { alan: "araProsesler", kayit: { id: "a1" } } }]);
+  bekle("U10 çöpte ücretsiz tanım → ücret yok", await E._parkIcerikUcretTasiyorMu(["cop:data"]), false);
+
   console.log(hata ? "\nSONUÇ: HATA" : "\nSONUÇ: tümü geçti");
   process.exit(hata);
 })().catch((e) => { console.error(e); process.exit(1); });

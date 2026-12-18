@@ -71,11 +71,13 @@ function disIstekKapisi(baglam) {
     if (adr) disIstekKaydet(y.url(), "ağ yanıtı");
   });
   baglam.on("websocket", (w) => { if (!yerelAdres(w.url())) disIstekKaydet(w.url(), "websocket"); });
-  // Rotanın kestiği istek ERR_BLOCKED_BY_CLIENT / ERR_FAILED ile düşer (makineden çıkmaz). Ad çözümü / vekil / bağlantı hatası ise isteğin
-  // AĞA ÇIKTIĞINI gösterir (rotayı atlayan bir yol) → dış istek.
+  // Tarayıcı ölü yerel vekille açılır (TARAYICI_KORUMA): rotayı atlayıp ağa çıkmaya çalışan HER istek ERR_PROXY_CONNECTION_FAILED /
+  // ERR_TUNNEL_CONNECTION_FAILED ile düşer → dış istek. Öteki hatalar ağa çıkmayı göstermez: rotanın bilerek kestiği istek (abort:
+  // ERR_FAILED / ERR_CONNECTION_RESET — yanıt kaybı benzetimi), çevrimdışı benzetimi (ERR_INTERNET_DISCONNECTED). 958 son aday denemesinde
+  // K20 / K22 bunları yanlışlıkla dış istek saymıştı (geniş kalıp) — daraltıldı.
   baglam.on("requestfailed", (q) => {
     const h = (q.failure() || {}).errorText || "";
-    if (!yerelAdres(q.url()) && /ERR_(TUNNEL_CONNECTION_FAILED|NAME_NOT_RESOLVED|PROXY_|CONNECTION_|SSL_|CERT_|TIMED_OUT|ADDRESS_UNREACHABLE|INTERNET_DISCONNECTED)/.test(h)) disIstekKaydet(q.url(), `ağ hatası ${h}`);
+    if (!yerelAdres(q.url()) && /ERR_(PROXY_CONNECTION_FAILED|TUNNEL_CONNECTION_FAILED)/.test(h)) disIstekKaydet(q.url(), `ağ hatası ${h}`);
   });
 }
 async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayiciArgs = [], adres = null, cevrimdisiKilidi = false, yuklemeyiBekle = true, tanimBasliklariKapali = false, receteOnayKapisi = false, firmaSecili = true, kurulumSihirbazi = false, stkAyar = null, stkAyarHata = false, tanimTazelemeKapisi = false, teslimKapisi = false, ilkKanca = null } = {}) {

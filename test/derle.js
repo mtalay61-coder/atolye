@@ -76,7 +76,7 @@ const DISA_AKTAR = [
   "siparisFiyatGizliMi", "siparisTipFiyatGorur", "siparisKalemToplami", "siparisOzetToplami", "siparisFiyatMetni", "kullaniciMaliGormeOzeti", "maskeliOkumaSifirla", "maskeliOkumaKullaniliyorMu", "_maskeliOkuma",   // 7b-2 sipariş fiyatı (v1.744.939)
   "eskiYolDonemAyarla", "eskiYolD1Kapali", "eskiYolFisiD1Engeli",   // E-8 eski yol D1 kapısı (v1.744.943)
   "maasDurumundanSerit", "maasYetkisizMi", "tanimGizliYolKumesi", "maasGizliMi", "araUcretGizliMi", "sablonIscilikGizliMi", "urunUcretGizliMi", "ucretYazabilirMi", "ucretGirdisi", "tanimYerelUcretMaskele", "tanimOgeUcretAt", "urunMaliyetHesabi", "finansMamulBirimDegeri", "sablonuUruneUygula", "stoktanReceteKopyala", "tanimUcretDegerleriniAt", "marjlaSatisFiyati", "maliyetOnayDurumu",   // 7a ücret / maaş (v1.744.955; 956: son üçü)
-  "yerelMaliKarar", "maliParkSahibi", "maliParkGeriKonurMu", "maliParkBirlestir", "maliParkBildirimi", "parkSurumleriniUygula", "rolSablonuIzinBirlestir", "rolYetkileriKur", "maliGormeOzeti", "maliAlanGizliMi", "maliTipGizliMi", "GIZLI_HUCRE", "urunKaynakFiyati", "fiyatListesiTablosu", "fiyatListesiKaynaklari", "MALI_YEREL_ANAHTARLAR",   // 7-0b-1 mali gizlilik (birim-mali-gizlilik)
+  "yerelMaliKarar", "maliParkSahibi", "_urunUcretDegeriVar", "_parkIcerikUcretTasiyorMu", "maliParkGeriKonurMu", "maliParkBirlestir", "maliParkBildirimi", "parkSurumleriniUygula", "rolSablonuIzinBirlestir", "rolYetkileriKur", "maliGormeOzeti", "maliAlanGizliMi", "maliTipGizliMi", "GIZLI_HUCRE", "urunKaynakFiyati", "fiyatListesiTablosu", "fiyatListesiKaynaklari", "MALI_YEREL_ANAHTARLAR",   // 7-0b-1 mali gizlilik (birim-mali-gizlilik)
 ];
 
 // Varsayılan test her zaman güncel kaynak parçalarını alır; unutulmuş birleşik dosya sessiz eski-kod testi üretemez.

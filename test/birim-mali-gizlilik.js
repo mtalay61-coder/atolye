@@ -52,7 +52,14 @@ bekle("cari işaretsiz ESKİ etiket (936: 'AS') + şimdi 'AS' → cari VARDI say
 bekle("cari işaretsiz eski etiket 'AS', şimdi 'CASU' → tut", E.yerelMaliKarar(ESKI("a", "AS", true), K2("a", "CASU", true), {}, {}, {}), tut);
 bekle("cari işaretsiz eski etiket 'AS', şimdi 'CAS' (ücret görmüyor) → U daraldı → sil", E.yerelMaliKarar(ESKI("a", "AS", true), K2("a", "CAS", true), {}, {}, {}), sil);
 bekle("park sahibi adı: kullanıcı~görme", E.maliParkSahibi("u@x", "CA"), "u@x~CA");
-bekle("park sahibi: görme bilinmiyor → en geniş (CASU, 955)", E.maliParkSahibi("u@x", "?"), "u@x~CASU");
+bekle("park sahibi: görme bilinmiyor, ücret ölçülmedi → en geniş (CASU, 955)", E.maliParkSahibi("u@x", "?"), "u@x~CASU");
+// 959 (K22 son aday): içerikte ücret değeri yoksa U istenmez — ücret görmeyen sahip kendi parkını geri alabilsin; ücretli içerikte U kalır.
+bekle("park sahibi: görme bilinmiyor, içerikte ücret değeri yok → CAS (959)", E.maliParkSahibi("u@x", "?", false), "u@x~CAS");
+bekle("park sahibi: görme bilinmiyor, içerikte ücret değeri var → CASU (959)", E.maliParkSahibi("u@x", "?", true), "u@x~CASU");
+bekle("park sahibi: görme biliniyor → ücret bakılmaz (959)", E.maliParkSahibi("u@x", "A", true), "u@x~A");
+bekle("geri koyma: ücretsiz bilinmeyen park, CAS sahip → evet (959)", E.maliParkGeriKonurMu(E.maliParkSahibi("u@x", "?", false).split("~")[1], "CAS"), true);
+bekle("ürün ücret değeri: proses ücreti var → evet (959)", E._urunUcretDegeriVar({ id: "u", prosesUcretleri: { p1: 3 } }), true);
+bekle("ürün ücret değeri: alan yok (maskeli) → hayır (959)", E._urunUcretDegeriVar({ id: "u", __gizliAlanlar: ["proses_ucretleri"] }), false);
 bekle("geri koyma: CA parkı, şimdi CAS → evet", E.maliParkGeriKonurMu("CA", "CAS"), true);
 bekle("geri koyma: CA parkı, şimdi A → hayır", E.maliParkGeriKonurMu("CA", "A"), false);
 bekle("geri koyma: şimdi bilinmiyor → hayır", E.maliParkGeriKonurMu("C", "?"), false);

@@ -1,5 +1,5 @@
 # M9 geri alma sınaması — paket stok-v2/model2/M9-fatura-duzeltme.sql / -geri-al.sql
 GEÇTİ G-1 düzeltme kaydı varken geri alma durur, şema ve kayıt değişmez — çıkış 3 · M9 geri alınamaz: 1 düzeltme / iade / numara / istek kaydı var (mali belge silinmez) � · sayaç 1
-GEÇTİ G-2 kayıtsız tabanda geri alma biter; şema M9'suz zincirle birebir (değiştirilen M4-5b gövdeleri + istek denetimi dahil) — çıkış 0 · 53597bb0e81d0075e8e50c1296b73888 / 53597bb0e81d0075e8e50c1296b73888 
-GEÇTİ G-3 geri alınmış tabana M9 yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · 1f53de40d9c5688709730ddbb3d0211f / 1f53de40d9c5688709730ddbb3d0211f
+GEÇTİ G-2 kayıtsız tabanda geri alma (M11 → M7b4 → M9) biter; şema M9 / M7b4 / M11'siz zincirle birebir (değiştirilen M4-5b gövdeleri + istek denetimi dahil) — çıkış 0 · 4786cc3e2d270643e69802aa05c4c83d / 4786cc3e2d270643e69802aa05c4c83d (islem_izi tablosu hariç — M7b4 geri alması izi silmez) 
+GEÇTİ G-3 geri alınmış tabana M9 + M7b4 + M11 zincir sırasıyla yeniden kurulur; şema ilk kurulumla birebir — çıkış 0 · 44f7d643aea0ca88a264090a09aec2c6 / 44f7d643aea0ca88a264090a09aec2c6
 # SONUÇ: 3 geçti, 0 kaldı
