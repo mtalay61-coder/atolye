@@ -70,7 +70,12 @@ kimliği denetimi kullanıcı adında da çalışır.
 - Canlı `mqdgucoomgqcvhvgixbl` ile FARKLI; G-25 `drtmnovafswzcmpacubl` ile FARKLI; depo geçmişinde (bütün dallar) hiç geçmiyor.
 - B4 ile karşılaştırma YAPILAMADI: B4 kimliği **doğrulanamadı** olarak kalır. Bu satır kullanıcının B4'ü doğruladığı anlamına gelmez.
 - Açık: "panel adresi ile bağlantı adresi aynı ref" denetimi P-2'de (bağlantı adresi / kullanıcı adı `postgres.pebqvacukggzgbdpnpab`).
-- P-0b (`p0-bos-proje-salt-okur.sql`) kullanıcı tarafından çalıştırılacak; sonuç gelene kadar P-1 / P-2 yok.
+- **P-0b sonucu (kullanıcı çalıştırdı, SQL Editor, 18 Aralık): BOŞ** — public tablo / işlev / tür / tetik / politika 0, `guvenlik` yok,
+  3 Supabase rolü, `auth.users` + `auth.jwt()` / `auth.uid()` var, Realtime yayınında public tablo 0; 99 GENEL true.
+- **Yeni bulgu — sunucu sürümü PostgreSQL 17.12.** Bütün yerel kurulum ve takımlar PostgreSQL 16 ile koştu; bu ortamda 17 YOK (Ubuntu
+  24.04 deposunda yalnız 16) → paketin 17'de kurulumu ve davranışı ÖLÇÜLMEDİ. P-2'de görülür; P-2 özetindeki parmak izi / sayı farkı
+  kendiliğinden kabul edilmez. P-2 makinesindeki psql istemcisi 16 ya da 17 olabilir (kur.sh 16+ ister).
+- Sıradaki: kullanıcı kurulum onayı → P-1 (paket doğrulama) → P-2.
 
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
