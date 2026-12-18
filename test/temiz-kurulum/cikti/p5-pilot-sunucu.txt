@@ -1,0 +1,47 @@
+# p5-pilot-sunucu-dogrula.js çıktısı (18 Aralık 2026; yerel Chromium, perl 5.38; pilot yanıtları tarayıcı içinde sahte — pilota gerçek istek gitmedi). Yeniden üretim: node test/temiz-kurulum/p5-pilot-sunucu-dogrula.js stok-v2/pilot/istemci/atolye-erp-v1.744.959.html cfdf48d3eae370af8a360ababfac6a90753ba2f70f1250ff34ebf86dc4705dc6
+── 1 başlamama koşulları
+  ✓ [özeti tutmayan HTML] 2
+  ✓ [gizli anahtar (sb_secret_)] 2
+  ✓ [service_role JWT] 2
+  ✓ [anon JWT (yalnız sb_publishable_ kabul)] 2
+  ✓ [anahtarsız] 2
+  ✓ [canlı kimliği içeren anahtar] 2
+── 8 boş bağlantı kilitlemez
+  ✓ [boş bağlantı açıkken '/' yanıtlandı] 200
+  ✓ [bekleme 7 sn'den kısa] true
+    · bekleme 5003 ms
+── 7 yollar
+  ✓ [/sw.js → 404] 404
+  ✓ [/manifest.json → 404] 404
+  ✓ [/surum.json → 404] 404
+  ✓ [/firmalar.json → 404] 404
+  ✓ [/index.html → 404] 404
+  ✓ [/../atolye-erp-v1.744.959.html → 404] 404
+  ✓ [POST → 405] 405
+── 2 giriş sayfası
+  ✓ [firma seçimi pilot adresi] "https://pebqvacukggzgbdpnpab.supabase.co"
+  ✓ [firma seçimi anahtarı = verilen açık anahtar] "sb_publishable_DOGRULAMA_sahte_anahtar"
+  ✓ [CSP connect-src yalnız pilot + esm.sh] ["https://pebqvacukggzgbdpnpab.supabase.co","wss://pebqvacukggzgbdpnpab.supabase.co","https://esm.sh"]
+  ✓ [CSP'de canlı / G-25 yok] false
+── 3 / 4 sayfa içinden fetch
+  ✓ [canlı REST engellendi] {"sonuc":"TypeError","ihlal":true}
+  ✓ [canlı auth engellendi] {"sonuc":"TypeError","ihlal":true}
+  ✓ [G-25 engellendi] {"sonuc":"TypeError","ihlal":true}
+  ✓ [engellenenler ağa çıkmadı] 0
+  ✓ [pilot CSP'den geçer (ihlal yok)] false
+  ✓ [pilot isteği sahte yanıta ulaştı (CSP geçti)] "ağa gitti"
+── 5 firma seçimi CANLIYA çevrilip uygulama açılır
+  ✓ [canlıya en az bir istek denendi ve CSP engelledi] true
+  ✓ [canlıya ağa çıkan istek 0] 0
+  ✓ [canlıdan yanıt 0] 0
+── 6 pilot seçimiyle uygulama
+  ✓ [uygulama pilot adresiyle açıldı] "https://pebqvacukggzgbdpnpab.supabase.co"
+  ✓ [izinli küme dışına ağ isteği yok] []
+    · ağa giden istek konakları: 127.0.0.1:8781, fonts.googleapis.com, fonts.gstatic.com, esm.sh, pebqvacukggzgbdpnpab.supabase.co
+    · CSP ihlalleri (engellenenler): http://127.0.0.1:8781, https://www.tcmb.gov.tr, https://api.allorigins.win, https://api.codetabs.com, https://corsproxy.io, https://thingproxy.freeboard.io, https://canlipiyasalar.haremaltin.com, https://api.frankfurter.app, https://api.anthropic.com
+  ✓ [uygulama 'internet yok' kilidine düşmedi] false
+    · ekran: Hoş geldiniz — kurulum Dört kısa adım. Hepsi sonradan Tanımlar'dan değiştirilebilir. 1. Firma 2. Ölçüler 3. Renkler 4. Bitir Fişlerde, sipariş çıktılarında ve f
+    · pilota giden istekler tarayıcı içinde sahte yanıtlandı: 68 (dışarı çıkan 0)
+── 7 HTML değişirse 409
+  ✓ [değişmiş HTML → 409] 409
+SONUÇ: TEMİZ (32 ✓, 0 ✗)
