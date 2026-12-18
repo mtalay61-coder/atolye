@@ -76,6 +76,15 @@ kimliği denetimi kullanıcı adında da çalışır.
   24.04 deposunda yalnız 16) → paketin 17'de kurulumu ve davranışı ÖLÇÜLMEDİ. P-2'de görülür; P-2 özetindeki parmak izi / sayı farkı
   kendiliğinden kabul edilmez. P-2 makinesindeki psql istemcisi 16 ya da 17 olabilir (kur.sh 16+ ister).
 - Sıradaki: kullanıcı kurulum onayı → P-1 (paket doğrulama) → P-2.
+- **Kurulum onayı verildi (kullanıcı, 18 Aralık). P-1 Windows Git Bash'te BAŞARISIZ** (kullanıcı): manifest 40. adımda kesiliyor; önceki
+  LF adımlarının uygulanan sha'ları farklı, kaynak blob kimlikleri aynı. Farklar KABUL EDİLMEDİ, P-2'ye geçilmedi.
+  - **Yerelde yeniden üretildi (seçim değil ölçüm):** `core.autocrlf=true` iken `git archive` LF dosyaları CRLF'e çevirir (rls-yazma.sql:
+    blob 0 CR → archive 142 CR). Bu ayarla (betiklerin CR'si ayrıca atılarak) manifest: 107 adımın TÜM `lf` adımları (2–17, 28, 29, 42,
+    43, 47, 54–96, 100–103) farklı; `crlf` ve `sql` adımları aynı — kullanıcının gözlemiyle birebir. `autocrlf=false` → fark 0.
+  - **40. adımdaki kesilme yerelde ÜRETİLEMEDİ** (Linux bash CR'li betiği hiç çalıştırmaz; Windows'a özgü). Tanı komutu verildi.
+  - **P-2 için sonuç:** `autocrlf=true` ile alınmış çalışma kopyasından kur.sh çalıştırılırsa `lf` adımları veritabanına CRLF gider —
+    işlev gövdeleri / md5 önkoşulları / parmak izi beklenenden sapar. P-2 böyle bir kopyadan YAPILMAZ. Çözüm seçeneği (karar
+    bekliyor): `core.autocrlf=false` ile yeni klon ya da WSL / Linux ortamı; P-1 o ortamda fark 0 çıkmadan P-2 yok.
 
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
