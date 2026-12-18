@@ -162,6 +162,19 @@ bütün değerler ilk çalıştırmayla aynı, 74-DURUMU (geri alma doğrulandı
 P-1 / P-2'ye (276db505) hazır. Not: MSYS2 penceresinde sunucu iletileri ve bazı tablo çıktılarında Türkçe karakterler bozuk görünüyor (yalnız gösterim;
 karşılaştırılan değerler ASCII); nedeni ölçülmedi. P-2'de dosyalar UTF-8 okunsun diye `PGCLIENTENCODING=UTF8` verilecek; doğruluğu kur.sh'ın işlev
 parmak izi satırı gösterir.
+**P-1 / P-2 (276db505) SONUCU (pilot, kullanıcı çalıştırdı, 18 Aralık; kurulum onayı "P-2 kurulumunu onayla" + koşullu yazılı onay):**
+P-1: `git checkout --detach 57d899bd`, `ONCEKI=42d8725b paket-manifest.sh 276db505` → 107 adım, `PAKET-MANIFEST-1.744.959-hr1.txt` ile §1–3 ve §5 FARK 0;
+`~/pilot-276db505` `agac-dogrula.pl` 3218 / 3218 BİREBİR. Kurulumdan hemen önce P-0b yeniden BOŞ, klasör doğru. P-2: kur.sh supabase kipi
+107 / 107 ✓ (DUR yok; tek "DUR" geçen satır 4d bölüm başlığı). **§6 özet sorgusu düştü** (`invalid byte sequence for encoding "UTF8": 0xe7 0xfd 0x6b`
+= cp1254 "çık"): özet `psql -c "…"` ile komut satırından gider, Windows argümanı cp1254'e çevirir; komuta eklenen `PGCLIENTENCODING=UTF8` ile
+sunucu reddetti (çıkarım; ölçülmedi) — kurulum adımları dosyayla (-f) gittiği için etkilenmedi. Özet ASCII sorguyla salt okur yeniden alındı:
+D1, sürüm kapısı 1.744.959, gizlilik dördü açık, 140 tablo / 78 görünüm, **649 işlev parmak izi `7c26f4b1…` (yerelle aynı)**, iş verisi 0.
+**P-3 hak envanteri:** pilot çıktısı CRLF (1312 satır, hepsi `\r`; ilk diff bu yüzden tam dosya). `--strip-trailing-cr` ile 149 fark satırı:
+`islev` (649), `politika`, `sutun`, `dizi`, `sema`, `yayin`, `ozet` FARK YOK. Farklar: (a) 72 `iliski` satırında YALNIZ service_role'e ek TRUNCATE /
+REFERENCES / TRIGGER (anon / authenticated aynı); (b) `varsayilan|public|S|r` satırlarında postgres'in kendi kayıtları + authenticated MAINTAIN + service_role
+MAINTAIN / REFERENCES / TRIGGER / TRUNCATE; yeni `varsayilan|public|f|postgres=EXECUTE`. **Envanter boşluğu:** p2 envanteri PG 17 MAINTAIN hakkını
+ölçmüyor; ayrı salt okur sayım: public 218 ilişkide MAINTAIN — anon 0, authenticated 25, service_role 72. Kaynak: Supabase varsayılan hakları
+(R-1 satır 12: postgres:r service_role=Dxtm) + PG 17'de `grant all` MAINTAIN'i de kapsar (çıkarım). HİÇBİR FARK KABUL EDİLMEDİ — karar kullanıcıda.
 **Ölçülmedi:** PG 17 / psql 19 üstünde R-1 / R-2 (pg_get_functiondef çıktısı farklıysa R-1 satır 4 false, R-2 K2'de durur — güvenli yön); gerçek Supabase
 şemalarının arka plan DDL'i (K5'i tetiklerse işlem geri sarılır — güvenli yön); pilot varsayılan haklarının Supabase özgün değeri.
 
