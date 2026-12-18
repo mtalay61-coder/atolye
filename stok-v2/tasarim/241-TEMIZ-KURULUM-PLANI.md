@@ -738,8 +738,8 @@ karar kullanıcının. §10.9'daki kanıtlar ve kabuller aynen geçerli; bu tabl
 | E-1 | **kabul** (değişmedi) | — | düzeltme belgesi yazdırma yok | M9 canlı kurulumu |
 | E-2 | ölçüldü (değişmedi) | — | — | Realtime + eski istemci dışlama deneme projesinde |
 | E-3 | ölçüldü (değişmedi) | — | — | Supabase kurulum provası, O-4, sıfırlama |
-| E-4 / 7b-2 | B-1 / B-1b / B-1c düzeltildi ve ölçüldü; park **kabul** (944); 7b-3 dönüşüm koruması ölçüldü; **kesin kabul kapsamı aşağıda (§10.10.1) ilk kez sunuluyor** | K16'nın M10'lu tabanda koşulması (son kabul koşularında); ardından kullanıcının 7b-2 kesin kabul kararı | — | M7b2 / M7b2b canlı kurulumu |
-| E-5 / 7a | 943 + 955 M11 + **956 ölçülen sunucu kapsamı yerel kabul** (247 §6) | son adayda tek temiz kurulumda 7a / 7a-ekran yeniden; 247 §6.1 açık sınırlar | — | M11 canlı kurulumu |
+| E-4 / 7b-2 | B-1 / B-1b / B-1c düzeltildi ve ölçüldü; park **kabul** (944); 7b-3 dönüşüm koruması ölçüldü; **kesin kabul kapsamı aşağıda (§10.10.1) ilk kez sunuluyor** | ~~K16'nın M10'lu tabanda koşulması~~ **957: son M10 + M11 zincirinde 242/0** (§10.10.1); kalan: kullanıcının 7b-2 kesin kabul kararı | — | M7b2 / M7b2b canlı kurulumu |
+| E-5 / 7a | 943 + 955 M11 + **956 ölçülen sunucu kapsamı yerel kabul** (247 §6) | son adayda tek temiz kurulumda 7a / 7a-ekran yeniden; 247 §6.1 açık sınırlar (957: yeni ürün onay yolu kapatıldı, park verisi güvenlik sınırı olarak kaydedildi — 247 §7) | — | M11 canlı kurulumu |
 | E-6 | **kabul** (944) | — | — | "7-0b açılabilir" kararı |
 | E-7 / S-3 | 5-K1 **kabul**, M4-5b **kabul**, eski_faturalar kapatıldı | §10.10.3'te "engel" işaretli olanlar | §10.10.3'te "engel değil" işaretli olanlar | M4-5b / eski_faturalar canlı |
 | E-8 | birleşik zincir **kabul**; **D1 sipariş → üretim KABUL** (17 Aralık, 246 §11.6: M10 + 953 / 954, ölçülmüş kapsamla) | — | ürün kartı yazma düğmeleri yetkisize gizlenmiyor (sunucu KR040 reddeder) | M10 canlı kurulumu |
@@ -754,7 +754,10 @@ Kapsam (7b-2 = sipariş kalem fiyatının sunucu yazma / okuma koruması ve ona 
   kalan tek işlem; eksik alış fiyatı NULL, açık 0 korunur; `pln_istek` sahipliği M2426) — K16 234/0 (951, M10'suz taban), `satinalma-planla.js` 119/0 (951).
 - İstemci: K17 84/0 (952), K20 fiyatsız 55/0 + teklif-fatura 89/0 (952), K21 40/0 ve K24 46/0 (953), park K18 30/22/23/19 (944 **kabul**),
   teklif → sipariş dönüşüm koruması (943 birim + 7b-3 K19 95/0 / K20 89/0).
-- **Tek gerçek eksik:** K16'nın M10'lu tabanda koşusu (M10 sipariş kalemi yazan yeni sunucu işlevi ekledi). Son kabul koşularına girer; yeni özellik değil.
+- ~~**Tek gerçek eksik:** K16'nın M10'lu tabanda koşusu~~ → **957 (18 Aralık): koşuldu, 242 geçti / 0 kaldı**, görmeyen rolün değiştirdiği fiyat 0
+  (`test/temiz-kurulum/k16-zincir.sh`: taze kur.sh + tohum + zincir fikstürü, D1). D1'de K16 eklendi: P1 `siparis_uretim_planla` (M10) yolu,
+  P2 kâhin (kalem fiyatı 1 / 0 / null → fiyat 100 kalır ya da KR168 / KR132), P3 plan + `siparis_uretim_plan_geri_al` tek işlemde → fiyat 100;
+  T1 D0 yolu D1'de M2003. Ürün hatası çıkmadı. 7b-2 kesin kabul kararı kullanıcının (bu kayıt kabul değildir).
 - Kapsam DIŞI (7b-2'ye dahil değil, ayrı kalemler): teklif / fatura görme (7b-3, E-9), maliyet / indirim / kâr (7c), maaş (7a), canlı.
 
 #### 10.10.2 Maaş / ücret gizliliği (7a) — pilot engeli olup olmadığı pilotun kullanıcı kümesine bağlı (KARAR)
@@ -778,9 +781,9 @@ Model 2 ücret / hakediş tabloları zaten kapalı doğdu (değişmez). 943 yaln
 
 | Kalan | Pilot engeli? (seçim) | Gerekçe / iş |
 |---|---|---|
-| 5-K2 gerçek A1 faturalı sevkte yetersiz stok / kapalı dönem reddi | **engel (ölçüm)** | Ret kuralı sınama yazıcısında ölçülü; gerçek A1 yazıcıda atomik ret (fatura da yazılmaz) ölçülmeli — f8 deseninde 2 dal, yeni özellik değil |
-| 5-K3 gerçek A1'de pasif cari reddi | **engel (ölçüm)** | aynı; 1 dal |
-| `fis_bag_coz` / `fis_iptal_rez`'in S-3 bağ / fatura etkisi | **engel (önce erişilebilirlik)** | D1'de faturaya bağlı satırda bu iki işleve kullanıcı yolu var mı? Varsa bağ / fatura bütünlüğü ölçülür; yoksa (D1 reddi) sınıflanıp kapanır |
+| 5-K2 gerçek A1 faturalı sevkte yetersiz stok / kapalı dönem reddi | ~~engel (ölçüm)~~ **ölçüldü (957)** | `f8.js` F8-2n: stoksuz depodan faturalı sevk → M2060, fiş / hareket / fatura / cari / istek / eşleme / bağ / numara aynı. F8-2p: D2 açıldıktan sonra D1 irsaliyesinin geri alınması → M2071, sayılar aynı. F8-2q: kapalı D1'e yazılmaz, yeni faturalı sevk açık döneme (D2) düşer, sevk + fatura aynı işlem grubunda |
+| 5-K3 gerçek A1'de pasif cari reddi | **engel — ÜRÜN AÇIĞI (957)** | `f8.js` F8-2o **KALDI**: pasif cariye gerçek A1 faturalı sevk (`stk2_sevk_faturali_yaz`) KABUL edildi — irsaliye, fatura ve cari satırı yazıldı. `pasif`'i yalnız sınama yazıcısı (S5001) ve `satinalma_planla` denetliyor. **Gereken değişiklik (uygulanmadı, sunuluyor):** M8 `stk2_m8_hesap`'ta cari çözüldükten sonra "cari var ve pasif değil" denetimi, M2800–M2829 aralığında kullanılmayan bir kodla açık ret; önizleme, satış / alış faturası ve faturalı sevk aynı yardımcıdan geçtiği için hepsini kapsar. Ardından F8-2o yeniden. Sonradan satış / alış faturasında pasif cari: **ölçülmedi** |
+| `fis_bag_coz` / `fis_iptal_rez`'in S-3 bağ / fatura etkisi | ~~engel~~ **sınıflandı (957)** | F8-2r: `fis_bag_coz` D1'de faturalı sevkli siparişte (Yönetici) çalışır, siparişi "İptal"e çeker; fatura, satırı, cari satırı, S-3 bağı, para fişi, stk2 fiş / hareket DEĞİŞMEZ (sk-5 Model 1 karşılananı 0 kalır; D1 sevkli 5) → fatura bütünlüğü korunur. Faturalı siparişin iptal edilebilmesi mevcut D1 iptal davranışı (gözlem; yeni karar açılmadı). F8-2s: `fis_iptal_rez` kesin faturanın para fişinde → M2809, bütünlük aynı |
 | 5-K13 regresyon | **engel** | son adayın tam regresyonu (§10.10.4) |
 | O-B8 (a4o ilk koşu ayna farkı, kök neden yok) | **karar** | yalnız bir kez görüldü, sonraki koşular temiz; son kabul koşusunda a4o koşar — tekrar ederse engel, etmezse kullanıcı riski yazılı kabul eder |
 | Pasif varyantın SAY / ACL / ACD / MAM / KAP fire / YCZ yazıcı yolu | engel değil | M4-5b kuralı dört defterin BEFORE INSERT katmanında (yazıcıdan bağımsız) ve **kabul**; yazıcı başına ölçüm kanıt güçlendirmesi |
@@ -789,8 +792,8 @@ Model 2 ücret / hakediş tabloları zaten kapalı doğdu (değişmez). 943 yaln
 
 #### 10.10.4 Son aday — sıra (yeni özellik yok; kapanmış takımlar yalnız bu tek koşuda)
 
-1. Yukarıdaki yerel engeller: 7b-2 için K16 M10'lu tabanda (yalnız koşu); S-3 5-K2 / 5-K3 gerçek A1 dalları ve `fis_bag_coz` / `fis_iptal_rez`
-   erişilebilirlik sınıflaması (ölçüm; ürün açığı çıkarsa önce sunulur); 7a kararı (pilot kullanıcı kümesi) ve karara göre 7a işi; 7b-3 kabul kararı.
+1. Yukarıdaki yerel engeller: ~~7b-2 için K16 M10'lu tabanda~~ (957: 242/0); ~~S-3 5-K2~~ ve ~~`fis_bag_coz` / `fis_iptal_rez`~~ (957: ölçüldü /
+   sınıflandı); **5-K3 pasif cari ürün açığı** (957'de bulundu, düzeltme sunuldu — §10.10.3); 7a kararı verildi, iş 955–957; 7b-3 kabul kararı.
 2. Son aday sürümü belirlenir (sürüm artırılır, `surum.json` / main / yayın YOK).
 3. **Tek temiz kurulum** (taze `kur.sh`) üstünde **kabul koşuları**: sina, dar-yetki, k208, s3-yazicilar, eski-faturalar, e1-kapanis, f8, a5,
    e8-birlesik, siparis-uretim, su-ekran, su-uctan-uca, satinalma-planla, K16–K24, birleşik a1–a4 + a4o / a4d / a4s3 (O-B8 izlenir),
