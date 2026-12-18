@@ -64,6 +64,14 @@ kimliği denetimi kullanıcı adında da çalışır.
   Pilotta Tanımlar listesinden kullanıcı çıkarma yolu YOK (uygulama silmesi işlevsiz kaydı bırakır) — gerekirse ayrı SQL şablonu ve karar.
 - **ÖLÇÜLMEDİ:** gerçek GoTrue girişi (yerelde Supabase yığını yok; takımlar sahte oturumla açılır) → K-1 açık kalır.
 
+### 2.2 P-0a sonucu (18 Aralık)
+
+- Kullanıcının verdiği panel adresinden çıkarılan pilot ref: **`pebqvacukggzgbdpnpab`** (20 küçük harf, Supabase ref biçimi).
+- Canlı `mqdgucoomgqcvhvgixbl` ile FARKLI; G-25 `drtmnovafswzcmpacubl` ile FARKLI; depo geçmişinde (bütün dallar) hiç geçmiyor.
+- B4 ile karşılaştırma YAPILAMADI: B4 kimliği **doğrulanamadı** olarak kalır. Bu satır kullanıcının B4'ü doğruladığı anlamına gelmez.
+- Açık: "panel adresi ile bağlantı adresi aynı ref" denetimi P-2'de (bağlantı adresi / kullanıcı adı `postgres.pebqvacukggzgbdpnpab`).
+- P-0b (`p0-bos-proje-salt-okur.sql`) kullanıcı tarafından çalıştırılacak; sonuç gelene kadar P-1 / P-2 yok.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
