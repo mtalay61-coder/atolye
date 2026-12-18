@@ -1,0 +1,38 @@
+1 pilot düzeni: 33/33 TEMİZ rc=0 kalan=0 — UYGUN
+2 bozuk beklenti: FARK VAR rc=3 kalan=0 — UYGUN
+3 dar kullanıcı yok: DUR rc=3, deneme yok — UYGUN
+--- pilot düzeni deneme tablosu ---
+1|yonetici|tanimlar_oku: ara proses ücreti|KABUL, "ucret": 3 görünür (kontrol)|UYGUN
+2|yonetici|urunler_oku: alış / satış fiyatı|KABUL, 100 / 250 görünür (kontrol)|UYGUN
+3|ucretsiz|tanimlar_oku: ara proses ücreti (7a)|KABUL, ücret YOK + gizli işareti|UYGUN
+4|ucretsiz|ücret tablosunu doğrudan okuma|RET 42501|UYGUN
+5|ucretsiz|urunler_oku: alış / satış fiyatı (7b-2)|KABUL, fiyat YOK + gizli_alanlar|UYGUN
+6|ucretsiz|urunler tablosunu doğrudan okuma|RET 42501|UYGUN
+7|ucretsiz|işlem izini doğrudan okuma|RET 42501|UYGUN
+8|fiyatsiz|tanimlar_oku: ara proses ücreti (7a)|KABUL, ücret YOK + gizli işareti|UYGUN
+9|fiyatsiz|ücret tablosunu doğrudan okuma|RET 42501|UYGUN
+10|fiyatsiz|urunler_oku: alış / satış fiyatı (7b-2)|KABUL, fiyat YOK + gizli_alanlar|UYGUN
+11|fiyatsiz|urunler tablosunu doğrudan okuma|RET 42501|UYGUN
+12|fiyatsiz|işlem izini doğrudan okuma|RET 42501|UYGUN
+13|planlama|tanimlar_oku: ara proses ücreti (7a)|KABUL, ücret YOK + gizli işareti|UYGUN
+14|planlama|ücret tablosunu doğrudan okuma|RET 42501|UYGUN
+15|planlama|urunler_oku: alış / satış fiyatı (7b-2)|KABUL, fiyat YOK + gizli_alanlar|UYGUN
+16|planlama|urunler tablosunu doğrudan okuma|RET 42501|UYGUN
+17|planlama|işlem izini doğrudan okuma|RET 42501|UYGUN
+18|depo|tanimlar_oku: ara proses ücreti (7a)|KABUL, ücret YOK + gizli işareti|UYGUN
+19|depo|ücret tablosunu doğrudan okuma|RET 42501|UYGUN
+20|depo|urunler_oku: alış / satış fiyatı (7b-2)|KABUL, fiyat YOK + gizli_alanlar|UYGUN
+21|depo|urunler tablosunu doğrudan okuma|RET 42501|UYGUN
+22|depo|işlem izini doğrudan okuma|RET 42501|UYGUN
+23|ucretsiz|siparisler okuma (sipariş görüntüleme YOK)|KABUL — BİLİNEN AÇIK (okuma kapatılmadı)|UYGUN
+24|fiyatsiz|dolu cari kartı ekleme (cari kaydetme VAR)|KABUL (izinli)|UYGUN
+25|fiyatsiz|cari unvanı değiştirme (cari düzenleme YOK)|RET KR040|UYGUN
+26|depo|dolu cari kartı ekleme (cari yetkisi YOK)|RET KR040|UYGUN
+27|depo|cari unvanı değiştirme (cari yetkisi YOK)|RET KR040|UYGUN
+28|depo|hızlı cari ekleme, yalnız unvan + tip (stok kaydetme VAR)|KABUL — b3a2 tasarımı (kısmi koruma)|UYGUN
+29|depo|ürün kartı ekleme (stok kaydetme VAR)|KABUL (izinli)|UYGUN
+30|depo|ürün satış fiyatını değiştirme (fiyat görme YOK)|RET KR167|UYGUN
+31|ucretsiz|ürün kartı ekleme (hiçbir modülde yazma YOK)|RET 42501|UYGUN
+32|planlama|siparis_uretim_planla (üretim kaydetme YOK)|RET 42501|UYGUN
+33|planlama|siparis tablosuna doğrudan yazma|RET 42501|UYGUN
+K1 SINAMA: TEMİZ
