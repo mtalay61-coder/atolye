@@ -174,9 +174,46 @@ D1, sürüm kapısı 1.744.959, gizlilik dördü açık, 140 tablo / 78 görün�
 REFERENCES / TRIGGER (anon / authenticated aynı); (b) `varsayilan|public|S|r` satırlarında postgres'in kendi kayıtları + authenticated MAINTAIN + service_role
 MAINTAIN / REFERENCES / TRIGGER / TRUNCATE; yeni `varsayilan|public|f|postgres=EXECUTE`. **Envanter boşluğu:** p2 envanteri PG 17 MAINTAIN hakkını
 ölçmüyor; ayrı salt okur sayım: public 218 ilişkide MAINTAIN — anon 0, authenticated 25, service_role 72. Kaynak: Supabase varsayılan hakları
-(R-1 satır 12: postgres:r service_role=Dxtm) + PG 17'de `grant all` MAINTAIN'i de kapsar (çıkarım). HİÇBİR FARK KABUL EDİLMEDİ — karar kullanıcıda.
+(R-1 satır 12: postgres:r service_role=Dxtm) + PG 17'de `grant all` MAINTAIN'i de kapsar (sonradan yerelde ölçüldü, §2.5). HİÇBİR FARK KABUL EDİLMEDİ — karar kullanıcıda.
 **Ölçülmedi:** PG 17 / psql 19 üstünde R-1 / R-2 (pg_get_functiondef çıktısı farklıysa R-1 satır 4 false, R-2 K2'de durur — güvenli yön); gerçek Supabase
 şemalarının arka plan DDL'i (K5'i tetiklerse işlem geri sarılır — güvenli yön); pilot varsayılan haklarının Supabase özgün değeri.
+
+### 2.5 P-3a — beklenenden fazla hakların dar geri alınması — HAZIR, pilotta ÇALIŞTIRILMADI (uygulama dalı `dc159374`)
+
+Kullanıcı kararı (P-3 sonrası): "Yalnız beklenen tablodan fazla olan hakları kaldıran dar paketi hazırla"; SIUD hakları, politikalar, Supabase
+sistem şemaları, başka nesne sahipleri ve veritabanı geneli DOKUNULMAZ; MAINTAIN envantere girer, betik sürümü tanır.
+
+**Yerel öykünme (ölçüldü):** ayrı PG 17.12 kümesi (ICU en-US) + taban + Supabase benzeri varsayılan haklar (R-1 satır 12'den; çıkarım) + 276db505
+→ pilotla aynı fark sınıfları, MAINTAIN anon 0 / authenticated 25 / service_role 72. Supabase varsayılanı OLMAYAN düz PG 17 kurulumunda da
+authenticated 25 ilişkide MAINTAIN alır (rls-kimlik.sql `grant all … to authenticated` PG 17'de MAINTAIN'i kapsar — ölçüldü); service_role
+T/R/G/M fazlası Supabase varsayılanından. Paket DEĞİŞTİRİLMEDİ (yeniden kurulumda aynı fazla yeniden doğar; ayrı karar).
+
+**Kapsam (`stok-v2/pilot/p3-fazla-hak-daralt.sql`)** — yalnız şunlar geri alınır (HEDEF):
+| | Rol | Haklar | Nerede |
+|---|---|---|---|
+| A | service_role | TRUNCATE, REFERENCES, TRIGGER, MAINTAIN | public'te sahibi postgres olan ilişkilerin doğrudan hakları (veren postgres) — 72 ilişki |
+| A | authenticated | MAINTAIN | aynı — 25 ilişki (beklenen T / R / G KORUNUR) |
+| B | service_role, authenticated | aynı haklar | `alter default privileges for role postgres in schema public … on tables` |
+PG 17'de 318 kalem / 99 REVOKE / HEDEF izi `7d034defe78f982c5163beb5b2306123`; PG 16'da MAINTAIN hedef dışı (219 kalem / 73 REVOKE / `a06259ad…`).
+Dokunulmayan: SIUD (her rolde), anon, PUBLIC, diziler, işlevler, sütun hakları, politikalar, public şema hakkı, global varsayılanlar, postgres'in
+kendi varsayılan kayıtları, başka rollerin varsayılanları, public dışı her şey, veri. Yeni nesne eklenmez.
+Korumalar: onay DENE / UYGULA; UYGULA DENE'nin HEDEF izini ister; rol postgres; 276db505 (649 / 140 / 78, `7c26f4b1…`); HEDEF boş değil; veren
+postgres; SONRA hak kümesi = ÖNCE − HEDEF birebir; etkin SIUD sayıları, işlev tanımı, politika, nesne, her public tablonun satır md5'i,
+public dışı (şema başına nesne / hak / tetikleyici / politika, roller, üyelikler, eklentiler, olay tetikleyicileri, yayınlar) aynı; tek işlem.
+Geri alma: `p3-fazla-hak-daralt-geri-al.sql` (HEDEF listesi gömülü, iz `7d034def…`; listedeki haklardan biri bile varsa DUR; SONRA = ÖNCE ∪ LİSTE).
+
+**Kalan fark (daraltmadan sonra p2 ↔ beklenen):** yalnız postgres'in KENDİ varsayılan kayıtları — `varsayilan|public|S` ve `|r` içinde
+`postgres=…`, yeni `varsayilan|public|f|postgres=EXECUTE`. Uygulama rollerine hak değil; dokunulmadı; kabul / kaldırma kararı kullanıcıda.
+
+**Yerel sınama `test/temiz-kurulum/p3-hak-daralt-sina.sh` — TEMİZ (PG 16.15 ve PG 17.12; çıktı `cikti/p3-hak-daralt.txt`):** korumalar
+(onaysız, yanlış onay, izsiz / yanlış izli UYGULA, daraltılmamış duruma geri alma) DUR ve p2 aynı; DENE iz bırakmadı; UYGULA → p2 = beklenen +
+yukarıdaki kalan fark; yeni ACL satırı 0; giden satırların hepsi hedef türünden; SIUD aynı; 140 tablonun verisi aynı; işlev izi aynı; ikinci
+çalıştırma DUR; geri alma DENE + GERIAL → p2 ve public ACL kümesi daraltma öncesiyle birebir. Önce / sonra p2: `cikti/p3-daralt-p2-{once,sonra}-pg17.txt`.
+`pilot-sifirla-sina.sh` yeni p2 ile yine TEMİZ.
+
+**Pilot adımları (onay sonrası, her biri ayrı):** (1) `dc159374`'ten dosyalar + blob hash denetimi; (2) yeni p2 ile P-3 → `cikti/p3-daralt-p2-once-pg17.txt`
+ile karşılaştır (FARK 0 beklenir; değilse DUR); (3) DENE → HEDEF izi `7d034def…` olmalı (değilse UYGULA yok, inceleme); (4) UYGULA `-v hedef_iz=7d034def…`;
+(5) P-3 yeniden → `cikti/p3-daralt-p2-sonra-pg17.txt` ile FARK 0. **Ölçülmedi:** gerçek Supabase'te HEDEF'in yerelle birebir aynı olduğu (adım 2–3 ölçer).
 
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
