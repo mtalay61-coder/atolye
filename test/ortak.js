@@ -12,17 +12,92 @@ const { chromium } = require("playwright");
 // `adres`: uygulamayı file:// yerine bu http(s) adresinden aç — çağıran `onceRota` ile o adresi
 // test.html'e yönlendirir (sürüm dosyası gibi göreli okumalar yalnız http'de çalışıyor).
 const TEST_KOK = "https://atolye-test.invalid/";
+
+// DIŞ İSTEK KAPISI (18 Aralık, 957). Kullanıcı: "Testlerin gömülü Supabase adresine çıkmasını ortak düzenekte engelle; beklenmeyen dış
+// istek koşuyu açıkça düşürsün." ÖLÇÜLEN SIZINTI (956 hedefli koşu, ağ vekilinin reddi): bağlam rotası bütün http(s) isteklerini kesiyor, ama
+// SAYFA rotasındaki `route.continue()` / `route.fetch()` isteği bağlam rotasını ATLAYARAK gerçek ağa gönderir (Playwright: sayfa rotası
+// önce çalışır; continue = ağ). `senaryo-tanim-birlestir` sahte sunucunun karşılamadığı Tanımlar isteklerini böyle gömülü proje adresine
+// gönderiyordu. Kapı: (1) bütün rota işleyicileri sarılır — `continue` / `fetch` yalnız yerel adreslere (127.0.0.1 / localhost / file /
+// data / blob / sınama kökü) gider; dış adreste istek KESİLİR ve kaydedilir; (2) bağlamın gerçek ağ yanıtı (sunucu adresi olan — rotanın
+// `fulfill` yanıtında adres yoktur) dış adresten gelirse kaydedilir; (3) kayıt varsa süreç çıkış kodu 3 olur ve çıkışta adres listesi
+// basılır (senaryo kendi `process.exit(0)`'ını çağırsa da). Rotanın bilerek kestiği bulut istekleri (uygulamanın "bulut yok" yolu)
+// sızıntı DEĞİLDİR, kaydedilmez — onlar zaten makineden çıkmaz.
+const disIstekler = [];
+// Bütün senaryo tarayıcılarının ortak açılış koruması (kendi `chromium.launch`'unu yapan senaryolar da bunu yayar).
+const TARAYICI_KORUMA = {
+  // Vekil bayrakla verilir: Playwright'ın `proxy` seçeneği `<-loopback>` ekleyip localhost'u da vekile yolluyor (yerel sunuculu
+  // senaryo ERR_PROXY_CONNECTION_FAILED aldı); Chromium bayrakta yerel adresleri kendiliğinden vekilsiz bırakır.
+  args: ["--disable-background-networking", "--disable-component-update", "--proxy-server=http://127.0.0.1:9", "--proxy-bypass-list=localhost;127.0.0.1"],
+};
+// Sınama kökü (atolye-test.invalid) YEREL SAYILMAZ: yalnız rota `fulfill`'iyle sunulur; ağa giden her istek dış istektir.
+const yerelAdres = (u) => /^(https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)|file:|data:|blob:|about:)/.test(String(u));
+function disIstekKaydet(u, yol) {
+  let host = String(u); try { host = new URL(u).host; } catch (e) { /* */ }
+  disIstekler.push(`${yol} ${host}`);
+  console.log(`  [DIŞ İSTEK ENGELLENDİ] ${yol} ${host}`);
+  process.exitCode = 3;
+}
+process.on("exit", () => {
+  if (!disIstekler.length) return;
+  console.log(`DIŞ İSTEK: ${disIstekler.length} beklenmeyen dış istek — koşu DÜŞTÜ (çıkış 3): ${[...new Set(disIstekler)].join(", ")}`);
+  process.exitCode = 3;
+});
+function rotaSar(r) {
+  return new Proxy(r, { get(h, ad) {
+    if (ad === "continue" || ad === "fetch") {
+      return async (o = {}) => {
+        const hedef = (o && o.url) || h.request().url();
+        if (yerelAdres(hedef)) return h[ad](o);
+        disIstekKaydet(hedef, `route.${ad}`);
+        return ad === "fetch" ? Promise.reject(new Error(`dış istek engellendi: ${hedef}`)) : h.abort("blockedbyclient");
+      };
+    }
+    const v = h[ad]; return typeof v === "function" ? v.bind(h) : v;
+  } });
+}
+const rotaKapisi = (hedef) => {
+  if (hedef.__disKapisi) return; hedef.__disKapisi = true;
+  const asil = hedef.route.bind(hedef);
+  hedef.route = (url, isleyici, sec) => asil(url, (r, istek) => isleyici(rotaSar(r), istek), sec);
+};
+// Bir bağlamı (ve içindeki her sayfayı) kapıya alır. uygulamaAc kendisi çağırır; kendi tarayıcısını açan senaryo da çağırmalı.
+function disIstekKapisi(baglam) {
+  rotaKapisi(baglam);
+  baglam.pages().forEach(rotaKapisi);
+  baglam.on("page", rotaKapisi);
+  baglam.on("response", async (y) => {
+    if (yerelAdres(y.url())) return;
+    const adr = await y.serverAddr().catch(() => null);
+    if (adr) disIstekKaydet(y.url(), "ağ yanıtı");
+  });
+  baglam.on("websocket", (w) => { if (!yerelAdres(w.url())) disIstekKaydet(w.url(), "websocket"); });
+  // Rotanın kestiği istek ERR_BLOCKED_BY_CLIENT / ERR_FAILED ile düşer (makineden çıkmaz). Ad çözümü / vekil / bağlantı hatası ise isteğin
+  // AĞA ÇIKTIĞINI gösterir (rotayı atlayan bir yol) → dış istek.
+  baglam.on("requestfailed", (q) => {
+    const h = (q.failure() || {}).errorText || "";
+    if (!yerelAdres(q.url()) && /ERR_(TUNNEL_CONNECTION_FAILED|NAME_NOT_RESOLVED|PROXY_|CONNECTION_|SSL_|CERT_|TIMED_OUT|ADDRESS_UNREACHABLE|INTERNET_DISCONNECTED)/.test(h)) disIstekKaydet(q.url(), `ağ hatası ${h}`);
+  });
+}
 async function uygulamaAc(tohum = {}, { hataYaz = true, onceRota = null, tarayiciArgs = [], adres = null, cevrimdisiKilidi = false, yuklemeyiBekle = true, tanimBasliklariKapali = false, receteOnayKapisi = false, firmaSecili = true, kurulumSihirbazi = false, stkAyar = null, stkAyarHata = false, tanimTazelemeKapisi = false, teslimKapisi = false, ilkKanca = null } = {}) {
   // UTF-8 YEREL AYAR (7 Kasım): bu konteynerde LANG boş; Chromium o zaman Türkçe harfli indirme adını ("SAT-1 - Müşteri B.html")
   // reddedip dosyayı "download" adıyla indiriyor — uygulama doğru adı veriyor, ortam bozuyordu (tedarik-girisleri farkı).
   // TARAYICI YOLU (17 Kasım): Playwright sürümüyle eşleşen tarayıcı kurulu değilse (konteyner imajı güncellenince) PW_CHROMIUM ile
   // hazır Chromium verilir (ör. /opt/pw-browsers/chromium/chrome-linux/chrome). Verilmezse Playwright'ın kendi tarayıcısı — eski davranış.
-  const tarayici = await chromium.launch({ args: tarayiciArgs, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
+  // Chromium'un kendi arka plan ağı (bileşen güncelleyici vb. — 957 koşusunda vekil reddi: redirector.gvt1.com) sayfa rotasına görünmez;
+  // bayrakla kapatılır. Sayfa trafiği dış istek kapısında.
+  // ÖLÜ VEKİL (957): rotanın göremediği bağlantılar da var — Chromium'un bağlantı tahmini (preconnect: bağlantıya fare gelince ya da
+  // gezinme öncesi TCP/TLS açar, istek yok) ve rota dışı yollar. 957 koşusunda sürüm şeridinin "ornek.test" ve sınama kökü
+  // "atolye-test.invalid" bağlantıları böyle ağa çıktı. Tarayıcının bütün dış ağı kapalı bir yerel kapıya (127.0.0.1:9) yollanır:
+  // rota `fulfill`'i ağa hiç çıkmaz, yerel adresler (localhost/127.0.0.1) muaf; geri kalan her şey makineden ÇIKAMADAN düşer ve
+  // `requestfailed` (ERR_PROXY_CONNECTION_FAILED) dış istek kapısında kaydedilir.
+  const tarayici = await chromium.launch({ ...TARAYICI_KORUMA, args: [...TARAYICI_KORUMA.args, ...tarayiciArgs], ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}),
     env: { ...process.env, LANG: process.env.LANG || "C.UTF-8", LC_ALL: process.env.LC_ALL || "C.UTF-8" } });
   // Geniş pencere: dar ekranda kenar çubuğu daralıyor ve sekme düğmeleri gizleniyor.
   // Açık bağlam (14 Aralık, A4-2E iki sekme sınaması): browser.newPage() de kendi bağlamını açar, ama o bağlamda ikinci sayfaya izin
   // vermez. Burada aynı tek bağlam açıkça açılır — davranış aynı; aynı tarayıcıda (aynı yerel depo, aynı Web Locks) ikinci sekme açılabilir.
-  const sayfa = await (await tarayici.newContext({ viewport: { width: 1400, height: 950 } })).newPage();
+  const baglam = await tarayici.newContext({ viewport: { width: 1400, height: 950 } });
+  disIstekKapisi(baglam);
+  const sayfa = await baglam.newPage();
   // Senaryolar yalnız açıkça taklit ettikleri HTTP uçlarına erişir. Pop-up dahil gerçek Supabase/e-posta/ağ yazması yok.
   // Sayfa rotaları bağlam rotasından önce çalışır; onceRota'nın mock yanıtları korunur.
   await sayfa.context().route(/^https?:\/\//,(r)=>r.abort("blockedbyclient"));
@@ -252,7 +327,7 @@ const SENARYO_FIRMA = "mqdgucoomgqcvhvgixbl";
 function bekleyenSahipEtiketi(kullanici = "oturumsuz") {
   return { anahtar: `bekleyen:sahip@${SENARYO_FIRMA}`, deger: JSON.stringify({ firma: SENARYO_FIRMA, kullanici, zaman: "2026-12-16T00:00:00.000Z" }) };
 }
-module.exports = { bekleyenSahipEtiketi, SENARYO_FIRMA, uygulamaAc, depoOku, bekle, modulAc, cariSec, TEST_KOK };
+module.exports = { bekleyenSahipEtiketi, SENARYO_FIRMA, uygulamaAc, depoOku, bekle, modulAc, cariSec, TEST_KOK, disIstekKapisi, disIstekler, TARAYICI_KORUMA };
 
 // SAĞ TIK MENÜSÜ (v1.636.0): `secici`ye sağ tık olayı gönderir (öğe başka bir katmanın altında kalsa da React işleyicisi
 // çalışır), ardından menüden `oge`yi (data-sag-tik) seçer. Menü açılmazsa ya da öğe yoksa false döner.

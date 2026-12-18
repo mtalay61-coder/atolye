@@ -1,4 +1,4 @@
-# 7a ücret / maaş gizliliği (M11) — uygulama sürümü 1.744.956; zincir stok-v2/temiz-kurulum/kur.sh
+# 7a ücret / maaş gizliliği (M11) — uygulama sürümü 1.744.957; zincir stok-v2/temiz-kurulum/kur.sh
 # taban: taze kurulum (kur.sh)
 # hazırlık: kullanıcılar:ok · cariler:ok · bölüm + maaş + ücret + işçilik:ok · ürün:ok
 GEÇTİ H hazırlık (Yönetici)
@@ -49,6 +49,8 @@ GEÇTİ Y-16 ürün kartı (ücretsiz): ad + maskeli `ek` (ücret anahtarı yok)
 GEÇTİ Y-16b aynı yazmada maskeli maliyet onayı (tutarsız) geri yazıldı: tutar 321.5 korunur — {"kim":"Yönetici","tur":"recete","tamTL":321.5,"tarih":"2026-12-01T10:00:00.000Z","eksikSayisi":0}
 GEÇTİ Y-16c ücret görmeyen doğrudan sunucu yazması (korumali_yaz): onay tutarını değiştirme / yeni onay → 42501; onayı null'lama → yazılmaz; maskeli onayı (tutarsız) geri yazma → kabul, tutar korunur (321.5) — ret 42501 Yetki yok: maliyet onayı değiştirilemez — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı | ret 42501 Yetki yok: maliyet onayı değiştirilemez — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı | kabul | kabul · {"kim":"Yönetici","tur":"recete","tamTL":321.5,"tarih":"2026-12-01T10:00:00.000Z","eksikSayisi":0}
 GEÇTİ Y-16d Yönetici maliyet onayını değiştirir (330) — kabul
+GEÇTİ Y-16e ücret / alış görmeyen yeni üründe maliyet onayı oluşturamaz: doğrudan INSERT (tutarlı / maskeli onay) ve korumali_yaz → 42501; satır yok — ret 42501 Yetki yok: yeni üründe maliyet onayı oluşturulamaz — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı | ret 42501 Yetki yok: yeni üründe maliyet onayı oluşturulamaz — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı | ret 42501 Yetki yok: yeni üründe maliyet onayı oluşturulamaz — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı · satır 0
+GEÇTİ Y-16f olumlu: mali olmayan yeni ürün (onaysız / onay null) açılır; Yönetici (ücret + alış görür) onaylı yeni ürün açar — kabul | kabul | kabul
 GEÇTİ Y-17 ürün kartı (ücretsiz): yeni ürüne ücret veremez (42501); ücretsiz açar — ret 42501 Yetki yok: ürün işçilik ücreti (proses_ucretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | kabul
 GEÇTİ Y-18 Yönetici: ürün ücretini değiştirir — kabul
 GEÇTİ Y-19 üretim kaydı ücret alanları D1'de yazılamaz (M2403); tabanda dolu satır 0 — ret M2403 Açık dönem D1: üretim UR-7A kaydına mali alan (bolumTahakkuklari) eski yoldan eklenemez / değiştirilemez (yalnız var olan öğe çıkarılabilir; eski üretimler D0'da kapatılmalıdır; yeni modelde ücret teslimde sabitlenir) —  · dolu 0 / 0
@@ -87,4 +89,4 @@ GEÇTİ E-2 depo E1 öneri listesini okuyamaz — ret 42501 Bu işlem için yetk
 GEÇTİ V-1 veri_sifirla oturumdan → 42501 (özgün denetim sarmalayıcıda da geçerli) — ret 42501 permission denied for function veri_sifirla
 GEÇTİ V-2 veri_sifirla (SQL düzenleyicisi) ayrı maaş / ücret tablosunu da boşaltır, sonuçta gösterir — boşaltılan 5 · kalan 0
 
-# SONUÇ: 73 geçti, 0 kaldı
+# SONUÇ: 75 geçti, 0 kaldı

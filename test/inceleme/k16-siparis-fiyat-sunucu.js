@@ -109,6 +109,10 @@ async function main() {
   await pg.connect();
   const paketVar = (await pg.query("select to_regprocedure('public.siparis_kalemleri_oku(integer, integer, text[])') is not null v")).rows[0].v;
   const bayrakAyarla = async (etkin) => { if (paketVar) await pg.query("select public.mali_gizlilik_ayarla('siparis', $1)", [etkin]); };
+  // D1 (957): son zincirde (taze kur.sh: M7b2 + M10 + M11) açık dönem D1 — D0 yolları (174 `uretim_planla`, eski `fis_kes` stok teslimi)
+  // kapalı; planlama M10 `siparis_uretim_planla` / `siparis_uretim_plan_geri_al` ile. P ve T dalları döneme göre seçilir.
+  const D1 = (await pg.query("select to_regclass('public.stk2_ayar') is not null and coalesce((select acik_donem from public.stk2_ayar where id = 'tekil'), 'D0') <> 'D0' v")).rows[0].v;
+  console.log(`# açık dönem ${D1 ? "D1 (yeni model; P = M10 siparis_uretim_planla, T = eski teslim yolunun kapalı olduğu)" : "D0"}`);
   const ACIK = paketVar;   // SONRA kipinde bayrak açık ölçülür; ÖNCE kipinde paket yok
   if (ACIK) await bayrakAyarla(true);
   console.log(`# paket ${paketVar ? "VAR (M7b2), bayrak AÇIK" : "YOK (bugünkü davranış)"}`);
@@ -223,6 +227,31 @@ async function main() {
         hurda_telafisi_mi: false, not_metni: "Kaynak: SAT-9001" }],
       rezervasyonlar: [{ id: "k16-srez", urun_id: "zc-deri", urun_ad: "ZC Deri", renk: "Siyah", beden: "Standart", birim: "Adet", siparis_id: "sp-inc-1",
         siparis_no: "SAT-9001", uretim_no: yer, miktar: 0.5, tuketilen: 0, tarih: "2026-12-17T10:00:00Z" }] };
+    if (D1) {
+      // D1: M10 yükü (rezervasyon alanı yok — D1'de açık ret KR132); bölünen kalem kaynağın SUNUCU satırının kopyası.
+      const yD1 = { ...y }; delete yD1.rezervasyonlar;
+      yD1.uretim = y.uretim.map((u) => { const k = { ...u }; delete k.rezervasyon_siparis_id; return k; });
+      const kahin = (fiyat) => ({ ...yD1, istek: `${yD1.istek}-k${fiyat}`, kalemSatirlari: yD1.kalemSatirlari.map((x) => ({ ...x, fiyat })) });
+      const olc = async () => (await pg.query("select id, fiyat::text, miktar::text from public.siparis_kalemleri where id in ('kl-inc-41', 'k16-kl-yeni') order by id")).rows;
+      const d = await dene(kim, () => pg.query("select public.siparis_uretim_planla($1::jsonb) r", [JSON.stringify(yD1)]), olc);
+      const tam = (o) => o && o.length === 2 && o.every((r) => r.fiyat === "100");
+      kayit({ grup: "P1", kim, ad: "D1 üretim planlama (M10; kısmi, kalem bölünür) — bölünen kalem fiyatı sunucudan, kaynak fiyatı aynı", tamam: d.tamam, kod: d.kod, ileti: d.tamam ? undefined : d.ileti, sonra: d.olcum },
+        d.tamam && tam(d.olcum));
+      // P2 kâhin: fiyatı görmeyen yük kalem satırlarına fiyat koyar (1 / 0 / null) → M10 yalnız miktar + plan bağı yazar; fiyat 100 kalır.
+      for (const f of [1, 0, null]) {
+        const k = await dene(kim, () => pg.query("select public.siparis_uretim_planla($1::jsonb) r", [JSON.stringify(kahin(f))]), olc);
+        kayit({ grup: "P2", kim, ad: `D1 planlama yükünde kalem fiyatı ${f} (kâhin / ezme) — fiyat değişmez`, tamam: k.tamam, kod: k.kod, ileti: k.tamam ? undefined : k.ileti, sonra: k.olcum },
+          (k.tamam && tam(k.olcum)) || (!k.tamam && (k.kod === "KR168" || k.kod === "KR132")));
+      }
+      // P3 geri alma (aynı işlemde planla + geri al): kalem fiyatları değişmez (geri alma yalnız plan bağını boşaltır).
+      const g = await dene(kim, async () => {
+        await pg.query("select public.siparis_uretim_planla($1::jsonb) r", [JSON.stringify({ ...yD1, istek: `${yD1.istek}-g` })]);
+        return pg.query("select public.siparis_uretim_plan_geri_al($1::jsonb) r", [JSON.stringify({ istek: `k16-pga-${kim}`, uretimId: "k16-uretim" })]);
+      }, olc);
+      kayit({ grup: "P3", kim, ad: "D1 plan geri alma (M10) — kalem fiyatları aynı", tamam: g.tamam, kod: g.kod, ileti: g.tamam ? undefined : g.ileti, sonra: g.olcum },
+        g.tamam && g.olcum && g.olcum.every((r) => r.fiyat === "100"));
+      continue;
+    }
     const d = await dene(kim, () => pg.query("select public.uretim_planla($1::jsonb) r", [JSON.stringify(y)]),
       async () => (await pg.query("select id, fiyat::text, miktar::text from public.siparis_kalemleri where id in ('kl-inc-41', 'k16-kl-yeni') order by id")).rows);
     const tamFiyat = d.olcum && d.olcum.length === 2 && d.olcum.every((r) => r.fiyat === "100");
@@ -243,7 +272,8 @@ async function main() {
     const d = await dene(kim, () => pg.query("select public.fis_kes($1::jsonb) r", [JSON.stringify(teslim(kalemId, sip, tur))]));
     const kor = korur(kim, kalemId);
     kayit({ grup: "T1", kim, ad: `${tur} siparişi teslimi (cari satırı kalem bağlı, tutar istemciden)`, tamam: d.tamam, kod: d.kod, ileti: d.tamam ? undefined : d.ileti, fiyatGorur: gorur(kim, kalemId) },
-      kor ? (!d.tamam && d.kod === "KR168") : (ACIK ? d.tamam : null));
+      // D1: eski `fis_kes` stok teslimi herkese kapalı (M2003, yazma yok) — fiyat bilgisi de dönmez; D1 teslimi / faturalı sevk A1 yollarında.
+      D1 ? (!d.tamam && d.kod === "M2003") : kor ? (!d.tamam && d.kod === "KR168") : (ACIK ? d.tamam : null));
   }
 
   if (ACIK) { await pg.query("select public.mg__siparis_haklari_uygula(true)"); OKUMA_KAPALI = true; }

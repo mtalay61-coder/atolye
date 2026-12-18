@@ -68,8 +68,9 @@ async function calistir() {
 
   // BAŞLATICI (baslat.html): sabit adres, yayınlanan sürüme yönlendirir.
   const { chromium } = require("playwright");
-  const tarayici2 = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+  const tarayici2 = await chromium.launch({ ...require("./ortak").TARAYICI_KORUMA, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) });
   const sayfa2 = await tarayici2.newPage();
+  require("./ortak").disIstekKapisi(sayfa2.context());   // dış istek kapısı (957)
   await sayfa2.route("**/rest/v1/surum**", (route) => route.fulfill({ status: 200, contentType: "application/json",
     body: JSON.stringify([{ id: "tekil", veri: { surum: "1.280.0", url: "https://ornek.test/uygulama/atolye-erp-v1.280.0.html" } }]) }));
   await sayfa2.route("https://ornek.test/**", (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<h1>UYGULAMA</h1>" }));

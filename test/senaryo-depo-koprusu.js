@@ -15,8 +15,9 @@ const { normalles } = require("./senaryo-fis.js");
 const KOPRU = fs.readFileSync(path.join(__dirname, "..", "depo-koprusu.js"), "utf8");
 
 async function calistir() {
-  const tarayici = await chromium.launch(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {});
+  const tarayici = await chromium.launch({ ...require("./ortak").TARAYICI_KORUMA, ...(process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {}) });
   const sayfa = await tarayici.newPage();
+  require("./ortak").disIstekKapisi(sayfa.context());   // dış istek kapısı (957)
   const hatalar = [];
   sayfa.on("pageerror", (e) => hatalar.push(e.message.split("\n")[0]));
 

@@ -37,7 +37,8 @@ async function calistir() {
         try { giden.push(JSON.parse(req.postData())[0].veri); bulutTanim = JSON.parse(req.postData())[0].veri; } catch (e) { /* */ }
         return r.fulfill({ status: 201, body: "" });
       }
-      return r.continue();
+      // Öteki istekler (PATCH vb.): ortak bağlam rotasına düşer (kesilir). Eskiden `continue()` — gerçek ağa, gömülü proje adresine çıkıyordu (957 dış istek kapısı).
+      return r.fallback();
     });
   };
   const { tarayici, sayfa } = await uygulamaAc(t, { hataYaz: false, onceRota });

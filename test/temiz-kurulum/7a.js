@@ -285,6 +285,21 @@ async function main() {
   const mo5d = await deger("select ek -> 'maliyetOnay' ->> 'tamTL' from urunler where id = 'u-1'");
   await c.query("update urunler set ek = jsonb_set(ek, '{maliyetOnay,tamTL}', '321.5'::jsonb) where id = 'u-1'");
   ok("Y-16d Yönetici maliyet onayını değiştirir (330)", mo5.ok && Number(mo5d) === 330, sonuc(mo5));
+  // Y-16e/f (957): yeni ürün yolunda maliyet onayı — tutarı görmeyen OLUŞTURAMAZ (doğrudan INSERT ve korumali_yaz), mali olmayan açma çalışır.
+  const yo = (id, ek) => oturum(KUL.stok, "insert into urunler (id, ad, kategori, birim, olcu_tipi, ek) values ($1, 'Yeni Onaylı', 'Mamul', 'Çift', 'Beden', $2::jsonb)", [id, JSON.stringify(ek)]);
+  const ni1 = await yo("u-mo1", { maliyetOnay: { tarih: "2026-12-18T00:00:00.000Z", kim: "x", tamTL: 1 } });
+  const ni2 = await yo("u-mo2", { maliyetOnay: moMask });
+  const ni3 = await ky(KUL.stok, [{ alanlar: { id: "u-mo3", ad: "Yeni Onaylı", kategori: "Mamul", birim: "Çift", olcu_tipi: "Beden" }, ek_yama: { maliyetOnay: { tarih: "2026-12-18T00:00:00.000Z", tamTL: 2 } } }]);
+  const niVar = await deger("select count(*) from urunler where id in ('u-mo1', 'u-mo2', 'u-mo3')");
+  ok("Y-16e ücret / alış görmeyen yeni üründe maliyet onayı oluşturamaz: doğrudan INSERT (tutarlı / maskeli onay) ve korumali_yaz → 42501; satır yok",
+    ret(ni1, "42501") && ret(ni2, "42501") && ret(ni3, "42501") && Number(niVar) === 0, `${sonuc(ni1)} | ${sonuc(ni2)} | ${sonuc(ni3)} · satır ${niVar}`);
+  const np1 = await yo("u-mo4", { not: "mali olmayan" });
+  const np2 = await yo("u-mo5", { maliyetOnay: null, not: "boş onay" });
+  const np3 = await oturum(KUL.yon, "insert into urunler (id, ad, kategori, birim, olcu_tipi, ek) values ('u-mo6', 'Yön Onaylı', 'Mamul', 'Çift', 'Beden', $1::jsonb)", [JSON.stringify({ maliyetOnay: { tarih: "2026-12-18T00:00:00.000Z", kim: "Yönetici", tamTL: 5 } })]);
+  const npR = (await c.query("select id, ek from urunler where id in ('u-mo4', 'u-mo5', 'u-mo6') order by id")).rows;
+  ok("Y-16f olumlu: mali olmayan yeni ürün (onaysız / onay null) açılır; Yönetici (ücret + alış görür) onaylı yeni ürün açar",
+    np1.ok && np2.ok && np3.ok && npR.length === 3 && npR[0].ek.not === "mali olmayan" && Number(npR[2].ek.maliyetOnay.tamTL) === 5,
+    `${sonuc(np1)} | ${sonuc(np2)} | ${sonuc(np3)}`);
   ok("Y-17 ürün kartı (ücretsiz): yeni ürüne ücret veremez (42501); ücretsiz açar", ret(u, "42501") && u2.ok, `${sonuc(u)} | ${sonuc(u2)}`);
   u = await oturum(KUL.yon, "update urunler set proses_ucretleri = '{\"prs-dikim\": 8}'::jsonb where id = 'u-1'");
   ok("Y-18 Yönetici: ürün ücretini değiştirir", u.ok, sonuc(u));

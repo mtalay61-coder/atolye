@@ -461,6 +461,14 @@ begin
   else
     if not public.m11__bos(new.proses_ucretleri) then d := d || 'proses_ucretleri'::text; end if;
     if not public.m11__bos(new.ek -> 'araProsesUcretleri') then d := d || 'ek.araProsesUcretleri'::text; end if;
+    -- 957: yeni ürün yolu. Tutarı GÖRMEYEN yazar (ücret ya da alış görmüyor) yeni üründe maliyet onayı OLUŞTURAMAZ — tutarlı, tutarsız
+    -- (maskeli kopya) ya da başka biçimde; onaysız (mali olmayan) ürün açma etkilenmez. Sessizce atılmaz (otomatik veri düzeltme yok):
+    -- açık 42501. JSON null "onay yok" sayılır. İstemcide ürün kopyalama yolu onayı taşımaz (956 taraması), bu ret yalnız doğrudan yazmada.
+    if not (public.m11_ucret_gorur() and public.gorebilir('alis')) and jsonb_typeof(new.ek) = 'object'
+       and new.ek ? 'maliyetOnay' and jsonb_typeof(new.ek -> 'maliyetOnay') <> 'null' then
+      raise exception 'Yetki yok: yeni üründe maliyet onayı oluşturulamaz — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı'
+        using errcode = '42501';
+    end if;
   end if;
   if cardinality(d) > 0 and not public.m11_ucret_yazabilir() then
     raise exception 'Yetki yok: ürün işçilik ücreti (%) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)',
