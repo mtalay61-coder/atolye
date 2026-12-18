@@ -86,6 +86,26 @@ kimliği denetimi kullanıcı adında da çalışır.
     işlev gövdeleri / md5 önkoşulları / parmak izi beklenenden sapar. P-2 böyle bir kopyadan YAPILMAZ. Çözüm seçeneği (karar
     bekliyor): `core.autocrlf=false` ile yeni klon ya da WSL / Linux ortamı; P-1 o ortamda fark 0 çıkmadan P-2 yok.
 
+### 2.3 P-2 denemesi (18 Aralık) — adım 75'te DURDU; proje YARIM kurulu
+
+- Ortam (kullanıcı, yeni bilgisayar): MSYS2 UCRT64, psql 19.0, git 2.56.1, `core.autocrlf=false` klonu. P-1 bu makinede fark 0
+  (107 adım; §2 yalnız adım 1); `git archive 42d8725b` klasörü `stok-v2/pilot/agac-dogrula.pl` ile 3207 / 3207 birebir.
+  Bağlantı: oturum havuzu 5432, `postgres.pebqvacukggzgbdpnpab`, sunucu 17.12, public boş.
+- kur.sh supabase kipi: adım 1–74 ✓ (iki "iş verisi yok" denetimi dahil), **adım 75 `M3-uretim.sql` DUR:** "M3 önkoşulu: A1 + A2 işlevleri
+  beklenen sürümde değil (parmak izi 8b1872dccbe9bc2ade7597ba27a76760)". M3'ün önkoşul do bloğu hata verdiği için M3'ten hiçbir şey
+  kurulmadı; adım 1–74'ün kurdukları projede DURUYOR.
+- **Kök neden (yerelde yeniden üretildi, ölçüm):** önkoşul `md5(string_agg(pg_get_functiondef(oid), … order by oid::regprocedure::text))`
+  — sıralama veritabanının VARSAYILAN harmanlamasıyla yapılır. Yerel kurulumlar `lc_collate 'C.UTF-8'` ile açılır; Supabase `postgres`
+  veritabanı C değil. Aynı 42d8725b ağacı yerelde (PG 16) ICU `en-US` varsayılan harmanlamalı yeni veritabanına kurulunca adım 75'te
+  AYNI parmak iziyle (`8b1872dc…`) duruyor → işlev İÇERİKLERİ aynı, yalnız sıralama farklı. PG 17 / psql 19 farkı bu durmanın nedeni
+  değil (ayrıca ölçülmedi). Supabase veritabanının gerçek harmanlaması kullanıcıdan salt okur sorguyla alınacak.
+- **Etki:** paket bugünkü hâliyle C olmayan harmanlamalı veritabanına kurulamaz. Aynı desen (`md5(string_agg(… order by …::text))`)
+  kurulumda M2, M3, M4, M4-2…M4-5 önkoşullarında ve kur.sh §6 parmak izinde var (M2 geçti — sırası tesadüfen aynı). Paket SABİT
+  olduğundan pilot projesine elle yama YAPILMAZ.
+- **Karar bekleyen (kullanıcı):** (1) paket düzeltmesi — önkoşul sıralamalarına `collate "C"` (içerik denetimi aynı kalır), yeni sürüm +
+  manifest + yerelde hem C hem en-US harmanlamalı tam kurulum ve kabul koşusu; (2) yarım projenin akıbeti — yeni boş proje mi, bu
+  projenin sıfırlanması mı (silme ayrı onay ister).
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
