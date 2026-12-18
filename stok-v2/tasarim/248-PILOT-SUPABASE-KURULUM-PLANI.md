@@ -1,4 +1,4 @@
-# 248 — Pilot Supabase kurulumu: dosya, sıra, doğrulama (18 Aralık 2026; paket 1.744.959 / `42d8725b`)
+# 248 — Pilot Supabase kurulumu: dosya, sıra, doğrulama (18 Aralık 2026; paket 1.744.959 — HR-1 sonrası `276db505`, önce `42d8725b`)
 
 Kullanıcı (18 Aralık): "yeni Supabase pilot kurulumunu hangi dosya, hangi sıra, hangi doğrulama şeklinde somutlaştır. Önce boş proje
 kimliğini doğrula; eski projeye dokunma. Kurulumu henüz çalıştırma. Gerçek JWT/PostgREST, işlev hakları, yetkisiz erişim ve Realtime
@@ -26,8 +26,9 @@ mali gizliliğin tamamı için kabul DEĞİLDİR.
 
 | Öğe | Değer | Kaynak |
 |---|---|---|
-| Paket commit'i | `42d8725b` (uygulama dalı `claude/model2-yerel`) | — |
-| Manifest | `stok-v2/temiz-kurulum/PAKET-MANIFEST-1.744.959.txt` — 107 adım, kip, kaynak, git blob, uygulanan sha256; Edge Function özetleri; istemci | `test/temiz-kurulum/paket-manifest.sh` |
+| Paket commit'i | **`276db505`** (HR-1, §2.3; uygulama dalı `claude/model2-yerel`). İlk sabit paket `42d8725b` pilotta adım 75'te durdu — artık KULLANILMAZ | — |
+| Manifest (HR-1) | `stok-v2/temiz-kurulum/PAKET-MANIFEST-1.744.959-hr1.txt` — 42d8725b'ye göre §1'de yalnız adım 74–80 değişti (önkoşul do bloğu sıralamasına `collate "C"`) | `ONCEKI=42d8725b paket-manifest.sh 276db505` |
+| Manifest (ilk paket) | `stok-v2/temiz-kurulum/PAKET-MANIFEST-1.744.959.txt` — 107 adım, kip, kaynak, git blob, uygulanan sha256; Edge Function özetleri; istemci | `test/temiz-kurulum/paket-manifest.sh` |
 | bc4b4b86 farkı | Pakette YALNIZ adım 95 (`M10-siparis-uretim.sql`, `service_role` revoke); taze kurulum şeması iki commit'te birebir | manifest başlığı + §5 |
 | Beklenen kurulum özeti | açık dönem D1 · sürüm kapısı 1.744.959 · gizlilik cari / sipariş / teklif / ürünler açık · 140 tablo · 78 görünüm · 649 işlev · parmak izi `7c26f4b1f160d026a42181b4c8f5e391` · iş verisi 0 | yerel `tk_pm42` (42d8725b ağacından) = `tk_son` |
 | Beklenen hak envanteri | `stok-v2/pilot/p2-hak-beklenen-1.744.959.txt` (1311 satır; anon yalnız `yonetici_mi`) | `stok-v2/pilot/p2-hak-envanteri-salt-okur.sql`, `tk_pm42` ve `tk_son` aynı |
@@ -105,9 +106,18 @@ kimliği denetimi kullanıcı adında da çalışır.
 - **Etki:** paket bugünkü hâliyle C olmayan harmanlamalı veritabanına kurulamaz. Aynı desen (`md5(string_agg(… order by …::text))`)
   kurulumda M2, M3, M4, M4-2…M4-5 önkoşullarında ve kur.sh §6 parmak izinde var (M2 geçti — sırası tesadüfen aynı). Paket SABİT
   olduğundan pilot projesine elle yama YAPILMAZ.
-- **Karar bekleyen (kullanıcı):** (1) paket düzeltmesi — önkoşul sıralamalarına `collate "C"` (içerik denetimi aynı kalır), yeni sürüm +
-  manifest + yerelde hem C hem en-US harmanlamalı tam kurulum ve kabul koşusu; (2) yarım projenin akıbeti — yeni boş proje mi, bu
-  projenin sıfırlanması mı (silme ayrı onay ister).
+- **Karar (kullanıcı, 18 Aralık): (1) paket düzeltmesi — EVET; (2) yarım proje — "Karar sonra".** Yarım projeye hiçbir işlem yapılmadı.
+- **HR-1 uygulandı (yalnız yerel):** uygulama dalı `276db505` (paket) + `345a7f40` (manifest). Adım 74–80'in önkoşul do bloklarında ve
+  geri-al dosyalarında `order by p.oid::regprocedure::text collate "C"`; beklenen parmak izi değerleri değişmedi. kur.sh: yerel kipte
+  `KUR_HARMANLAMA=C|en-US`, §6 özetine harmanlama satırı ve özet parmak izinde `collate "C"`; supabase kipinin adım sırası ve içeriği
+  değişmedi. `p2-hak-envanteri-salt-okur.sql` sıralamaları da `collate "C"` (tk_pm42 çıktısı beklenen dosyayla aynı).
+- **Ölçüm (yerel, PG 16 / psql 16):** C ve ICU en-US tabanda 107/107 adım; işlev parmak izi `7c26f4b1…` (649) ve şema + hak md5
+  `2f879129…` iki harmanlamada ve 42d8725b kurulumunda aynı; p2 hak envanteri 0 fark. 27 kabul takımı iki harmanlamada rc=0, sayılar
+  eşit; tek çıktı farkı en-US'ta dar-yetki işlev listesinin SIRASI (küme aynı). Kanıt: `test/temiz-kurulum/cikti/harmanlama-hr1.txt`.
+  **Ölçülmedi:** PG 17 sunucu, psql 19, K17–K24 ve model2 a1–a4 en-US'ta, kosu.sh tam regresyon (src değişmedi), pilot projede hiçbir şey.
+- **Yarım proje için bilgi (karar değil, ölçülmedi):** adım 1–73'ün uygulanan sha256'ları iki pakette aynı; adım 74'te (M2) değişen satır
+  yalnız önkoşul do bloğunda olduğundan kalıcı nesne farkı beklenmez (kaynaktan çıkarım; pilotta ölçülmedi).
+- **Sonraki (yarım proje kararından sonra):** P-0 (boş proje) → P-1 (276db505 manifest + `agac-dogrula.pl`) → P-2 kur.sh, adım adım.
 
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
