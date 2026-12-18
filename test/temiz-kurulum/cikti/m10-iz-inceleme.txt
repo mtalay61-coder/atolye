@@ -1,0 +1,43 @@
+# M10 planlama / plan geri alma iz satırları — hedefli inceleme (18 Aralık, 959 son aday sonrası)
+# Yöntem: yalnız siparis-uretim.js tek başına, son aday kurulumunun (tk_son, 42d8725b ile aynı şema / işlev parmak izi) kopyasında
+# (TK_SU_SABLON); sonuç 50 geçti / 0 kaldı. Ardından aynı tabanın islem_izi tablosu olduğu gibi döküldü (aşağıda). Öteki takımlar AÇILMADI.
+# İz kararı (948, M7b4 §9): bir sunucu işlemi (txid) = bir iz satırı (islem_no tekil); ret / geri almada 0 satır; aynı isteğin tekrarı
+# ikinci iz üretmez; kendi izini tutan stk2_* / fis_* işlevlerinin içindeki yazmalar izlenmez; silme silinen_arsiv'de (iz tetikleyicisi yok).
+#
+# id | islem_no | kişi | sayı | tablolar
+1 | 494172 | Yönetici | 1 | {"tanimlar": {"guncelleme": ["tekil"]}}
+2 | 494174 | Yönetici | 1 | {"tanimlar": {"guncelleme": ["tekil"]}}
+3 | 494176 | Yönetici | 2 | {"urunler": {"ekleme": ["u-deri", "u-mamul"]}}
+4 | 494177 | Yönetici | 2 | {"stk_varyant": {"ekleme": ["vry-1737f4953a5745f486d18443d6b20039", "vry-1ea7f06ba4bb4cac91a61a329cb94fae"]}}
+6 | 494190 | Yönetici | 3 | {"cariler": {"ekleme": ["c-mus", "c-ted", "c-usta"]}}
+7 | 494191 | Yönetici | 1 | {"siparisler": {"ekleme": ["ss-1"]}}
+8 | 494192 | Yönetici | 8 | {"siparis_kalemleri": {"ekleme": ["sk-1", "sk-7", "sk-8", "sk-g", "sk-k", "sk-m", "sk-s", "sk-serbest"]}}
+16 | 494197 | Planlama | 3 | {"uretim": {"ekleme": ["ur-1"]}, "pln_istek": {"ekleme": ["su-plan-536-3"]}, "siparis_kalemleri": {"guncelleme": ["sk-1"]}}
+19 | 494199 | Planlama | 4 | {"uretim": {"ekleme": ["ur-k"]}, "pln_istek": {"ekleme": ["su-plan-536-7"]}, "siparis_kalemleri": {"ekleme": ["sk-k2"], "guncelleme": ["sk-k"]}}
+25 | 494208 | Planlama | 7 | {"uretim": {"ekleme": ["ur-m"]}, "pln_istek": {"ekleme": ["su-plan-536-12", "su-plan-536-12/satinalma"]}, "siparisler": {"ekleme": ["as-m"]}, "siparis_kalemleri": {"ekleme": ["ak-m"], "guncelleme": ["sk-m", "sk-s"]}}
+32 | 494211 | Planlama | 3 | {"uretim": {"ekleme": ["ur-g"]}, "pln_istek": {"ekleme": ["su-plan-536-14"]}, "siparis_kalemleri": {"guncelleme": ["sk-g"]}}
+37 | 494224 | Yönetici | 1 | {"siparis_kalemleri": {"guncelleme": ["sk-serbest"]}}
+38 | 494225 | Yönetici | 1 | {"uretim": {"ekleme": ["ur-bagsiz"]}}
+39 | 494242 | Planlama | 2 | {"pln_istek": {"ekleme": ["su-pga-536-30"]}, "siparis_kalemleri": {"guncelleme": ["sk-k"]}}
+41 | 494243 | Yönetici | 1 | {"siparis_kalemleri": {"guncelleme": ["sk-k"]}}
+# pln_istek (kayıtlı istekler): su-pga-536-30, su-plan-536-12, su-plan-536-12/satinalma, su-plan-536-14, su-plan-536-3, su-plan-536-7
+#
+# SINIFLAMA — "uretim + siparis_kalemleri" içeren 4 satır (İ-1'in saydığı 4):
+#  16  P-1  ilk planlama (istek …-3): ur-1 emri + sk-1 bağı                         → geçerli, ayrı işlem
+#  19  P-7  kısmi planlama / bölme (istek …-7): ur-k + sk-k güncelleme + sk-k2 ekleme → geçerli, ayrı işlem
+#  25  P-11 karışık onay kabul (istek …-12): ur-m + aynı işlemde satın alma (as-m / ak-m, …-12/satinalma) → geçerli, TEK satır (alt yük ayrı satır açmadı)
+#  32  —    ur-g planlaması (istek …-14; R bölümü önkoşulu)                         → geçerli, ayrı işlem
+#  Dördü dört farklı islem_no ve dört farklı istek kimliği: AYNI OLAYIN TEKRARI DEĞİL.
+#
+# Tekrar / ret kontrolü (aynı dökümden):
+#  · P-2 (…-3'ün aynı gövdeyle yeniden denemesi) ve P-12 (…-12'nin yeniden denemesi) zatenVar döndü; …-3 ve …-12 dökümde birer kez → ikinci iz YOK.
+#  · Reddedilen planlama çağrılarının (P-3…P-6, P-8, P-9, P-10, P-13: M2426 / KR132 / 42501 / M2602 / M2603 / KR131) istek kimlikleri pln_istek'te ve izde YOK → ret 0 satır.
+#  · Plan geri alma (R-1, istek su-pga-…-30) tek satır: 39 (pln_istek + siparis_kalemleri sk-k). Emrin silinmesi izde görünmez — silme
+#    silinen_arsiv'de tutulur (karar gereği tetikleyici yok). R-2 yeniden denemesi ikinci satır üretmedi.
+#  · B bölümü (stk2_teslim_al_ayir) izde yok: stk2_* kendi izli bağlam (stk2_istek.kullanici) — karar gereği.
+#  · 37 / 38 / 41: Yönetici'nin planlama işlevi dışındaki doğrudan yazmaları (37 / 38 deneme hazırlığı, 41 R-3 alt_yaz); planlama izi değil.
+#  · id boşlukları (5, 9–15, …): aynı işlemdeki ikinci deyimin upsert'ü dizi değeri tüketir; satır kaybı değil.
+#
+# SONUÇ: bu hedefli dökümde, sınanan M10 yollarında (4 başarılı planlama, 1 plan geri alma, 3 yeniden deneme, ret dalları) işlem başına
+# tek iz satırı görüldü. Kapsam: siparis-uretim.js'in yolları; istemcinin birden çok isteğe böldüğü ekran işlemi her istek için ayrı satır
+# üretir (948'de kayıtlı sınır). Takımdaki İ-1 denetimi hâlâ yalnız "≥ 1" bakar — bu kanıt dökümdür, takıma eklenmiş denetim DEĞİLDİR.

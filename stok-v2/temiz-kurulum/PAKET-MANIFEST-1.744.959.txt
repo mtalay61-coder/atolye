@@ -1,0 +1,198 @@
+# ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+#  SABİT KURULUM PAKETİ — 1.744.959, commit 42d8725b (18 Aralık 2026; kullanıcı: "Son kurulum paketini 42d8725b üzerinden sabitle;
+#  bc4b4b86 ile sonradan yapılan düzeltmeleri açıkça ayır.")
+# ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+#  KABUL KANITI: 959 yerel son aday koşusu kullanıcı tarafından YEREL KABUL KANITI olarak kaydedildi (18 Aralık). Sonuçlar:
+#  test/temiz-kurulum/cikti/son-aday-959.txt (53 takım rc=0), kosu.sh rc=0 285/285 AYNI, yap.sh temiz; tablo wplan 241 §10.11.3.
+#  Bu kabul YEREL'dir: gerçek Supabase kurulumu, genel kullanım ya da mali gizliliğin tamamı için kabul DEĞİLDİR. Pilot kabulünün
+#  önkoşulları (gerçek JWT / PostgREST, işlev hakları, yetkisiz erişim, Realtime) wplan 248'de AÇIK.
+#
+#  İKİ COMMIT NEDEN — ayrım:
+#   · bc4b4b86 = koşunun DONDURULMUŞ adayı. Kabul takımları ve tam regresyonun ilk geçişi bu ağaçla koştu.
+#   · 42d8725b = koşu SONRASI ayrılan düzeltmeler (yalnız etkilenen koşular yinelendi):
+#       PAKET   stok-v2/model2/M10-siparis-uretim.sql (kur.sh adım 95) — 9 işlevde açık `service_role` revoke. Neden: 16-varsayilan-yetki
+#               yürürlükteyken M10 YENİDEN kurulunca bu işlevlere service_role ALL düşüyordu (a5-geri-al G-3 buldu). TAZE kurulumda
+#               etkisi YOK: 42d8725b ağacından yeni kurulum (tk_pm42) ile koşu tabanı (tk_son, bc4b4b86) aynı —
+#               işlev parmak izi 7c26f4b1f160d026a42181b4c8f5e391 (649 işlev, 140 tablo, 78 görünüm) ve şema + hak dökümü md5
+#               2f879129f1ed9d2240ee266b052c0a54 (pg_dump -s, `--` ve \restrict satırları hariç) BİREBİR. Yani bc4b4b86 tabanında koşan
+#               takımlar 42d8725b'nin kurduğu şemayı sınadı; fark yalnız "M10 sonradan yeniden kurulursa" yolunda.
+#       DÜZENEK test/kosu.sh (birim-7a-ucret.js kaydı; sonrasında kosu.sh yeniden rc=0), test/temiz-kurulum/a5-geri-al.sh (M10 / M7b4 /
+#               M11 sonrası bağımlılık sırası; 4/0).
+#       BELGE / ÇIKTI DEVAM-NOTU, sınama çıktıları.
+#     İstemci kaynağı (src) ve Edge Function kaynakları iki commit'te AYNI (src ağacı 744dffc7…; §3 özetleri iki commit'te eşit).
+#  İSTEMCİ: atolye-erp-v1.744.959.html (aşağıda sha256) — yap.sh iki ayrı derlemede aynı sha256'yı verdi (belirlenimci). Commit'lenmedi
+#  (yayın kapsam dışı). Tarayıcı senaryoları istemciyi aynı src ağacından test/derle.js ile paketler.
+#  YENİDEN ÜRETİM: ONCEKI=bc4b4b86 test/temiz-kurulum/paket-manifest.sh 42d8725b atolye-erp-v1.744.959.html
+#  Aşağısı o komutun çıktısıdır (çıktı dosyaları satırları dahil).
+# ═════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════════
+
+# KURULUM PAKETİ MANİFESTİ — commit 42d8725bff0c42decb292615f0c4a7915410ec3a (uygulama 1.744.959)
+# Üretim: test/temiz-kurulum/paket-manifest.sh (commit ağacından, kayıtçı psql ile; bağlantı yok).
+# Özet sütunu: veritabanına GİDEN metnin sha256'sı (crlf adımlarında CRLF'e çevrilmiş hâl). blob: git nesne kimliği (ilk 12).
+# Parametreli adımlar (ilk Yönetici e-postası, sürüm kapısı) yer tutucu değerle özetlendi — gerçek kurulumda özetleri farklıdır.
+
+## 1. SQL paketi — pilot sırası (KUR_KIP=supabase), 107 adım
+# adım | kip | kaynak | blob | uygulanan sha256
+  1 | sql  | roller + auth şeması + auth.jwt() / auth.uid() | - | 2f31214a73ca44a7defd6602d6727967fe2a39d73fe4169efd5ebf5b592b59ab
+  2 | lf   | TÜRETİLEN:eski-tablolar-yapi.sql | - | 309215044f48c66a3d82ea4f7e52260c6c8ad7f519e4b2956b3430ff2a43c198
+  3 | lf   | TÜRETİLEN:yetki.sql | - | 36e9791a4df7e7654e42bdeb40f0fc102bb4b234abc2efcc791eb5beac71d091
+  4 | lf   | degisiklik-sayaci.sql | 98537afff504 | 2e6016cbec6d576da7468b3fcbdd21a055bc9f13eacf585d3d1a70f1f87ad139
+  5 | lf   | silinen-arsiv.sql | a155e8a7f155 | 46f9c2b0a9df3df547a7a5623336a209288d62901b1e7e4c05b2f36928cea08c
+  6 | lf   | stok-v2/stok-v2.sql | 3c5b4a54889b | a2ed1f76754048e654fd3865b7656c6ea5311ee96716cd014ac34cb99287078b
+  7 | lf   | stok-v2/stok-v2-goc.sql | 4a435fa2ee60 | e9f544a678d9a1cc420b4ef911d976b86f7fd18eeaf118e55e7bf11c9a7ed6f6
+  8 | lf   | stok-v2/cari-v2.sql | a5f1c3622642 | 7986dfed64b51870a77f9ec15f1ec62569b6136836f15f7fc830e97d525ca7b0
+  9 | lf   | stok-v2/cari-v2-goc.sql | d5c092c5a95e | 4716c61f2fd24b8d6063a0ecd2cb85377f92e218269d40913f7e3f5a4380335a
+ 10 | lf   | stok-v2/alt-v2.sql | bcb7ad24c32e | 6bbf6d0c18618552df5a4a36f8781e9aaea833bdd29503c8168858c2c6030f36
+ 11 | lf   | stok-v2/kasa-v2.sql | 7c179da018c2 | 380d05dacc221be5e85f993506181905481dbd49ac7bd1692decb2bb3f9e4f25
+ 12 | lf   | stok-v2/kasa-v2-goc.sql | 1e34960b37e8 | 0e942e557cc34b034a80b64552e8d32642f4086c263203ff34972c7e3d4da5c4
+ 13 | lf   | stok-v2/liste-v2.sql | c8c67cb5850f | 316f6953caa68a238a72c4daab623f4c24dbf42e430c8d372cc2684e7b6c2e2a
+ 14 | lf   | stok-v2/liste-v2-goc.sql | b5549b359b00 | 76f7a1488139dd0fdc62d82c1579ab7aa06f87f52aee95cc5d899025342d4841
+ 15 | lf   | rls-kimlik.sql | fdbdb16d8ee0 | 5d3cc98e3fc2dd45bde25c4eb56efbfb8fa5a899573785d8374a6f3eecda6a60
+ 16 | lf   | test/ekran/sema-tamamla.sql | d3e9f49e9f60 | 765ef691813467abd109e1c6c80b56ad6e83e962362b055b92a48d5552d514ac
+ 17 | lf   | stok-v2/temiz-kurulum/sema-kaynak-hizala.sql | b807063a379f | 9b2465948215acc6809538f854ce8f7fe6fd4cde8cf52fcb29a5ab550a350056
+ 18 | crlf | cari-kodu.sql | 61819a671a90 | 64b806abff7963b130ae6d9b85adea7d5b4eb50116e90b5a441ce1783fc56038
+ 19 | crlf | sezon-yili.sql | f04d7dec4d58 | e4a187e413003145d900eb5d10537bacc65260228ef45c5042c4e84df93ccd4a
+ 20 | crlf | barkod-semasi.sql | 29b5a6904d86 | 6293e71e626a014ec4c6a45e95b89bac404c268b727a351f5731d0adc19ed181
+ 21 | crlf | satis-para-birimi.sql | 6724d295f76f | 5d226ad1fcc370a2c266e3d413839c7153a10885c0918baf9d494aaeb7ced085
+ 22 | crlf | recete-gerceklesme.sql | 94c754cbf445 | 180611a161d19e0b1efcd173dd76579fbe045bfd35390d1f5b4139e8491db975
+ 23 | crlf | harici-barkod.sql | 2be70111ec78 | 58085a168a21946a3c51a46de875f9466791bdf280b19022c612878da00cdb84
+ 24 | crlf | kdv-orani.sql | 4ac0ebe81150 | a995e69472754d027aa232beb27ddaaebfd55ce922b62899f50828ce473de052
+ 25 | crlf | siparis-ek.sql | 5962b989d591 | c945dd664f6a2f5ec3f221a3beed6edd1095f847f057f1e0b287e4cf98135009
+ 26 | crlf | tablo-ek.sql | 86383ebabbe4 | 8e9e25ffecc8549d58e6bb02fb38f5585fb590d25055b7d2df52394ea224d2c8
+ 27 | sql  | v2 geçişi (görünümler) | - | 9e0a3aa26dbd088d5cae44f0cb101ecf1d80177a1b10ecafec7202b8c28f85d4
+ 28 | lf   | stok-v2/fis-defteri.sql | 1d960b1ac68d | 34b16b97e611844e1b3e108f44a69fd2185add7045211ca1033e71ade102de8d
+ 29 | lf   | stok-v2/fis-gece-denetimi.sql | 2318db95f8c7 | ad814ea140b54772eae57bcb7f3eb440408379b7c0d72829a55ad579811aba78
+ 30 | crlf | stok-v2/editor/1-kurulum.sql | 8e368b9c48b2 | 107942ffc6eab2368750b6c3a14a00e726c2c90e5c3ffa9904f36299843f4372
+ 31 | crlf | stok-v2/editor/4-cari-kurulum.sql | c030ac76917f | dfd1f4a6bf6f51ab3ee0af4d5cd01a01b1ec06b5f2a66ae3378f979604eacd59
+ 32 | crlf | stok-v2/editor/7-siparis-uretim-kurulum.sql | cde19d902fd7 | 1f308f24e47de4c99ae78258d36480ae9cee0f4e10af68b97a5bf9a5a00327aa
+ 33 | crlf | stok-v2/editor/9-kasa-kurulum.sql | b6c01d597602 | b107da3656944c0ef191a6271d299526e84fc9f954ed870effbfb942c7404c87
+ 34 | crlf | stok-v2/editor/12-liste-kurulum.sql | 2c777d93d650 | 3abff62998c8360e1f9b10f16f527cdf08b4d6529608db5ee040ea2793c1cea3
+ 35 | crlf | stok-v2/editor/15-duzeltme.sql | 3842360151a5 | ea009c4fd1cac5d92dab21fb5c98304aeb7500af60009d09ee49f69ceca55964
+ 36 | crlf | stok-v2/editor/16-sifirla-kurulum.sql | f18400dd1d4e | 5afffb929536dc2c6ae9f8807e76f6258197a8b2b3623510e1159884b598aae6
+ 37 | crlf | stok-v2/editor/18-fis-defteri.sql | 138ce5168aca | 38b0436384852e52459f080664ca435e152f9559104b80fa55d22a4b946ad133
+ 38 | crlf | stok-v2/editor/19-fis-kural-ac.sql | 16ff6372f07f | 67a34e390344b03295009345f6db5c275bda227ddb079df598a675f1faf1659b
+ 39 | crlf | stok-v2/editor/20-gece-denetimi.sql | 116d437c3345 | bff2bfd362df7ff25cf615346636ca9c161dea7c5f492f18b0abda179bbea59a
+ 40 | crlf | stok-v2/editor/21-siparis-durum-kontrol.sql | 354fd642bb53 | 364f09586e28fdc86d8f74f28d817f1736d9f656e708ee110d4d1887fd13606b
+ 41 | crlf | stok-v2/guvenlik/12-uretim-sil-kur.sql | 0850dfc745a0 | 1a9599b335d46f340ac22d47e006b502ad4f26885dd9287403d40e74041e5a19
+ 42 | lf   | rls-yazma.sql | d2538ffd5229 | 973a6e3b7186814657468545e30b3b7f3c72d940ba0dd4cd11c9a4b554f9267d
+ 43 | lf   | test/model2/den210y/hiza-surum.sql | 22c591a74266 | bf6c0295d20ec9497e83517f2c19919d476721663dcb80f1d659e351b6737434
+ 44 | crlf | stok-v2/guvenlik/27-b4-uygula.sql | 7ba7f6c3f859 | ac85635199d6b73af713893313dab180a5ceeb886ebcca132402b6e645183efd
+ 45 | crlf | stok-v2/guvenlik/28-b3a-uygula.sql | 359998ef5a2d | 05e533bc704f8338153d6ab9fdcf24fd649a07d32f531da0025d06eed5dce26a
+ 46 | crlf | stok-v2/guvenlik/29-b3a2-uygula.sql | acef97c04360 | ae3f9bb44aa0c51c2659b09bf1789c1148321afaec6aba04a5c46bcff91f5ede
+ 47 | lf   | stok-v2/guvenlik/31-yetki-ileti-uygula-satirsonu.sql | a5a4d1ec9785 | 98b4c1b4b3265984cafe627f777cf20119be08097e884f6b86954b8e0a046bad
+ 48 | crlf | stok-v2/guvenlik/26-b1-uygula.sql | dd29827c4cc3 | af0fd4cac93ae896f12f1facc12e903bb500cf64841d9bf7227612bc75c206d4
+ 49 | crlf | stok-v2/temiz-kurulum/dis/52-k-uygula.sql | 7c13af54c775 | 8a82fb6e4c18def40166d254a874af91ecdfce6cd12273b5366848fef6b70e15
+ 50 | crlf | stok-v2/temiz-kurulum/dis/59-v-uygula.sql | ebec95cb2e9f | 56fa1804c23bc1640d8b934bebf2a3ff0b07888b67d7c8487b4762c848d55b12
+ 51 | crlf | stok-v2/temiz-kurulum/dis/62-o-uygula.sql | f245d49c88ac | bc59810aa32d7f4d6a728c3a67ff81aafc63627c7a1e929fcb81afab034bbdd1
+ 52 | crlf | stok-v2/temiz-kurulum/dis/71-s-uygula.sql | 78466b2c4619 | 173a2b531ba81c6aae04981e7ce23ed5197dacd770c409e9367d49c123484861
+ 53 | crlf | stok-v2/temiz-kurulum/dis/73-y-uygula.sql | c8088fcfe580 | 728da7f2349cb91686164aecebd358242c508cc29c02ee5d52c461a1776fe6d6
+ 54 | lf   | stok-v2/temiz-kurulum/dis/78-r-uygula.sql | a63872f2eefa | 2e6bdb80494bf3d32febae00f0e6b66a0d2fa432d4ab9f3432ed75c6371a4840
+ 55 | lf   | stok-v2/guvenlik/156-hammadde-renk-olcu-uygula.sql | e9917644a55e | 6d5b1950c9d942100a35e052f6f7459e2874f67826f7eef7cf8dd224a3ad51ba
+ 56 | lf   | test/model2/den210y/kapi-186.sql | 077b7d21e4a5 | 685bfad1ada4492815b5fbe12c911b37720e0f99d5ea6ec9453d5d4f7076d822
+ 57 | lf   | stok-v2/guvenlik/163-tuketim-hassasiyet-r18-uygula.sql | ffcc8c301e21 | 7d91b41aece1880b78818b03ff353647be1263bc583786e48213d573ed0b3841
+ 58 | lf   | stok-v2/guvenlik/174-plan-kaydi-uygula.sql | 9262e63988c0 | de1c95c26ded759403702c91df3715bce58f782c4fe539694c9e98155f30d9d8
+ 59 | lf   | test/model2/den210y/kapi-283.sql | fb51fd869386 | 6aaa4f9bae17ac2ce9441c31260ed47f2b571b5c682f668fd1d93253de78aa6d
+ 60 | lf   | stok-v2/temiz-kurulum/dis/178-rezervasyon-tuketim-uygula.sql | 74ea8b2be552 | ff7f7c32f377be029e28fc03b3d5cdb617a8c1d6b511e12bca2d36e3c22a8959
+ 61 | lf   | stok-v2/guvenlik/180-cari-tutar-denetimi-uygula.sql | cece721886bd | 230765f9e01f0924b60b3fd809dd34eaf706ba542532f9579c3d2f23b6834cad
+ 62 | lf   | test/model2/den210y/hiza-sonuc-jsonb.sql | 3b50f8f263aa | 5be3d95bead6fb7d8cbe8a69be5fc61f113c9173f65d5150dcb86ba1090e21e7
+ 63 | lf   | test/model2/den210y/hiza-uretim-ambalaj-jsonb.sql | c18b6c32adda | 813cb501228e8da93ff4bb12c73bab7ae7827ac460c8a1ab5e6303d536387483
+ 64 | lf   | test/model2/den210y/hiza-uretim-olusturma-asama.sql | 756671912962 | e9287e81fa727599d26883841b2c033ac64bfa3b8858250598ac8400c4f2acb6
+ 65 | lf   | stok-v2/guvenlik/196-is-verme-iptal-uygula.sql | 4fff4c1f0148 | dcd62b441919098236161d2217567d60ea3760a9a74e25e3c5eb9d7905d31cf8
+ 66 | lf   | test/model2/den210y/kapi-293.sql | 442f980d5cf9 | c6efbe342503766648dbd867e1cbed4fee8350a72c91126c881a8f45c6c6525c
+ 67 | lf   | stok-v2/guvenlik/186-b2-fis-tur-yetkisi-uygula.sql | 182590aefb6a | 006bc36fdef6170bdbe0749aba433cea4737360fd88bcfd5cc4b1c7f09fe0cb5
+ 68 | lf   | urun-renk-gorselleri.sql | 816b7fd3e496 | b320cce2c322a4ce58ca34914a07edc845d5ca627b7e7deca516dd75d137097b
+ 69 | lf   | stok-v2/guvenlik/199-uretim-silme-koruma-uygula.sql | ed2739e94cfb | 126cf53087a3c5aea00bfd632e481d0bf27ed837876ac477010a8c54e633ad07
+ 70 | lf   | test/model2/den210y/kapi-485.sql | b7e602a1a9e7 | d205df3d87621b6601db4c3031c5058881b79df9017be813c9424b0c6a78cfef
+ 71 | lf   | stok-v2/guvenlik/210-rez-sunucu-hesap-uygula.sql | 4f0b5e210c98 | 15724866cde92d5b331a38fb16d47aca86baf98239c625f2ba1b4defedb1869c
+ 72 | lf   | stok-v2/model2/M7-0a-yazma-korumasi.sql | 6c1ee229d685 | 0e025395acda074dc1e701a05773c92e2e6f214acaee88e08486cdd2a1b2a749
+ 73 | lf   | stok-v2/model2/M1-temel.sql | ce49477c3082 | 339c20d950a16e6b13bb4d6df05db3b0bea450a0c2bf1c0ef7114560bc68c4db
+ 74 | lf   | stok-v2/model2/M2-ayirma.sql | 6b7765957328 | e257677788e72ead359aa5909bd5219a535e77889c6ba10e4b0432c7b6e52d5a
+ 75 | lf   | stok-v2/model2/M3-uretim.sql | a3f80c4aec9f | 41d3a88e42a0ab2343a8fe760b1b6bd890b194f747b396757b80fc4d647425c9
+ 76 | lf   | stok-v2/model2/M4-mali.sql | f6960706e6be | e271ce4b6216cbe226e2f3a7bb77993b44b893c24e060f690e29510d1d16ad8c
+ 77 | lf   | stok-v2/model2/M4-2-hakedis-taslak.sql | 0d473f5c6a09 | e11f56f1262e9b20b5d05ffbd3c3fc31f22c4eedde326c48d1ef41192cd7ae50
+ 78 | lf   | stok-v2/model2/M4-3-hakedis-onay.sql | 7938ecd353c6 | 1e8e4e7d94831c37902fc1e437042e1e02c6c748a69abe8d6f6e46a405a08e6d
+ 79 | lf   | stok-v2/model2/M4-4-hakedis-duzeltme.sql | 0fd3a6d0bbac | d91a35796a4a7bbccf8fc2096ddc9299380e4e7b4ce9757190065b68914b9913
+ 80 | lf   | stok-v2/model2/M4-5-s3-butunluk.sql | c2ed3bf8ece9 | 8a3682fa86192ec2280254ebf23b7113bbd9a8f2f7a67993e9f5d2b9059e4a6f
+ 81 | lf   | stok-v2/model2/M4-5b-pasif-varyant.sql | d76fbfa38ac6 | 714e9c3766c23bf57f07d325260ab173226b87a0a577a951187c4935a741cffa
+ 82 | lf   | stok-v2/model2/M7b1-fis-satir-koru.sql | bcb87fa6f89b | 32fc3c9fc89e7943547d94449c97e923933c3b2764c5303bf7c777a759cb6f36
+ 83 | lf   | stok-v2/model2/M7-0b1-fiyat-gizliligi.sql | 46e6ff7bac8f | 8f02414ba5b792e92b04880760b2a2d49187eb44515269e9122eda3ea7013f08
+ 84 | lf   | test/model2/taban-cop-olusturma.sql | 23a1b40ec0e6 | dcd6dd519f38ca747fd162de700b831d67b5e683054cf30286f990fefcadc8ec
+ 85 | lf   | stok-v2/model2/M7b1-cari-tutar-gizliligi.sql | 498f423f96da | 3e89f01ad9033950019d7041523d89caf11e8d5a4c467cddf78f70ac36f817a9
+ 86 | lf   | stok-v2/model2/M7b1-cari-fis-kasa-gizliligi.sql | cc74bdbecaf7 | d30318d610b8209444a349284fe0d3717f1a84a4497f91ce4c8ae92474020a5e
+ 87 | lf   | stok-v2/model2/M7b2-siparis-fiyat-gizliligi.sql | a3f32c5e8189 | cf970779a949d940909835b28a357edd6985d8f66f87677cf4b53583f2112e8e
+ 88 | lf   | stok-v2/model2/M7b3-teklif-fatura-gizliligi.sql | cfc8da6fe112 | 80a9b30ae9e14c48a88a5306b4fbb13d675f22e836ef808b44908e7134bda75b
+ 89 | lf   | stok-v2/model2/M7b2b-satinalma-planla.sql | 65d2a6d2c07a | bd09f93bfb6c0e2ae2f474049f8169196b3177818b96fb9756cef9749f4616dd
+ 90 | lf   | stok-v2/model2/M5-satis-sevki.sql | 367827a896b6 | 510ac1213dad395557478ae8bb8560e38f2f8b8812d52b7b38edaaaecd3a7355
+ 91 | lf   | stok-v2/model2/M8-fatura.sql | 3af14c0b2c05 | d96b5d24db02cdb661eb640f0997f57a0170ff291120a3587224ba4a90965113
+ 92 | lf   | stok-v2/temiz-kurulum/d7-urun-karti-yetkisi.sql | 651093d6993e | 53561c894fe638e1b40a8d1d6859157d198268a15bb29c3ed62f83685d768816
+ 93 | lf   | stok-v2/temiz-kurulum/208-esdegeri.sql | 642bfda5a332 | e6ce874c815f987a86bc0594e409e7a5f181e9bbcc728d0dfc189b129584ba64
+ 94 | lf   | stok-v2/model2/M9-fatura-duzeltme.sql | 697c5d8377c8 | f2deec5765fac5efb8ebb01b824a9ac36cc095bb4bab7af3cfd00bfa2bb20fd6
+ 95 | lf   | stok-v2/model2/M10-siparis-uretim.sql | b3fea3faf2d2 | 89cd1002f992f259f3b43aafbbe8ebe25c9ea06026c79460623752e96f5d686e
+ 96 | lf   | stok-v2/temiz-kurulum/sikilastir-esdegeri.sql | 658a98eaf3c4 | 5b9121ba188fbdf68c4cdb4c91dfe68cac3ad16e5266c2039e5be1a1bcef94fc
+ 97 | crlf | stok-v2/guvenlik/16-varsayilan-yetki-kapat.sql | 5c0287ea7ce1 | f2c75f9fd4dec48de743fd39080bd13cc96e4ffd03d10476978e672253cc0f6c
+ 98 | crlf | stok-v2/guvenlik/6-fk-dogrula.sql | 9c033f0cf01c | 75163986af3be52b408ace295cb1e060a6404d819ca39d147c70b3ed435774db
+ 99 | sql  | anon yalnız yonetici_mi | - | c1c1bf4762fe7f45407bc2facb6ed173aa9af56631ef2bd814b46d0d3a79b0f7
+100 | lf   | stok-v2/temiz-kurulum/temel-sema.sql | ddd94295242e | 06baed1e44ea5850a2823cd84b1d9ea8631f1cba28499437c5001bc450a5161d
+101 | lf   | stok-v2/model2/M7b4-islem-izi.sql | 127699d6499c | 77714b581f7ad56b25350ba97eb5720ec9acd05c860bd0aab93eaf3d352ee0a5
+102 | lf   | stok-v2/temiz-kurulum/eski-faturalar-yazma-kapat.sql | b7ad2188643d | 0b953317f59deffd3bc9db64009880230f50370b2b9fec058f1f67702a0b5638
+103 | lf   | stok-v2/model2/M11-ucret-maas-gizliligi.sql | 0032426e3fa8 | 58777d0bc6b115ab3502645fc4357f7202381d1fb81cb8081b1e6f3a4beb9706
+104 | sql  | ilk Yönetici + giriş açık | - | f409ceaa05bca6a76d97d89d1e9027edbfd096bf2f61de6da5c18e927b1b1aef
+105 | sql  | D1 açılışı | - | 76ec94ce861be84a30ae29fb38c5babba03950ad3563013b74236c95e1627a56
+106 | sql  | sürüm kapısı = 1.744.959 | - | 9cf33e79ade06fc81c2ced32a051771023308291fb74288606ea31e44bc973a0
+107 | sql  | gizlilik bayrakları (urunler, cari, siparis, teklif) AÇIK | - | 6ac77ba5193a81739914807ba66fd46ac5103fa0b3ff7d9e007d090c2199eca9
+
+## 2. Yerel kip (yerel sınamaların kurduğu) ile fark
+# 1c1
+# < sql	roller + auth şeması + auth.jwt() / auth.uid()	2f31214a73ca44a7defd6602d6727967fe2a39d73fe4169efd5ebf5b592b59ab
+# ---
+# > lf	stok-v2/test/supabase-taklit.sql	8024cb56a635263a99b033032f65c05aa4e1809985b29e5f887e5eb93e3ae319
+# (beklenen: yalnız adım 1 — pilotta salt okur rol / auth denetimi, yerelde Supabase taklidi; öteki adımlar ve özetleri aynı)
+
+## 3. Edge Function kaynakları (panelden kurulur; kur.sh dışında)
+supabase-eposta-fonksiyonu.ts | a6e0613e9309 | d3582fb55d2b592367b9f98bbf1a5999dc42bbca9e67b0987eb7a7d329c43d85
+supabase-gun-sonu-fonksiyonu.ts | bfb09ebdae01 | 74c72ef2e79d5e5159b7bc0e32a9c0e822fa3b189c752298c6470385a23ec62e
+supabase-kullanici-fonksiyonu.ts | ed8c1f10737d | e3a0291eb34bdf5f346e16b3ed14d4c633771f52f0b45dc333f8e2f9958ca5ea
+supabase-kur-fonksiyonu.ts | abc5c6ec7f0e | 69752c9e54bbee3fe5c64d0488a21a7fa15fa1f41c5015ab453dfc48ebbe6449
+supabase-site-bildirim-fonksiyonu.ts | f34390c3deac | bbb59837b7f18b77adbbca7b701240465e6f39e18c2dd6fc5a9d9d908685f7d5
+
+## 4. İstemci
+src ağacı: 744dffc7ef4774541ed25038328e17f4a66d491b (SURUM 1.744.959)
+paket: atolye-erp-v1.744.959.html | sha256 cfdf48d3eae370af8a360ababfac6a90753ba2f70f1250ff34ebf86dc4705dc6 | 8525258 bayt | gömülü: SURUM = "1.744.959" (commit'lenmedi; yayın kapsam dışı)
+
+## 5. bc4b4b86 → 42d8725b farkı
+M | DEVAM-NOTU.md | belge / öteki
+M | stok-v2/model2/M10-siparis-uretim.sql | PAKET (kur.sh adımı 95)
+M | test/inceleme/k20-e4-fiyatsiz-ekran-sonuc.txt | çıktı
+M | test/inceleme/k21-satinalma-coklu-ekran-sonuc.txt | çıktı
+M | test/inceleme/k23-iz-yollari-sonuc.txt | çıktı
+M | test/inceleme/k24-satinalma-belirsiz-kalici-sonuc.txt | çıktı
+M | test/kosu.sh | düzenek
+M | test/temiz-kurulum/a5-geri-al.sh | düzenek
+M | test/temiz-kurulum/cikti/7a-ekran.txt | çıktı
+M | test/temiz-kurulum/cikti/7a.txt | çıktı
+M | test/temiz-kurulum/cikti/a5-ekran.txt | çıktı
+M | test/temiz-kurulum/cikti/a5-geri-al.txt | çıktı
+M | test/temiz-kurulum/cikti/a5.txt | çıktı
+M | test/temiz-kurulum/cikti/a6-karsilastir.txt | çıktı
+M | test/temiz-kurulum/cikti/dar-yetki.txt | çıktı
+M | test/temiz-kurulum/cikti/e1-ekran.txt | çıktı
+M | test/temiz-kurulum/cikti/e1-kapanis.txt | çıktı
+M | test/temiz-kurulum/cikti/e1.txt | çıktı
+M | test/temiz-kurulum/cikti/e8-acilis-ekran.txt | çıktı
+M | test/temiz-kurulum/cikti/e8-birlesik.txt | çıktı
+M | test/temiz-kurulum/cikti/e8-ekran.txt | çıktı
+M | test/temiz-kurulum/cikti/e8-zincir.txt | çıktı
+M | test/temiz-kurulum/cikti/eski-faturalar.txt | çıktı
+M | test/temiz-kurulum/cikti/f8-ekran.txt | çıktı
+M | test/temiz-kurulum/cikti/f8.txt | çıktı
+M | test/temiz-kurulum/cikti/k16-zincir.txt | çıktı
+M | test/temiz-kurulum/cikti/k208.txt | çıktı
+M | test/temiz-kurulum/cikti/m11-geri-al.txt | çıktı
+M | test/temiz-kurulum/cikti/s3-yazicilar.txt | çıktı
+M | test/temiz-kurulum/cikti/satinalma-planla.txt | çıktı
+M | test/temiz-kurulum/cikti/sema-kaynak.txt | çıktı
+M | test/temiz-kurulum/cikti/sina.txt | çıktı
+M | test/temiz-kurulum/cikti/siparis-uretim.txt | çıktı
+A | test/temiz-kurulum/cikti/son-aday-959.txt | çıktı
+M | test/temiz-kurulum/cikti/su-ekran.txt | çıktı
+M | test/temiz-kurulum/cikti/su-uctan-uca.txt | çıktı
