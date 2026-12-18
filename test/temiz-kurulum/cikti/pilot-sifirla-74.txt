@@ -1,0 +1,40 @@
+# pilot-sifirla-sina.sh çıktısı (18 Aralık 2026; PG 16 yerel, ICU en-US; yeni paket 276db505). Yeniden üretim: test/temiz-kurulum/pilot-sifirla-sina.sh
+── 0. Pilot öykünmesi: taban + 42d8725b kur.sh (supabase kipi) → adım 75'te durmalı
+  ✓ 74 adım kuruldu, adım 75 pilotla aynı parmak iziyle (8b1872dc…) durdu
+── 1. r1 envanteri
+  ✓ r1: 74-DURUMU
+      1 | veritabanı / sürüm / harmanlama | k25s_r74 · 16.15 · i/en-US | bilgi
+      2 | public tablo / görünüm / dizi / işlev (beklenen 75 / 35 / 19 / 256) | 75 / 35 / 19 / 256 | true
+      3 | public nesne kimliği (beklenen 1064 · a56dfa11fdc01feeb19fcfe63f2b4023) | 1064 · a56dfa11fdc01feeb19fcfe63f2b4023 | true
+      4 | public işlev tanımı parmak izi (beklenen 51a4a8a88f24ffdab4542e788450ebd7) | 51a4a8a88f24ffdab4542e788450ebd7 | true
+      5 | adım 74 (M2) kurulu, adım 75 (M3) kurulu değil | true | true
+      6 | İŞ VERİSİ (ayar dışı satırlı tablo; - olmalı) | - | true
+      7 | kurulumun ayar satırları (bilgi) | degisiklik=1 kas_ayar=1 stk2_ayar=1 stk2_donem=1 stk_ayar=1 | bilgi
+      8 | public nesnesine bağlı public DIŞI nesne (0 olmalı) | 0 · - | true
+      9 | Realtime / yayında public tablo; public işlevli olay tetikleyicisi (0 / 0) | 0 / 0 | true
+      10 | public nesnesi: başka role ait / eklenti üyesi (0 / 0) | 0 / 0 | true
+      11 | public şeması hakları (bilgi; sıfırlamada dokunulmaz) | pg_database_owner=UC/pg_database_owner =U/pg_database_owner anon=U/pg_database_owner authenticated=U/pg_database_owner | bilgi
+      12 | public varsayılan hakları (bilgi; sıfırlamada dokunulmaz) | postgres:S:authenticated=rwU/postgres | postgres:r:authenticated=arwdDxt/postgres | bilgi
+      13 | öteki şemalar (bilgi; dokunulmaz) | auth extensions realtime storage | bilgi
+      14 | auth.users / storage.buckets satır sayısı (bilgi; dokunulmaz) | 0 / 1 | bilgi
+── 2. Korumalar (hiçbiri değişiklik yapmamalı)
+  ✓ onaysız → DUR
+  ✓ yanlış onay → K1
+  ✓ public'e bağlı dış görünüm → K4 (r1 FARKLI)
+  ✓ iş verisi → K3 (r1 FARKLI)
+  ✓ korumalardan sonra public nesne sayısı aynı (271)
+── 3. DENE (geri alınmalı)
+  ✓ DENE: denetimler geçti, geri alındı; r1 yine 74-DURUMU
+── 4. SIFIRLA
+  ✓ SIFIRLA tamam
+  ✓ P-0b: BOŞ
+  ✓ storage.buckets satırı duruyor
+  ✓ şema dökümü kurulum öncesi tabanla aynı; tek fark beklenen 2 varsayılan hak satırı (rls-kimlik.sql; r2 dokunmaz)
+── 5. 276db505 yeniden kurulumu (sıfırlanan taban) ve TAZE kurulum (yeni taban)
+  ✓ k25s_r74: 107 adım, işlev parmak izi 7c26f4b1f160d026a42181b4c8f5e391
+  ✓ k25s_taze: 107 adım, işlev parmak izi 7c26f4b1f160d026a42181b4c8f5e391
+  ✓ şema + hak dökümü: sıfırla+kur = taze kur (093561e5b0f7d6bc40c149ab2848097f)
+  ✓ k25s_r74: p2 hak envanteri = beklenen
+  ✓ k25s_taze: p2 hak envanteri = beklenen
+  ✓ kurulum ayar satırları aynı (satır sırası / zaman / sıra kimliği dışında)
+SONUÇ: TEMİZ
