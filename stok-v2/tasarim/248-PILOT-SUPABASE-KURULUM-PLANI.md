@@ -119,6 +119,36 @@ kimliği denetimi kullanıcı adında da çalışır.
   yalnız önkoşul do bloğunda olduğundan kalıcı nesne farkı beklenmez (kaynaktan çıkarım; pilotta ölçülmedi).
 - **Sonraki (yarım proje kararından sonra):** P-0 (boş proje) → P-1 (276db505 manifest + `agac-dogrula.pl`) → P-2 kur.sh, adım adım.
 
+### 2.4 Yarım kurulumun sıfırlanması (R-1 … R-3) — HAZIR, pilotta ÇALIŞTIRILMADI
+
+Kullanıcı (18 Aralık): "Mevcut pilot pebqvacukggzgbdpnpab üzerinde temiz yeniden kurulum yolunu seçiyorum. Eski canlıya dokunulmayacak. … Supabase'in
+yönettiği auth, storage, roller ve sistem şemaları silinmesin. … Henüz pilotta silme veya kurulum çalıştırma." Dosyalar uygulama dalında `57d899bd`.
+
+| Adım | Ne | Dosya | Yazar mı |
+|---|---|---|---|
+| R-1 | Envanter: kurulu nesneler, iş verisi, dışa bağımlılık; beklenen = 42d8725b adım 74 durumu | `stok-v2/pilot/r1-envanter-salt-okur.sql` | HAYIR (salt okur) |
+| R-2a | Sıfırlama provası: bütün denetimler + silme, sonunda GERİ ALIR | `r2-sifirla-74.sql`, `-v onay=DENE` | Hayır (işlem geri alınır) — yine de AYRI ONAY |
+| R-2b | Sıfırlama | `r2-sifirla-74.sql`, `-v onay=SIFIRLA` | EVET — AYRI ONAY |
+| R-3 | P-0b (`p0-bos-proje-salt-okur.sql`) → BOŞ | — | hayır |
+| sonra | P-1 (276db505 manifest + `agac-dogrula.pl`) → P-2 kur.sh | §2 | P-2 yazar — ayrı onay |
+
+**Silinecek kapsam (yalnız `public` şemasındaki uygulama nesneleri; yerel kopyada ölçülen sayılar, R-1 pilotta doğrular):** 75 tablo (dizinleri,
+kısıtları, tetikleyicileri, RLS politikaları, TOAST eşleriyle), 35 görünüm, 19 dizi, 256 işlev, uygulama türleri — 360 üst düzey `drop … cascade`. Satır:
+yalnız kurulumun 5 ayar satırı (degisiklik, kas_ayar, stk2_ayar, stk2_donem, stk_ayar); iş verisi 0 (varsa K3 durdurur).
+**Dokunulmayan:** `public` şemasının kendisi ve hakları; `public` varsayılan hakları; auth (auth.users dahil), storage, realtime, extensions, graphql,
+vault ve öteki bütün şemalar; roller; eklentiler; olay tetikleyicileri; yayınlar. Kurulumun `rls-kimlik.sql` ile varsayılan haklara yaptığı değişiklik
+(anon'dan tablo / dizi varsayılanı alındı, authenticated'e verildi) GERİ ALINMAZ — Supabase'in özgün değeri bilinmiyor, tahminle hak açılmaz; 276db505
+kurulumu aynı komutları yeniden uygular (yerelde: sıfırla + kur = taze kur, şema + hak dökümü birebir).
+**Korumalar (biri tutmazsa hiçbir şey yapılmaz, tek işlem):** K1 onay sözcüğü; K2 public BİREBİR 74 durumu (sayılar + nesne kimliği md5 + işlev tanımı
+md5; eski canlı ya da başka proje geçemez); K3 iş verisi yok; K4 public'e bağlı public dışı nesne / yayında public tablo / public işlevli olay
+tetikleyicisi / yabancı sahipli ya da eklenti üyesi public nesnesi yok; K5 sonra public boş ve public DIŞI her şey öncesiyle aynı, değilse geri sarar.
+**Yerel sınama (`test/temiz-kurulum/pilot-sifirla-sina.sh`, çıktı `cikti/pilot-sifirla-74.txt`, TEMİZ):** ICU en-US + Supabase taklidi + örnek Supabase
+nesneleri üstünde 42d8725b adım 75'te pilotla aynı parmak iziyle durdu; R-1 74-DURUMU; dört koruma durdurdu ve değişiklik yapmadı; DENE geri aldı; SIFIRLA
+→ P-0b BOŞ, storage satırı duruyor, şema dökümü kurulum öncesiyle aynı (tek fark iki varsayılan hak satırı); 276db505 107 ✓, parmak izi `7c26f4b1…`,
+şema + hak dökümü taze kurulumla birebir, p2 hak envanteri beklenenle aynı.
+**Ölçülmedi:** PG 17 / psql 19 üstünde R-1 / R-2 (pg_get_functiondef çıktısı farklıysa R-1 satır 4 false, R-2 K2'de durur — güvenli yön); gerçek Supabase
+şemalarının arka plan DDL'i (K5'i tetiklerse işlem geri sarılır — güvenli yön); pilot varsayılan haklarının Supabase özgün değeri.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
