@@ -146,6 +146,15 @@ tetikleyicisi / yabancı sahipli ya da eklenti üyesi public nesnesi yok; K5 son
 nesneleri üstünde 42d8725b adım 75'te pilotla aynı parmak iziyle durdu; R-1 74-DURUMU; dört koruma durdurdu ve değişiklik yapmadı; DENE geri aldı; SIFIRLA
 → P-0b BOŞ, storage satırı duruyor, şema dökümü kurulum öncesiyle aynı (tek fark iki varsayılan hak satırı); 276db505 107 ✓, parmak izi `7c26f4b1…`,
 şema + hak dökümü taze kurulumla birebir, p2 hak envanteri beklenenle aynı.
+**R-1 SONUCU (pilot, kullanıcı çalıştırdı, 18 Aralık):** dosya `57d899bd` blob `ccae3e40…` (kullanıcı `git hash-object` ile doğruladı). PostgreSQL 17.12,
+ICU en-US. Satır 2–6 ve 8–10 `true`: 75 / 35 / 19 / 256, nesne kimliği 1064 · `a56dfa11…`, işlev tanımı `51a4a8a8…` (yerel PG 16 kopyasıyla BİREBİR — PG 17
+pg_get_functiondef farkı bu proje için yok), M2 var / M3 yok, iş verisi yok (yalnız 5 ayar satırı), dışa bağımlılık / yayın / olay tetikleyicisi / yabancı
+sahip 0. **99 GENEL: 74-DURUMU.** Öteki şemalar: auth extensions graphql graphql_public pgbouncer realtime storage vault; auth.users 0, storage.buckets 0.
+**Gözlem (bilgi, sıfırlamayı etkilemez):** public varsayılan hakları yerel öykünmeden farklı — `postgres` rolü için işlev varsayılanı yalnız `postgres=X`
+(anon / authenticated / service_role'e varsayılan EXECUTE yok); tablo varsayılanında service_role yalnız `Dxtm` (select / insert / update / delete yok);
+anon'un tablo / dizi varsayılanı yok (bu kısım rls-kimlik.sql'den). Adım 1–74'te varsayılan haklara dokunan tek dosya `rls-kimlik.sql` (anon / authenticated,
+tablo ve dizi) — işlev ve service_role kısmı kurulumdan DEĞİL; kaynağı doğrulanmadı (Supabase proje ayarı olabilir — tahmin). P-2 sonrası p2 hak envanteri
+karşılaştırmasında etkisi ayrıca incelenecek.
 **Ölçülmedi:** PG 17 / psql 19 üstünde R-1 / R-2 (pg_get_functiondef çıktısı farklıysa R-1 satır 4 false, R-2 K2'de durur — güvenli yön); gerçek Supabase
 şemalarının arka plan DDL'i (K5'i tetiklerse işlem geri sarılır — güvenli yön); pilot varsayılan haklarının Supabase özgün değeri.
 
