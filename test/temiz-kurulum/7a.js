@@ -13,6 +13,8 @@
 //   M  maaş tahakkuku sunucuda: durum listesi (tutar yalnız ücret görene), eksik maaşta DURUR (sıfır yok), tutar sunucudan (istemcinin tutarı
 //      yok sayılır), aynı istek / aynı ay ikinci fiş yazmaz (eşzamanlı iki gönderim dahil), eski istemci yolu (istemcide hesaplanmış tutar) ret,
 //      yetkisiz onaylayan (ücret görmeyen) doğru tutarı yazar ama göremez, cari yetkisi olmayan yazamaz.
+//   Mİ (956) maaş fişi iptali → aynı ay / kişi yeniden tahakkuk: iptal yetkisi mevcut kurallar (silme + mali görme), iptal fişin eski istek
+//      kimliği açık ret, yeni istekle tek aktif fiş, yeniden denemeler / eşzamanlı iki cihaz çift aktif fiş yazmaz.
 // FİKSTÜR (sunucu sahibi bağlantısıyla, BİLİNÇLİ): göç ÖNCESİNDEN kalmış arşiv / çöp kopyası (değer taşıyan) — yalnız okuma maskesini ölçmek için.
 "use strict";
 const { execFileSync } = require("child_process");
@@ -112,7 +114,7 @@ async function main() {
     araProsesler: [{ id: "ap-1", ad: "Kenar", ucret: 3 }],
     receteSablonlari: [{ id: "rs-1", ad: "Şablon", satirlar: [], iscilik: { prosesUcretleri: { "prs-dikim": 5 } } }] })]);
   await adim("ürün", KUL.yon, `insert into urunler (id, ad, kategori, birim, olcu_tipi, alis_fiyati, alis_para_birimi, satis_fiyati, satis_para_birimi, kdv_orani, proses_ucretleri, ek)
-    values ('u-1', 'Sınama Ayakkabı', 'Mamul', 'Çift', 'Beden', 100, 'TRY', 250, 'TRY', 20, '{"prs-dikim": 7}'::jsonb, '{"araProsesUcretleri": {"ap-1": 2}, "not": "a"}'::jsonb)`);
+    values ('u-1', 'Sınama Ayakkabı', 'Mamul', 'Çift', 'Beden', 100, 'TRY', 250, 'TRY', 20, '{"prs-dikim": 7}'::jsonb, '{"araProsesUcretleri": {"ap-1": 2}, "not": "a", "maliyetOnay": {"tarih": "2026-12-01T10:00:00.000Z", "kim": "Yönetici", "tamTL": 321.5, "tur": "recete", "eksikSayisi": 0}}'::jsonb)`);
   yaz(`# hazırlık: ${hz.join(" · ")}`);
   ok("H hazırlık (Yönetici)", hz.every((x) => x.endsWith(":ok")), hz.filter((x) => !x.endsWith(":ok")).join(" | "));
 
@@ -155,6 +157,12 @@ async function main() {
     ud.ok && !("proses_ucretleri" in ud.d) && !("araProsesUcretleri" in (ud.d.ek || {})) && (ud.d.ek || {}).not === "a"
     && (ud.d.gizli_alanlar || []).includes("proses_ucretleri") && (ud.d.gizli_alanlar || []).includes("ek.araProsesUcretleri"), sonuc(ud));
   ok("O-5 urunler_oku ücret gören: iki alan var", ug.ok && ug.d.proses_ucretleri && ug.d.proses_ucretleri["prs-dikim"] === 7 && ug.d.ek.araProsesUcretleri["ap-1"] === 2);
+  // 956: maliyet onayının tutarı (türetilmiş tam maliyet, işçilik dahil) ücret ya da alış görmeyene gitmez; tarih / kim kalır.
+  const moD = ud.ok ? (ud.d.ek || {}).maliyetOnay : null;
+  ok("O-5b urunler_oku depo: maliyet onayı tarihi var, TUTARI yok + işaret ek.maliyetOnay.tamTL", !!moD && moD.tarih === "2026-12-01T10:00:00.000Z"
+    && !("tamTL" in moD) && (ud.d.gizli_alanlar || []).includes("ek.maliyetOnay.tamTL") && !JSON.stringify(ud.d).includes("321.5"), sonuc(ud));
+  const moY = await oturum(KUL.yon, "select public.urunler_oku(null, null, 0, array['u-1']) -> 0 r");
+  ok("O-5c Yönetici: maliyet onayı tutarı 321.5 görünür, işaret yok", moY.ok && moY.d.ek.maliyetOnay.tamTL === 321.5 && !(moY.d.gizli_alanlar || []).includes("ek.maliyetOnay.tamTL"), sonuc(moY));
   // Göç öncesinden kalmış kopyalar (fikstür): Tanımlar görüntüsü + çöpe atılmış ara proses / bölüm.
   await c.query(`insert into silinen_arsiv (tablo, islem, satir_id, veri) values ('tanimlar', 'GORUNTU', 'tekil', $1::jsonb)`,
     [JSON.stringify({ id: "tekil", veri: { bolumler: [{ id: "bl-eski", ad: "Eski", personel: [{ cariId: "c-p1", maas: 11111 }] }], araProsesler: [{ id: "ap-e", ucret: 4 }] } })]);
@@ -261,6 +269,22 @@ async function main() {
     && uc.rows[0].ek.not === "b" && uc.rows[0].ek.araProsesUcretleri["ap-1"] === 2 && uc.rows[0].p["prs-dikim"] === 7, sonuc(u));
   u = await oturum(KUL.stok, "insert into urunler (id, ad, kategori, birim, olcu_tipi, proses_ucretleri) values ('u-2', 'Yeni', 'Mamul', 'Çift', 'Beden', '{\"prs-dikim\": 3}'::jsonb)");
   u2 = await oturum(KUL.stok, "insert into urunler (id, ad, kategori, birim, olcu_tipi) values ('u-3', 'Yeni Ücretsiz', 'Mamul', 'Çift', 'Beden')");
+  ok("Y-16b aynı yazmada maskeli maliyet onayı (tutarsız) geri yazıldı: tutar 321.5 korunur", Number((uc.rows[0].ek.maliyetOnay || {}).tamTL) === 321.5,
+    JSON.stringify(uc.rows[0].ek.maliyetOnay || null));
+  const moEsk = (await c.query("select ek -> 'maliyetOnay' m from urunler where id = 'u-1'")).rows[0].m;
+  const moMask = Object.fromEntries(Object.entries(moEsk).filter(([k]) => k !== "tamTL"));
+  const mo1 = await ky(KUL.stok, [{ alanlar: { id: "u-1" }, ek_yama: { maliyetOnay: { ...moEsk, tamTL: 1 } } }]);
+  const mo2 = await ky(KUL.stok, [{ alanlar: { id: "u-1" }, ek_yama: { maliyetOnay: { tarih: "2026-12-18T00:00:00.000Z", kim: "x" } } }]);
+  const mo3 = await ky(KUL.stok, [{ alanlar: { id: "u-1" }, ek_yama: { maliyetOnay: null, not: "c" } }]);
+  const mo4 = await ky(KUL.stok, [{ alanlar: { id: "u-1" }, ek_yama: { maliyetOnay: moMask, not: "c" } }]);
+  const moS = (await c.query("select ek from urunler where id = 'u-1'")).rows[0].ek;
+  ok("Y-16c ücret görmeyen doğrudan sunucu yazması (korumali_yaz): onay tutarını değiştirme / yeni onay → 42501; onayı null'lama → yazılmaz; maskeli onayı (tutarsız) geri yazma → kabul, tutar korunur (321.5)",
+    ret(mo1, "42501") && ret(mo2, "42501") && (mo3.ok || ret(mo3, "42501")) && mo4.ok && moS.not === "c" && Number(moS.maliyetOnay.tamTL) === 321.5 && moS.maliyetOnay.tarih === "2026-12-01T10:00:00.000Z",
+    `${sonuc(mo1)} | ${sonuc(mo2)} | ${sonuc(mo3)} | ${sonuc(mo4)} · ${JSON.stringify(moS.maliyetOnay)}`);
+  const mo5 = await ky(KUL.yon, [{ alanlar: { id: "u-1" }, ek_yama: { maliyetOnay: { ...moEsk, tamTL: 330 } } }]);
+  const mo5d = await deger("select ek -> 'maliyetOnay' ->> 'tamTL' from urunler where id = 'u-1'");
+  await c.query("update urunler set ek = jsonb_set(ek, '{maliyetOnay,tamTL}', '321.5'::jsonb) where id = 'u-1'");
+  ok("Y-16d Yönetici maliyet onayını değiştirir (330)", mo5.ok && Number(mo5d) === 330, sonuc(mo5));
   ok("Y-17 ürün kartı (ücretsiz): yeni ürüne ücret veremez (42501); ücretsiz açar", ret(u, "42501") && u2.ok, `${sonuc(u)} | ${sonuc(u2)}`);
   u = await oturum(KUL.yon, "update urunler set proses_ucretleri = '{\"prs-dikim\": 8}'::jsonb where id = 'u-1'");
   ok("Y-18 Yönetici: ürün ücretini değiştirir", u.ok, sonuc(u));
@@ -322,6 +346,54 @@ async function main() {
   const y1 = await yayilma();
   ok("M-14 tahakkuktan sonra yayılma: değer yalnız ayrı tabloda ve fiş / cari satırında (tutar sütunu)", !y1 || y1 === "silinen_arsiv,cop" || y1 === "cop, silinen_arsiv"
     || y1.split(", ").every((t) => ["silinen_arsiv", "cop"].includes(t)), y1 || "yok");
+
+
+  // ════════ Mİ: MAAŞ FİŞİ İPTALİ → AYNI AY / KİŞİ YENİDEN TAHAKKUK (956) ════════
+  yaz("\n## Mİ — maaş fişi iptali sonrası yeniden tahakkuk");
+  const AY2 = "2026-10", AN2 = "MAAS-2026-10-0007";
+  const aktif2 = async () => Number(await deger("select count(*) from stk_fis where ek ->> 'maasAnahtari' = $1 and not iptal", [AN2]));
+  const iptal = (e, no) => oturum(e, "select public.fis_iptal($1::jsonb) r", [JSON.stringify({ no })]);
+  const iA = ist("mi");
+  const ma = await kes(KUL.muh, AY2, "bl-kesim", "c-p1", iA);
+  const fA = ma.ok ? ma.d.fisNo : null;
+  ok("Mİ-1 muhasebe ilk tahakkuk: tek aktif fiş", ma.ok && !!fA && (await aktif2()) === 1, sonuc(ma));
+  // İptal yetkisi: mevcut kurallar (işlem: silme; mali etkili fiş: tutarı görme — 937 KR168). Ücret görme iptali AÇMAZ / KAPATMAZ (seçim:
+  // maaş fişi bir cari fişidir; tutarını cari görme kuralı yönetir — 7a M-14'teki kabulle aynı).
+  const yDepo = await iptal(KUL.depo, fA), ySevk = await iptal(KUL.sevk, fA), yUgor = await iptal(KUL.ugor, fA);
+  ok("Mİ-2 depo / sevk / yalnız ücret gören iptal edemez (mevcut silme / mali görme kuralı); fiş aktif",
+    !yDepo.ok && !ySevk.ok && !yUgor.ok && (await aktif2()) === 1, `depo ${sonuc(yDepo)} | sevk ${sonuc(ySevk)} | ücret-gör ${sonuc(yUgor)}`);
+  const yMuh = await iptal(KUL.muh, fA);
+  const yIpt = yMuh.ok ? yMuh : await iptal(KUL.yon, fA);
+  const hA = (await c.query("select f.iptal fi, h.iptal hi from stk_fis f left join car_hareket h on h.fis_id = f.id where f.id = $1", [fA])).rows[0] || {};
+  ok("Mİ-3 iptal (muhasebe; olmazsa Yönetici): fiş VE cari satırı iptal; anahtar boşa çıkar", yIpt.ok && hA.fi === true && hA.hi === true
+    && (await deger("select public.m11_maas_yazilmis($1)", [AN2])) === null, `muhasebe ${sonuc(yMuh)}${yMuh.ok ? "" : ` · Yönetici ${sonuc(yIpt)}`} · ${JSON.stringify(hA)}`);
+  const dmi = await oturum(KUL.muh, "select public.maas_tahakkuk_durumu($1) r", [AY2]);
+  ok("Mİ-4 durum listesi: iptalden sonra p1 yeniden 'bekliyor' (fiş no yok)", dmi.ok && dur(dmi, "c-p1").durum === "bekliyor" && !dur(dmi, "c-p1").fisNo, sonuc(dmi));
+  // İptal edilmiş fişin İSTEK KİMLİĞİYLE yeniden gönderim (bayat cihaz / yanıt kaybı tekrarı): sessizce iptal fişi "yazıldı" diye dönmez,
+  // yeni fiş de yazmaz — açık ret (M7A06); istemci o kimliği bırakıp yenisiyle dener.
+  const mOld = await kes(KUL.muh, AY2, "bl-kesim", "c-p1", iA);
+  ok("Mİ-5 iptal fişin eski istek kimliğiyle yeniden gönderim → açık ret M7A06; aktif fiş 0", ret(mOld, "M7A06") && (await aktif2()) === 0, sonuc(mOld));
+  const iB = ist("mi");
+  const mb = await kes(KUL.muh, AY2, "bl-kesim", "c-p1", iB);
+  const fB = mb.ok ? mb.d.fisNo : null;
+  const tB = fB ? (await c.query("select f.tutar ft, h.tutar ht from stk_fis f join car_hareket h on h.fis_id = f.id where f.id = $1", [fB])).rows : [];
+  ok("Mİ-6 yeni istekle yeniden tahakkuk: yeni fiş, tutar sunucudan 15000, tek aktif", mb.ok && !mb.d.zatenVar && fB && fB !== fA && tB.length === 1
+    && Number(tB[0].ft) === 15000 && Number(tB[0].ht) === 15000 && (await aktif2()) === 1, mb.ok ? `${fB} ${JSON.stringify(tB[0] || {})}` : sonuc(mb));
+  const mb2 = await kes(KUL.muh, AY2, "bl-kesim", "c-p1", iB), mb3 = await kes(KUL.muh, AY2, "bl-kesim", "c-p1", ist("mi"));
+  ok("Mİ-7 yeniden denemeler (aynı istek / yeni istek): ikinci aktif fiş yok, yeni fiş döner", mb2.ok && mb2.d.fisNo === fB && mb3.ok && mb3.d.zatenVar && mb3.d.fisNo === fB
+    && (await aktif2()) === 1, `${sonuc(mb2)} ${mb2.ok ? mb2.d.fisNo : ""} | ${mb3.ok ? mb3.d.fisNo : sonuc(mb3)}`);
+  const yB = await iptal(KUL.muh, fB);
+  const yB2 = yB.ok ? yB : await iptal(KUL.yon, fB);
+  const [q1, q2] = await Promise.all([kes(KUL.muh, AY2, "bl-kesim", "c-p1", ist("mies"), {}, c), kes(KUL.muh, AY2, "bl-kesim", "c-p1", ist("mies"), {}, c2)]);
+  ok("Mİ-8 ikinci iptalden sonra eşzamanlı iki yeniden tahakkuk (iki cihaz): tek aktif fiş", yB2.ok && q1.ok && q2.ok && (q1.d.zatenVar || q2.d.zatenVar)
+    && q1.d.fisNo === q2.d.fisNo && (await aktif2()) === 1, `${sonuc(yB2)} | ${sonuc(q1)} ${q1.ok ? q1.d.fisNo : ""} | ${sonuc(q2)} ${q2.ok ? q2.d.fisNo : ""}`);
+  // Başka bir ay / kişinin istek kimliği bu ay / kişi için kullanılırsa (istemci eşlemesi bozuk): o fiş "yazıldı" sayılmaz — açık ret.
+  const mX = await kes(KUL.muh, "2026-09", "bl-kesim", "c-p1", iB);
+  ok("Mİ-9 başka ay / kişinin istek kimliği → açık ret M7A06; o ay fiş yok", ret(mX, "M7A06")
+    && Number(await deger("select count(*) from stk_fis where ek ->> 'maasAnahtari' = 'MAAS-2026-09-0007'")) === 0, sonuc(mX));
+  const tum2 = Number(await deger("select count(*) from stk_fis where ek ->> 'maasAnahtari' = $1", [AN2]));
+  ok("Mİ-10 bu ay / kişi için toplam fiş 3 (2 iptal + 1 aktif); aktif cari satırı 1", tum2 === 3 && (await aktif2()) === 1
+    && Number(await deger("select count(*) from car_hareket h join stk_fis f on f.id = h.fis_id where f.ek ->> 'maasAnahtari' = $1 and not coalesce(h.iptal, false)", [AN2])) === 1, `toplam ${tum2}`);
 
 
   // ── Tanımlar'dan ücret okuyan öteki sunucu yolları (M11 §6b) ──

@@ -87,9 +87,16 @@ function urunMaliyetHesabi(urun, ctx = {}) {
 // MALİYET OK DURUMU. `urun.maliyetOnay = { tarih, kim, tamTL, tur }` — kullanıcı "Maliyet OK" dediği an.
 // Onaydan SONRA maliyet değiştiyse (hammadde fiyatı, işçilik, kur…) onay "eskidi" sayılır: tarih hâlâ
 // gösterilir ama kullanıcı yeniden bakmalı. Eşik %0,5 ve 1 kuruş — kur kıpırtısı her gün onayı düşürmesin.
+//
+// GİZLİ (956, 7a): onay kaydındaki `tamTL` işçiliği de içerir. Ücret görme izni olmayan oturuma sunucu (M11 `mg_urun_maskele`) onu
+// göndermez (`gizliAlanlar` "ek.maliyetOnay.tamTL"); şimdiki hesap da işçilik gizli olduğu için null + `gizli`. Eskiden bu "eskidi"
+// sayılıp ONAY TUTARI ekrana basılıyordu (gizli ücret onay tutarı − görünen hammadde farkıyla geri çıkarılabilirdi). Artık durum
+// "gizli": ne onay ne şimdiki tutar döner; ok/eskidi kıyası da yapılmaz (gizli bir sayıyla kıyas sonuç üzerinden sızdırır).
 function maliyetOnayDurumu(urun, hesap) {
   const o = urun && urun.maliyetOnay;
   if (!o || !o.tarih) return { durum: "yok", tarih: null, kim: "" };
+  const onayGizli = (o.tamTL === undefined || o.tamTL === null) && gizliAlanKumesi(urun).has("ek.maliyetOnay.tamTL");
+  if ((hesap && hesap.gizli) || onayGizli) return { durum: "gizli", tarih: o.tarih, kim: o.kim || "" };
   const simdi = hesap ? hesap.tamTL : null;
   const fark = simdi != null && o.tamTL != null ? Math.abs(simdi - o.tamTL) : 0;
   const eskidi = simdi == null || (fark > 0.01 && fark > Math.abs(o.tamTL) * 0.005);
@@ -120,9 +127,10 @@ function MaliyetOnayKutusu({ urun, hesap, onUrunGuncelle }) {
           {d.durum === "ok" && <>✓ Maliyet OK · {tarihYazi}{d.kim ? ` · ${d.kim}` : ""}</>}
           {d.durum === "eskidi" && <>⚠ Maliyet onaydan sonra değişti ({tl(d.onayTL)} → {d.simdiTL != null ? tl(d.simdiTL) : "hesaplanamıyor"}) · onay {tarihYazi}</>}
           {d.durum === "yok" && <>Maliyet henüz onaylanmadı</>}
+          {d.durum === "gizli" && <>Maliyet onayı · {tarihYazi}{d.kim ? ` · ${d.kim}` : ""} · tutar {GIZLI_HUCRE}</>}
         </div>
         <div style={{ color: "var(--erp-text-2)", marginTop: 2 }}>
-          {hesap.tur === "alis" ? "Dışarıdan alınan ürün — maliyet alış fiyatı" : "Reçete maliyeti"}: <b className="mono" data-maliyet-onay-tutar="1">{hesap.tamTL != null ? tl(hesap.tamTL) : "—"}</b>
+          {hesap.tur === "alis" ? "Dışarıdan alınan ürün — maliyet alış fiyatı" : "Reçete maliyeti"}: <b className="mono" data-maliyet-onay-tutar="1">{hesap.tamTL != null ? tl(hesap.tamTL) : hesap.gizli ? GIZLI_HUCRE : "—"}</b>
         </div>
         {hesap.eksikler.length > 0 && (
           <ul data-maliyet-eksikler={hesap.eksikler.length} style={{ margin: "4px 0 0", paddingLeft: 18, color: "var(--erp-warn)" }}>

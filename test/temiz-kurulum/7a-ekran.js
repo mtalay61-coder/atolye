@@ -9,6 +9,9 @@
 //   G  Ücret gören (tanımlamasız): değerler salt okunur görünür. U  Ücret tanımlayan: ekrandan maaş değişir, sunucuda ayrı tabloya yazılır.
 //   M  Maaş tahakkuku (cari kaydetme, ücret görmeyen Muhasebe): şeritte tutar "gizli", maaşı tanımsız personel adıyla "yazılmaz"; Onayla →
 //      sunucu tutarı koyar (istemci tutar göndermez); ilk yanıt KAYBOLUR (sunucu yazdı) → yeniden gönderim ikinci fiş yazmaz.
+//   D-1e/f/g (956) Depo kart başlığı fiyatı "gizli" (DB 100 aynı), maliyet onayı tutarı yok, maliyet yazdırmada işçilik / tam maliyet / kâr / toplam
+//      "gizli" (0 değil). S (956) AYNI SEKMEDE ücret tanımlayan → Depo → Sevk → ücret tanımlayan: ekran, uygulama deposu, günlük yedek, canlı
+//      bekleyen demet ücretsiz; öteki kullanıcının bekleyen yazması gönderilmez, silinmez, sahibine park; sahibi dönünce gönderilir.
 // Kullanım: cd test && node derle.js && node paket-test.js && cd .. && node test/temiz-kurulum/7a-ekran.js
 //   (TK_7AE_SABLON=<taban>: kur.sh yerine hazır taze kurulum kopyası — geliştirme koşusu; çıktıda yazılır)
 "use strict";
@@ -17,7 +20,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { execFileSync } = require("child_process");
 const { Client } = require("pg");
-const { ekranAc, O } = require("../ekran/ortak-ekran.js");
+const { ekranAc, girisYap, O } = require("../ekran/ortak-ekran.js");
 const { depoOku } = require("../ortak.js");
 
 const KOK = path.join(__dirname, "../..");
@@ -70,6 +73,60 @@ async function cihazKopyasi(s) {
   }
   return { tanimVar: !!t, anahtarlar: Object.keys(tum), degerli, tanimDeger: degerli.length > 0, urunVar: !!urunAnahtar, urunAnahtar, urunGizli: urunGizli || [],
     tanimGizli: ((t && t.__gizliAlanlar) || []).filter((y) => /\.(maas|ucret|iscilik)$/.test(y)).length };
+}
+// Tarayıcının BÜTÜN yerel depoları: uygulama deposu (IndexedDB benzetimi `__depo`) + localStorage. Değer taşıyan anahtarlar ve hangi kullanıcıya
+// park edildikleri (049: `bekleyen:park@<firma>/<kullanıcı>` …) ayrı listelenir.
+// KALICI YEREL DEPO (o4-yerel-kopya ile aynı kalıp): sınama düzeneğinin `window.storage` taklidi (ortak.js) her sayfa yüklemesinde tohumdan
+// YENİDEN kurulur; gerçek cihazdaki IndexedDB ise yeniden yüklemede korunur. Çıkış / giriş sayfayı yeniden yüklediği için kullanıcı değişimi
+// ölçümünde depo localStorage'a yansıtılır (tohum betiğinden SONRA kurulur → onu geçersiz kılar). Ürün davranışı değişmez.
+const KALICI = () => {
+  const A = "__7a_depo";
+  let kutu = {}; try { kutu = JSON.parse(localStorage.getItem(A) || "{}") || {}; } catch (e) { kutu = {}; }
+  const yaz = () => localStorage.setItem(A, JSON.stringify(kutu));
+  window.__depo = kutu;
+  window.storage = {
+    async get(a) { if (!(a in kutu)) throw new Error("bulunamadı: " + a); return { key: a, value: kutu[a], shared: true }; },
+    async set(a, d) { kutu[a] = String(d); yaz(); return { key: a, value: String(d), shared: true }; },
+    async delete(a) { delete kutu[a]; yaz(); return { key: a, deleted: true, shared: true }; },
+    async list(on = "") { return { keys: Object.keys(kutu).filter((k) => k.startsWith(on)), prefix: on, shared: true }; },
+  };
+};
+async function tumYerel(s) {
+  const t = await s.evaluate(() => ({ depo: Object.fromEntries(Object.keys(window.__depo || {}).map((k) => [k, String(window.__depo[k])])),
+      ls: Object.fromEntries(Object.keys(localStorage).filter((k) => k !== "__7a_depo").map((k) => [k, localStorage.getItem(k)])) }));
+  const deg = (o) => Object.keys(o).filter((k) => UCRET_DEGER.test(o[k]));
+  return { ...t, depoDegerli: deg(t.depo), lsDegerli: deg(t.ls) };
+}
+// AYNI SEKMEDE çıkış + başka kullanıcıyla giriş (a4d-ekran S grubu kalıbı: çıkış ve giriş sayfayı yeniden yükleyebilir — 049 park / geri koyma;
+// sınama düzeneği uygulamayı elle bağladığı için kök boş kalırsa yeniden bağlanır; ürün davranışı değişmez).
+async function cikisGiris(s, ad) {
+  await s.evaluate(() => { const b = document.querySelector('[title="Çıkış Yap"]'); if (b) b.click(); });
+  await bekle(s, 2500);
+  for (let i = 0; i < 2; i++) {
+    const bos = await s.evaluate(() => !!window.__App && !!document.getElementById("kok") && !document.getElementById("kok").childElementCount).catch(() => false);
+    if (!bos) break;
+    await s.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); }).catch(() => {});
+    await bekle(s, 2500);
+  }
+  for (let i = 0; i < 40; i++) {
+    if ((await s.locator('input[type="password"]:visible').count()) || (await s.locator("[data-nav]").count())) break;
+    await bekle(s, 500);
+  }
+  const formVar = (await s.locator('input[type="password"]:visible').count()) > 0;
+  await girisYap(s, ad); await bekle(s, 1500);
+  for (let i = 0, bos = 0; i < 30; i++) {
+    const d = await s.evaluate(() => ({ menu: !!document.querySelector("[data-nav]"), yuk: document.body.innerText.includes("Yükleniyor"),
+      sifre: [...document.querySelectorAll('input[type="password"]')].some((x) => x.offsetParent !== null),
+      bosKok: !!window.__App && !!document.getElementById("kok") && !document.getElementById("kok").childElementCount })).catch(() => ({}));
+    if (d.menu && !d.yuk) break;
+    if (d.sifre) { await girisYap(s, ad); continue; }
+    bos = d.bosKok ? bos + 1 : 0;
+    if (bos >= 2) { bos = 0; await s.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); }).catch(() => {}); }
+    await bekle(s, 1000);
+  }
+  await bekle(s, 2000);
+  const oturum = await s.evaluate(() => (JSON.parse(localStorage.getItem("atolye:oturum") || "{}").email || "-"));
+  return { formVar, oturum };
 }
 async function tanimUretim(s) {
   await s.getByRole("button", { name: "Tanımlar / Ayarlar", exact: true }).first().click(); await bekle(s, 900);
@@ -142,7 +199,7 @@ async function main() {
     values ('u-hm', 'Deri', 'Hammadde', 'metre', 'Tek', 10, 'TRY', null, 'TRY', 20, '{}'::jsonb, '[]'::jsonb, '{}'::jsonb),
            ('u-1', 'Sınama Ayakkabı', 'Mamul', 'Çift', 'Beden', 100, 'TRY', 250, 'TRY', 20, '{"Kesim": 7, "Dikim": 9}'::jsonb,
             '[{"id": "rc1", "proses": "Kesim", "hammaddeUrunId": "u-hm", "hammaddeAd": "Deri", "renk": "", "beden": "", "mamulRenk": "Tüm Renkler", "mamulBeden": "Tüm Bedenler", "miktar": 2, "birim": "metre"}]'::jsonb,
-            '{"araProsesUcretleri": {"ap-1": 2}}'::jsonb)`);
+            '{"araProsesUcretleri": {"ap-1": 2}, "maliyetOnay": {"tarih": "2026-12-01T10:00:00.000Z", "kim": "Yönetici", "tamTL": 321.5, "tur": "recete", "eksikSayisi": 0}}'::jsonb)`);
   yaz(`# hazırlık: ${hz.join(" · ")}`);
   const g0 = await gizliTablo();
   ok("H hazırlık (Yönetici); ayrı tabloda 4 değer", hz.every((x) => x.endsWith(":ok")) && Object.keys(g0).length === 4, `${hz.filter((x) => !x.endsWith(":ok")).join(" | ")} ${JSON.stringify(g0)}`);
@@ -163,8 +220,35 @@ async function main() {
       const uk = await urunKarti(s);
       ok("D-1c Depo: ürün kartında proses ücreti 'gizli' (giriş kutusu yok, 0 ₺ yazmaz)", uk.kart && uk.olcum.gizli.length > 0 && uk.olcum.girdi === 0 && !uk.sifirIscilik,
         `kart ${uk.kart ? "açık" : "AÇILMADI"} · sekmeler ${uk.sekmeler.join(",") || "-"} · gizli [${uk.olcum.gizli.join(",")}] · giriş ${uk.olcum.girdi} · salt ${uk.olcum.salt} · "0,00 ₺ işçilik" ${uk.sifirIscilik ? "VAR" : "yok"}`);
-      // 7a dışı gözlem (fiyat görme — 7b): kart başlığının alış satırı ölçülür ve yazılır; burada karar verilmez.
-      yaz(`BİLGİ D-1e Depo: kart başlığı alış satırı "${uk.baslik}" (DB alış 100 TRY; fiyat görme izni yok — 7b kapsamı, burada sınıflanmadı)`);
+      // 956: kart başlığı — fiyat görme izni olmayan Depo'da alış / satış "gizli" (955'te "Alış: 0.00 TRY" idi); stok değeri ve kâr türetilmez.
+      const bs = await s.evaluate(() => { const t = (q) => [...document.querySelectorAll(q)].map((e) => e.innerText.trim());
+        return { alis: t("[data-urun-alis-goster]"), satis: t("[data-urun-satis-goster]"), stokDegeri: t("[data-urun-stok-degeri]"),
+          kar: (document.body.innerText.match(/Kâr:[^\n]*/g) || []) }; });
+      const dbFiyat = await deger("select alis_fiyati::text || '/' || satis_fiyati::text from urunler where id = 'u-1'");
+      ok("D-1e Depo: kart başlığında alış / satış / stok değeri 'gizli' (0.00 değil), kâr satırı yok; DB'de alış 100 / satış 250 değişmedi",
+        bs.alis.length > 0 && bs.alis.every((x) => x === "gizli") && bs.satis.every((x) => x === "gizli") && bs.satis.length > 0
+        && bs.stokDegeri.every((x) => x === "gizli") && !bs.kar.length && /^100(\.0+)?\/250(\.0+)?$/.test(dbFiyat || ""),
+        `${JSON.stringify(bs)} · DB ${dbFiyat}`);
+      // Maliyet sekmesi: onay kutusu (türetilmiş tam maliyet — işçilik dahil) ve "Maliyet Yazdır (PDF)" içeriği.
+      await s.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.offsetParent && x.textContent.trim() === "Maliyet"); if (b) b.click(); });
+      await bekle(s, 900);
+      const mo = await s.evaluate(() => { const k = document.querySelector("[data-maliyet-onay]"); const t = document.querySelector("[data-maliyet-onay-tutar]");
+        const b = document.querySelector("[data-maliyet-ok]");
+        const sifir = (document.body.innerText.match(/(Tam maliyet|Kâr|Satış|Toplam|Öneri)[^\n]{0,40}\b0,00/g) || []);
+        return k ? { durum: k.getAttribute("data-maliyet-onay"), metin: k.innerText.replace(/\s+/g, " ").trim(), tutar: t ? t.innerText.trim() : null, okKapali: !!(b && b.disabled), sifir } : null; });
+      ok("D-1f Depo: maliyet onay kutusu 'gizli' — onay tarihi var, onay tutarı (321,50) ve 0,00 yok; şimdiki tutar 'gizli'; Maliyet OK kapalı; sekmede tam maliyet / kâr / satış önerisi 0,00 değil",
+        !!mo && mo.durum === "gizli" && /tutar gizli/.test(mo.metin) && !/321|0,00/.test(mo.metin) && mo.tutar === "gizli" && mo.okKapali && !mo.sifir.length, JSON.stringify(mo));
+      await s.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => x.offsetParent && /Maliyet Yazdır/.test(x.textContent)); if (b) b.click(); });
+      await bekle(s, 1500);
+      const my = await s.evaluate(() => { const top = document.querySelector("[data-maliyet-yazdir-toplam]"); if (!top) return null;
+        let k = top; for (let i = 0; i < 12 && k.parentElement && !/Tam maliyet/.test(k.parentElement.innerText) ; i++) k = k.parentElement;
+        let kok = top; for (let i = 0; i < 25 && kok.parentElement && kok.parentElement !== document.body; i++) kok = kok.parentElement;
+        const satir = (ad) => { const m = kok.innerText.match(new RegExp(`${ad}[^\\n]*\\n?[^\\n]*`)); return m ? m[0].replace(/\s+/g, " ").trim() : null; };
+        return { toplam: top.innerText.trim(), iscilik: satir("İşçilik"), tam: satir("Tam maliyet"), kar: satir("Kâr %"), metin: kok.innerText }; });
+      ok("D-1g Depo: maliyet yazdırma içeriğinde işçilik / tam maliyet / kâr / toplam fiyat 'gizli' (0 sayılmadı); onay tutarı ve ücret rakamı yok",
+        !!my && my.toplam === "gizli" && /gizli/.test(my.iscilik || "") && /gizli/.test(my.tam || "") && /gizli/.test(my.kar || "")
+        && !/321|\b7,00|\b9,00/.test(my.metin) && !/İşçilik[^\n]{0,30}\b0,00/.test(my.metin),
+        my ? kisa(`toplam ${my.toplam} | ${my.iscilik} | ${my.tam} | ${my.kar}`, 300) : "yazdırma penceresi açılmadı");
     }
     const sayfaMetni = await metin(s);
     ok(`${etiket}d ${ad}: ekran metninde maaş tutarları (15.000 / 12.500) geçmiyor; sayfa hatası yok`, !/15\.000|12\.500/.test(sayfaMetni) && !e.hatalar.length, e.hatalar.slice(0, 2).join(" | ") || "temiz");
@@ -260,6 +344,69 @@ async function main() {
     ok("M-4 onaydan sonra şeritte bekleyen yok; Usta Üç 'yazılamıyor' uyarısı kalır", !sr2.bekliyor && /Usta Üç/.test(sr2.eksik || ""), kisa(`${sr2.bekliyor || "-"} | ${sr2.eksik || "-"}`, 260));
     const k = await cihazKopyasi(s);
     ok("M-5 Muhasebe cihaz kopyasında (bütün anahtarlar) maaş / ücret değeri yok; sayfa hatası yok", !k.degerli.length && !e.hatalar.length, `değer taşıyan [${k.degerli.join(",") || "yok"}] · ${e.hatalar.slice(0, 2).join(" | ") || "temiz"}`);
+    await e.tarayici.close();
+  }
+
+  // ════════ S: AYNI TARAYICIDA KULLANICI DEĞİŞİMİ (956) ════════
+  // Ücret tanımlayan kullanıcı maaşı değiştirir, yazma sunucuya ULAŞMAZ (ağ hatası → bekleyen kayıt, Jut). Aynı sekmede çıkış; Depo, sonra Sevk girer.
+  // Ölçülen: ekranda (bellek), uygulamanın okuduğu yerel kopyada (Tanımlar, günlük yedek) ve canlı bekleyen defterde ücret YOK; öteki kullanıcının
+  // bekleyen yazması Depo / Sevk oturumunda GÖNDERİLMEZ, SİLİNMEZ, sahibine bağlı kalır; sahibi dönünce aynen geri gelir ve gönderilir.
+  yaz("\n## S — aynı tarayıcıda kullanıcı değişimi (ücret tanımlayan → Depo → Sevk → ücret tanımlayan)");
+  {
+    let kes = false, kesKim = "UcretTanim"; const giden = [];
+    const e = await ekranAc(DB, { kullanici: "UcretTanim", adres: O.TEST_KOK + "test.html", oturumBirKez: true, mudahale: async (s) => {
+      await s.addInitScript(KALICI);
+      await s.route(/\/rest\/v1\/tanimlar\?id=eq\.tekil/, (r) => {
+        if (r.request().method() !== "PATCH") return r.fallback();
+        giden.push({ kim: kesKim, kes });
+        return kes ? r.abort("failed") : r.fallback();
+      });
+    } });
+    const s = e.sayfa;
+    await bekle(s, 2000); await tanimUretim(s);
+    const dbOnce = await deger("select deger #>> '{}' from tnm_ucret_gizli where yol = 'maas' and oge = 'bl-kesim' and alt = 'c-p1'");
+    kes = true;
+    const kutu = s.locator('[data-bolum-maas="Usta Bir"]').first();
+    if (await kutu.count()) { await kutu.fill("17500"); await kutu.blur(); }
+    await bekle(s, 7000);
+    const y0 = await tumYerel(s);
+    const bekleyenVar = /tanimlar:data/.test(y0.ls["bekleyen:yazma"] || "");
+    ok("S-1 ücret tanımlayan: maaş 17500 yazması sunucuya ulaşmadı → bekleyen kayıt (bekleyen:yazma → Tanımlar), sunucu değeri aynı",
+      bekleyenVar && giden.length > 0 && dbOnce === "16000" && (await deger("select deger #>> '{}' from tnm_ucret_gizli where yol = 'maas' and oge = 'bl-kesim' and alt = 'c-p1'")) === "16000",
+      `PATCH denemesi ${giden.length} · bekleyen:yazma ${kisa(y0.ls["bekleyen:yazma"], 120)} · değer taşıyan: depo [${y0.depoDegerli}] ls [${y0.lsDegerli}] · DB ${dbOnce}`);
+    for (const [ad, etiket] of [["Depo", "S-2"], ["Sevk", "S-3"]]) {
+      kesKim = ad; const g0 = giden.length;
+      const gs = await cikisGiris(s, ad);
+      await bekle(s, 4000);
+      const y = await tumYerel(s);
+      const sm = await metin(s);
+      const parkAnahtar = Object.keys(y.ls).filter((k) => k.startsWith("bekleyen:park@"));
+      const parkDepo = Object.keys(y.depo).filter((k) => k.includes("@park:"));
+      const parkDegerli = [...parkAnahtar.filter((k) => /maas\\?"?:\s*1[0-9]{4}|17500/.test(y.ls[k])), ...parkDepo.filter((k) => /17500/.test(y.depo[k]))];
+      // Uygulamanın bu oturumda okuduğu / göndereceği yerler: uygulama deposu (Tanımlar, günlük yedek, ürün kopyaları) + canlı bekleyen demet.
+      const canliDemet = ["bekleyen:yazma", "bekleyen:kayitlar", "bekleyen:inceleme", "bekleyen:ucusta", "tanimlar:bekleyen-taban", "tanimlar:bekleyen-taban-kayip"];
+      const canliDegerli = canliDemet.filter((k) => y.ls[k] && (UCRET_DEGER.test(y.ls[k]) || /17500/.test(y.ls[k])));
+      // Park içerik anahtarları (`<anahtar>@park:<sahip>#<damga>`, 049) uygulamanın OKUMADIĞI, sahibine bağlı kopyalardır — ayrı ölçülür (b).
+      const acikDepo = Object.keys(y.depo).filter((k) => !k.includes("@park:"));
+      const acikDegerli = acikDepo.filter((k) => UCRET_DEGER.test(y.depo[k]) || /17500/.test(y.depo[k]));
+      ok(`${etiket}a ${ad} (aynı sekme, oturum ${gs.oturum}): ekranda maaş yok (17.500 / 16.000 / 15.000 / 12.500); uygulamanın okuduğu depo (Tanımlar, günlük yedek, ürün) ücretsiz`,
+        gs.oturum === ep(ad) && !/17[.,]?500|16[.,]000|15[.,]000|12[.,]500/.test(sm) && !acikDegerli.length,
+        `form ${gs.formVar} · açık depo [${acikDepo}] · değer taşıyan [${acikDegerli}]`);
+      ok(`${etiket}b ${ad}: canlı bekleyen demette (gönderilecek yazmalar, Tanımlar bekleyen tabanı) ücret YOK; öteki kullanıcının bekleyeni sahibine park edildi, SİLİNMEDİ`,
+        !canliDegerli.length && parkDepo.some((k) => /tanimlar:data@park:ucrettanim/.test(k) && /17500/.test(y.depo[k])) && parkDegerli.length > 0 && parkDegerli.every((k) => /ucrettanim/.test(k)),
+        `canlı değer taşıyan [${canliDegerli}] · park kaydı [${parkAnahtar.map((k) => k.replace(/@[^/]*\//, "@<f>/"))}] · park içeriği [${parkDepo.map((k) => k.replace(/#.*/, "#…"))}] · değer taşıyan park [${parkDegerli.map((k) => k.replace(/@[^/]*\//, "@<f>/").replace(/#.*/, "#…"))}]`);
+      ok(`${etiket}c ${ad}: öteki kullanıcının bekleyen yazması GÖNDERİLMEDİ (Tanımlar PATCH yok), sunucu değeri 16000; sayfa hatası yok`,
+        giden.length === g0 && (await deger("select deger #>> '{}' from tnm_ucret_gizli where yol = 'maas' and oge = 'bl-kesim' and alt = 'c-p1'")) === "16000" && !e.hatalar.length,
+        `PATCH ${giden.length - g0} · ${e.hatalar.slice(0, 2).join(" | ") || "temiz"}`);
+    }
+    kesKim = "UcretTanim"; kes = false; const g1 = giden.length;
+    const gs = await cikisGiris(s, "UcretTanim");
+    let dbSon = null;
+    for (let i = 0; i < 20; i++) { dbSon = await deger("select deger #>> '{}' from tnm_ucret_gizli where yol = 'maas' and oge = 'bl-kesim' and alt = 'c-p1'"); if (dbSon === "17500") break; await bekle(s, 1000); }
+    const ys = await tumYerel(s);
+    ok("S-4 sahibi (ücret tanımlayan) döndü: bekleyen yazması aynen geri geldi ve gönderildi → sunucuda 17500 (ayrı tabloda), Tanımlar satırında maaş yok",
+      gs.oturum === KUL.ucret && dbSon === "17500" && giden.length > g1 && (await deger("select (veri::text ~ '\"maas\"') from tanimlar where id = 'tekil'")) === false,
+      `oturum ${gs.oturum} · PATCH ${giden.length - g1} · DB ${dbSon} · bekleyen:yazma ${kisa(ys.ls["bekleyen:yazma"] || "yok", 80)}`);
     await e.tarayici.close();
   }
 

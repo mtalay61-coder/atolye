@@ -86,5 +86,26 @@ bekle("şablon: hedefin ücreti gizli → ücret KOPYALANMAZ (bilinmeyen değer 
 const su2 = E.sablonuUruneUygula(sablon, { ...urunAcik, prosesUcretleri: {}, recete: [] }, {});
 bekle("şablon: görünür + yetkili (tanımlar tabanı yok = girişsiz) → kopyalanır", (su2.ekAlanlar || {}).prosesUcretleri, { Kesim: 7 });
 
+console.log("K — 956: kullanıcı geçişi, maliyet onayı, satış önerisi");
+const tAcik = { bolumler: [{ id: "b1", personel: [{ cariId: "p1", maas: 17500 }, { cariId: "p2" }] }], araProsesler: [{ id: "a1", ucret: 3 }, { id: "a2" }],
+  receteSablonlari: [{ id: "s1", iscilik: { prosesUcretleri: { K: 5 } } }], renkler: ["Siyah"] };
+const tAt = E.tanimUcretDegerleriniAt(tAcik);
+bekle("geçiş: maaş / ara ücret / şablon işçiliği atılır, öteki alanlar kalır",
+  [tAt.bolumler[0].personel, tAt.araProsesler, tAt.receteSablonlari, tAt.renkler], [[{ cariId: "p1" }, { cariId: "p2" }], [{ id: "a1" }, { id: "a2" }], [{ id: "s1" }], ["Siyah"]]);
+bekle("geçiş: kaynak nesne değişmez", tAcik.bolumler[0].personel[0].maas, 17500);
+const tBos = { bolumler: [{ id: "b1", personel: [{ cariId: "p1" }] }] };
+bekle("geçiş: atılacak değer yoksa aynı nesne döner (yazma tetiklenmez)", E.tanimUcretDegerleriniAt(tBos) === tBos, true);
+bekle("geçiş: null / boş güvenli", [E.tanimUcretDegerleriniAt(null), E.tanimUcretDegerleriniAt(undefined)], [null, undefined]);
+const onay = { tarih: "2026-12-01T10:00:00.000Z", kim: "Yönetici", tamTL: 321.5 };
+bekle("onay: tutar sunucuda gizli (işaretli, tamTL yok) → 'gizli', 0 / eskidi DEĞİL",
+  E.maliyetOnayDurumu({ maliyetOnay: { tarih: onay.tarih, kim: "Yönetici" }, gizliAlanlar: ["ek.maliyetOnay.tamTL"] }, null).durum, "gizli");
+bekle("onay: hesap gizli (ücret gizli) → 'gizli', tutar dönmez",
+  JSON.stringify(E.maliyetOnayDurumu({ maliyetOnay: onay }, { gizli: true, tamTL: NaN })).includes("321"), false);
+bekle("onay: görünür ve aynı → ok", E.maliyetOnayDurumu({ maliyetOnay: onay }, { tamTL: 321.5 }).durum, "ok");
+bekle("onay: tamTL yok ama işaret yok → gizli sayılmaz (eski kayıt; mevcut davranış korunur)", E.maliyetOnayDurumu({ maliyetOnay: { tarih: onay.tarih } }, { tamTL: 300 }).durum !== "gizli", true);
+bekle("satış önerisi: gizli maliyet (NaN) → NaN, 0 DEĞİL", Number.isNaN(E.marjlaSatisFiyati(NaN, 30)), true);
+bekle("satış önerisi: maliyet 0 / yok → 0 (eski davranış)", [E.marjlaSatisFiyati(0, 30), E.marjlaSatisFiyati(null, 30)], [0, 0]);
+bekle("satış önerisi: görünür maliyet aynen", E.marjlaSatisFiyati(70, 30) > 70, true);
+
 console.log(hata ? "BİRİM 7a-ucret: HATA" : "BİRİM 7a-ucret: TEMİZ");
 process.exit(hata);

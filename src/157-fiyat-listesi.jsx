@@ -200,7 +200,7 @@ function fiyatListesiTablosu(satirlar, { kaynak, ozelAlanlar, islemAktif } = {})
   const durumYazi = (r) => {
     if (!r.onay) return "";
     const tarih = r.onay.tarih ? new Date(r.onay.tarih).toLocaleDateString("tr-TR") : "";
-    const d = r.onay.durum === "ok" ? `OK ${tarih}` : r.onay.durum === "eskidi" ? `Değişti (onay ${tarih})` : "Onaylanmadı";
+    const d = r.onay.durum === "ok" ? `OK ${tarih}` : r.onay.durum === "eskidi" ? `Değişti (onay ${tarih})` : r.onay.durum === "gizli" ? `Onay ${tarih} (tutar ${GIZLI_HUCRE})` : "Onaylanmadı";
     return `${d}${r.hesap && r.hesap.eksikler.length ? ` · ${r.hesap.eksikler.length} eksik` : ""}`;
   };
   const basliklar = ["Stok no", "Model / ürün", "Kategori", ...alanlar.map((a) => a.ad),
@@ -667,6 +667,8 @@ function FiyatListesiModule({ stok, tanimlar, kurlar, cariler, kurGecmisi, onSto
                     {r.onay.durum === "ok" && <span style={{ color: "var(--erp-ok)", fontWeight: 700 }}>✓ OK · {new Date(r.onay.tarih).toLocaleDateString("tr-TR")}</span>}
                     {r.onay.durum === "eskidi" && <span style={{ color: "var(--erp-warn)", fontWeight: 700 }} title="Onaydan sonra maliyet değişti — ürün kartında yeniden onaylayın">⚠ değişti · onay {new Date(r.onay.tarih).toLocaleDateString("tr-TR")}</span>}
                     {r.onay.durum === "yok" && <span style={{ color: "var(--erp-text-3)" }}>onaylanmadı</span>}
+                    {/* 956 (7a): ücret gizli oturumda onay tutarı ve ok/eskidi kıyası yok — yalnız onay tarihi */}
+                    {r.onay.durum === "gizli" && <span style={{ color: "var(--erp-text-2)" }} title="İşçilik ücreti bu oturuma gizli — onay tutarı gösterilmez">onay {new Date(r.onay.tarih).toLocaleDateString("tr-TR")} · {GIZLI_HUCRE}</span>}
                     <span style={{ color: "var(--erp-text-3)" }}> · {r.hesap.tur === "alis" ? "alış" : r.hesap.tur === "recete" ? "reçete" : "—"}</span>
                     {r.hesap.eksikler.length > 0 && <span title={r.hesap.eksikler.join("\n")} style={{ color: "var(--erp-warn)" }}> · {r.hesap.eksikler.length} eksik</span>}
                   </td>

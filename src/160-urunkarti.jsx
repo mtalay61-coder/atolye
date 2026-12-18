@@ -791,6 +791,11 @@ function ProductMatrixCard({
   const alisFiyati = product.alisFiyati || 0;
   // Alış fiyatı EKSİK mi (null / boş; B-1c, 1.744.951): kartta "fiyat eksik" yazılır, kâr hesaplanmaz (eksik 0 sayılmaz).
   const alisEksik = product.alisFiyati === null || product.alisFiyati === "";
+  // GİZLİ ≠ 0 (956, 7a ekran ölçümü D-1e): fiyat görme izni olmayan oturuma sunucu kart fiyatını HİÇ göndermez (anahtar yok + `gizliAlanlar`).
+  // `|| 0` onu "Alış: 0.00 TRY" diye basıyordu. Gizliyse "gizli"; kâr, kâr marjı ve stok / hammadde değeri de türetilmez (gizli fiyattan
+  // hesaplanmış bir rakam fiyatı geri verir ya da yanlış 0 gösterir).
+  const alisGizli = finansKartFiyatGizliMi(product, "alisFiyati");
+  const satisGizli = finansKartFiyatGizliMi(product, "satisFiyati");
   const satisFiyati = product.satisFiyati || 0;
   const alisBirimi = product.alisParaBirimi || "₺";
   const satisBirimi = product.satisParaBirimi || "₺";
@@ -800,7 +805,7 @@ function ProductMatrixCard({
   // iyi.
   const birimlerAyni = alisBirimi === satisBirimi;
   const kar = satisFiyati - alisFiyati;
-  const karMarji = (birimlerAyni && satisFiyati > 0 && !alisEksik) ? Math.round((kar / satisFiyati) * 100) : null;
+  const karMarji = (birimlerAyni && satisFiyati > 0 && !alisEksik && !alisGizli && !satisGizli) ? Math.round((kar / satisFiyati) * 100) : null;
   const stokDegeri = total * satisFiyati;
 
   const isMamul = product.kategori === "Mamul";
@@ -1799,10 +1804,10 @@ function ProductMatrixCard({
               ) : (
                 <>
                   <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                    Alış: <span className="mono" data-urun-alis-goster="1" style={{ fontWeight: 600 }}>{alisEksik ? EKSIK_HUCRE : `${alisFiyati.toFixed(2)} ${product.alisParaBirimi || "₺"}`}</span>
+                    Alış: <span className="mono" data-urun-alis-goster="1" style={{ fontWeight: 600 }}>{alisGizli ? GIZLI_HUCRE : alisEksik ? EKSIK_HUCRE : `${alisFiyati.toFixed(2)} ${product.alisParaBirimi || "₺"}`}</span>
                   </span>
                   <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                    Satış: <span className="mono" style={{ fontWeight: 600 }}>{satisFiyati.toFixed(2)} {satisBirimi}</span>
+                    Satış: <span className="mono" data-urun-satis-goster="1" style={{ fontWeight: 600 }}>{satisGizli ? GIZLI_HUCRE : `${satisFiyati.toFixed(2)} ${satisBirimi}`}</span>
                   </span>
                   {(() => {
                     const ted = product.tedarikciId ? (cariler || []).find((c) => c.id === product.tedarikciId) : null;
@@ -1820,13 +1825,13 @@ function ProductMatrixCard({
                 <span style={{ fontSize: 12, color: kar >= 0 ? "var(--erp-primary)" : "var(--erp-warn)", fontWeight: 600 }}>
                   Kâr: {kar.toFixed(2)} {satisBirimi} (%{karMarji})
                 </span>
-              ) : (!birimlerAyni && satisFiyati > 0 && alisFiyati > 0 ? (
+              ) : (!birimlerAyni && !alisGizli && !satisGizli && satisFiyati > 0 && alisFiyati > 0 ? (
                 <span style={{ fontSize: 12, color: "var(--erp-brown)" }} title="Alış ve satış farklı para biriminde — kâr çevrilmeden hesaplanamaz">
                   Kâr: {alisBirimi} → {satisBirimi}, hesaplanmadı
                 </span>
               ) : null)}
               <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                Stok Değeri: <span className="mono" style={{ fontWeight: 600 }}>{stokDegeri.toFixed(2)} {satisBirimi}</span>
+                Stok Değeri: <span className="mono" data-urun-stok-degeri="1" style={{ fontWeight: 600 }}>{satisGizli ? GIZLI_HUCRE : `${stokDegeri.toFixed(2)} ${satisBirimi}`}</span>
               </span>
               {(product.ekFiyatlar || []).map((f) => (
                 <span
@@ -1892,7 +1897,7 @@ function ProductMatrixCard({
                     </select>
                   </label>
                   <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                    Değer: <span className="mono" style={{ fontWeight: 600 }}>{(total * alisFiyati).toFixed(2)} {product.alisParaBirimi || "₺"}</span>
+                    Değer: <span className="mono" data-urun-hammadde-degeri="1" style={{ fontWeight: 600 }}>{alisGizli ? GIZLI_HUCRE : `${(total * alisFiyati).toFixed(2)} ${product.alisParaBirimi || "₺"}`}</span>
                   </span>
                   <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--erp-text-2)", fontWeight: 600 }}>
                     Tedarikçi
@@ -1979,17 +1984,17 @@ function ProductMatrixCard({
               ) : (
                 <>
                   <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                    Alış: <span className="mono" data-urun-alis-goster="1" style={{ fontWeight: 600 }}>{alisEksik ? EKSIK_HUCRE : `${alisFiyati.toFixed(2)} ${product.alisParaBirimi || "₺"}`}</span>
+                    Alış: <span className="mono" data-urun-alis-goster="1" style={{ fontWeight: 600 }}>{alisGizli ? GIZLI_HUCRE : alisEksik ? EKSIK_HUCRE : `${alisFiyati.toFixed(2)} ${product.alisParaBirimi || "₺"}`}</span>
                   </span>
                   {/* Satış YALNIZCA GİRİLMİŞSE gösteriliyor. Çoğu hammadde satılmıyor; her satırda
                       "Satış: 0,00 ₺" taşımak, bilgi vermeyen bir gürültü olurdu. */}
-                  {satisFiyati > 0 && (
+                  {(satisFiyati > 0 || satisGizli) && (
                     <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                      Satış: <span className="mono" style={{ fontWeight: 600 }}>{satisFiyati.toFixed(2)} {satisBirimi}</span>
+                      Satış: <span className="mono" data-urun-satis-goster="1" style={{ fontWeight: 600 }}>{satisGizli ? GIZLI_HUCRE : `${satisFiyati.toFixed(2)} ${satisBirimi}`}</span>
                     </span>
                   )}
                   <span style={{ fontSize: 12, color: "var(--erp-text-2)" }}>
-                    Değer: <span className="mono" style={{ fontWeight: 600 }}>{(total * alisFiyati).toFixed(2)} {product.alisParaBirimi || "₺"}</span>
+                    Değer: <span className="mono" data-urun-hammadde-degeri="1" style={{ fontWeight: 600 }}>{alisGizli ? GIZLI_HUCRE : `${(total * alisFiyati).toFixed(2)} ${product.alisParaBirimi || "₺"}`}</span>
                   </span>
                   {(() => {
                     const ted = urunTedarikcisi(product, cariler);

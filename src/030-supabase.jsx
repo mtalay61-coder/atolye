@@ -632,6 +632,8 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
       try { j = JSON.parse(metin); } catch (e) { return null; }
       if (!j || typeof j.code !== "string" || typeof j.message !== "string") return null;
       if (/^M2\d\d\d$/.test(j.code) || (/^rpc\/stk2_/.test(yol) && j.code === "42501")) return j;
+      // 956 (7a): maaş tahakkuku retleri (M7A01 maaş tanımsız … M7A06 istek kimliği iptal / başka ay) — sunucunun Türkçe metni + kod.
+      if (/^rpc\/maas_tahakkuk_kes(?:\?|$)/.test(yol) && /^M7A\d\d$/.test(j.code)) return j;
       return null;
     })();
     if (stk2Ret) {

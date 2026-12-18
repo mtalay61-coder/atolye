@@ -3739,6 +3739,9 @@ function AtolyeUygulamasi() {
         } catch (e) {
           // Sunucu reddi (eksik maaş, yetki, dönem…) → hiçbir şey yazılmadı. Ağ / yanıt kaybı → sonuç bilinmiyor AMA yeniden onay güvenli:
           // sunucu aynı ay anahtarıyla ikinci fiş yazmaz, ilkini döndürür.
+          // 956 (7a Mİ): M7A06 = bu istek kimliği iptal edilmiş (ya da başka ay / kişinin) fişe ait — yazılmadı. Kimlik bırakılır; yeniden
+          // "Onayla" yeni kimlikle gider (sunucu ay anahtarıyla yine tek aktif fiş yazar).
+          if (e && e.kod === "M7A06") delete maasIstekRef.current[y.maasAnahtari];
           hatalar.push(`${y.ad}: ${String((e && e.message) || e).slice(0, 220)}`);
         }
       }

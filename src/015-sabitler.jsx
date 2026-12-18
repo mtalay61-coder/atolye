@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.955";
-const SURUM_TARIHI = "2026-12-17";
-const SURUM_NOTU = "YALNIZ YEREL (7a, M11, 955): maaş ve işçilik ücretleri yalnız ücret görme yetkisi olana gösterilir; değiştirmek ücret görme + tanımlama ister. Gizli maaş / ücret ekranda ve çıktılarda «gizli» yazar, 0 sayılmaz. Maaş tahakkuku artık sunucuda hesaplanır: tutarı sunucu koyar, maaşı tanımsız personel yazılmaz (sıfır yazılmaz), aynı ay için ikinci fiş oluşmaz.";
+const SURUM = "1.744.956";
+const SURUM_TARIHI = "2026-12-18";
+const SURUM_NOTU = "YALNIZ YEREL (7a, 956): fiyatı gizli kullanıcıda ürün kartı başlığı artık alış / satış için «gizli» yazar (0.00 değil); stok değeri ve kâr gizli fiyattan hesaplanmaz. Maliyet onayının tutarı, ücret ya da alış fiyatı gizli olana gösterilmez. İptal edilen maaş fişinden sonra aynı ay yeniden tahakkuk edilebilir; tek aktif fiş kalır. Maliyet yazdırmada gizli maliyet 0 sayılmaz; kullanıcı değişince açık Tanımlar kopyasındaki ücretler atılır.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.956", tarih: "18.12.2026", eklenen: [], degisen: ["YALNIZ YEREL (7a, 956): maliyet onayının tutarı (işçilik + hammadde alışından türetilen tam maliyet) ücret ya da alış fiyatı görme yetkisi olmayan kullanıcıya gösterilmez; onay kutusu ve fiyat listesi yalnız onay tarihini ve «tutar gizli»yi gösterir. Bu kullanıcı maliyet onayını değiştiremez (sunucu da reddeder)."], duzeltilen: ["YALNIZ YEREL (7a, 956): fiyat görme yetkisi olmayan kullanıcıda (ör. Depo) ürün kartı başlığı «Alış: 0.00 TRY» gösteriyordu — artık «gizli»; satış, stok değeri, hammadde değeri ve kâr da gizli fiyattan hesaplanmaz. Kayıtlı fiyat değişmez.", "YALNIZ YEREL (7a, 956): iptal edilen maaş fişinin istek kimliğiyle yeniden gönderim artık açık ret verir (iptal fişi «yazıldı» sayılmaz, başka ayın fişi bu ayınki sanılmaz); uygulama yeni kimlikle yeniden dener, ay / kişi için yine tek aktif fiş yazılır.", "YALNIZ YEREL (7a, 956): maliyet yazdırmada ve ürün kartı satış önerisinde gizli maliyet «0,00» toplam / satış fiyatı üretiyordu — artık «gizli»; türetilmiş maliyet ya da kârdan ücret çıkarılamaz.", "YALNIZ YEREL (7a, 956): aynı tarayıcıda ücret gören kullanıcıdan Depo / Sevk kullanıcısına geçişte açık Tanımlar kopyasında önceki kullanıcının maaş / ücret / işçilik değerleri kalıyordu — artık atılır; bekleyen yazma sahibine bağlı park edilir, silinmez, sahibi dönünce gönderilir."] },
   { surum: "1.744.955", tarih: "17.12.2026", eklenen: ["YALNIZ YEREL (7a, M11, 955): ay başı maaş tahakkuku sunucuda — bekleyenler ve tutar sunucudan; tutarı görmeyen kullanıcı «tutar gizli» görür, onaylayabilir (cari kaydetme yetkisiyle). Maaşı tanımsız / sıfır personel şeritte adıyla gösterilir, yazılmaz. «Onayla»ya yeniden basmak güvenli: aynı ay / kişi için ikinci fiş yazılmaz."], degisen: ["Maaş (Tanımlar › bölüm personeli, cari kartı personel bilgileri), ara proses ücreti, reçete şablonu işçiliği ve ürün kartı işçilik ücretleri ücret görme yetkisine bağlı; gizliyken «gizli», düzenleme ücret görme + tanımlama ile. Ürün maliyeti, maliyet yazdırma, finans raporu mamul değerlemesi gizli işçilikte «gizli» (0 değil). Yeni personel maaşsız eklenir; boşaltılan maaş 0 değil «tanımsız» olur."], duzeltilen: ["Ücret gören kullanıcıdan sonra aynı cihazda ücret görmeyen açınca yerel ürün / çöp / Tanımlar kopyasındaki ücret ve maaşlar artık silinir ya da maskelenir (görme özeti «U»).", "Maaş tahakkuku şeridi uygulama girişten önce yüklendiğinde giriş sonrası hiç çıkmıyordu; oturum açılınca yeniden okunur."] },
   { surum: "1.744.954", tarih: "17.12.2026", eklenen: [], degisen: ["YALNIZ YEREL (954): sonucu belirsiz üretim planlama isteğinin düğmesi artık gerçek davranışını söylüyor — «Aynı isteği gönder (sonucu getir ya da tamamla)»: ilk istek yazıldıysa sonucu gelir, hiç ulaşmadıysa aynı istekle şimdi tamamlanır. Mekanizma değişmedi."], duzeltilen: [] },
   { surum: "1.744.953", tarih: "17.12.2026", eklenen: ["YALNIZ YEREL (M10, D1 sipariş → üretim, 953): sonucu bilinmeyen üretim planlama isteği bu cihazda kullanıcı adına saklanır, sayfa yenilense de kaybolmaz; «Sonucu sunucudan öğren» aynı isteği gönderip ilk işlemin sonucunu getirir. Planı geri alma ekrandan «Planı geri al» olarak çalışır; başlatılmış emir, zaten geri alınmış plan ve yetki retleri açık iletiyle gösterilir."], degisen: [], duzeltilen: ["D1'de (eski yol kapalı) yeni üretim emri — planlamadan ya da elle açılan — artık eski adım şablonuyla değil yeni modelin başlangıç hâliyle (boş ilerleme) yazılır: önceden Stok (yeni model) › Üretim emri «proses ilerlemesi var» diye başlatmıyordu (uçtan uca ekran sınamasında bulundu). Plan geri almada yetki reddi eksik yetkiyi sunucunun metninden gösterir [42501]."] },
@@ -2247,6 +2248,10 @@ function uretimUrunu(siparis, stok) {
 // 1000 TL, %30 → 1.428,57 TL (satışın %30'u = 428,57 kâr). %100 ve üstü tanımsız → maliyet aynen (çağıran uyarır).
 function marjlaSatisFiyati(maliyet, karYuzde) {
   const k = parseFloat(karYuzde) || 0;
+  // GİZLİ ≠ 0 (956, 7a ekran ölçümü D-1g): maliyet gizli (ücret / alış fiyatı bu oturuma gizli → NaN) ise önerilen satış fiyatı da gizli.
+  // `!(NaN > 0)` onu 0'a çevirip maliyet yazdırmada "Toplam fiyat 0,00 ₺" basıyordu. Çağıranlar NaN'ı "gizli" yazar; kayıt düğmeleri
+  // `fiyat > 0` ister (NaN yazılmaz).
+  if (Number.isNaN(maliyet)) return NaN;
   if (!(maliyet > 0)) return 0;
   if (k >= 100) return maliyet;
   return maliyet / (1 - k / 100);

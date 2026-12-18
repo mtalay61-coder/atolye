@@ -380,8 +380,21 @@ begin
     end if;
     g := g || to_jsonb('ek.araProsesUcretleri'::text);
   end if;
+  -- 956 (7a kabul sınırı): "Maliyet OK" kaydı `ek.maliyetOnay.tamTL` işçilik + hammadde alışından TÜRETİLMİŞ tam maliyettir; ücret ya da alış
+  -- görmeyen oturum onu görürse gizli ücreti (tam − görünen hammadde) geri çıkarabilir. Tutar kaldırılır, tarih / kim / tür kalır; işaret
+  -- anahtar yoksa da konur ("onay yok" ile "tutar gizli" ayrılamasın).
+  if not u or not p_alis then
+    if p_bicim = 'satir' then
+      if jsonb_typeof(r -> 'ek') = 'object' and jsonb_typeof(r -> 'ek' -> 'maliyetOnay') = 'object' then
+        r := jsonb_set(r, '{ek,maliyetOnay}', (r -> 'ek' -> 'maliyetOnay') - 'tamTL');
+      end if;
+    elsif jsonb_typeof(r -> 'maliyetOnay') = 'object' then
+      r := jsonb_set(r, '{maliyetOnay}', (r -> 'maliyetOnay') - 'tamTL');
+    end if;
+    g := g || to_jsonb('ek.maliyetOnay.tamTL'::text);
+  end if;
   if p_alis and p_satis then
-    return case when u then r else r || jsonb_build_object(case when p_bicim = 'satir' then 'gizli_alanlar' else 'gizliAlanlar' end, g) end;
+    return case when jsonb_array_length(g) = 0 then r else r || jsonb_build_object(case when p_bicim = 'satir' then 'gizli_alanlar' else 'gizliAlanlar' end, g) end;
   end if;
   if not p_alis then r := r - ka; g := g || to_jsonb('alis_fiyati'::text); end if;
   if not p_satis then r := r - ks; g := g || to_jsonb('satis_fiyati'::text); end if;
@@ -428,6 +441,23 @@ begin
     end if;
     if not public.m11__esit(old.proses_ucretleri, new.proses_ucretleri) then d := d || 'proses_ucretleri'::text; end if;
     if not public.m11__esit(old.ek -> 'araProsesUcretleri', new.ek -> 'araProsesUcretleri') then d := d || 'ek.araProsesUcretleri'::text; end if;
+    -- 956: maliyet onayı (türetilmiş tam maliyet). Tutarı GÖRMEYEN yazar (ücret ya da alış görmüyor): gönderilmeyen onay / tutar eskisinden
+    -- korunur (maskeli okumadan geri yazılan kart onayı silmesin); onayı değiştirmesi (yeni onay, başka tutar, silme) 42501 — tutarını
+    -- göremediği maliyeti onaylayamaz. Görebilen yazar (ücret + alış görme) eskisi gibi serbest.
+    if not (public.m11_ucret_gorur() and public.gorebilir('alis')) and jsonb_typeof(old.ek -> 'maliyetOnay') = 'object' then
+      if jsonb_typeof(new.ek) = 'object' and not (new.ek ? 'maliyetOnay') then
+        new.ek := new.ek || jsonb_build_object('maliyetOnay', old.ek -> 'maliyetOnay');
+      elsif jsonb_typeof(new.ek -> 'maliyetOnay') = 'object' and not (new.ek -> 'maliyetOnay' ? 'tamTL') and old.ek -> 'maliyetOnay' ? 'tamTL' then
+        new.ek := jsonb_set(new.ek, '{maliyetOnay,tamTL}', old.ek -> 'maliyetOnay' -> 'tamTL');
+      end if;
+      if not public.m11__esit(old.ek -> 'maliyetOnay', new.ek -> 'maliyetOnay') then
+        raise exception 'Yetki yok: maliyet onayı değiştirilemez — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı'
+          using errcode = '42501';
+      end if;
+    elsif not (public.m11_ucret_gorur() and public.gorebilir('alis')) and jsonb_typeof(new.ek -> 'maliyetOnay') = 'object' then
+      raise exception 'Yetki yok: maliyet onayı yazılamaz — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı'
+        using errcode = '42501';
+    end if;
   else
     if not public.m11__bos(new.proses_ucretleri) then d := d || 'proses_ucretleri'::text; end if;
     if not public.m11__bos(new.ek -> 'araProsesUcretleri') then d := d || 'ek.araProsesUcretleri'::text; end if;
@@ -535,6 +565,13 @@ begin
   fis := public.m11_maas_yazilmis(anahtar);
   if fis is not null then
     return jsonb_build_object('fisNo', fis, 'zatenVar', true, 'maasAnahtari', anahtar);
+  end if;
+  -- 956 (ölçüm 7a Mİ-5 / Mİ-9): bu istek kimliği zaten bir fişte kullanılmışsa ve o fiş bu ayın AKTİF tahakkuku değilse (iptal edilmiş, ya da
+  -- başka ay / kişinin fişi) `fis_kes` onu sessizce "yazıldı" diye dönerdi: iptal edilmiş tahakkuk kesilmiş sanılır (ay boş kalır) ya da başka
+  -- ayın fişi bu ayınki sanılır. Açık ret; istemci o kimliği bırakır, yeni kimlikle yeniden dener (yeni fiş tek aktif kalır: kilit + dizin).
+  if exists (select 1 from public.stk_fis f where f.istek = v_istek) then
+    raise exception 'Bu istek kimliği iptal edilmiş ya da başka bir ay / kişinin maaş fişine ait — tahakkuk yazılmadı. Yeniden deneyin (yeni istek).'
+      using errcode = 'M7A06';
   end if;
   select deger into d from public.tnm_ucret_gizli where yol = 'maas' and oge = v_bolum and alt = v_cari;
   if not found then

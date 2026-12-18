@@ -192,6 +192,21 @@ async function yerelMaliSahiplikUygula(yeni) {
     if (k === "sil") { try { await window.storage.delete(anahtar); if (!rapor.silinen.includes(anahtar)) rapor.silinen.push(anahtar); } catch (e) { /* yoksa zaten silinmiş */ } }
     else if (k === "maskele" && !rapor.parklanan) rapor.maskelenecek.push(anahtar);
   }
+  // CANLI TANIMLAR KOPYASI ÜCRETSİZ (956 — 7a-ekran S-2a / S-3a ölçümü). Park ilkesi gereği Tanımlar canlıda KALIR (yukarıdaki "TANIMLAR
+  // canlıda KALIR" notu: girişli firmada oturumsuz açılış Tanımlar'ı bulabilsin). Ölçüm: ücret tanımlayan kullanıcının (bekleyen maaş
+  // değişikliğiyle) çıkışından sonra aynı tarayıcıda Depo / Sevk girince cihazdaki `tanimlar:data` onun maaş / ücret değerlerini taşımaya
+  // devam ediyordu (ekrana gelmiyordu ama cihaz kopyasında okunabilirdi). Şimdiki oturum ücret görmüyorsa ("U" yok) değerler canlı kopyadan
+  // atılır; Tanımlar'ın geri kalanı (giriş ayarı vb.) yerinde kalır. Gönderilmemiş değişiklik kaybolmaz: başkasınınki bu çağrıdan önce
+  // bekleyen sahipliğiyle park edildi (içerik kopyası `tanimlar:data@park:<sahip>`); kendisininkinin ücret kısmı zaten sunucuda yetkisiz
+  // (M11 42501) ve 090 `tanimYerelUcretMaskele` aynı kuralla atar. Görme bilinmiyorsa ("?") dokunulmaz.
+  if (yeni.gor != null && yeni.gor !== "?" && !String(yeni.gor).includes("U")) {
+    try {
+      const r = await window.storage.get("tanimlar:data", true);
+      const t = r && r.value ? JSON.parse(r.value) : null;
+      const temiz = t ? tanimUcretDegerleriniAt(t) : t;
+      if (t && temiz !== t) { await window.storage.set("tanimlar:data", JSON.stringify(temiz)); rapor.ucretAtilan = ["tanimlar:data"]; }
+    } catch (e) { /* kopya yok / okunamadı: atılacak değer de yok */ }
+  }
   // Etiket: park edildiyse ESKİ (geniş) görme korunmaz — park kendi görmesini adında taşır; etiket şimdiki görmeyle yazılır.
   yerelSahipYaz({ ...yeni, maskeli: !!((eski && eski.maskeli) || yeni.maskeli), cari: MALI_ETIKET_CARI, ucret: MALI_ETIKET_UCRET });
   try { rapor.bekleyenMaliPark = _parkAnahtarlari(`${YEREL_PARK_TABAN}@${firma}/${yeni.kullanici}~`).length; } catch (e) { /* */ }

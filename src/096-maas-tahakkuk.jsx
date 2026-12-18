@@ -34,6 +34,9 @@ function maasDurumundanSerit(liste, { ay, ayAdi, cariler, tanimlar, istekler }) 
     const b = ((tanimlar && tanimlar.bolumler) || []).find((x) => x.id === s.bolumId) || { id: s.bolumId, ad: s.bolumId };
     const ad = c ? c.unvan : s.cariId;
     if (s.durum === "eksik" || s.durum === "bozuk" || s.durum === "sifir") { eksik.push({ cariId: s.cariId, bolumId: s.bolumId, ad, durum: s.durum }); return; }
+    // 956 (7a Mİ): yazılmış tahakkukun istek kimliği TÜKENDİ. Fiş sonradan iptal edilirse durum yeniden "bekliyor" olur; eski kimlik
+    // yeniden gönderilirse sunucu açık ret verir (M7A06 — iptal fişi "yazıldı" sayılmasın). Kimlik burada bırakılır, yeni onay yenisini alır.
+    if (s.durum === "yazildi") { delete istekler[s.maasAnahtari]; return; }
     if (s.durum !== "bekliyor") return;
     if (!istekler[s.maasAnahtari]) istekler[s.maasAnahtari] = uid("fis");
     bekleyen.push({ cariId: s.cariId, bolumId: s.bolumId, ay, ayAdi, ad, istek: istekler[s.maasAnahtari], maasAnahtari: s.maasAnahtari,
@@ -87,6 +90,22 @@ function ucretGirdisi(metin) {
 // ücret görmesi sonradan kaldırılan aynı kullanıcının (ya da sahiplik kaydı bozuk cihazın) eski, değerli hâli olabilir; ekranda görünür ve
 // yeniden gönderimde taşınırdı. Atılan anahtar sunucuda korunur (M11 ayırma tetikleyicisi: anahtar yok = değişmedi). Saf; girdi değişmez.
 const UCRET_GIZLI_YOL = /\.(maas|ucret|iscilik)$/;
+// Saf (956): Tanımlar kopyasından maaş / ara proses ücreti / şablon işçiliği DEĞERLERİNİ atar (işaret listesine dokunmaz). Atılacak bir şey
+// yoksa AYNI nesne döner (çağıran "değişti mi"yi referansla anlar). 049 `yerelMaliSahiplikUygula`: ücret görmeyen oturumda cihazdaki canlı
+// Tanımlar kopyası (park ilkesi gereği canlıda kalan, önceki kullanıcının ücretli kopyası) bununla temizlenir.
+function tanimUcretDegerleriniAt(t) {
+  if (!t || typeof t !== "object") return t;
+  let degisti = false;
+  const at = (dizi, anahtar) => (Array.isArray(dizi) ? dizi.map((x) => {
+    if (!x || typeof x !== "object" || !(anahtar in x)) return x;
+    degisti = true; const k = { ...x }; delete k[anahtar]; return k;
+  }) : dizi);
+  const r = { ...t };
+  if (Array.isArray(r.bolumler)) r.bolumler = r.bolumler.map((b) => (b && Array.isArray(b.personel) ? { ...b, personel: at(b.personel, "maas") } : b));
+  if (Array.isArray(r.araProsesler)) r.araProsesler = at(r.araProsesler, "ucret");
+  if (Array.isArray(r.receteSablonlari)) r.receteSablonlari = at(r.receteSablonlari, "iscilik");
+  return degisti ? r : t;
+}
 function tanimYerelUcretMaskele(yerelT, bulutT) {
   const liste = bulutT && Array.isArray(bulutT.__gizliAlanlar) ? bulutT.__gizliAlanlar : [];
   if (!yerelT || typeof yerelT !== "object" || !liste.some((x) => UCRET_GIZLI_YOL.test(String(x)))) return yerelT;

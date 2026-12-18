@@ -1,4 +1,4 @@
-# 7a ücret / maaş gizliliği (M11) — uygulama sürümü 1.744.955; zincir stok-v2/temiz-kurulum/kur.sh
+# 7a ücret / maaş gizliliği (M11) — uygulama sürümü 1.744.956; zincir stok-v2/temiz-kurulum/kur.sh
 # taban: taze kurulum (kur.sh)
 # hazırlık: kullanıcılar:ok · cariler:ok · bölüm + maaş + ücret + işçilik:ok · ürün:ok
 GEÇTİ H hazırlık (Yönetici)
@@ -17,6 +17,8 @@ GEÇTİ O-2 ücret gören: maaş 15000 / 12500, tanımsız personelde anahtar yo
 GEÇTİ O-3 doğrudan okuma (REST select): tanimlar ve ayrı tablo 42501 (ücret yetkilisine de) — ret 42501 permission denied for table tanimlar | ret 42501 permission denied for table tnm_ucret_gizli | ret 42501 permission denied for table tnm_ucret_gizli
 GEÇTİ O-4 urunler_oku depo: proses_ucretleri / ek.araProsesUcretleri yok + işaret; ek'in mali olmayan anahtarı duruyor — kabul
 GEÇTİ O-5 urunler_oku ücret gören: iki alan var
+GEÇTİ O-5b urunler_oku depo: maliyet onayı tarihi var, TUTARI yok + işaret ek.maliyetOnay.tamTL — kabul
+GEÇTİ O-5c Yönetici: maliyet onayı tutarı 321.5 görünür, işaret yok — kabul
 GEÇTİ O-6 depo: arşiv (eski Tanımlar görüntüsü) tutarsız — kabul, 2 kopya
 GEÇTİ O-7 depo: çöp (eski ara proses / bölüm öğesi) tutarsız — kabul
 GEÇTİ O-6 Tanımlar: arşiv (eski Tanımlar görüntüsü) tutarsız — kabul, 2 kopya
@@ -44,6 +46,9 @@ GEÇTİ Y-13 ücret tanımlayan: maaşı yeniden girer — kabul
 GEÇTİ Y-14 Y-1…Y-13 boyunca alınan Tanımlar görüntü kopyalarında değer yok — değerli yeni kopya 0
 GEÇTİ Y-15 ürün kartı (stok düzenleyen, ücretsiz): korumali_yaz ve doğrudan REST PATCH ile farklı ücret → 42501; korumali_yaz null'lama (sütun / ek anahtarı) → yazılmaz (7-0a), değer aynı — ret 42501 Yetki yok: ürün işçilik ücreti (proses_ucretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | ret 42501 Yetki yok: ürün işçilik ücreti (ek.araProsesUcretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | kabul | kabul | ret 42501 Yetki yok: ürün işçilik ücreti (proses_ucretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama)
 GEÇTİ Y-16 ürün kartı (ücretsiz): ad + maskeli `ek` (ücret anahtarı yok) yazar → kabul; ücret alanları korunur — kabul
+GEÇTİ Y-16b aynı yazmada maskeli maliyet onayı (tutarsız) geri yazıldı: tutar 321.5 korunur — {"kim":"Yönetici","tur":"recete","tamTL":321.5,"tarih":"2026-12-01T10:00:00.000Z","eksikSayisi":0}
+GEÇTİ Y-16c ücret görmeyen doğrudan sunucu yazması (korumali_yaz): onay tutarını değiştirme / yeni onay → 42501; onayı null'lama → yazılmaz; maskeli onayı (tutarsız) geri yazma → kabul, tutar korunur (321.5) — ret 42501 Yetki yok: maliyet onayı değiştirilemez — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı | ret 42501 Yetki yok: maliyet onayı değiştirilemez — tutarı bu oturuma gizli (gereken: ücret · görme ve alış fiyatı görme). Kayıt yapılmadı | kabul | kabul · {"kim":"Yönetici","tur":"recete","tamTL":321.5,"tarih":"2026-12-01T10:00:00.000Z","eksikSayisi":0}
+GEÇTİ Y-16d Yönetici maliyet onayını değiştirir (330) — kabul
 GEÇTİ Y-17 ürün kartı (ücretsiz): yeni ürüne ücret veremez (42501); ücretsiz açar — ret 42501 Yetki yok: ürün işçilik ücreti (proses_ucretleri) değiştirilemez — kayıt yapılmadı (gereken: ücret · görme ve ücret · tanımlama) | kabul
 GEÇTİ Y-18 Yönetici: ürün ücretini değiştirir — kabul
 GEÇTİ Y-19 üretim kaydı ücret alanları D1'de yazılamaz (M2403); tabanda dolu satır 0 — ret M2403 Açık dönem D1: üretim UR-7A kaydına mali alan (bolumTahakkuklari) eski yoldan eklenemez / değiştirilemez (yalnız var olan öğe çıkarılabilir; eski üretimler D0'da kapatılmalıdır; yeni modelde ücret teslimde sabitlenir) —  · dolu 0 / 0
@@ -52,8 +57,8 @@ GEÇTİ Y-19 üretim kaydı ücret alanları D1'de yazılamaz (M2403); tabanda d
 GEÇTİ M-1 muhasebe (cari kaydetme, ücret görmez): durum listesi — p1/p2 bekliyor, p3/p4 eksik; TUTAR YOK — kabul
 GEÇTİ M-2 ücret gören: tutarlar görünür — kabul
 GEÇTİ M-3 depo: durum listesi 42501 — ret 42501 Bu işlem için yetkiniz yok (gereken: cari kaydetme ya da ücret görme)
-GEÇTİ M-4 muhasebe onaylar (yük TUTARSIZ): MAŞ fişi + cari satırı 15000 (sunucudan); yanıtta tutar YOK — MAŞ-261217001 {"ft":"15000","tur":"Maaş","a":"MAAS-2026-12-0007","ht":"15000","yon":"Alacak"}
-GEÇTİ M-5 aynı istekle yeniden gönderim ve yeni istekle ikinci onay: ikinci fiş YOK, ilk fiş döner — kabul MAŞ-261217001 | MAŞ-261217001 · fiş 1
+GEÇTİ M-4 muhasebe onaylar (yük TUTARSIZ): MAŞ fişi + cari satırı 15000 (sunucudan); yanıtta tutar YOK — MAŞ-261218001 {"ft":"15000","tur":"Maaş","a":"MAAS-2026-12-0007","ht":"15000","yon":"Alacak"}
+GEÇTİ M-5 aynı istekle yeniden gönderim ve yeni istekle ikinci onay: ikinci fiş YOK, ilk fiş döner — kabul MAŞ-261218001 | MAŞ-261218001 · fiş 1
 GEÇTİ M-6 maaşı tanımsız personel: M7A01 — sıfır yazılmaz, hiçbir satır yok — ret M7A01 Maaş tanımlı değil: Usta Üç (Kesimhane bölümü) — tahakkuk yazılmadı, sıfır yazılmaz. Maaşı ücret tanımlama yetkisi olan kullanıcı girmeli.
 GEÇTİ M-7 istemci tutar (1) gönderse de sunucu 12500 yazar; mali ek anahtarları düşer — {"tutar":"12500","ek":{"bolumId":"bl-kesim","maasAnahtari":"MAAS-2026-12-0008"}}
 GEÇTİ M-8 eşzamanlı iki onay (iki cihaz): tek fiş — kabul | kabul · fiş 1
@@ -64,10 +69,22 @@ GEÇTİ M-12 bölümde olmayan personel / geçersiz ay → açık ret — ret M7
 GEÇTİ M-13 durum listesi onaydan sonra: p1/p2/p4 yazıldı (fiş no), p3 eksik — kabul
 GEÇTİ M-14 tahakkuktan sonra yayılma: değer yalnız ayrı tabloda ve fiş / cari satırında (tutar sütunu) — cop, silinen_arsiv
 
+## Mİ — maaş fişi iptali sonrası yeniden tahakkuk
+GEÇTİ Mİ-1 muhasebe ilk tahakkuk: tek aktif fiş — kabul
+GEÇTİ Mİ-2 depo / sevk / yalnız ücret gören iptal edemez (mevcut silme / mali görme kuralı); fiş aktif — depo ret 42501 Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme) | sevk ret 42501 Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme) | ücret-gör ret 42501 Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme)
+GEÇTİ Mİ-3 iptal (muhasebe; olmazsa Yönetici): fiş VE cari satırı iptal; anahtar boşa çıkar — muhasebe ret 42501 Bu işlem için yetkiniz yok: fiş iptali (gereken: stok, fişler, sipariş, üretim, cari, muhasebe modüllerinden birinde silme) · Yönetici kabul · {"fi":true,"hi":true}
+GEÇTİ Mİ-4 durum listesi: iptalden sonra p1 yeniden 'bekliyor' (fiş no yok) — kabul
+GEÇTİ Mİ-5 iptal fişin eski istek kimliğiyle yeniden gönderim → açık ret M7A06; aktif fiş 0 — ret M7A06 Bu istek kimliği iptal edilmiş ya da başka bir ay / kişinin maaş fişine ait — tahakkuk yazılmadı. Yeniden deneyin (yeni istek).
+GEÇTİ Mİ-6 yeni istekle yeniden tahakkuk: yeni fiş, tutar sunucudan 15000, tek aktif — MAŞ-261218006 {"ft":"15000","ht":"15000"}
+GEÇTİ Mİ-7 yeniden denemeler (aynı istek / yeni istek): ikinci aktif fiş yok, yeni fiş döner — kabul MAŞ-261218006 | MAŞ-261218006
+GEÇTİ Mİ-8 ikinci iptalden sonra eşzamanlı iki yeniden tahakkuk (iki cihaz): tek aktif fiş — kabul | kabul MAŞ-261218007 | kabul MAŞ-261218007
+GEÇTİ Mİ-9 başka ay / kişinin istek kimliği → açık ret M7A06; o ay fiş yok — ret M7A06 Bu istek kimliği iptal edilmiş ya da başka bir ay / kişinin maaş fişine ait — tahakkuk yazılmadı. Yeniden deneyin (yeni istek).
+GEÇTİ Mİ-10 bu ay / kişi için toplam fiş 3 (2 iptal + 1 aktif); aktif cari satırı 1 — toplam 3
+
 ## E · öteki okuyucular
 GEÇTİ E-1 E1 ücret önerisi ara proses tanım ücretini ayrı tablodan görür (kaynak tanimlar.araProsesler.ucret, değer ayrı tablodakiyle aynı) — kabul · ayrı tablo 3
 GEÇTİ E-2 depo E1 öneri listesini okuyamaz — ret 42501 Bu işlem için yetkiniz yok (gereken: ucret modüllerinden birinde gor)
 GEÇTİ V-1 veri_sifirla oturumdan → 42501 (özgün denetim sarmalayıcıda da geçerli) — ret 42501 permission denied for function veri_sifirla
 GEÇTİ V-2 veri_sifirla (SQL düzenleyicisi) ayrı maaş / ücret tablosunu da boşaltır, sonuçta gösterir — boşaltılan 5 · kalan 0
 
-# SONUÇ: 58 geçti, 0 kaldı
+# SONUÇ: 73 geçti, 0 kaldı
