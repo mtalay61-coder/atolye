@@ -229,11 +229,33 @@ ile FARK 0; (4) DENE: HEDEF 318 kalem / 99 REVOKE / iz `7d034defe78f982c5163beb5
 göre kalan fark YALNIZ açıklanmış fark (postgres'in kendi `public|S` / `public|r` kayıtları + `public|f|postgres=EXECUTE`; 1312 + 1 satır).
 Kabul edilmiş fark yok; açıklanmış fark kullanıcı kararına açık. Geri alma dosyası kullanılmadı. Eski canlı / main / yayın / silme yok.
 
+### 2.6 P-5a, P-6 ve K-1 (kısmi) — PİLOTTA ÇALIŞTIRILDI 18–19 Aralık (uygulama dalı `cfebe889`, `1c63966a`, `9e478b15`; kullanıcı çalıştırdı)
+
+- **P-5a** `stok-v2/pilot/p5-yonetici-eposta.sql`: iki giriş ekranının ad üretimi farklı (bulut `<kadi>@atolye.local`, yerel liste tr-TR küçük harf);
+  Yönetici kaydına `yonetici@atolye.local` yazıldı. DENE görüntü aynı; UYGULA COMMIT; yalnız tanimlar / stk_renk / stk_olcu sayaçları arttı (tanım aynası,
+  deyim düzeyi — açıklanmış). Eski gerçek adresli hesap ve bekleyen demeti DOKUNULMADI.
+- **P-6** `stok-v2/pilot/p6-dar-kullanici.sql`: ucretsiz, fiyatsiz, planlama, depo (Personel, auth hesabı panelden). 4 DENE + toplu UYGULA; liste 5;
+  Yönetici kaydı ve auth değişmedi. Yetkiler uygulamadan (fiyat / geçmiş kapalı): ucretsiz stok.gör; fiyatsiz cari.gör+kaydet; planlama üretim.gör +
+  sipariş.gör; depo stok.gör+kaydet.
+- **K-1 sunucu betiği** `stok-v2/pilot/k1-sunucu-yetki-sina.sql` (sha256 `3ad458dc…`): yönetim bağlantısından rol taklidi — **gerçek tarayıcı–JWT–
+  PostgREST sınamasının yerine geçmez**. 33/33 beklenenle uyumlu, ROLLBACK; önce / sonra tablo içeriği, sayaçlar, auth aynı; `islem_izi_id_seq` 15→19
+  (açıklanmış fark).
+- **K-1 gerçek giriş:** dört dar kullanıcı girdi; menüler kaynak kapılarıyla uyumlu. fiyatsiz uygulamadan 1 cari ekledi (pilotta kalıcı, kod 2):
+  iz satırları fiyatsiz kimliğiyle, ad dolu (cari ekleme + cari kod sayacı) → **K-1 (b) Yönetici ve fiyatsiz için ölçüldü.** depo / planlama izinli
+  işlemleri ve K-1 (c) sürüm kapısı pilotta HENÜZ ölçülmedi.
+- **Açık yetki bulguları (geçti sayılmaz):** okuma modül yetkisine bağlı değil (sipariş / cari); stok kaydetmeli kullanıcı hızlı cari ekler (b3a2).
+- **Yerel ek ölçümler** (uygulama dalı `test/temiz-kurulum/k1-uretim-yetki.js` 15/15, `k1-ekran*.js` 31 UYGUN / 7 BULGU): depo'da görünen yeni model
+  üretim / sevk / kabul / ayırma işlemleri sunucuda reddediliyor (geçerli yük, yetkili olumlu kontrol). Ekran bulguları: başarı gibi görünen ret
+  (planlama sipariş kaydı, depo "Farklı kaydet"), kalıcı ret (403) "inceleme" işaretlenmiyor, reddedilen unvan ekranda kalıyor; başkasının bekleyen
+  yazması Yönetici girişinde gönderilmedi; gizli tutar sızıntısı görülmedi (dolu fiyat listesi + Excel / PDF, hareketli cari). İnceleme gerektiren:
+  cari görmeyen cari kaydetmeli kullanıcı tutarlı "Ürünsüz kayıt" (alış fişi) yazabildi — kural kaynakla doğrulanmadı, kullanıcı kararına açık.
+- **Düzeltme:** "ücret yetki kutuları yetki ekranında yok" ifadem YANLIŞTI; kutular Stk2YetkiEki'nde (159:689 / 720) var, pilotta görünür.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
 |---|---|---|---|
-| K-1 | Gerçek JWT / PostgREST | (a) Yönetici ve her dar kullanıcıyla P-5 istemcisinden giriş; izinli bir işlem (ör. yetkili kullanıcı satış siparişi kaydeder) ve izinsiz bir işlem (ör. üretim yetkisi olmayan `siparis_uretim_planla`) — dar-yetki / K16 örneklerinden seçilmiş liste. (b) Bir yazmadan sonra `islem_izi.kullanici_ad` dolu mu (Yönetici, SQL Editor'de salt okur): M7b4 `iz_ad` e-postayı `auth.users`'tan okur — **yerel taklitte `auth.users` yok, bu dal yerelde HİÇ sınanmadı**. (c) Sürüm kapısı: sürüm başlığı eski / yok yazma AT001 | izinli kabul, izinsiz 42501 / ilgili ret kodu; iz satırında kişi adı; AT001 |
+| K-1 | Gerçek JWT / PostgREST — **KISMEN ÖLÇÜLDÜ (§2.6): giriş 5/5, iz (b) Yönetici + fiyatsiz; izinli depo / planlama ve (c) AÇIK** | (a) Yönetici ve her dar kullanıcıyla P-5 istemcisinden giriş; izinli bir işlem (ör. yetkili kullanıcı satış siparişi kaydeder) ve izinsiz bir işlem (ör. üretim yetkisi olmayan `siparis_uretim_planla`) — dar-yetki / K16 örneklerinden seçilmiş liste. (b) Bir yazmadan sonra `islem_izi.kullanici_ad` dolu mu (Yönetici, SQL Editor'de salt okur): M7b4 `iz_ad` e-postayı `auth.users`'tan okur — **yerel taklitte `auth.users` yok, bu dal yerelde HİÇ sınanmadı**. (c) Sürüm kapısı: sürüm başlığı eski / yok yazma AT001 | izinli kabul, izinsiz 42501 / ilgili ret kodu; iz satırında kişi adı; AT001 |
 | K-2 | İşlev hakları | P-3 farkı 0; K-1 ve K-3'ten SONRA P-3 yeniden çalıştırılır (kullanımla hak değişmemeli) | iki koşu da beklenenle aynı |
 | K-3 | Yetkisiz erişim | Publishable anahtarla OTURUMSUZ (anon) PostgREST: tablo okuma (`urunler`, `cariler`, `tanimlar`, `islem_izi`, ücret / maaş tabloları) ve RPC (`fis_kes`, `siparis_uretim_planla`, `maas_tahakkuk_kes` …); oturumlu dar kullanıcıyla gizli değer okuma (ücret, alış / satış fiyatı, maliyet). Komutlar curl ile — betiği **yazılacak**, yerelde HTTPS düzeneğiyle sınanır. Gizli (secret / service_role) anahtar KULLANILMAZ | anon: yalnız `yonetici_mi` çalışır, tablo okumaları ret / boş; dar kullanıcı: gizli değerler maskeli ya da ret |
 | K-4 | Realtime | (a) P-3'te `yayin\|supabase_realtime\|public=0`; panelde yayına tablo eklenmez. (b) Oturumsuz ve dar kullanıcı istemcisiyle `postgres_changes` aboneliği açılır, başka kullanıcı yazar → olay GELMEZ (abonelik betiği **yazılacak**). (c) Uygulama Realtime kullanmaz (değişiklik sayacı yoklaması, 241 §10.8.9): iki cihazda bir değişiklik öteki cihazda yoklamayla görünür | olay yok; iki cihaz uyumlu |
