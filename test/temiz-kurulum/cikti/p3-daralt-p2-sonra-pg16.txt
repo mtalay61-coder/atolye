@@ -1,0 +1,1313 @@
+bakim|surum=pg16|MAINTAIN-hak-turu-yok
+dizi|fis_karsilanan_iz_id_seq|anon=---,authenticated=---,service_role=---
+dizi|islem_izi_id_seq|anon=---,authenticated=---,service_role=---
+dizi|iz_hak_degisiklik_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|mali_gizlilik_gunluk_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|rez_tuketim_iz_id_seq|anon=---,authenticated=---,service_role=---
+dizi|silinen_arsiv_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_fatura_duzeltme_satir_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_fatura_iade_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_fatura_satir_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_fis_no_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_hakedis_iz_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_hareket_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_hurda_durum_gecmis_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_iscilik_iz_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_kabul_no_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_kabul_satir_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_kalem_esleme_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_s3_bag_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_s3_iade_bag_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_sevk_satir_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_tahsis_kaynak_bag_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_tartim_ayar_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_tartim_gecmis_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_uretim_fire_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_uretim_hurda_beden_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_uretim_koken_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_uretim_recete_satir_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_uretim_teslim_beden_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_uretim_tuketim_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_usta_fason_gecmis_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_usta_hareket_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_usta_kaynak_bag_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk2_yolda_kaynak_bag_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk2_yolda_sira_seq|anon=---,authenticated=---,service_role=---
+dizi|stk_istemci_iz_id_seq|anon=---,authenticated=---,service_role=---
+dizi|stk_kaynak_bag_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk_tahsis_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk_tartim_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|stk_yolda_bag_id_seq|anon=---,authenticated=USP,service_role=---
+dizi|tanim_ad_gecmisi_id_seq|anon=---,authenticated=USP,service_role=---
+iliski|birim_donusum|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|birim|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|car_eski_hareketler_g|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|car_hareket|r|rls=a|anon=-------,authenticated=-------,service_role=S------
+iliski|cari_hareketleri|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|cariler|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|cek_gorselleri|r|rls=-|anon=-------,authenticated=SIUDTRG,service_role=-------
+iliski|cop|r|rls=-|anon=-------,authenticated=-IUDTRG,service_role=-------
+iliski|degisiklik|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|eski_cari_hareketleri|r|rls=a|anon=-------,authenticated=-IUD-RG,service_role=-------
+iliski|eski_faturalar|r|rls=a|anon=-------,authenticated=S----RG,service_role=-------
+iliski|eski_fis_defteri|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|eski_gorevler|r|rls=-|anon=-------,authenticated=SIUDTRG,service_role=-------
+iliski|eski_koliler|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|eski_mesajlar|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|eski_modeller|r|rls=-|anon=-------,authenticated=SIUDTRG,service_role=-------
+iliski|eski_muhasebe|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|eski_stok_hareketleri|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|eski_teklifler|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|eski_varyantlar|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|faturalar|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|fis_cek_iz|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|fis_defteri|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|fis_karsilanan_iz|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|fis_listesi|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|fis_sayac|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|gorevler|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|gunluk|r|rls=a|anon=-------,authenticated=-IUD-RG,service_role=-------
+iliski|islem_izi|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|iz_hak_degisiklik|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|kas_ayar|r|rls=a|anon=-------,authenticated=S------,service_role=S------
+iliski|kas_cek|r|rls=a|anon=-------,authenticated=-------,service_role=S------
+iliski|kas_hareket|r|rls=a|anon=-------,authenticated=-------,service_role=S------
+iliski|kas_hesap|r|rls=a|anon=-------,authenticated=-------,service_role=S------
+iliski|kas_muhasebe_g|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|koliler|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|lst_kayit|r|rls=a|anon=-------,authenticated=-------,service_role=S------
+iliski|mali_gizlilik_gunluk|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|mali_gizlilik|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|mesajlar|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|modeller|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|muhasebe|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|onaylar|r|rls=-|anon=-------,authenticated=SIUDTRG,service_role=-------
+iliski|pln_istek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|rez_sunucu_fis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|rez_tuketim_iz|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|silinen_arsiv|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|siparis_kalemleri|r|rls=a|anon=-------,authenticated=-----RG,service_role=-------
+iliski|siparisler_okuma|v|rls=-|anon=-------,authenticated=SIUDTRG,service_role=-------
+iliski|siparisler|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|stk2_a2_denetim_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_a3_b3a_yedek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_a3_denetim_v|v|rls=-|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_a3_durum_izin|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_a4_acik_eski_uretim_v|v|rls=-|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_a4d_denetim_v|v|rls=-|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_a4d_yedek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_a4h_denetim_v|v|rls=-|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_a4o_yedek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_a5_denetim_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_acik_donem_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_ambalaj_dara|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_atama_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_atama|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_ayar|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_ayirma_oneri_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_bakiye_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_birim_eslesme_onerisi|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_bolum_proses|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_calisan_sinif|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_denetim_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_depo_durum_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_donem|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_eski_bakiye_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fatura_duzeltme_satir_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fatura_duzeltme_satir|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_fatura_duzeltme_sayac|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_fatura_duzeltme_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fatura_duzeltme|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_fatura_iade_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fatura_iade|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_fatura_net_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fatura_satir_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fatura_satir|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_fatura_sayac|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_fatura_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fatura|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_fis_kullanim_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fis_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_fis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hakedis_duzeltme_kalem|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hakedis_duzeltme_talep|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hakedis_duzeltme|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hakedis_istek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hakedis_iz|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hakedis_satir|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hakedis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hareket_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_hareket|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_hurda_beden_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_hurda_durum_gecmis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hurda_durum|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_hurda_hareket_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_hurda_hareket|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_hurda_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_ihtiyac_fis_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_ihtiyac_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_ihtiyac|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_iscilik_iz|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_iscilik_kayit|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_iscilik_sinif_istisna|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_iscilik_sinif|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_istek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_kabul_faturalanacak_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_kabul_satir|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_kabul_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_kabul|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_kalem_esleme_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_kalem_esleme|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_m8_denetim_v|v|rls=-|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_m9_denetim_v|v|rls=-|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_m9_yedek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_mali_denetim_v|v|rls=-|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_mali_duzeltme_fis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_mali_fis_satir|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_mali_fis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_neden|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_recete_dogrulama|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_s3_bag|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_s3_denetim_v|v|rls=-|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_s3_grup_istek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_s3_iade_bag|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_satis_kalem_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_sevk_faturalanacak_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_sevk_satir_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_sevk_satir|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_sevk_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_sevk|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_tahsis_bakiye|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_tahsis_kaynak_bag|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_tahsis_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_tartim_ayar|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_tartim_gecmis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_tartim_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_ucret_istek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_ucret_tanim|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_uretim_adim_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_adim|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_fire_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_fire|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_geri_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_hurda_beden|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_hurda|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_ihtiyac_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_islem_fis_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_islem_fis|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_islem_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_islem|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_uretim_kapanis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_uretim_koken_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_koken|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_uretim_liste_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_mamul_aday_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_recete_satir|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_recete_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_recete|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_telafi_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_telafi|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_uretim_teslim_beden|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_tuketim_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_tuketim|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_uretim|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_usta_aday_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_usta_bakiye|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_usta_fason_gecmis_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_usta_fason_gecmis|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_usta_fason_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_usta_fason|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_usta_hareket|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_usta_kaynak_bag|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_usta_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_varyant_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_yolda_bakiye|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_yolda_coz_belge|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk2_yolda_kaynak_bag|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk2_yolda_v|v|rls=-|anon=-------,authenticated=S------,service_role=-------
+iliski|stk_ayar|r|rls=a|anon=-------,authenticated=S------,service_role=S------
+iliski|stk_bakiye|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk_depo|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk_eski_hareketler_g|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|stk_eski_varyantlar_g|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|stk_fis|r|rls=a|anon=-------,authenticated=-------,service_role=S------
+iliski|stk_hareket|r|rls=a|anon=-------,authenticated=-------,service_role=S------
+iliski|stk_istemci_iz|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|stk_kaynak_bag|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk_olcu|r|rls=a|anon=-------,authenticated=S------,service_role=S------
+iliski|stk_renk|r|rls=a|anon=-------,authenticated=S------,service_role=S------
+iliski|stk_stok|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|stk_tahsis|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk_tartim|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stk_varyant|r|rls=a|anon=-------,authenticated=S------,service_role=S------
+iliski|stk_yolda_bag|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|stok_hareketleri|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|stok_rezervasyonlari|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|tanim_ad_gecmisi|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|tanimlar|r|rls=a|anon=-------,authenticated=-IUD-RG,service_role=-------
+iliski|teklifler|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+iliski|tnm_ucret_gizli|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|uis_istek|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|uretim_atamalari|r|rls=a|anon=-------,authenticated=S----RG,service_role=-------
+iliski|uretim_silinen|r|rls=a|anon=-------,authenticated=-------,service_role=-------
+iliski|uretim|r|rls=a|anon=-------,authenticated=SIUD-RG,service_role=-------
+iliski|urun_birim|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|urun_renk_gorselleri|r|rls=a|anon=-------,authenticated=SIUD---,service_role=SIUD---
+iliski|urun_stok_ayar|r|rls=a|anon=-------,authenticated=S------,service_role=-------
+iliski|urunler|r|rls=a|anon=-------,authenticated=-I-D-RG,service_role=-------
+iliski|varyantlar|v|rls=-|anon=-------,authenticated=S------,service_role=S------
+islev|a0_cop_fiyat_gizlilik()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|a0_kullanici_maske_geri()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|a0_tanim_gizli_anahtar_koru()|cagiran|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|a0_urun_fiyat_gizlilik()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|alt_gecis()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|alt_geri_don()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|alt_yaz(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|alt_yaz__m7b2(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|arsiv_oku(text,integer)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|arsiv_oku__m11(text,integer)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|arsiv_oku__m7b2(text,integer)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|arsiv_oku__m7b3(text,integer)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|arsiv_oku__m7b4(text,integer)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|arsive_kopyala_goruntu()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|arsive_kopyala_silinen()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b2_fis_tur_yetki()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_bos(jsonb)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_cariler()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_kurallar(jsonb,boolean)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_liste_fark(jsonb,jsonb)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_red(text,text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_serbest()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_tanimlar()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_urunler()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_y(text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a2_yazar()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b3a_yazma_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b4_iptal_denetle(jsonb,text[])|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|b4_teslim_denetle(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|car_gecis()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|car_geri_don()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|car_goc(boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|car_tutar_bulgu(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|car_tutar_tetik()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|car_yaz(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|car_yaz__m7b1c(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|cari_bakiye_oku(text[])|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|cari_hareketleri_oku(text[],integer,integer)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|cop_oku()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|cop_oku__m11()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|cop_oku__m7b2()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|cop_oku__m7b3()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|cop_oku__m7b4()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|d7_bos(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|d7_urun_kart_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|degisiklik_bump()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|degisiklik_izle_kur(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_alt_artissiz(jsonb)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_alt_karsilanansiz(jsonb)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|fis_bag_coz(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_bag_iz_koru()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_baslik_koru()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_bilgi(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_bilgi__m7b1fk(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_defteri_oku()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_gece_denetimi(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|fis_gece_denetimi__m7b1c(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|fis_iptal(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_iptal__m7b1fk(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_iptal_rez(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_iptal_toplu(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_kalem_artis(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kalem_durumlari(text[])|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kalem_hareket_var(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kalem_hesap(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kalem_idleri(jsonb)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|fis_kalem_karsilanan_koru()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kalem_karsilanan_yenile(text[],jsonb,text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kalem_kilitle(text[])|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kalem_teslim_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kapi_acik()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|fis_kes(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_kes_rez(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_kural_ac()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_kural_aktif()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|fis_kural_kapat()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_listesi_oku(integer,integer)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_no_al(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_satir_koru()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_satirsiz_denetle()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_satis_teslim_koru(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_siparis_iptal_koru()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_siparis_teslim_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_tek_kes(jsonb,jsonb,jsonb,jsonb,text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|fis_yaz(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|fis_yer_tutucu(jsonb,text,text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|gorebilir(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|gunluk_kimlik_zorla()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|gunluk_oku(integer)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|gunluk_oku__m7b4(integer)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|gunluk_silme_koruma()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|hy_kart_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|hy_kart_kullanim_degistir(text,text,text,text,text)|cagiran|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|hy_kart_kullanim_nedeni(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|hy_recete_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|hy_surum()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|hy_varyant_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|hy_varyant_uygun(text,text,text,text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|is_verme_iptal(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|iz__eposta_ad(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|iz__kendi_izli_baglam()|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|iz__kullanicilar_maskele(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|iz__lst_teklif_belge(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|iz_ad(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|iz_ben(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|iz_cop_silen_zorla()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|iz_fis(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|iz_goster(text,boolean)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|iz_haklari_uygula()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|iz_islem_yaz()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|iz_jsonb_maskele(jsonb,boolean,integer)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|iz_kisi()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|kas_cek_kilitle(jsonb,boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|kas_gecis()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|kas_geri_don()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|kas_goc(boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|kas_hesap_kilitle(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|kas_yaz(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|kas_yaz__m7b1fk(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|korumali_ek(jsonb,jsonb,text[])|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|korumali_yaz(text,jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|lst_belge(text)|cagiran|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|lst_belge__m7b4(text)|cagiran|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|lst_gecis()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|lst_geri_don()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|lst_goc(boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|lst_sayac()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|lst_yaz(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|lst_yaz__m7b1fk(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|lst_yaz__m7b3(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|lst_yaz__m7b4(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|m10_kalem_acik_denetle(jsonb,jsonb,jsonb,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|m10_koken_kalem_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|m10_koken_siparis_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|m10_koken_uretim_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|m10_okur()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|m10_uretim_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|m11__bos(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11__esit(jsonb,jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11__isle(text,text,text,jsonb,boolean,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11__liste_ayir(jsonb,text,text,text,boolean,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11__sayi(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_arsiv_satir_gizle(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_maas_anahtari(text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_maas_fis_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_maas_yazilmis(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_tanim_gizle(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_tanim_oge_gizle(text,jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_tanim_ucret_ayir()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_tanim_ucret_koy(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_ucret_gorur()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_ucret_gorur_bellek()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_ucret_yazabilir()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|m11_urun_ucret_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|maas_tahakkuk_durumu(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|maas_tahakkuk_kes(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|mali_gizlilik_ayarla(text,boolean)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|mali_gizlilik_ayarla__m7b4(text,boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mali_gizlilik_etkin(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mali_gizlilik_gecmisi()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|mg__cari_ayrinti_suz(jsonb)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__cari_ek_guvenli()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__cari_haklari_uygula(boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__cari_kopya_guvenli()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__cek_guvenli()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__damga_anahtar(text)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__damga_sil(jsonb,text,boolean)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__dizi_suz(jsonb,text[])|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__ek_fiyat_dizileri()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__fatura_maskele(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__fis_guvenli()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__haklari_uygula(boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__kalem_guvenli()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__kasa_guvenli()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__korumali_on(text,jsonb,jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__nesne_suz(jsonb,text[])|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__ortak_haklari_uygula()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__oturum_denetle()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|mg__siparis_bayrak()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__siparis_haklari_uygula(boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__siparis_tip_izin(text,boolean,boolean)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__siparis_tipi(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__siparis_yazma_denetlenir()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__son_arsiv(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__stok_hareket_guvenli()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__teklif_bayrak()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg__teklif_maskele(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg__yazma_kapisi_acik()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_cari_hareket_maskele(jsonb,boolean)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_cari_kopya_hareket_maskele(jsonb,boolean,boolean,boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_cari_kopya_maskele(jsonb,boolean,boolean,boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_cari_satir_gorur(text,boolean,boolean,boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_cop_cari_maskele(text,jsonb,boolean,boolean,boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_cop_veri_maskele(jsonb,boolean,boolean)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_defter_kaydi_gorur(jsonb,boolean,boolean,boolean)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_defter_kaydi_maskele(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_dizi_koru(jsonb,jsonb,boolean,text,text)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_eski_cari_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_fatura_gorur()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|mg_fis_defteri_tam()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|mg_fis_mali_etkili(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_fis_veri_maskele(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_gunluk_metni(text,boolean,boolean)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_kume(jsonb)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_siparis_fiyat_gorur(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|mg_siparis_kalem_fiyat_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_siparis_kalem_maskele(jsonb,boolean)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_siparis_kopya_maskele(jsonb,boolean)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_siparis_mali_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_siparis_tip_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|mg_teklif_dogrudan_kapali(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|mg_teklif_gorur()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|mg_tip_suz(jsonb,boolean)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|mg_urun_maskele(jsonb,boolean,boolean,text)|cagiran|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|muhasebe_oku()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|pln_bag_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_emir_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_kalem_once_denetle(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_plan_dogrula(jsonb,jsonb,jsonb,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_plan_islemi_mi()|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_recete_onay_damga()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_recete_ozet(jsonb,jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_rez_beklenen(text,text,jsonb,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_rez_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_satir_ekle(text,jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_siparis_kilitle(text[])|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|pln_uretim_ref(jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_js(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_kopya_anahtar(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_mamul_kimligi(text,text,text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_mamul_renk_ayri(jsonb,jsonb,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_mamul_renk_uygun(jsonb,text,text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_recete_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_satir_denetle(jsonb,jsonb,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_sayi(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_surum()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|rct_teslim_bedeni(jsonb,text,jsonb,jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_teslim_denetle(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_teslim_fis_denetle(jsonb,jsonb,jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_varyant_coz(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rct_yerine_anahtar(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rez_fis_iptal_tetik()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rez_satirlari(text[])|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rez_sunucu_hesap(text[],text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rez_sunucu_kilit()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rez_sunucu_tetik()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rez_tuketilen_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|rez_tuketim_tamamla(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|rez_tuketim_uygula(text[],jsonb,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|s_bag(text,text,text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|s_coz(text,text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|s_kimlik(text,text,text,text,text,text,text,jsonb,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|s_kimlik_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|satinalma_planla(jsonb)|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|siparis_bag_hedefleri(text,jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|siparis_canli_bag_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|siparis_durum_hesap(text,text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|siparis_kalemleri_oku(integer,integer,text[])|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|siparis_uretim_plan_geri_al(jsonb)|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|siparis_uretim_planla(jsonb)|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_a2_alg(text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_anahtar_hazirla()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_bekleyen(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_defter_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_depo_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_esleme_al(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_esleme_yaz(siparis_kalemleri,text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_fis_ac(text,text,text,text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_hareket(text,text,integer,text,text,text,numeric,text,numeric,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_ihtiyac_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_ihtiyac_denetle(text[],text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_ihtiyac_kilitle(text[],text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_istek(jsonb,text,text[])|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_istek_ac(jsonb,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kabul_miktar(jsonb,text,integer)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kalem_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kalem_denetle(text[],text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kalem_iz(siparis_kalemleri)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kalem_kalan(stk2_kalem_esleme)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kalem_kilitle(text[])|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kalem_kimlik_denetle(siparis_kalemleri,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kalem_sil_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kesin_ekle(bigint,numeric,text,numeric,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_kilitler(text,boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_miktar(jsonb,text,text,integer)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_serbest_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_tahsis(text,text,integer,text,text,text,text,numeric,text,numeric,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_tartim_gecmis_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_tartim_gecmis_yaz(text,text,text,text,jsonb,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_tartim_hesap(bigint,jsonb,integer)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_tartim_tanim_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_uretim_rez_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a2_yolda(text,text,integer,text,bigint,text,text,text,numeric,text,numeric,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_alanlar(jsonb,integer,text[])|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_atama_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_atama_al(text,boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_dizi(jsonb,text,boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_durum_hesap(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_durum_yaz(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_eski_uretim_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_fason_esleme_bekliyor(jsonb,boolean)|cagiran|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_a3_fason_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_fire_yaz(jsonb,text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_fis_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_fis_yaz(text,text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_hazirla()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_hurda_akibet_denetle(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_hurda_bedenleri(stk2_atama,numeric,jsonb,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_ih_toplam(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_islem_fis(text,text,text[])|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_kilitler(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_olcu_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_tamir_denetle(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_tanim_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_telafi_kapasite(text,text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_a3_uretim_acik_mi(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_uretim_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_uretim_kilitle(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_uretim_sayim(text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_a3_usta(text,text,integer,text,text,text,text,text,text,text,text,text,numeric,text,numeric,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_usta_satir_yaz(jsonb,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3_usta_satirlari(jsonb,stk2_atama,text,text[],boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_aday(text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_adaylar(jsonb,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_birim_katsayi(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_hassasiyet(text,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_icerik(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_icerik_cekirdek(text,text,jsonb,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_istemci_surumu()|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_proses_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_recete_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_sayi(jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_teslim_denetle(stk2_atama,numeric,jsonb,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a3r_varyant_esdeger(text,text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_gecis_onkosul()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_gerekce(jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_hakedise_uygun(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_iscilik_belge()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_iscilik_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_iscilik_mi(jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_istek(jsonb,text,text[])|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_istek_kapat(jsonb,text,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_izin(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_mal_tasir_mi(jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_modul_gor(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_proses_ad(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_surum2_mi(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_tanim_belge_gor(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_teslim_iptal()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_teslim_sabitle()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_ucret_bul(text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_ucret_onerileri()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_uretim_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_uretim_mali_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_yalniz_cikarma(jsonb,jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4_yazma_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_bakislar(text,text,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_bakiye(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_bakiye_metinli(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_defterler(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_engeller(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_fis_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_fis_yaz(jsonb,jsonb,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_gorulen(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_gorulen_esit(text,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_hesap(text,text,numeric,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_kalemler(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_kapat(jsonb,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_kayit_kesin(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_net(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_okur_yetki()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_talep_yetki()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4d_yetki()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_bolum_ad(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_bolum_var(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_dagilim(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_engel(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_engel_kodu(text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_engel_metni(text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_gun(timestamp with time zone)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_istek(jsonb,text,text[])|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_istek_kapat(jsonb,text,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_kayit_iptal()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_kayit_sabitle()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_metin(jsonb,text,text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_miktar(jsonb,numeric)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_para_yuvarla(numeric,text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_parca(numeric,numeric,numeric,numeric,numeric,numeric,text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_secim(jsonb,text,text[],text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_sinif_yetki()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_surum(jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_yazma_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4h_yetki()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_defter()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_defter_ham()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_durum_ad(text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_engeller(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_fis_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_fis_yaz(jsonb,jsonb,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_gorulen_esit(text,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_hakedis_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_kayit_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_mali_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_satirlar(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_yetki()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a4o_zaman(timestamp with time zone)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_esleme_al(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_esleme_yaz(siparis_kalemleri,text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_fis_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_ihtiyac_esitle(text,stk2_kalem_esleme,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_ihtiyac_miktar_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_kalem_kimlik_denetle(siparis_kalemleri,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_kalem_sevk(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_okur()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_a5_sevk_edilen(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_a5_siparis_iptal_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_ad(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_aktar(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_alis_faturasi_iptal(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_alis_faturasi_onayla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_alis_faturasi_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_ambalaj_dara_yaz(text,text,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_birim_aktif(text,boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_birim_donusum_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_birim_donusum_tanimla(text,text,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_birim_ekle(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_birim_guncelle(text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_birim_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_bolum_proses_bagla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_bolum_proses_kaldir(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_bolum_prosesleri(boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_calisan_sinif_kaldir(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_calisan_sinif_tanimla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_calisan_siniflari(boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_cevir(text,text,numeric,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_defter_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_depo_aktif(text,boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_depo_ekle(text,text,integer)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_depo_guncelle(text,text,text,integer)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_depo_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_depo_sil(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_donem_ac(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_durdurma(boolean,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_eski_yol_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_fatura_duzeltme_hazirla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_fatura_duzeltme_iptal(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_fatura_duzeltme_istek_sonuc(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_fatura_duzeltme_onayla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_fatura_duzeltme_onizle(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_fatura_iade_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_fatura_istek_sonuc(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_fatura_onizle(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_fis_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_geri_al(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_adaylari(text,date,date)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_ayrinti(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_hazirla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_iptal(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_kaynak(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_kaynaklari(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_kesinlestir(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_listesi(boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_onizle(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_reddet(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_sonuc(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_talep_ac(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_talep_reddet(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_duzeltme_talepleri(boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_gozden_gecir(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_istek_sonuc(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_onay_listesi(boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_onay_onizle(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_onay_sonuc(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_onayla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_onizle(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_reddet(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_satir_cikar(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_satir_ekle(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_taslak_ac(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_taslak_iptal(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hakedis_taslaklari(text,boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hurda_akibet(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_hurda_durum_kaydet(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iade_al(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_ihtiyac_ac(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_is_iptal(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_is_ver(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iscilik_cakisma_coz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iscilik_kayitlari(text,text,boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iscilik_sinif_ayrinti(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iscilik_sinif_bekleyenler(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iscilik_sinif_dogrula(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iscilik_tamamla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iscilik_ucretsiz_dogrula(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_istek_sonuc(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_iz(text,text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|stk2_kabul_onay(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_kabul_sayim(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_kabul_tartim(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_kabul_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_kalem_esle(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_kapi()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_baslik(jsonb,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_cari_kilit(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_cari_yaz(stk2_fatura)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_fatura_ic(text,jsonb,jsonb,text,text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_fatura_yaz(jsonb,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_fis_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_hesap(text,jsonb,boolean,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_iz(text,jsonb)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_no(text,date)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_okur(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_m8_pb(text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_sevk_hesap(jsonb,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_sonuc(stk2_fatura,integer)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_tablo_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m8_tutar_gorur(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_m8_yetki_ad(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_bakiye(text,text,text,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_cari_yaz(stk2_fatura_duzeltme,stk2_fatura)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_fis_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_hareket_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_hesap(stk2_fatura,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_iade_ic(stk2_fatura,jsonb,text,text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_iade_okur(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_m9_iz(stk2_fatura,jsonb,jsonb,date)|cagiran|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_kaynak(jsonb,boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_net(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_no(text,date)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_tablo_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_tarih(jsonb,stk2_fatura)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_m9_yetki(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_mali_grup_kapi(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_malzeme_kapat(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_neden_ekle(text,text[])|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_pv_iade_denetle()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_pv_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_recete_dogrula(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_recete_durum(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_recete_ihtiyac(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_recete_on_denetim(jsonb,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_s3_bag_coz(text,text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_bag_kesinlestir(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_bagla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_bekleyen_coz_fis(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_grup_istek_bak(text,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_grup_istek_kaydet(text,jsonb,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_hareket_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_iade_bagla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_kalan(bigint)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_s3_tablo_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_satis_faturasi_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_satis_ihtiyac_ac(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_satis_kalem_esle(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_sevk_bilgi(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_sevk_faturali_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_sevk_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_tahsis_transfer(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_tahsis_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_tartim_ayar_yaz(text,text,numeric,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_tartim_gecmis_oku(text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_teslim_al(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_teslim_al_ayir(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_teslim_tuketim(text,numeric,jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_ucret_gecmisi(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_ucret_oneri_onayla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_ucret_tanim_kaldir(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_ucret_tanimla(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_ucret_tanimlari(boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_ucret_tasima_onerileri()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_uretim_baslat(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_uretim_eksikle_kapat(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_uretim_geri_al(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_uretim_geri_engel(text)|cagiran|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_uretim_telafi(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_urun_ayar_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_urun_birim_koru()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_urun_birim_tanimla(text,text,numeric,text[],boolean)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_urun_stok_ayar(text,text,text,integer,numeric)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_usta_fason_ilk_esleme(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_usta_fason_kaydet(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_usta_rol(text,boolean)|cagiran|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_yetki(text[],text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk2_yolda_bayat_coz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_yolda_yaz(jsonb)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk2_yonetici()|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_bakiye_json(text[])|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_dizi(jsonb)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_fis_iptal(text,text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk_fis_kaydet(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk_gecis(boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_geri_don()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_geri_yaz(text,text)|tanimlayici|search_path=public, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_goc(boolean,boolean)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_goc_karsilastir()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_istemci_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_kaynak_tur(text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_mantik(text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_min_stok(text,numeric)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk_nrm(text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_olcu_coz(text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_renk_coz(text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_renk_tasi(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk_sayi(text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_serbest_birlestir()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_tanim_esitle(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_tanim_tetik()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_varyant_ac(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk_varyant_bul(text,text,text,text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_varyant_coz(text,text,text,text,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_varyant_coz_k(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_varyant_kaldir(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk_yaz(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|stk_yer_tutucu_mu(text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_yetki(text[],text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|stk_zaman(text)|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|surum_arttir()|cagiran|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|tanim_ad_gecmisi_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|tanim_ad_guncel(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|tanim_ad_guncelle_tetik()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|tanim_eksik_anahtar_koru(jsonb,jsonb,text,text)|cagiran|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|tanim_eski_ad_serbest(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|tanim_renk_ad_degistir(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|tanimlar_kullanici_koruma()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|tanimlar_oku()|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|teklif_oku(text)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=x|PUBLIC=-
+islev|teklif_oku__m7b4(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|teklif_siparise_cevir(jsonb)|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|uis_adim_atamalari(text,text,jsonb,text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|uis_iptal_atama_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|uretim_bag_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|uretim_eski_silme_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|uretim_hareketli_silme_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|uretim_iptal_isaretle()|cagiran|search_path=pg_catalog, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|uretim_plan_geri_al(jsonb)|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|uretim_planla(jsonb)|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|uretim_planlama_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|uretim_sil(jsonb)|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|uretim_silme_koru()|tanimlayici|search_path=public, extensions, pg_temp|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|urg_satir_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|urunler_oku(text[],integer,integer,text[])|tanimlayici|search_path=public|anon=-,authenticated=x,service_role=-|PUBLIC=-
+islev|v2_yazma_acik(text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|v_ikiz_varyant_koru()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|veri_sifirla(text,text[])|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|veri_sifirla__m11(text,text[])|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|yazma_yetkisi_koruma()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
+islev|yetki_var_mi(text[],text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
+islev|yonetici_mi()|tanimlayici|search_path=public|anon=x,authenticated=x,service_role=x|PUBLIC=x
+ozet|islev_parmak_izi|7c26f4b1f160d026a42181b4c8f5e391
+ozet|sayilar|islev=649,tablo=140,gorunum=78
+politika|birim_donusum|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|birim|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|car_hareket|car_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|cariler|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|degisiklik|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_cari_hareketleri|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_faturalar|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_fis_defteri|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_koliler|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_mesajlar|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_muhasebe|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_stok_hareketleri|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_teklifler|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|eski_varyantlar|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|gunluk|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|kas_ayar|kas_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|kas_cek|kas_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|kas_hareket|kas_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|kas_hesap|kas_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|lst_kayit|iz_teklif_dogrudan|SELECT|RESTRICTIVE|public|1019d3aed498c551e4cc77de836e4df7
+politika|lst_kayit|lst_okuma|SELECT|PERMISSIVE|authenticated|2495d75b67aca20a13b758d3effba778
+politika|mali_gizlilik|mg_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|silinen_arsiv|arsiv_yalniz_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|siparis_kalemleri|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|siparisler|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|stk2_ambalaj_dara|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_atama|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_ayar|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_donem|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_fis|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_hareket|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_hurda_durum_gecmis|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_hurda_durum|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_hurda_hareket|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_ihtiyac|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_kabul_satir|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_kabul|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_kalem_esleme|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_neden|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_recete_dogrulama|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_sevk_satir|m5_okuma|SELECT|PERMISSIVE|authenticated|132a90d613ce49d84eb243d8824e8049
+politika|stk2_sevk|m5_okuma|SELECT|PERMISSIVE|authenticated|132a90d613ce49d84eb243d8824e8049
+politika|stk2_tahsis_bakiye|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_tahsis_kaynak_bag|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_tartim_ayar|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_adim|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_fire|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_hurda_beden|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_hurda|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_islem_fis|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_islem|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_kapanis|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_recete_satir|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_recete|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_telafi|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_teslim_beden|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim_tuketim|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_uretim|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_usta_bakiye|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_usta_fason_gecmis|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_usta_fason|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_usta_hareket|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_usta_kaynak_bag|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_yolda_bakiye|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_yolda_coz_belge|m3_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk2_yolda_kaynak_bag|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_ayar|stk_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_bakiye|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_depo|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_fis|stk_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_hareket|stk_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_kaynak_bag|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_olcu|stk_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_renk|stk_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_tahsis|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_tartim|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_varyant|stk_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stk_yolda_bag|m2_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|stok_rezervasyonlari|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|tanim_ad_gecmisi|tanim_ad_gecmisi_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|tanimlar|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|uretim_atamalari|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|uretim|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|urun_birim|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|urun_renk_gorselleri|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+politika|urun_stok_ayar|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
+politika|urunler|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
+sema|public|anon=U-,authenticated=U-,service_role=U-
+sutun|car_hareket.cari_id|authenticated=SELECT
+sutun|car_hareket.defter|authenticated=SELECT
+sutun|car_hareket.fis_id|authenticated=SELECT
+sutun|car_hareket.fis_no|authenticated=SELECT
+sutun|car_hareket.goc|authenticated=SELECT
+sutun|car_hareket.guncelleme|authenticated=SELECT
+sutun|car_hareket.id|authenticated=SELECT
+sutun|car_hareket.iptal_zamani|authenticated=SELECT
+sutun|car_hareket.iptal|authenticated=SELECT
+sutun|car_hareket.odeme_sekli|authenticated=SELECT
+sutun|car_hareket.olusturma|authenticated=SELECT
+sutun|car_hareket.para_birimi|authenticated=SELECT
+sutun|car_hareket.renk|authenticated=SELECT
+sutun|car_hareket.siparis_no|authenticated=SELECT
+sutun|car_hareket.tarih|authenticated=SELECT
+sutun|car_hareket.uretim_id|authenticated=SELECT
+sutun|car_hareket.urun_ad|authenticated=SELECT
+sutun|car_hareket.vade|authenticated=SELECT
+sutun|car_hareket.yon|authenticated=SELECT
+sutun|car_hareket.zaman|authenticated=SELECT
+sutun|cop.baslik|authenticated=SELECT
+sutun|cop.id|authenticated=SELECT
+sutun|cop.olusturma|authenticated=SELECT
+sutun|cop.surum|authenticated=SELECT
+sutun|cop.tur|authenticated=SELECT
+sutun|eski_cari_hareketleri.cari_id|authenticated=SELECT
+sutun|eski_cari_hareketleri.defter|authenticated=SELECT
+sutun|eski_cari_hareketleri.fis_no|authenticated=SELECT
+sutun|eski_cari_hareketleri.id|authenticated=SELECT
+sutun|eski_cari_hareketleri.odeme_sekli|authenticated=SELECT
+sutun|eski_cari_hareketleri.para_birimi|authenticated=SELECT
+sutun|eski_cari_hareketleri.renk|authenticated=SELECT
+sutun|eski_cari_hareketleri.siparis_no|authenticated=SELECT
+sutun|eski_cari_hareketleri.tarih|authenticated=SELECT
+sutun|eski_cari_hareketleri.uretim_id|authenticated=SELECT
+sutun|eski_cari_hareketleri.urun_ad|authenticated=SELECT
+sutun|eski_cari_hareketleri.vade|authenticated=SELECT
+sutun|eski_cari_hareketleri.yon|authenticated=SELECT
+sutun|eski_cari_hareketleri.zaman|authenticated=SELECT
+sutun|gunluk.id|authenticated=SELECT
+sutun|gunluk.kapsam|authenticated=SELECT
+sutun|gunluk.zaman|authenticated=SELECT
+sutun|kas_cek.goc|authenticated=SELECT
+sutun|kas_cek.guncelleme|authenticated=SELECT
+sutun|kas_cek.id|authenticated=SELECT
+sutun|kas_cek.iptal_zamani|authenticated=SELECT
+sutun|kas_cek.iptal|authenticated=SELECT
+sutun|kas_cek.sira|authenticated=SELECT
+sutun|kas_hareket.fis_id|authenticated=SELECT
+sutun|kas_hareket.goc|authenticated=SELECT
+sutun|kas_hareket.guncelleme|authenticated=SELECT
+sutun|kas_hareket.hesap_id|authenticated=SELECT
+sutun|kas_hareket.id|authenticated=SELECT
+sutun|kas_hareket.iptal_zamani|authenticated=SELECT
+sutun|kas_hareket.iptal|authenticated=SELECT
+sutun|kas_hareket.olusturma|authenticated=SELECT
+sutun|kas_hareket.sira|authenticated=SELECT
+sutun|kas_hesap.aktif|authenticated=SELECT
+sutun|kas_hesap.goc|authenticated=SELECT
+sutun|kas_hesap.guncelleme|authenticated=SELECT
+sutun|kas_hesap.id|authenticated=SELECT
+sutun|kas_hesap.sira|authenticated=SELECT
+sutun|kas_hesap.tur|authenticated=SELECT
+sutun|kas_hesap.veri|authenticated=SELECT
+sutun|lst_kayit.goc|authenticated=SELECT
+sutun|lst_kayit.guncelleme|authenticated=SELECT
+sutun|lst_kayit.id|authenticated=SELECT
+sutun|lst_kayit.iptal_zamani|authenticated=SELECT
+sutun|lst_kayit.iptal|authenticated=SELECT
+sutun|lst_kayit.olusturma|authenticated=SELECT
+sutun|lst_kayit.sira|authenticated=SELECT
+sutun|lst_kayit.tablo|authenticated=SELECT
+sutun|lst_kayit.veri|authenticated=SELECT
+sutun|mali_gizlilik.etkin|authenticated=SELECT
+sutun|mali_gizlilik.tablo|authenticated=SELECT
+sutun|mali_gizlilik.zaman|authenticated=SELECT
+sutun|silinen_arsiv.id|authenticated=SELECT
+sutun|silinen_arsiv.islem|authenticated=SELECT
+sutun|silinen_arsiv.satir_id|authenticated=SELECT
+sutun|silinen_arsiv.tablo|authenticated=SELECT
+sutun|silinen_arsiv.zaman|authenticated=SELECT
+sutun|siparis_kalemleri.ambalaj|authenticated=SELECT
+sutun|siparis_kalemleri.beden|authenticated=SELECT
+sutun|siparis_kalemleri.birim|authenticated=SELECT
+sutun|siparis_kalemleri.ek|authenticated=SELECT
+sutun|siparis_kalemleri.id|authenticated=SELECT
+sutun|siparis_kalemleri.karsilanan|authenticated=SELECT
+sutun|siparis_kalemleri.miktar|authenticated=SELECT
+sutun|siparis_kalemleri.para_birimi|authenticated=SELECT
+sutun|siparis_kalemleri.planlama|authenticated=SELECT
+sutun|siparis_kalemleri.renk|authenticated=SELECT
+sutun|siparis_kalemleri.rezervasyonlar|authenticated=SELECT
+sutun|siparis_kalemleri.siparis_id|authenticated=SELECT
+sutun|siparis_kalemleri.sira|authenticated=SELECT
+sutun|siparis_kalemleri.urun_ad|authenticated=SELECT
+sutun|siparis_kalemleri.urun_id|authenticated=SELECT
+sutun|stk2_fis.aciklama|authenticated=SELECT
+sutun|stk2_fis.donem_id|authenticated=SELECT
+sutun|stk2_fis.hedef_depo_id|authenticated=SELECT
+sutun|stk2_fis.id|authenticated=SELECT
+sutun|stk2_fis.iptal_aciklama|authenticated=SELECT
+sutun|stk2_fis.iptal_istek|authenticated=SELECT
+sutun|stk2_fis.iptal_neden_id|authenticated=SELECT
+sutun|stk2_fis.iptal_zamani|authenticated=SELECT
+sutun|stk2_fis.iptal|authenticated=SELECT
+sutun|stk2_fis.islem_grubu|authenticated=SELECT
+sutun|stk2_fis.istek|authenticated=SELECT
+sutun|stk2_fis.kaynak_depo_id|authenticated=SELECT
+sutun|stk2_fis.neden_id|authenticated=SELECT
+sutun|stk2_fis.no|authenticated=SELECT
+sutun|stk2_fis.olusturma|authenticated=SELECT
+sutun|stk2_fis.tur|authenticated=SELECT
+sutun|stk2_hurda_durum_gecmis.alan|authenticated=SELECT
+sutun|stk2_hurda_durum_gecmis.durum_id|authenticated=SELECT
+sutun|stk2_hurda_durum_gecmis.eski|authenticated=SELECT
+sutun|stk2_hurda_durum_gecmis.id|authenticated=SELECT
+sutun|stk2_hurda_durum_gecmis.istek|authenticated=SELECT
+sutun|stk2_hurda_durum_gecmis.olusturma|authenticated=SELECT
+sutun|stk2_hurda_durum_gecmis.yeni|authenticated=SELECT
+sutun|stk2_hurda_hareket.aciklama|authenticated=SELECT
+sutun|stk2_hurda_hareket.donem_id|authenticated=SELECT
+sutun|stk2_hurda_hareket.durum_id|authenticated=SELECT
+sutun|stk2_hurda_hareket.hurda_islem_id|authenticated=SELECT
+sutun|stk2_hurda_hareket.id|authenticated=SELECT
+sutun|stk2_hurda_hareket.islem_id|authenticated=SELECT
+sutun|stk2_hurda_hareket.konum_depo_id|authenticated=SELECT
+sutun|stk2_hurda_hareket.olusturma|authenticated=SELECT
+sutun|stk2_hurda_hareket.onceki_hareket_id|authenticated=SELECT
+sutun|stk2_kabul.aciklama|authenticated=SELECT
+sutun|stk2_kabul.cari_id|authenticated=SELECT
+sutun|stk2_kabul.depo_id|authenticated=SELECT
+sutun|stk2_kabul.donem_id|authenticated=SELECT
+sutun|stk2_kabul.id|authenticated=SELECT
+sutun|stk2_kabul.istek|authenticated=SELECT
+sutun|stk2_kabul.no|authenticated=SELECT
+sutun|stk2_kabul.olusturma|authenticated=SELECT
+sutun|stk2_kabul.siparis_id|authenticated=SELECT
+sutun|stk2_kabul.tur|authenticated=SELECT
+sutun|stk2_kabul_satir.alg_fis_id|authenticated=SELECT
+sutun|stk2_kabul_satir.alg_hareket_id|authenticated=SELECT
+sutun|stk2_kabul_satir.alis_kalem_id|authenticated=SELECT
+sutun|stk2_kabul_satir.ambalaj_adet|authenticated=SELECT
+sutun|stk2_kabul_satir.ambalaj_birim_id|authenticated=SELECT
+sutun|stk2_kabul_satir.ambalaj_katsayi|authenticated=SELECT
+sutun|stk2_kabul_satir.beklenen|authenticated=SELECT
+sutun|stk2_kabul_satir.dara_g|authenticated=SELECT
+sutun|stk2_kabul_satir.donem_id|authenticated=SELECT
+sutun|stk2_kabul_satir.durum|authenticated=SELECT
+sutun|stk2_kabul_satir.esleme_id|authenticated=SELECT
+sutun|stk2_kabul_satir.guncelleme|authenticated=SELECT
+sutun|stk2_kabul_satir.id|authenticated=SELECT
+sutun|stk2_kabul_satir.isaret|authenticated=SELECT
+sutun|stk2_kabul_satir.kabul_id|authenticated=SELECT
+sutun|stk2_kabul_satir.kaynak|authenticated=SELECT
+sutun|stk2_kabul_satir.kesin_birim_id|authenticated=SELECT
+sutun|stk2_kabul_satir.kesin_girilen|authenticated=SELECT
+sutun|stk2_kabul_satir.kesin_katsayi|authenticated=SELECT
+sutun|stk2_kabul_satir.kesin|authenticated=SELECT
+sutun|stk2_kabul_satir.net_agirlik_g|authenticated=SELECT
+sutun|stk2_kabul_satir.net_kaynak|authenticated=SELECT
+sutun|stk2_kabul_satir.olusturma|authenticated=SELECT
+sutun|stk2_kabul_satir.onay_gerekce|authenticated=SELECT
+sutun|stk2_kabul_satir.onay_karar|authenticated=SELECT
+sutun|stk2_kabul_satir.onay_zamani|authenticated=SELECT
+sutun|stk2_kabul_satir.onerilen_birim_id|authenticated=SELECT
+sutun|stk2_kabul_satir.onerilen_girilen|authenticated=SELECT
+sutun|stk2_kabul_satir.onerilen_katsayi|authenticated=SELECT
+sutun|stk2_kabul_satir.onerilen|authenticated=SELECT
+sutun|stk2_kabul_satir.sapma_sinir_yuzde|authenticated=SELECT
+sutun|stk2_kabul_satir.satir_no|authenticated=SELECT
+sutun|stk2_kabul_satir.sayan|authenticated=SELECT
+sutun|stk2_kabul_satir.sayilan|authenticated=SELECT
+sutun|stk2_kabul_satir.sayim_zamani|authenticated=SELECT
+sutun|stk2_kabul_satir.urun_id|authenticated=SELECT
+sutun|stk2_kabul_satir.varyant_id|authenticated=SELECT
+sutun|stk2_uretim_islem.adet|authenticated=SELECT
+sutun|stk2_uretim_islem.atama_id|authenticated=SELECT
+sutun|stk2_uretim_islem.atama_yeni|authenticated=SELECT
+sutun|stk2_uretim_islem.donem_id|authenticated=SELECT
+sutun|stk2_uretim_islem.fis_id|authenticated=SELECT
+sutun|stk2_uretim_islem.gerekce|authenticated=SELECT
+sutun|stk2_uretim_islem.id|authenticated=SELECT
+sutun|stk2_uretim_islem.iptal_istek|authenticated=SELECT
+sutun|stk2_uretim_islem.iptal_zamani|authenticated=SELECT
+sutun|stk2_uretim_islem.iptal|authenticated=SELECT
+sutun|stk2_uretim_islem.istek|authenticated=SELECT
+sutun|stk2_uretim_islem.kapanan_adimlar|authenticated=SELECT
+sutun|stk2_uretim_islem.kapanan_atamalar|authenticated=SELECT
+sutun|stk2_uretim_islem.kapanan_uretim|authenticated=SELECT
+sutun|stk2_uretim_islem.olusturma|authenticated=SELECT
+sutun|stk2_uretim_islem.tur|authenticated=SELECT
+sutun|stk2_uretim_islem.uretim_id|authenticated=SELECT
+sutun|stk2_uretim_kapanis.donem_id|authenticated=SELECT
+sutun|stk2_uretim_kapanis.gerekce|authenticated=SELECT
+sutun|stk2_uretim_kapanis.hurda|authenticated=SELECT
+sutun|stk2_uretim_kapanis.islem_id|authenticated=SELECT
+sutun|stk2_uretim_kapanis.olusturma|authenticated=SELECT
+sutun|stk2_uretim_kapanis.planlanan|authenticated=SELECT
+sutun|stk2_uretim_kapanis.saglam|authenticated=SELECT
+sutun|stk2_uretim_kapanis.telafi_bekleyen|authenticated=SELECT
+sutun|stk2_uretim_kapanis.telafi_tamamlanan|authenticated=SELECT
+sutun|stk2_uretim_kapanis.telafi|authenticated=SELECT
+sutun|stk2_uretim_kapanis.uretilmeyen|authenticated=SELECT
+sutun|stk2_uretim_kapanis.uretim_id|authenticated=SELECT
+sutun|stk2_uretim_telafi.adet|authenticated=SELECT
+sutun|stk2_uretim_telafi.adim_id|authenticated=SELECT
+sutun|stk2_uretim_telafi.baslangic_adim_id|authenticated=SELECT
+sutun|stk2_uretim_telafi.donem_id|authenticated=SELECT
+sutun|stk2_uretim_telafi.gerekce|authenticated=SELECT
+sutun|stk2_uretim_telafi.hurda_islem_id|authenticated=SELECT
+sutun|stk2_uretim_telafi.islem_id|authenticated=SELECT
+sutun|stk2_uretim_telafi.olcu_id|authenticated=SELECT
+sutun|stk2_uretim_telafi.olusturma|authenticated=SELECT
+sutun|stk2_uretim_telafi.uretim_id|authenticated=SELECT
+sutun|stk2_uretim_telafi.varyant_id|authenticated=SELECT
+sutun|stk2_usta_fason_gecmis.cari_id|authenticated=SELECT
+sutun|stk2_usta_fason_gecmis.eski|authenticated=SELECT
+sutun|stk2_usta_fason_gecmis.etiket|authenticated=SELECT
+sutun|stk2_usta_fason_gecmis.id|authenticated=SELECT
+sutun|stk2_usta_fason_gecmis.istek|authenticated=SELECT
+sutun|stk2_usta_fason_gecmis.kaynak|authenticated=SELECT
+sutun|stk2_usta_fason_gecmis.olusturma|authenticated=SELECT
+sutun|stk2_usta_fason_gecmis.yeni|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.alis_kalem_id|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.donem_id|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.esleme_id|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.esleme_iz|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.fis_id|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.gerekce|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.ihtiyac_id|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.kalem_iz|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.miktar|authenticated=SELECT
+sutun|stk2_yolda_coz_belge.olusturma|authenticated=SELECT
+sutun|stk_fis.aile|authenticated=SELECT
+sutun|stk_fis.bagli_fis|authenticated=SELECT
+sutun|stk_fis.cari_id|authenticated=SELECT
+sutun|stk_fis.defter|authenticated=SELECT
+sutun|stk_fis.goc|authenticated=SELECT
+sutun|stk_fis.id|authenticated=SELECT
+sutun|stk_fis.iptal_zamani|authenticated=SELECT
+sutun|stk_fis.iptal|authenticated=SELECT
+sutun|stk_fis.istek|authenticated=SELECT
+sutun|stk_fis.kasa_hesap_id|authenticated=SELECT
+sutun|stk_fis.kaynak|authenticated=SELECT
+sutun|stk_fis.olusturma|authenticated=SELECT
+sutun|stk_fis.onek|authenticated=SELECT
+sutun|stk_fis.para_birimi|authenticated=SELECT
+sutun|stk_fis.siparis_id|authenticated=SELECT
+sutun|stk_fis.siparis_no|authenticated=SELECT
+sutun|stk_fis.tarih|authenticated=SELECT
+sutun|stk_fis.tur|authenticated=SELECT
+sutun|stk_fis.uretim_id|authenticated=SELECT
+sutun|stk_hareket.aciklama|authenticated=SELECT
+sutun|stk_hareket.bag_cozum_zamani|authenticated=SELECT
+sutun|stk_hareket.cari_id|authenticated=SELECT
+sutun|stk_hareket.ek|authenticated=SELECT
+sutun|stk_hareket.fazla_gonderim|authenticated=SELECT
+sutun|stk_hareket.fis_id|authenticated=SELECT
+sutun|stk_hareket.gecmis_kalem_id|authenticated=SELECT
+sutun|stk_hareket.gecmis_siparis_id|authenticated=SELECT
+sutun|stk_hareket.id|authenticated=SELECT
+sutun|stk_hareket.iptal_zamani|authenticated=SELECT
+sutun|stk_hareket.iptal|authenticated=SELECT
+sutun|stk_hareket.kalem_id|authenticated=SELECT
+sutun|stk_hareket.kaynak|authenticated=SELECT
+sutun|stk_hareket.miktar|authenticated=SELECT
+sutun|stk_hareket.rezervasyon_siparis_id|authenticated=SELECT
+sutun|stk_hareket.siparis_id|authenticated=SELECT
+sutun|stk_hareket.siparis_no|authenticated=SELECT
+sutun|stk_hareket.tarih|authenticated=SELECT
+sutun|stk_hareket.uretim_id|authenticated=SELECT
+sutun|stk_hareket.urun_id|authenticated=SELECT
+sutun|stk_hareket.varyant_id|authenticated=SELECT
+sutun|tanim_ad_gecmisi.eski_ad|authenticated=SELECT
+sutun|tanim_ad_gecmisi.eski_nrm|authenticated=SELECT
+sutun|tanim_ad_gecmisi.id|authenticated=SELECT
+sutun|tanim_ad_gecmisi.renk_id|authenticated=SELECT
+sutun|tanim_ad_gecmisi.serbest|authenticated=SELECT
+sutun|tanim_ad_gecmisi.yeni_ad|authenticated=SELECT
+sutun|tanim_ad_gecmisi.zaman|authenticated=SELECT
+sutun|tanimlar.id|authenticated=SELECT
+sutun|tanimlar.surum|authenticated=SELECT
+sutun|urunler.ad|authenticated=SELECT+UPDATE
+sutun|urunler.alis_para_birimi|authenticated=SELECT+UPDATE
+sutun|urunler.birim|authenticated=SELECT+UPDATE
+sutun|urunler.harici_barkodlar|authenticated=SELECT+UPDATE
+sutun|urunler.id|authenticated=SELECT+UPDATE
+sutun|urunler.kapak_resmi|authenticated=SELECT+UPDATE
+sutun|urunler.kategori|authenticated=SELECT+UPDATE
+sutun|urunler.kdv_orani|authenticated=SELECT+UPDATE
+sutun|urunler.malzeme_tipi|authenticated=SELECT+UPDATE
+sutun|urunler.mamul_tipi|authenticated=SELECT+UPDATE
+sutun|urunler.olcu_kullanimi|authenticated=SELECT+UPDATE
+sutun|urunler.olcu_tipi|authenticated=SELECT+UPDATE
+sutun|urunler.olusturma|authenticated=SELECT+UPDATE
+sutun|urunler.ozel_kodlar|authenticated=SELECT+UPDATE
+sutun|urunler.paketleme_notu|authenticated=SELECT+UPDATE
+sutun|urunler.pasif|authenticated=SELECT+UPDATE
+sutun|urunler.proses_ucretleri|authenticated=SELECT+UPDATE
+sutun|urunler.recete_gerceklesme|authenticated=SELECT+UPDATE
+sutun|urunler.recete|authenticated=SELECT+UPDATE
+sutun|urunler.renk_kullanimi|authenticated=SELECT+UPDATE
+sutun|urunler.renk_resimleri|authenticated=SELECT+UPDATE
+sutun|urunler.satis_para_birimi|authenticated=SELECT+UPDATE
+sutun|urunler.sezon_yili|authenticated=SELECT+UPDATE
+sutun|urunler.stok_no|authenticated=SELECT+UPDATE
+sutun|urunler.surum|authenticated=SELECT+UPDATE
+sutun|urunler.tedarikci_id|authenticated=SELECT+UPDATE
+sutun|urunler.varsayilan_proses|authenticated=SELECT+UPDATE
+sutun|urunler.veri|authenticated=SELECT+UPDATE
+varsayilan|(global)|f|authenticated=EXECUTE,postgres=EXECUTE,service_role=EXECUTE
+varsayilan|public|S|authenticated=SELECT,authenticated=UPDATE,authenticated=USAGE,postgres=SELECT,postgres=UPDATE,postgres=USAGE
+varsayilan|public|f|postgres=EXECUTE
+varsayilan|public|r|authenticated=DELETE,authenticated=INSERT,authenticated=REFERENCES,authenticated=SELECT,authenticated=TRIGGER,authenticated=TRUNCATE,authenticated=UPDATE,postgres=DELETE,postgres=INSERT,postgres=REFERENCES,postgres=SELECT,postgres=TRIGGER,postgres=TRUNCATE,postgres=UPDATE
+yayin|supabase_realtime|public=0

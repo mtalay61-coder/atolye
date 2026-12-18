@@ -1,0 +1,83 @@
+# p3-hak-daralt-sina.sh çıktısı (18 Aralık 2026; PG 16.15 + PG 17.12 yerel, ICU en-US; paket 276db505). Yeniden üretim: P17_PORT=<pg17 portu> test/temiz-kurulum/p3-hak-daralt-sina.sh
+── PG 16 (16.15 (Ubuntu 16.15-0ubuntu0.24.04.1))
+  ✓ p3s_sb: 107 adım, işlev izi 7c26f4b1f160d026a42181b4c8f5e391
+   kurulum sonrası p2 farkı (beklenene göre): 149 satır; iliski satırı farkı 72; bakim: bakim|surum=pg16|MAINTAIN-hak-turu-yok
+  ✓ onaysız → DUR
+  ✓ yanlış onay → DUR (K1)
+  ✓ UYGULA izsiz → DUR (K1)
+  ✓ UYGULA yanlış izle → DUR (K1)
+  ✓ geri alma daraltılmamış duruma → DUR
+  ✓ korumalardan sonra p2 aynı
+  ✓ DENE: K3 temiz, geri alındı, hedef izi a06259ad176ca06af1f807dbd12d45fe
+     P-3a sunucu 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1), MAINTAIN YOK (PG 16: hedef dışı)
+     HEDEF service_role REFERENCES : 72 ilişki, 1 varsayılan kaydı
+     HEDEF service_role TRIGGER : 72 ilişki, 1 varsayılan kaydı
+     HEDEF service_role TRUNCATE : 72 ilişki, 1 varsayılan kaydı
+     HEDEF toplam 219 kalem (72 ilişki), iz a06259ad176ca06af1f807dbd12d45fe
+     P-3a: 73 REVOKE komutu çalıştı
+     K3 TEMİZ — hak satırı önce 3507 / sonra 3288 / giden 219 (= HEDEF); yeni hak 0; hedef dışı giden 0; 159 değişmez kalem aynı (veri: 140 tablo)
+  ✓ DENE sonrası p2 aynı
+  ✓ UYGULA: TAMAM (73 REVOKE komutu)
+  ✓ UYGULA sonrası p2 = beklenen (kalan fark yalnız postgres'in kendi varsayılan kayıtları: 3 satır)
+     < varsayilan|public|S|authenticated=SELECT,authenticated=UPDATE,authenticated=USAGE
+     < varsayilan|public|r|authenticated=DELETE,authenticated=INSERT,authenticated=REFERENCES,authenticated=SELECT,authenticated=TRIGGER,authenticated=TRUNCATE,authenticated=UPDATE
+     > varsayilan|public|S|authenticated=SELECT,authenticated=UPDATE,authenticated=USAGE,postgres=SELECT,postgres=UPDATE,postgres=USAGE
+     > varsayilan|public|f|postgres=EXECUTE
+     > varsayilan|public|r|authenticated=DELETE,authenticated=INSERT,authenticated=REFERENCES,authenticated=SELECT,authenticated=TRIGGER,authenticated=TRUNCATE,authenticated=UPDATE,postgres=DELETE,pos
+  ✓ ACL: yeni hak 0 (sonra ⊆ önce); giden 219 satır
+  ✓ giden hakların hepsi hedef türünden (service_role T/R/G/M, authenticated M)
+  ✓ SELECT / INSERT / UPDATE / DELETE: hiçbir rolde değişmedi
+  ✓ veri: 140 tablonun satır md5'i aynı
+  ✓ işlev tanımları aynı (7c26f4b1…)
+  ✓ ikinci çalıştırma → DUR (HEDEF boş)
+  ✓ geri alma DENE: temiz, geri alındı
+  ✓ geri alma DENE sonrası p2 değişmedi
+  ✓ GERIAL: 219 kalem, 73 GRANT komutu
+  ✓ geri alma sonrası p2 = daraltma öncesi
+  ✓ geri alma sonrası public ACL kümesi (3502 satır) = daraltma öncesi
+  ✓ p3s_duz: 107 adım, işlev izi 7c26f4b1f160d026a42181b4c8f5e391
+   bilgi — düz kurulum (Supabase varsayılanı yok): DUR (K2) — HEDEF boş
+── PG 17 (17.12)
+  ✓ p3s_sb: 107 adım, işlev izi 7c26f4b1f160d026a42181b4c8f5e391
+   kurulum sonrası p2 farkı (beklenene göre): 223 satır; iliski satırı farkı 72; bakim: bakim|surum=pg17+|anon=0,authenticated=25,service_role=72
+  ✓ onaysız → DUR
+  ✓ yanlış onay → DUR (K1)
+  ✓ UYGULA izsiz → DUR (K1)
+  ✓ UYGULA yanlış izle → DUR (K1)
+  ✓ geri alma daraltılmamış duruma → DUR
+  ✓ korumalardan sonra p2 aynı
+  ✓ DENE: K3 temiz, geri alındı, hedef izi 7d034defe78f982c5163beb5b2306123
+     P-3a sunucu 17.12, MAINTAIN VAR (hedefte)
+     HEDEF authenticated MAINTAIN : 25 ilişki, 1 varsayılan kaydı
+     HEDEF service_role MAINTAIN : 72 ilişki, 1 varsayılan kaydı
+     HEDEF service_role REFERENCES : 72 ilişki, 1 varsayılan kaydı
+     HEDEF service_role TRIGGER : 72 ilişki, 1 varsayılan kaydı
+     HEDEF service_role TRUNCATE : 72 ilişki, 1 varsayılan kaydı
+     HEDEF toplam 318 kalem (72 ilişki), iz 7d034defe78f982c5163beb5b2306123
+     P-3a: 99 REVOKE komutu çalıştı
+     K3 TEMİZ — hak satırı önce 3825 / sonra 3507 / giden 318 (= HEDEF); yeni hak 0; hedef dışı giden 0; 159 değişmez kalem aynı (veri: 140 tablo)
+  ✓ DENE sonrası p2 aynı
+  ✓ PG 17 hedef izi = geri alma listesinin izi
+  ✓ UYGULA: TAMAM (99 REVOKE komutu)
+  ✓ UYGULA sonrası p2 = beklenen (kalan fark yalnız postgres'in kendi varsayılan kayıtları: 3 satır)
+     < varsayilan|public|S|authenticated=SELECT,authenticated=UPDATE,authenticated=USAGE
+     < varsayilan|public|r|authenticated=DELETE,authenticated=INSERT,authenticated=REFERENCES,authenticated=SELECT,authenticated=TRIGGER,authenticated=TRUNCATE,authenticated=UPDATE
+     > varsayilan|public|S|authenticated=SELECT,authenticated=UPDATE,authenticated=USAGE,postgres=SELECT,postgres=UPDATE,postgres=USAGE
+     > varsayilan|public|f|postgres=EXECUTE
+     > varsayilan|public|r|authenticated=DELETE,authenticated=INSERT,authenticated=REFERENCES,authenticated=SELECT,authenticated=TRIGGER,authenticated=TRUNCATE,authenticated=UPDATE,postgres=DELETE,pos
+  ✓ ACL: yeni hak 0 (sonra ⊆ önce); giden 318 satır
+  ✓ giden hakların hepsi hedef türünden (service_role T/R/G/M, authenticated M)
+  ✓ SELECT / INSERT / UPDATE / DELETE: hiçbir rolde değişmedi
+  ✓ veri: 140 tablonun satır md5'i aynı
+  ✓ işlev tanımları aynı (7c26f4b1…)
+  ✓ ikinci çalıştırma → DUR (HEDEF boş)
+  ✓ geri alma DENE: temiz, geri alındı
+  ✓ geri alma DENE sonrası p2 değişmedi
+  ✓ GERIAL: 318 kalem, 99 GRANT komutu
+  ✓ geri alma sonrası p2 = daraltma öncesi
+  ✓ geri alma sonrası public ACL kümesi (3820 satır) = daraltma öncesi
+  ✓ p3s_duz: 107 adım, işlev izi 7c26f4b1f160d026a42181b4c8f5e391
+   bilgi — düz kurulum (Supabase varsayılanı yok): HEDEF toplam 26 kalem (25 ilişki), iz 668c167230124a9abda81df52f4ea439
+     HEDEF authenticated MAINTAIN : 25 ilişki, 1 varsayılan kaydı
+     HEDEF toplam 26 kalem (25 ilişki), iz 668c167230124a9abda81df52f4ea439
+SONUÇ: TEMİZ

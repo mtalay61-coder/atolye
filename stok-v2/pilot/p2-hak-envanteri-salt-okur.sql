@@ -7,6 +7,8 @@
 --  Neden: yerelde Supabase'in varsayılan hakları TAKLİTTİR. 959 son aday koşusunda 16-varsayilan-yetki'nin service_role varsayılanı
 --  M10'un yeniden kurulumunda 9 işleve hak düşürdü; gerçek projenin varsayılanları farklıysa fark burada görünür. FARK = DUR + inceleme;
 --  "beklenen" kendiliğinden güncellenmez (her fark ayrı karar).
+--  MAINTAIN (18 Aralık 2026, P-3a): 'bakim' satırları; PG 16'da 'bakim|surum=pg16|MAINTAIN-hak-turu-yok', PG 17+'da rol başına sayı.
+--  Beklenen: PG 16 → p2-hak-beklenen-1.744.959.txt; PG 17+ → p2-hak-beklenen-1.744.959-pg17.txt (aynı + MAINTAIN sayıları 0).
 --  Çalıştırma: psql -X -At -v ON_ERROR_STOP=1 -f p2-hak-envanteri-salt-okur.sql > p2-gercek.txt ; diff p2-hak-beklenen-1.744.959.txt p2-gercek.txt
 -- =====================================================================================================================
 with r(rol) as (values ('anon'), ('authenticated'), ('service_role')),
@@ -67,6 +69,20 @@ sema as (
 yayin as (
   select 'yayin|supabase_realtime|public=' || count(*) s from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'
 ),
+bakim as (  -- MAINTAIN (PG 17+; VACUUM / ANALYZE / REINDEX / CLUSTER / REFRESH / LOCK): 'iliski' satırının SIUDTRG'sinde yok, PG 16'da hak türü yok.
+            -- aclexplode ile (has_table_privilege('maintain') PG 16'da hata verir): doğrudan hak + PUBLIC'e verilen. Uygulama rollerinde beklenen 0.
+  select 'bakim|surum=' || case when current_setting('server_version_num')::int >= 170000
+           then 'pg17+|' || (select string_agg(r.rol || '=' || (select count(*) from pg_class c where c.relnamespace = 'public'::regnamespace
+                  and c.relkind in ('r', 'p', 'v', 'm', 'f') and exists (select 1 from aclexplode(c.relacl) x where x.privilege_type = 'MAINTAIN'
+                  and (x.grantee = 0 or x.grantee = r.rol::regrole))), ',' order by r.rol collate "C") from r)
+           else 'pg16|MAINTAIN-hak-turu-yok' end s
+  union all  -- PG 17+: MAINTAIN'i olan her ilişki ayrı satır (hangi rol)
+  select 'bakim|' || c.relname || '|' || string_agg(coalesce(g.rolname, 'PUBLIC'), ',' order by coalesce(g.rolname, 'PUBLIC') collate "C")
+  from pg_class c cross join lateral aclexplode(c.relacl) x left join pg_roles g on g.oid = x.grantee
+  where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f') and x.privilege_type = 'MAINTAIN'
+    and (x.grantee = 0 or g.rolname in ('anon', 'authenticated', 'service_role'))
+  group by c.relname
+),
 ozet as (
   select 'ozet|islev_parmak_izi|' || md5(string_agg(md5(pg_get_functiondef(oid)), '' order by oid::regprocedure::text collate "C")) s
     from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'
@@ -75,6 +91,6 @@ ozet as (
     from pg_class where relnamespace = 'public'::regnamespace
 )
 select s from (select s from islev union all select s from iliski union all select s from dizi union all select s from sutun
-  union all select s from politika union all select s from varsayilan union all select s from sema union all select s from yayin
+  union all select s from politika union all select s from varsayilan union all select s from sema union all select s from yayin union all select s from bakim
   union all select s from ozet) t
 order by s collate "C";

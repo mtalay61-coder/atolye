@@ -1,3 +1,4 @@
+bakim|surum=pg16|MAINTAIN-hak-turu-yok
 dizi|fis_karsilanan_iz_id_seq|anon=---,authenticated=---,service_role=---
 dizi|islem_izi_id_seq|anon=---,authenticated=---,service_role=---
 dizi|iz_hak_degisiklik_id_seq|anon=---,authenticated=USP,service_role=---
