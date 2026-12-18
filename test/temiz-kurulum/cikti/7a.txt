@@ -1,5 +1,5 @@
-# 7a ücret / maaş gizliliği (M11) — uygulama sürümü 1.744.957; zincir stok-v2/temiz-kurulum/kur.sh
-# taban: taze kurulum (kur.sh)
+# 7a ücret / maaş gizliliği (M11) — uygulama sürümü 1.744.959; zincir stok-v2/temiz-kurulum/kur.sh
+# taban: şablon kopyası + M11 (geliştirme koşusu)
 # hazırlık: kullanıcılar:ok · cariler:ok · bölüm + maaş + ücret + işçilik:ok · ürün:ok
 GEÇTİ H hazırlık (Yönetici)
 

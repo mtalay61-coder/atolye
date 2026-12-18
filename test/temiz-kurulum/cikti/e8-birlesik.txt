@@ -1,12 +1,12 @@
-# E-8 birleşik üretim + satış zinciri — uygulama sürümü 1.744.951; zincir stok-v2/temiz-kurulum/kur.sh
-# taban: taze kurulum (kur.sh)
+# E-8 birleşik üretim + satış zinciri — uygulama sürümü 1.744.959; zincir stok-v2/temiz-kurulum/kur.sh
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ H-0 hazırlık: 8 dar kullanıcı, mamul + hammadde, iki depo, birimler, cariler (tedarikçi / müşteri / usta), kasa K1, alış + satış siparişi, üretim emri 20
 GEÇTİ Z-0 başlangıç: hepsi 0 — kabul · ham 0 mamul 0 hamAyr 0 mamulAyr 0 usta 0 tuk 0 kabulFat 0 sevkFat 0 ted 0 mus 0 kasa 0
 GEÇTİ A-1 mal kabul 100 m → hammadde depo 100, faturalanabilir 100 — kabul · ham 100 mamul 0 hamAyr 0 mamulAyr 0 usta 0 tuk 0 kabulFat 100 sevkFat 0 ted 0 mus 0 kasa 0
 GEÇTİ A-2 alış faturası 60 m BEKLEYEN (3.000 + %20 = 3.600; toplam önizlemede): faturalanabilir 40, cari değişmez — kabul · ham 100 mamul 0 hamAyr 0 mamulAyr 0 usta 0 tuk 0 kabulFat 40 sevkFat 0 ted 0 mus 0 kasa 0
 GEÇTİ A-3 onay → kesin; tedarikçi cari −3.600 (Alacak) — kabul · ham 100 mamul 0 hamAyr 0 mamulAyr 0 usta 0 tuk 0 kabulFat 40 sevkFat 0 ted -3600 mus 0 kasa 0
 GEÇTİ A-4 kalan 40 m faturası + onay (2.400): faturalanabilir 0, tedarikçi −6.000 — kabul · ham 100 mamul 0 hamAyr 0 mamulAyr 0 usta 0 tuk 0 kabulFat 0 sevkFat 0 ted -6000 mus 0 kasa 0
-GEÇTİ A-5 kalan aşımı: 1 m daha faturalanamaz (M2505) — ret M2505 Satır 1: stok satırı 1 (fiş ALG-261217000001) için faturalanabilir kalan 0 — istenen 1 (aynı miktar iki kez faturalanamaz)
+GEÇTİ A-5 kalan aşımı: 1 m daha faturalanamaz (M2505) — ret M2505 Satır 1: stok satırı 1 (fiş ALG-261218000001) için faturalanabilir kalan 0 — istenen 1 (aynı miktar iki kez faturalanamaz)
 GEÇTİ Ü-1 üretim başlatıldı: ihtiyaç 40 m (ihtiyaç / ayrılan / ustada / tüketilen / iade = 40/0/0/0/0) — kabul · ham 100 mamul 0 hamAyr 0 mamulAyr 0 usta 0 tuk 0 kabulFat 0 sevkFat 0 ted -6000 mus 0 kasa 0
 GEÇTİ Ü-2 malzeme ayırma 40 m: depo 100 (ayrılmış 40), ihtiyaç 40/40/0/0/0 — kabul · ham 100 mamul 0 hamAyr 40 mamulAyr 0 usta 0 tuk 0 kabulFat 0 sevkFat 0 ted -6000 mus 0 kasa 0
 GEÇTİ Ü-3 ustaya 20 çiftlik iş + 40 m deri: depo 60, ayrılmış 0 (ayırmadan verildi), ustada 40 — kabul · ham 60 mamul 0 hamAyr 0 mamulAyr 0 usta 40 tuk 0 kabulFat 0 sevkFat 0 ted -6000 mus 0 kasa 0
@@ -17,7 +17,7 @@ GEÇTİ S-1 satış ihtiyacı + mamul ayırma 15 (üretimden gelen mamulden): ma
 GEÇTİ S-2 sevk 15: mamul 3, ayrılmış 0, faturalanabilir 15 — kabul · ham 64 mamul 3 hamAyr 0 mamulAyr 0 usta 0 tuk 36 kabulFat 0 sevkFat 15 ted -6000 mus 0 kasa 0
 GEÇTİ S-3 satış faturası kısmi 10 çift KESİN (2.500 + %10 = 2.750): faturalanabilir 5, müşteri 2.750 — kabul · ham 64 mamul 3 hamAyr 0 mamulAyr 0 usta 0 tuk 36 kabulFat 0 sevkFat 5 ted -6000 mus 2750 kasa 0
 GEÇTİ S-4 kalan 5 çift faturası (1.375): faturalanabilir 0, müşteri 4.125 — kabul · ham 64 mamul 3 hamAyr 0 mamulAyr 0 usta 0 tuk 36 kabulFat 0 sevkFat 0 ted -6000 mus 4125 kasa 0
-GEÇTİ S-5 kalan aşımı: 1 çift daha faturalanamaz (M2505) — ret M2505 Satır 1: stok satırı 6 (fiş SEV-261217000010) için faturalanabilir kalan 0 — istenen 1 (aynı miktar iki kez faturalanamaz)
+GEÇTİ S-5 kalan aşımı: 1 çift daha faturalanamaz (M2505) — ret M2505 Satır 1: stok satırı 6 (fiş SEV-261218000010) için faturalanabilir kalan 0 — istenen 1 (aynı miktar iki kez faturalanamaz)
 GEÇTİ M-1 tahsilat 4.125 kasaya: müşteri 0, kasa 4.125 — kabul · ham 64 mamul 3 hamAyr 0 mamulAyr 0 usta 0 tuk 36 kabulFat 0 sevkFat 0 ted -6000 mus 0 kasa 4125
 GEÇTİ M-2 tedarikçiye ödeme 4.000 kasadan: tedarikçi −2.000, kasa 125 — kabul · ham 64 mamul 3 hamAyr 0 mamulAyr 0 usta 0 tuk 36 kabulFat 0 sevkFat 0 ted -2000 mus 0 kasa 125
 GEÇTİ G-1 satış düzeltmesi 2 çift + birlikte fiziksel iade: mamul 5, müşteri −550 (alacaklı), net faturalanan 13, faturalanabilir 0 (iade edilen yeniden faturalanmaz) — kabul · ham 64 mamul 5 hamAyr 0 mamulAyr 0 usta 0 tuk 36 kabulFat 0 sevkFat 0 ted -2000 mus -550 kasa 125

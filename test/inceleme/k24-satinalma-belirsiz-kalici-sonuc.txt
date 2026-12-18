@@ -1,4 +1,4 @@
-# K24 — B-1c ekran ölçümü (belirsiz satın alma isteği kalıcı + sahipli, bozuk alış fiyatı, ürün kartı eksik alış fiyatı); uygulama 1.744.953; taban taze kur.sh
+# K24 — B-1c ekran ölçümü (belirsiz satın alma isteği kalıcı + sahipli, bozuk alış fiyatı, ürün kartı eksik alış fiyatı); uygulama 1.744.959; taban taze kur.sh
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H ürün alış fiyatları: boz=-3, kart=NULL, poz=25.5, yok=NULL] "u-boz=-3,u-kart=null,u-poz=25.5,u-yok=null"
   ✓ [yon açıldı] true

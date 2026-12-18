@@ -1,0 +1,59 @@
+# Son aday koşusu (959) — aday commit bc4b4b86 (claude/model2-yerel), uygulama 1.744.959
+# Taban: tek temiz kurulum tk_son (kur.sh 107 adım rc=0; işlev parmak izi 7c26f4b1f160d026a42181b4c8f5e391; 649 işlev; sema-kaynak 1448 AYNI / kısıt farkı 0).
+# Kendi kur.sh'ını aynı zincirden kuranlar: sina, dar-yetki, k208, satinalma-planla, K16, K20-e4, K21-coklu, K23, K24, e8-ekran, e8-acilis-ekran.
+# K17 / K18: belgelenmiş taban den210y_m7g. Model 2 (a1..a4s3): birlesik-sablon.sh ile kurulan ayrı şablon (şema md5 tk_birlesik_m70a ile aynı).
+# a5-geri-al: koşu sonrası düzeltildi (betik M10 öncesinden kalmıştı + M10 service_role revoke); 4/0 düzeltilmiş hâlin sonucudur.
+# ad	rc	süre	sonuç satırı
+eski-faturalar	0	1s	# SONUÇ: 15 geçti / 0 kaldı
+e1	0	2s	# SONUÇ: 43 geçti / 0 kaldı
+a5	0	3s	# SONUÇ: 73 geçti, 0 kaldı
+f8	0	3s	# SONUÇ: 96 geçti / 0 kaldı
+e1-kapanis	0	2s	# SONUÇ: 16 geçti / 0 kaldı
+siparis-uretim	0	2s	# SONUÇ: 50 geçti / 0 kaldı
+s3-yazicilar	0	4s	# SONUÇ: 44 geçti / 0 kaldı
+7a	0	4s	# SONUÇ: 75 geçti, 0 kaldı
+dar-yetki	0	11s	# SONUÇ: 18 geçti, 0 kaldı
+k208	0	12s	# SONUÇ: 7 geçti, 0 kaldı
+sina	0	17s	# SONUÇ: 45 geçti, 0 kaldı
+satinalma-planla	0	20s	SONUÇ: 119 geçti · 0 kaldı
+e8-zincir	0	0s	# SONUÇ: 13 geçti / 0 kaldı
+K19	0	1s	# SONUÇ geçen 95 kalan 0
+e8-birlesik	0	2s	# SONUÇ: 23 geçti / 0 kaldı
+K21	0	4s	# SONUÇ geçen 105 kalan 0
+K16	0	18s	# özet: geçen 242 · kalan 0 · görmeyen rolün değiştirdiği fiyat (veri kaybı / yetkisiz değişiklik) 0
+e1-ekran	0	135s	# SONUÇ: 24 geçti, 0 kaldı
+f8-ekran	0	190s	# SONUÇ: 27 geçti, 0 kaldı
+a5-ekran	0	69s	# SONUÇ: 17 geçti, 0 kaldı
+e8-ekran	0	23s	SONUÇ: 10 ✓ / 0 ✗
+e8-acilis-ekran	0	35s	SONUÇ: 12 ✓ / 0 ✗
+su-ekran	0	63s	# SONUÇ: 10 geçti / 0 kaldı
+K20	0	103s	# özet: geçen 89 · kalan 0
+su-uctan-uca	0	159s	# SONUÇ: 22 geçti / 0 kaldı
+7a-ekran	0	167s	# SONUÇ: 30 geçti, 0 kaldı
+K18-ayni	0	98s	# özet: geçen 30 · kalan 0
+K17	0	103s	# özet: geçen 84 · kalan 0
+K22	0	495s	# özet: geçen 157 · kalan 0
+K18-kayip	0	46s	# özet: geçen 19 · kalan 0
+K18-kapali	0	84s	# özet: geçen 23 · kalan 0
+K18-farkli	0	89s	# özet: geçen 22 · kalan 0
+K21-coklu	0	53s	# özet: geçen 40 · kalan 0
+K20-e4	0	61s	# özet: geçen 55 · kalan 0
+K23	0	10s	# Toplam: 44 geçti, 0 kaldı
+K24	0	136s	# özet: geçen 46 · kalan 0
+m9-geri-al	0	25s	# SONUÇ: 3 geçti, 0 kaldı
+m8-geri-al	0	25s	# SONUÇ: 3 geçti, 0 kaldı
+a6-karsilastir	0	11s	# SONUÇ: 5 geçti, 0 kaldı
+a1-M2M3M4	0	42s	SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 42 sn
+m11-geri-al	0	22s	# SONUÇ: 3 geçti, 0 kaldı
+a1-M2	0	32s	SONUÇ 184 ✓ / 0 ✗ / 2 ⚠ · 32 sn
+a1-M1	0	34s	SONUÇ 182 ✓ / 0 ✗ / 2 ⚠ · 34 sn
+a2-M3M4	0	30s	SONUÇ: 88 ✓ / 0 ✗ / 1 ⚠ (30 sn)
+a2-S	0	8s	SONUÇ: 20 ✓ / 0 ✗ / 0 ⚠ (7 sn)
+a3	0	65s	SONUÇ: 260 ✓ / 0 ✗ / 0 ⚠ (66 sn)
+a4	0	69s	SONUÇ: 119 ✓ / 0 ✗ (68 sn)
+a4K	0	5s	SONUÇ: 5 ✓ / 0 ✗ (6 sn)
+a4h	0	18s	SONUÇ: 95 ✓ / 0 ✗ (18 sn)
+a4o	0	51s	SONUÇ: 85 ✓ / 0 ✗ (51 sn)
+a4d	0	44s	SONUÇ: 95 ✓ / 0 ✗ (44 sn)
+a4s3	0	36s	SONUÇ (altyapı sınaması): 141 ✓ / 0 ✗ / 0 ⚠ (36 sn)
+a5-geri-al	0	19s	# SONUÇ: 4 geçti, 0 kaldı

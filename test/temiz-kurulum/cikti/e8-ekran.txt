@@ -1,4 +1,4 @@
-# E-8 ekran sınaması — uygulama sürümü 1.744.943; kapı src/078-fis-kes.jsx (eskiYolFisiD1Engeli), düğme src/135-tanim-bolumler.jsx; taban: birleşik temiz kurulum
+# E-8 ekran sınaması — uygulama sürümü 1.744.959; kapı src/078-fis-kes.jsx (eskiYolFisiD1Engeli), düğme src/135-tanim-bolumler.jsx; taban: birleşik temiz kurulum
 # taban: taze kurulum (kur.sh)
 GEÇTİ H-0 taban açık dönemi D1 — D1
 GEÇTİ E8-1 açılış: yeni model menüsü var ve dönem kapıya ulaştı (eskiYolD1Kapali)

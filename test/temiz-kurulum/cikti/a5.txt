@@ -1,19 +1,19 @@
-# A5 satış sevki sınaması — uygulama sürümü 1.744.948; paket stok-v2/model2/M5-satis-sevki.sql; zincir stok-v2/temiz-kurulum/kur.sh
-# taban: taze kurulum (kur.sh)
+# A5 satış sevki sınaması — uygulama sürümü 1.744.959; paket stok-v2/model2/M5-satis-sevki.sql; zincir stok-v2/temiz-kurulum/kur.sh
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ H-0 hazırlık (7 kullanıcı, ürün + 2 varyant, 2 depo, koli 12 / paket 6, giriş, 3 cari + şubeler, 3 sipariş, 5 kalem) — 17 adım
 GEÇTİ S5-1a alış kalemi satış eşlemesine giremez — ret M2520 Kalem «AS-1 / Sınama Ayakkabı» (kalem ak-1) bir satış siparişi kalemi değil (sipariş türü Alış) — sevk / satış ayırması yapılamaz
 GEÇTİ S5-1b satış kalemi alış eşlemesine (stk2_kalem_esle) giremez — ret M2110 Kalem «SS-1 / Sınama Ayakkabı» (kalem sk-1) bir alış siparişi kalemi değil (sipariş türü Satış) — yolda bağı / alış kabulü yapılamaz
 GEÇTİ S5-1c kimliksiz kalem doğrulamasız sevk edilemez (adla eşleme yok) — ret M2111 Kalem «SS-1 / Sınama Ayakkabı» (kalem sk-3) yeni modele eşlenmemiş ve kendi varyant / birim kimliğini taşımıyor — kullanıcı doğrulamasıyla eşleme gerekli (adla eşleme yapılmaz)
 GEÇTİ S5-1d kimliksiz kalem doğrulama işaretsiz eşlenemez — ret M2117 Kalem «SS-1 / Sınama Ayakkabı» (kalem sk-3) kendi varyant / birim kimliğini taşımıyor: eşleme kullanıcı doğrulamasıyla yapılır (dogrulama işareti yok) — adla eşleme yapılmaz
 GEÇTİ S5-1e satış kullanımı olmayan birim (paket: yalnız giriş) reddedilir — ret M2052 Bu ürün için Paket birimi "satis" işleminde izinli değil
-GEÇTİ S5-1f kimliksiz kalem kullanıcı doğrulamasıyla eşlenir (kaynak 'dogrulama') — {"istek":"a5-e-23074-7","kaynak":"dogrulama","degisti":false,"katsayi":1,"kalem_id":"sk-3","esleme_id":1,"ana_miktar":5,"onceki_esleme_id":null}
-GEÇTİ S5-1g koli kalemi kimlikle eşlenir: 2 koli = 24 çift (satış birimi) — {"istek":"a5-e-23074-8","kaynak":"kimlik","degisti":false,"katsayi":12,"kalem_id":"sk-2","esleme_id":2,"ana_miktar":24,"onceki_esleme_id":null}
+GEÇTİ S5-1f kimliksiz kalem kullanıcı doğrulamasıyla eşlenir (kaynak 'dogrulama') — {"istek":"a5-e-16000-7","kaynak":"dogrulama","degisti":false,"katsayi":1,"kalem_id":"sk-3","esleme_id":1,"ana_miktar":5,"onceki_esleme_id":null}
+GEÇTİ S5-1g koli kalemi kimlikle eşlenir: 2 koli = 24 çift (satış birimi) — {"istek":"a5-e-16000-8","kaynak":"kimlik","degisti":false,"katsayi":12,"kalem_id":"sk-2","esleme_id":2,"ana_miktar":24,"onceki_esleme_id":null}
 GEÇTİ S5-1h kalemin kendi varyant kimliğiyle çelişen eşleme reddedilir — ret M2112 Kalem «SS-1 / Sınama Ayakkabı» (kalem sk-1) kendi varyant kimliğini taşıyor («Sınama Ayakkabı / Siyah / 40»); istenen «Sınama Ayakkabı / Siyah / 41» ile çelişiyor — eşleme yapılmadı
 GEÇTİ S5-2a ihtiyaç açmak ayırma izni ister (yalnız sevk izni yetmez) — ret 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde ayirma)
-GEÇTİ S5-2b satış ihtiyacı açılır (30 çift; eşleme kimlikten kendiliğinden) ve tekildir (ikinci çağrı aynı kimlik) — {"yeni":true,"miktar":30,"kalem_id":"sk-1","ihtiyac_id":"ihy-6f1956071416429398e33d754eacb41d","sevk_edilen":0} · {"yeni":false,"miktar":30,"kalem_id":"sk-1","ihtiyac_id":"ihy-6f1956071416429398e33d754eacb41d","sevk_edilen":0}
+GEÇTİ S5-2b satış ihtiyacı açılır (30 çift; eşleme kimlikten kendiliğinden) ve tekildir (ikinci çağrı aynı kimlik) — {"yeni":true,"miktar":30,"kalem_id":"sk-1","ihtiyac_id":"ihy-fdf0444ab0914a1f99b4be8b1f16a9df","sevk_edilen":0} · {"yeni":false,"miktar":30,"kalem_id":"sk-1","ihtiyac_id":"ihy-fdf0444ab0914a1f99b4be8b1f16a9df","sevk_edilen":0}
 GEÇTİ S5-2c satış kalemine AYR 10 + ÇÖZ 2 → ayrılan 8, eksik 22; ikinci satış kalemine AYR 25 — kabul · kabul · kabul · {"a":"8","e":"22"}
 GEÇTİ S5-2d kalemi aşan ayırma reddedilir (8 + 23 > 30) — ret M2101 Satır 1: «Mamul Depo» deposunda «Sınama Ayakkabı / Siyah / 40» için serbest yetmiyor (depoda 50, ayrılmış 33, serbest 17, istenen 23). Diğer depolar: Ana Depo: depoda 10, ayrılmış 0, serbest
-GEÇTİ S5-3a kısmi sevk 12: önce kalemin kendi ayrılmışı (8), kalanı serbestten (4); ayrılan 0, kalan 18 — kabul · satır {"miktar":12,"depo_id":"dep-88979a27cba94500b1bea980e6b982d8","kalem_id":"sk-1","satir_no":1,"tahsisten":8,"hareket_id":4,"varyant_id":"vry-2058040d8902436088f77c49bd407166","sevk_satir_id":1} · ana 30 · ayrılan 0 · sevk 12 · kalan 18 · faturalanan 0 · faturalanabilir 12 · B 50→38
+GEÇTİ S5-3a kısmi sevk 12: önce kalemin kendi ayrılmışı (8), kalanı serbestten (4); ayrılan 0, kalan 18 — kabul · satır {"miktar":12,"depo_id":"dep-08fc0b506d49454bb0666dd25148636a","kalem_id":"sk-1","satir_no":1,"tahsisten":8,"hareket_id":4,"varyant_id":"vry-9be4ee2ef36b458b8b81d630af24c1e6","sevk_satir_id":1} · ana 30 · ayrılan 0 · sevk 12 · kalan 18 · faturalanan 0 · faturalanabilir 12 · B 50→38
 GEÇTİ S5-3b ihtiyaç görünümü sevki karşılanan sayar (miktar 30, sevk 12, eksik 18) — {"m":"30","e":"18","s":"12"}
 GEÇTİ S5-3c çok kalemli irsaliye: sk-1 3 (A) + 2 (B), sk-2 1 koli (12 çift, kalemin birimi); her satır kendi deposundan — kabul · sk-1 ana 30 · ayrılan 0 · sevk 17 · kalan 13 · faturalanan 0 · faturalanabilir 17 · sk-2 ana 24 · ayrılan 0 · sevk 12 · kalan 12 · faturalanan 0 · faturalanabilir 12
 GEÇTİ S5-3d fazla sevk reddedilir (kalan 13, istenen 14) — ret M2521 Kalem «SS-1 / Sınama Ayakkabı» (kalem sk-1): sevk (14 ana) kalanı (13) aşıyor — fazla sevk yapılmaz (sipariş 30 ana, sevk edilen 17); fazlası için kalem miktarını artırın
@@ -41,9 +41,9 @@ GEÇTİ S5-8b sevk izni olmayan silme kullanıcısı sevki geri alamaz — ret 4
 GEÇTİ S5-8c sevk geri alınır: üç satır depolara döner, kalan geri gelir (sk-1 kalan 18, sk-2 kalan 24) — kabul · sk-1 ana 30 · ayrılan 0 · sevk 12 · kalan 18 · faturalanan 5 · faturalanabilir 7 · sk-2 ana 24 · ayrılan 0 · sevk 0 · kalan 24 · faturalanan 0 · faturalanabilir 0
 GEÇTİ S5-8d geri alınan irsaliyenin satırları geçersiz görünür, faturalanabilir 0 — {"g":0,"i":3,"f":"0"}
 GEÇTİ S5-8e ayrılmıştan sevk geri alınınca ayırma da geri gelir (sk-4 ayrılan 25, kalan 30) — kabul · ana 30 · ayrılan 25 · sevk 0 · kalan 30 · faturalanan 0 · faturalanabilir 0
-GEÇTİ S5-8f faturaya bağlı satırı olan sevk geri alınamaz — ret M2501 Fiş SEV-261217000006 satırı kesin faturaya bağlı (kısmen ya da tamamen faturalanmış): sıradan geri alınamaz — fiziksel dönüş kaynağa bağlı iade belgesiyle, mali düzeltme ayrı belgeyle yapılı
-GEÇTİ S5-8g geri alınmış sevk ikinci kez geri alınamaz — ret M2072 Fiş zaten geri alınmış: SEV-261217000007
-GEÇTİ S5-8h geri alınmış sevkin bilgisi düzeltilemez — ret M2527 Sevk SEV-261217000007 geri alınmış — bilgisi düzeltilemez
+GEÇTİ S5-8f faturaya bağlı satırı olan sevk geri alınamaz — ret M2501 Fiş SEV-261218000006 satırı kesin faturaya bağlı (kısmen ya da tamamen faturalanmış): sıradan geri alınamaz — fiziksel dönüş kaynağa bağlı iade belgesiyle, mali düzeltme ayrı belgeyle yapılı
+GEÇTİ S5-8g geri alınmış sevk ikinci kez geri alınamaz — ret M2072 Fiş zaten geri alınmış: SEV-261218000007
+GEÇTİ S5-8h geri alınmış sevkin bilgisi düzeltilemez — ret M2527 Sevk SEV-261218000007 geri alınmış — bilgisi düzeltilemez
 GEÇTİ S5-9b kalem miktarı değişince eşleme bayatlar; sevk yeniden eşleme ister — kabul · ret M2114 Kalem «SS-1 / Sınama Ayakkabı» (kalem sk-1) eşlemesi bayat: kalemin ürünü / miktarı / birimi ya da kimlik alanları eşlemeden sonra değişti (eşlemede 30 ana; kalem şimdi 10 Çift) — yeniden eş
 GEÇTİ S5-9c yeni miktar sevk edilenin (12) altındaysa yeniden eşleme reddedilir — ret M2525 Kalem «SS-1 / Sınama Ayakkabı» (kalem sk-1) yeni miktarı (10 ana) sevk edilenden (12) az — eşleme yapılmadı
 GEÇTİ S5-9d yeniden eşleme (20) açık ihtiyacın miktarını günceller; kalan 8 — kabul · kabul · ihtiyaç {"m":"20","e":"8"} · ana 20 · ayrılan 0 · sevk 12 · kalan 8 · faturalanan 5 · faturalanabilir 7
@@ -51,7 +51,7 @@ GEÇTİ S5-9a sevk edilmiş kalemin varyantı değiştirilemez (kalem 41'e çevr
 GEÇTİ S5-9e ihtiyaç miktarı yeniden eşleme dışında (sunucu rolüyle bile) değiştirilemez — ret M2010 İhtiyaç miktarı değiştirilemez (yalnız satış kaleminin yeniden eşlenmesiyle) — kayıt yapılmadı
 GEÇTİ S5-9f eşlemeli / sevkli satış kalemi silinemez — ret 42501 permission denied for table siparis_kalemleri
 GEÇTİ S5-10a aynı istek iki kez gelirse tek irsaliye yazılır, ikinci yanıt aynı — kabul · kabul · SEV 4→5
-GEÇTİ S5-10b aynı istek kimliği farklı yükle reddedilir — ret M2013 Aynı istek kimliği farklı içerikle geldi (a5-tek-23074-39) — kayıt yapılmadı
+GEÇTİ S5-10b aynı istek kimliği farklı yükle reddedilir — ret M2013 Aynı istek kimliği farklı içerikle geldi (a5-tek-16000-39) — kayıt yapılmadı
 GEÇTİ S5-10c eşzamanlı iki sevk aynı kalemi bekleyerek sırayla görür: ilki kabul, ikincisi fazla sevk reddi (kalan 4) — ikinci bekledi true · ikinci ret M2521 Kalem «SS-1 / Sınama Ayakkabı» (kalem sk-2): sevk (8 ana) kalanı (4) aşıyor — fazla sevk yapılmaz (sipariş 24 ana, sevk edilen 20); fazlası için kalem miktarını artırın · ana 24 · ayrılan 0 · sevk 20 · kalan 4 · faturalanan 0 · faturalanabilir 20
 GEÇTİ S5-11a yalnız görüntüleme izni olan sevk edemez — ret 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde sevk)
 GEÇTİ S5-11b ayırma izni sevk izni yerine geçmez — ret 42501 Bu işlem için yetkiniz yok (gereken: stok modüllerinden birinde sevk)
@@ -70,7 +70,7 @@ GEÇTİ S5-14b ayrılmış malı olan sipariş iptal edilemez (M2528) — sipari
 GEÇTİ S5-14b2 doğrudan durum güncellemesi de M2528'e takılır — ret M2528
 GEÇTİ S5-14c ÇÖZ sonrası iptal geçer: durum İptal, ihtiyaç kapalı, ayrılan 0, sevk satırı 1 (faturalanabilir 2) — kabul · kabul · {"durum":"İptal","kalem":1,"sevk":1,"ayrilan":"0","acik_ihtiyac":0} · {"n":1,"fb":"2"}
 GEÇTİ S5-14d iptal edilmiş siparişte ihtiyaç / eşleme / sevk reddedilir (M2520) — ret M2520 Kalem «SS-3 / Sınama Ayakkabı» (kalem sk-5): sipar | ret M2520 Kalem «SS-3 / Sınama Ayakkabı» (kalem sk-5): sipar | ret M2520 Sipariş SS-3 iptal edilmiş — sevk yapılamaz
-GEÇTİ S5-14e ayrılmıştan düşen sevk, iptal edilmiş siparişte geri alınamaz (M2529) — ret M2529 Sevk SEV-261217000015 geri alınamaz: siparişi iptal edilmiş ve sevkin bir kısmı ayrılmış maldan düşmüştü — geri alma iptal edilmiş siparişe yeniden ay
+GEÇTİ S5-14e ayrılmıştan düşen sevk, iptal edilmiş siparişte geri alınamaz (M2529) — ret M2529 Sevk SEV-261218000015 geri alınamaz: siparişi iptal edilmiş ve sevkin bir kısmı ayrılmış maldan düşmüştü — geri alma iptal edilmiş siparişe yeniden ay
 GEÇTİ S5-14f ayırmasız sipariş iptal edilir — kabul
 GEÇTİ S5-13a sevk izni olan kullanıcı sevk listesi ve satırlarını okur (görünümler oturumla çalışır) — {"stk2_sevk_v":7,"stk2_sevk_satir_v":9,"stk2_satis_kalem_v":7,"stk2_sevk":7,"stk2_sevk_satir":9,"stk2_ihtiyac_v":4}
 GEÇTİ S5-13b stok görüntüleme izni olan kullanıcı okur — {"stk2_sevk_v":7,"stk2_sevk_satir_v":9,"stk2_satis_kalem_v":7,"stk2_sevk":7,"stk2_sevk_satir":9,"stk2_ihtiyac_v":4}

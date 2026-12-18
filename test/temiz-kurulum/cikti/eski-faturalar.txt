@@ -1,5 +1,5 @@
-# E-7 / 5-K1 açığı: eski_faturalar uygulama rollerine yazmaya kapalı — uygulama sürümü 1.744.948; zincir stok-v2/temiz-kurulum/kur.sh (§4f)
-# taban: taze kurulum (kur.sh)
+# E-7 / 5-K1 açığı: eski_faturalar uygulama rollerine yazmaya kapalı — uygulama sürümü 1.744.959; zincir stok-v2/temiz-kurulum/kur.sh (§4f)
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ H-1 authenticated / anon: INSERT · UPDATE · DELETE · TRUNCATE yok; authenticated SELECT var; sahip (postgres) tam — authenticated: SELECT · postgres: DELETE,INSERT,SELECT,TRUNCATE,UPDATE
 GEÇTİ H-2 tablo / politika / tetikleyiciler / satır güvenliği yerinde (kapatma yalnız hak değiştirdi) — politika 1 · rls true · tetikleyiciler arsiv_goruntu,arsiv_silinen,degisiklik_izle,stk_istemci_koru
 BİLGİ öteki eski_* arşiv tabloları (kapsam dışı — karar yok, dokunulmadı): oturumlu yazma hakkı açık 10: eski_cari_hareketleri, eski_fis_defteri, eski_gorevler, eski_koliler, eski_mesajlar, eski_modeller, eski_muhasebe, eski_stok_hareketleri, eski_teklifler, eski_varyantlar

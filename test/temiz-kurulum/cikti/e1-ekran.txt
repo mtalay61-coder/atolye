@@ -1,6 +1,6 @@
-# E-1 ekran sınaması — uygulama sürümü 1.744.942; ekran src/159-stk2-fatura2-duzeltme.jsx (+ 159-stk2-fatura.jsx listesi); sunucu M9; taban: birleşik temiz kurulum (kur.sh)
+# E-1 ekran sınaması — uygulama sürümü 1.744.959; ekran src/159-stk2-fatura2-duzeltme.jsx (+ 159-stk2-fatura.jsx listesi); sunucu M9; taban: birleşik temiz kurulum (kur.sh)
 # Not: uygulama içi mali belge — resmî e-fatura / e-arşiv iade-iptal entegrasyonu değildir.
-# taban: taze kurulum (kur.sh)
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ H-0 hazırlık: 3 kullanıcı, ürün + varyant, 2 depo, giriş 100, cari, sipariş, kalem 40×250 (%10), sevk 20, KESİN satış faturası 20 çift = 5.500 ₺ — SF-2026-000001 kesin 5500 
 GEÇTİ H-1 başlangıç: cari bakiye 5.500 ₺ (sunucu cari_bakiye_oku), mamul depo 80, iade depo 0 — 5500 · 80 / 0
 GEÇTİ E-1 liste: kesin faturada «Düzelt / iade» düğmesi; kesin notu «ayrı belgeyle»; panel açılır, net satırı 1: 20 çift, net matrah 5.000 ₺; sınır notu (resmî e-fatura değil) görünür — Kesin: değiştirilemez / iptal edilemez — düzeltme ve iade ayrı belgeyle. · 1:20:5000 · 1 Sınama Ayakkabı 20 20 250 TRY 5.000,00 TRY 500,00 TRY 0 / 20 miktar (iade / eksik) yeni birim fiyat (indirim)
@@ -8,19 +8,19 @@ GEÇTİ E-2 kısmi önizleme: cari kaydı Alacak, belge tarihi 2026-12-15, cari 
 GEÇTİ E-3 hazırla: SD- düzeltme BEKLEYEN (belge tarihi 2026-12-15, gerekçe, hazırlayan izi); cari / stok yazılmadı; listede «bekleyen» — SD-2026-000001 bekleyen 2026-12-15 · SD-2026-000001:bekleyen · Düzeltme SD-2026-000001 hazırlandı: ONAY BEKLİYOR — cariye ve stoğa henüz yazılmadı.
 GEÇTİ E-4 onay: düzeltme onaylandı (onaylayan izi); TEK ters cari satırı Alacak 1.375 ₺, tarihi belge tarihi; ekranda net 15 çift / 3.750 ₺; bakiye 4.125 ₺ (sunucu) — kesin · Alacak 1375 2026-12-15 · 1:15:3750 · 4125 · Düzeltme SD-2026-000001 kesinleşti — cariye Alacak yazıldı.
 GEÇTİ E-5 kaynak fatura, satırları ve ilk cari kaydı DEĞİŞMEDİ (md5)
-GEÇTİ E-6 ayrı fiziksel iade: 3 çift GİRİŞ fişi iade deposuna (iade depo 0 → 3); cari satırı eklenmedi, bakiye 4.125 kaldı; ekranda iade satırı ve fiş no — GIR-261216000003 GIR · iade depo 3 · Satır 1: 3 · GIR-261216000003 (GIR) · ayrı iade · yazan satisiade@atolye.local · Fiziksel iade yazıldı: GIR-261216000003 (giriş); cari değişmedi.
+GEÇTİ E-6 ayrı fiziksel iade: 3 çift GİRİŞ fişi iade deposuna (iade depo 0 → 3); cari satırı eklenmedi, bakiye 4.125 kaldı; ekranda iade satırı ve fiş no — GIR-261218000003 GIR · iade depo 3 · Satır 1: 3 · GIR-261218000003 (GIR) · ayrı iade · yazan gizli · Fiziksel iade yazıldı: GIR-261218000003 (giriş); cari değişmedi.
 GEÇTİ E-7 tam önizleme: kalan net sıfırlanır işareti; bakiye 4.125 → 0 (önceki kesin düzeltme hesaba katıldı, aynı 5 çift iki kez ters yazılmadı) — 4125→0 true
 GEÇTİ E-8 bekleyen tam düzeltmenin iptali: durum iptal (neden + iptal eden izi), cari yazılmadı; net 15 aynı — SD-2026-000002 bekleyen→iptal · 1:15:3750 · Bekleyen düzeltme SD-2026-000002 iptal edildi (cari / stok yazılmamıştı).
 GEÇTİ E-9 tam düzeltme onayı: 4.125 ₺ Alacak (kalan net); net 0, panel «düzeltilecek net kalmadı»; cari bakiye 0; iki onaylı düzeltmenin toplamı = kaynak 5.500 — SD-2026-000003 kesin tam 4125 · 1:0:0 netYok=true · bakiye 0
 GEÇTİ E-10 iade sınırı ekranda: düzeltme miktarı yeniden faturalanabilir yapmadı (faturalanabilir 0); iade edilebilir 17 (20 − 3) — mali düzeltme iade hakkını tüketmez — faturalanabilir 0 · iade edilebilir 17
 GEÇTİ E-11 sayfa hatası yok (SatisIade)
 GEÇTİ X-0 ek fikstür: USD satış faturası 4 × 10 $ + %20 = 48 $ (kur 32,5) KESİN; alış faturası 20 × 100 + %20 = 2.400 ₺ hazırlayan AlisHaz, onaylayan AlisOnay → KESİN —  AF-2026-000001:kesin:TRY:2400:1 SF-2026-000002:kesin:USD:48:32.5   
-GEÇTİ E-15 döviz önizlemesi ekranda: para birimi USD, kaynak kuru 32,5 gösterilir; bakiye etkisi USD bakışında 48 → 36 (1 × 10 + %20 = 12 $; TRY'ye çevrilmez) — 48→36 · Düzeltme önizlemesi (sunucu hesabı; kaynak faturanın sabit fiyat / KDV / kur değerleri) Kaynak SF-2026-000002 · belge tarihi 2026-12-17 · para birimi USD · kur 32,5 (kaynak) · cari kaydı Alacak KAYNAK SATIR TÜR MİKTAR (A
+GEÇTİ E-15 döviz önizlemesi ekranda: para birimi USD, kaynak kuru 32,5 gösterilir; bakiye etkisi USD bakışında 48 → 36 (1 × 10 + %20 = 12 $; TRY'ye çevrilmez) — 48→36 · Düzeltme önizlemesi (sunucu hesabı; kaynak faturanın sabit fiyat / KDV / kur değerleri) Kaynak SF-2026-000002 · belge tarihi 2026-12-18 · para birimi USD · kur 32,5 (kaynak) · cari kaydı Alacak KAYNAK SATIR TÜR MİKTAR (A
 GEÇTİ E-16 döviz düzeltmesi ekrandan kesinleşti: USD, kur 32,5 (kaynak), 12 $ (TRY karşılığı 390); TEK cari satırı Alacak 12 USD; ekranda net 3 çift / 30 $ — SD-2026-000004 kesin USD 32.5 12 / TRY 390 · cari Alacak 12 USD · 1:3:30
 GEÇTİ E-17 sayfa hatası yok (SatisIade, döviz)
 GEÇTİ E-18 alış düzeltmesi ekrandan hazırlandı (AlisHaz, yalnız fatura.alis): cari kaydı Borç, bakiye −2.400 → −1.920 (4 × 100 + %20 = 480); AD- BEKLEYEN; onay düğmesi YOK; cari yazılmadı — Borç -2400→-1920 · AD-2026-000001 bekleyen · onay düğmesi 0
 GEÇTİ E-19 sayfa hatası yok (AlisHaz)
-GEÇTİ E-20 alış düzeltmesi ekrandan onaylandı (AlisOnay, yalnız fatura.alis_onay; hazırlama formu yok): KESİN, hazırlayan ≠ onaylayan izi; TEK cari satırı Borç 480 ₺; ekranda net 16 çift / 1.600 ₺ — hazırla 0 · kesin · alishaz@atolye.local → alisonay@atolye.local · cari Borç 480 · 1:16:1600 · AD-2026-000001 · kısmi · kesin · belge tarihi 2026-12-17 · cari Borç · toplam 480,00 TRY gerekçe: 4 çift kusurlu — tedarikçi bedeli düşecek · hazırlayan alishaz
+GEÇTİ E-20 alış düzeltmesi ekrandan onaylandı (AlisOnay, yalnız fatura.alis_onay; hazırlama formu yok): KESİN, hazırlayan ≠ onaylayan izi; TEK cari satırı Borç 480 ₺; ekranda net 16 çift / 1.600 ₺ — hazırla 0 · kesin · alishaz@atolye.local → alisonay@atolye.local · cari Borç 480 · 1:16:1600 · AD-2026-000001 · kısmi · kesin · belge tarihi 2026-12-18 · cari Borç · toplam 480,00 TRY gerekçe: 4 çift kusurlu — tedarikçi bedeli düşecek · hazırlayan gizli K
 GEÇTİ E-21 sayfa hatası yok (AlisOnay)
 GEÇTİ E-12 fiyat görme izni olmayan faturacı: panel açılır, net miktar görünür, net matrah «gizli» (0 değil) — 1:0:gizli · 1 Sınama Ayakkabı 20 0 gizli gizli gizli 3 / 17
 GEÇTİ E-13 sayfa hatası yok (FatFiyatsiz)

@@ -1,5 +1,5 @@
-# M10 D1 sipariş → üretim akışı — uygulama sürümü 1.744.952; zincir stok-v2/temiz-kurulum/kur.sh
-# taban: taze kurulum (kur.sh)
+# M10 D1 sipariş → üretim akışı — uygulama sürümü 1.744.959; zincir stok-v2/temiz-kurulum/kur.sh
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ H-0 hazırlık: 7 dar kullanıcı, mamul + hammadde, üç depo, satış siparişi SS-1 (8 kalem), deri 100 m, Depo İki'de mamul 8, onaylı reçete
 GEÇTİ P-1 D1 planlama kabul: emir 10 açıldı, rezervasyon bağı BOŞ (M2130 yok), köken satırı (ur-1 ← sk-1, 10, sahibi planlayan), kalem bağı gerçek numarayla, eski rezervasyon defterine satır YOK — kabul · emir {"siparis_no":"1","rez":null,"adet":"10","asama":"Planlandı"} · köken {"uretim_id":"ur-1","siparis_id":"ss-1","m":"10","kullanici":"00000000-0000-4000-8000-846a7ffa0fc1"} · kalem bağı {"tip":"Üretim","referansNo":"1"}
 GEÇTİ P-2 aynı istek + aynı gövde (yeniden deneme): ilk sonuç döner (zatenVar), ikinci emir / köken YOK — kabul · {"ur":1,"kk":1,"rez":0,"als":0,"kal":8,"fis":2,"ist":2,"tah":0}
@@ -41,7 +41,7 @@ GEÇTİ B-11 seçim YAPILMADAN teslim 2 (yalnız teslim yetkisi yeter): mal SERB
 GEÇTİ B-12 açık ihtiyaçtan (1) fazla ayırma (2) → M2613; fazlası serbestte kalmalı — teslim de YAZILMADI — ret M2613 M2613: Ayrılmak istenen (2) siparişin açık ihtiyacını (1) aşıyor — fazlası serbest stokta kalmalı; başka kaleme aktarılmaz. Teslim de yazılmadı
 GEÇTİ B-13 son teslim 2, yalnız açık 1 ayrıldı: mamul 10, ayrılmış 7; FAZLA ÜRETİM (1 + önceki 2 = 3) serbest stokta; sk-1 10/10/0 — kabul · {"mamul":"10","ayrDM":"7","ayrTop":"15","ihS":"10/10/0","mam":"3","tesIst":"3"}
 GEÇTİ B-14 ÇİFT SAYIM YOK: sk-1 ihtiyacına ayrılan toplam = 10 = ihtiyaç (köken 10 ayrıca sayılmadı); başka kaleme ayırma yok — {"tah":"10","baska":0,"koken":"10"}
-GEÇTİ Z-1 ayırma dururken B-7 teslimi geri alınamaz (ayrılmış mal stoktan düşerdi) — ret, durum aynı — ret M2250 Üretim işlemi (teslim_al uis-bacfe9be5bdb496ab45a143c2f1cac56; fişler: TUK-261217000011, MAM-261217000012) geri alınamaz — engelleyen belgeler: bağlı fişlerle Mamul Depo deposuna giren vry-3e47a5e543364711bbcd379b664c88e8 sonra kullanıldı: 
+GEÇTİ Z-1 ayırma dururken B-7 teslimi geri alınamaz (ayrılmış mal stoktan düşerdi) — ret, durum aynı — ret M2250 Üretim işlemi (teslim_al uis-4de97bdee4d8480f90fb2f71615bce65; fişler: TUK-261218000011, MAM-261218000012) geri alınamaz — engelleyen belgeler: bağlı fişlerle Mamul Depo deposuna giren vry-b97af267400444ed9a55a19bac8a795e sonra kullanıldı: 
 GEÇTİ Z-2 önce B-7'nin ayırması (AYR 6) geri alındı: ayrılmış 1, sk-1 10/4/6 — kabul · {"mamul":"10","ayrDM":"1","ayrTop":"9","ihS":"10/4/6","mam":"3","tesIst":"3"}
 GEÇTİ Z-3 sonra B-7 teslimi geri alındı: mamul 4, ayrılmış 1 (B-13'ün ayırması duruyor) — kabul · {"mamul":"4","ayrDM":"1","ayrTop":"9","ihS":"10/4/6","mam":"2","tesIst":"3"}
 GEÇTİ R-1 başlamamış emrin planı geri alındı: köken iptal, emir silindi (silinen arşivinde), sk-k bağı temiz, bölünen sk-k2 duruyor — kabul · {"m":"20","planlama":null,"beden":"40","f":"250"}

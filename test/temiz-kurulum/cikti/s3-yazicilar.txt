@@ -1,5 +1,5 @@
-# E-7 / 5-K1 mali yazıcı sınıfı ve yol denetimi — uygulama sürümü 1.744.958; zincir stok-v2/temiz-kurulum/kur.sh
-# taban: taze kurulum (kur.sh)
+# E-7 / 5-K1 mali yazıcı sınıfı ve yol denetimi — uygulama sürümü 1.744.959; zincir stok-v2/temiz-kurulum/kur.sh
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ K-1 mali tabloya yazan ya da yazanı (geçişli) çağıran 41 işlevin hepsi sınıflı; sınıfsız yeni yazıcı yok, listede olup katalogda olmayan yok — yeni: — · eksik: —
 GEÇTİ K-2 16 iç yazıcı (gövde / göç / fatura içi / tetikleyici) oturumlu ve anon kullanıcıya KAPALI; 24 açık uç yalnız oturumlu kullanıcıya açık — iç açık: — · açık uç sorunlu: —
 GEÇTİ K-3 sahte eşleşme (adları düzenli ifadede geçen bağlam denetimi) gövdesinde yazma yok — iz__kendi_izli_baglam:yazmaz
@@ -16,7 +16,7 @@ GEÇTİ B-3 aynı istekle tekrar: ikinci fiş / cari satırı yok (zatenVar) —
 GEÇTİ B-4 fis_kes para ailesi kasalı ödeme: KABUL — cari + kasa satırı aynı fişte (kasa satırı fişe bağlı) — kabul · kasa fişli true
 GEÇTİ B-5 fis_kes_rez rezervasyonsuz para fişi: fis_kes ile AYNI — KABUL, tek fiş + tek cari — kabul · {"car":2,"kas":1,"sf":2,"har":1,"fat":0,"bag":0} → {"car":3,"kas":1,"sf":3,"har":1,"fat":0,"bag":0}
 GEÇTİ B-6 yetkisiz kullanıcı para fişi kesemez (yetki; bu ret kuralın kanıtı SAYILMAZ, yalnız sınır) — ret 42501 Bu işlem için yetkiniz yok: bu işlem (gereken: cari, fişler, muhasebe, sipariş, üretim, stok, tanımlar modüllerinden birinde kaydetme)
-GEÇTİ B-7 kas_yaz fişsiz kasa hareketi: yetkili kullanıcıda da durur (fiş defteri kuralı — fişsiz hareket olmaz; D1 kuralı değil), satır yok — ret KR009 Hareket yalnız fiş kesilerek yazılır (kas_hareket kh-s3-k-6023-6) — eski yazma yolu kapalı
+GEÇTİ B-7 kas_yaz fişsiz kasa hareketi: yetkili kullanıcıda da durur (fiş defteri kuralı — fişsiz hareket olmaz; D1 kuralı değil), satır yok — ret KR009 Hareket yalnız fiş kesilerek yazılır (kas_hareket kh-s3-k-16113-6) — eski yazma yolu kapalı
 GEÇTİ E-0 eski yol retleri YETKİLİ kullanıcıyla ölçülür (muhasebe kullanıcısı stok kaydetme yetkisini geçiyor) — kabul
 GEÇTİ E-1 fis_kes stok ailesi: M2003 (kural, yetki değil); hiçbir satır yok — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı
 GEÇTİ E-2 eski birlikte grup (stok + mal taşıyan cari + bağlı ödeme fişi): ret M2003 / M2080; BAĞLI PARA FİŞİ DE yazılmaz (atomik) — ret M2003 Eski stok yolu kapalı: açık dönem D1 (yeni model). stk_fis tablosuna eski yoldan stok yazılamaz — kayıt yapılmadı · {"car":3,"kas":1,"sf":3,"har":1,"fat":0,"bag":0} → {"car":3,"kas":1,"sf":3,"har":1,"fat":0,"bag":0}

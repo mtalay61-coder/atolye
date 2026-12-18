@@ -1,4 +1,4 @@
-# K21 — B-1b ekran ölçümü (alış fiyatı yok/0/pozitif, çok kalemli planlama, paket yok, ağ / yanıt kaybı, liste ve yazdırma); uygulama 1.744.953; taban taze kur.sh
+# K21 — B-1b ekran ölçümü (alış fiyatı yok/0/pozitif, çok kalemli planlama, paket yok, ağ / yanıt kaybı, liste ve yazdırma); uygulama 1.744.959; taban taze kur.sh
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H ürün alış fiyatları sunucuda: yok=NULL, sif=0, poz=25.5] "u-ham=5,u-mix=12,u-poz=25.5,u-sif=0,u-yok=null"
   · [H varyant sayısı] 10
@@ -14,15 +14,15 @@
 
 ■ L · Alış Siparişi listesi (330): fiyatı eksik alış 'fiyat eksik', 0 ve 25,5 rakam
   · [L listedeki satırlar / sekmeler] {"satir":["SS-A(gizli)","SS-B(gizli)","SS-C(gizli)","SS-D(gizli)","SS-E(gizli)","ALS-1003","ALS-1002","ALS-1001"],"dugme":["Tümü (3)"],"pencere":0}
-  · [L satırlar (eksik / 0 / 25,5)] ["K21 Tedarikçi ALS-1001 1 not 17.12.2026 18:04 Satış: SS-A Rezerve: SS-A 1 kalem · 10 adet Teslim: — Bekliyor fiyat eksik","K21 Tedarikçi ALS-1002 1 not 17.12.2026 18:04 Satış: SS-A Rezerve: SS-A 1 kalem · 5 adet Teslim: — Bekliyor 0 ₺","K21 Tedarikçi ALS-1003 1 not 17.12.2026 18:04 Satış: SS-A Rezerve: SS-A 1 kalem · 12 adet Teslim: — Bekliyor 306 ₺"]
+  · [L satırlar (eksik / 0 / 25,5)] ["K21 Tedarikçi ALS-1001 1 not 18.12.2026 08:30 Satış: SS-A Rezerve: SS-A 1 kalem · 10 adet Teslim: — Bekliyor fiyat eksik","K21 Tedarikçi ALS-1002 1 not 18.12.2026 08:30 Satış: SS-A Rezerve: SS-A 1 kalem · 5 adet Teslim: — Bekliyor 0 ₺","K21 Tedarikçi ALS-1003 1 not 18.12.2026 08:30 Satış: SS-A Rezerve: SS-A 1 kalem · 12 adet Teslim: — Bekliyor 306 ₺"]
   ✓ [L fiyatı eksik alış satırı: 'fiyat eksik', 0,00 yok, NaN yok] [true,false,false]
   ✓ [L açık 0 alış satırı: 'fiyat eksik' YOK, '0 ₺' (gerçek sıfır)] [false,true]
   ✓ [L 25,5 alış satırı: 12 × 25,5 = '306 ₺', 'fiyat eksik' yok] [true,false]
 
 ■ Y · Yazdırma (075): fiyatı eksik alışın çıktısı
-  · [Y eksik fiyatlı çıktı (ilk 400)] "ALIŞ SİPARİŞİ ALS-1001 Tarih: 2026-12-17 Tedarikçi K21 Tedarikçi K21 Fiyatsız Renk 40 Adet Birim Tutar Siyah 10 10 Çift fiyat eksik fiyat eksik Genel toplam 10 Çift fiyat eksik Not: Kaynak: SS-A Atölye ERP · 17.12.2026"
+  · [Y eksik fiyatlı çıktı (ilk 400)] "ALIŞ SİPARİŞİ ALS-1001 Tarih: 2026-12-18 Tedarikçi K21 Tedarikçi K21 Fiyatsız Renk 40 Adet Birim Tutar Siyah 10 10 Çift fiyat eksik fiyat eksik Genel toplam 10 Çift fiyat eksik Not: Kaynak: SS-A Atölye ERP · 18.12.2026"
   ✓ [Y eksik fiyatlı alış çıktısı: 'fiyat eksik' var, NaN / undefined yok, 0,00 yok] [true,false,false]
-  · [Y 25,5'lik çıktı (ilk 400)] "ALIŞ SİPARİŞİ ALS-1003 Tarih: 2026-12-17 Tedarikçi K21 Tedarikçi K21 Fiyatlı Renk 40 41 Adet Birim Tutar Siyah 8 4 12 Çift 25,5 ₺ 306 ₺ Genel toplam 12 Çift 306 ₺ Not: Kaynak: SS-A Atölye ERP · 17.12.2026"
+  · [Y 25,5'lik çıktı (ilk 400)] "ALIŞ SİPARİŞİ ALS-1003 Tarih: 2026-12-18 Tedarikçi K21 Tedarikçi K21 Fiyatlı Renk 40 41 Adet Birim Tutar Siyah 8 4 12 Çift 25,5 ₺ 306 ₺ Genel toplam 12 Çift 306 ₺ Not: Kaynak: SS-A Atölye ERP · 18.12.2026"
   ✓ [Y 25,5'lik alış çıktısı: '25,5 ₺' ve '306 ₺' var, 'fiyat eksik' yok] [true,true,false]
 
 ■ B1 · SS-B (2 kalem, 2 ürün) toplu planlama — sunucuda satın alma paketi YOK

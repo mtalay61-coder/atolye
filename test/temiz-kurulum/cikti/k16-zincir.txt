@@ -1,5 +1,5 @@
 # K16 son zincirde — taban: taze kur.sh (107 adım) + tohum.sql + zincir-fikstur.sql (D0 açılış sayımı hariç)
-# K16 — sipariş kalem fiyatı, sunucu yolları; kip sonra; şablon tk_k16z; istemci 1.744.957
+# K16 — sipariş kalem fiyatı, sunucu yolları; kip sonra; şablon tk_k16z; istemci 1.744.959
 NOTICE:  relation "tanim_ad_gecmisi" already exists, skipping
 # açık dönem D1 (yeni model; P = M10 siparis_uretim_planla, T = eski teslim yolunun kapalı olduğu)
 # paket VAR (M7b2), bayrak AÇIK

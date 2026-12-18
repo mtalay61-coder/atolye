@@ -1,6 +1,6 @@
-# E-1 kapanış ölçümleri — uygulama sürümü 1.744.942; paket stok-v2/model2/M9-fatura-duzeltme.sql; zincir stok-v2/temiz-kurulum/kur.sh
+# E-1 kapanış ölçümleri — uygulama sürümü 1.744.959; paket stok-v2/model2/M9-fatura-duzeltme.sql; zincir stok-v2/temiz-kurulum/kur.sh
 # Not: uygulama içi mali belge — resmî e-fatura / e-arşiv iade-iptal entegrasyonu değildir.
-# taban: taze kurulum (kur.sh)
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ H-0 hazırlık: ürün, 3 depo, giriş 200 (mamul), 4 cari, 5 sipariş, 3 sevk, alış kabulü 20 çift KABUL deposuna; kaynak faturalar KESİN (Genel / Resmi / Muhasebe satış + Genel alış) — AF-2026-000001:kesin:Genel:2400 SF-2026-000001:kesin:Genel:5500 SF-2026-000002:kesin:Resmi:1200 SF-2026-000003:kesin:Muhasebe:1200    
 GEÇTİ K1-0 alış düzeltmesi (8 çift, birlikte iade, kabul deposundan) BEKLEYEN hazırlandı; kabul deposu 20 — kabul
 # K1-a hazırlık: ihtiyaç kabul · AYR 15 kabul · kabul deposu ayrılmış 15

@@ -1,4 +1,4 @@
-# K23 — dilim 6 işlem izi gerçek yazma yollarıyla; uygulama sürümü 1.744.948; zincir stok-v2/temiz-kurulum/kur.sh (M7b4 dahil)
+# K23 — dilim 6 işlem izi gerçek yazma yollarıyla; uygulama sürümü 1.744.959; zincir stok-v2/temiz-kurulum/kur.sh (M7b4 dahil)
 # Ölçü birimi: SUNUCU İŞLEMİ (bir REST isteği / bir RPC çağrısı = bir işlem). İstemcinin bir ekran işlemini birden çok isteğe bölmesi
 # istek başına ayrı iz satırı üretir (sınır; aşağıda S-1).
 # taban: taze kurulum (kur.sh)

@@ -2,7 +2,7 @@ GEÇTİ A-1 zincirin son hâli A6 gövdeleriyle aynı — koruma 35c2916e7cc40fa
 GEÇTİ A6 zincir üstüne hatasız kuruldu — A6 DÜZELTMESİ TAMAM
 GEÇTİ A-2 iki işlev: yorum / satır sonu dışında fark yok (yetki 0, koruma 0 satır; ham farkta yalnız yorum: yetki 3, koruma 0 satır); güvenlik tanımı / search_path / oynaklık / sahip / haklar aynı
   zincir: tanimlar_kullanici_koruma() norm 35c2916e7cc40fa07b98a87864f0436f secdef true cfg search_path=public vol v sahip postgres hak {postgres=X/postgres};yetki_var_mi(text[],text) norm 148fc08c0e06e554b0f81478f8e26931 secdef true cfg search_path=public vol s sahip postgres hak {postgres=X/postgres,service_role=X/postgres};
-GEÇTİ A-2 tetikleyiciler aynı — d62bc1291ce8ed707fb8a6e5a6fd2b86 / d62bc1291ce8ed707fb8a6e5a6fd2b86
-GEÇTİ A-3 öteki public işlevler (tanım + haklar) aynı — d1db80f5dcef64a0837c5da69a96f1ef / d1db80f5dcef64a0837c5da69a96f1ef
+GEÇTİ A-2 tetikleyiciler aynı — 5bb5a7fa393629cef524594426fd2f4d / 5bb5a7fa393629cef524594426fd2f4d
+GEÇTİ A-3 öteki public işlevler (tanım + haklar) aynı — 8d4101da3fd1166843c211738ddfa28c / 8d4101da3fd1166843c211738ddfa28c
 Kaynak (zincirin son yazanı): tanimlar_kullanici_koruma ← stok-v2/editor/15-duzeltme.sql; yetki_var_mi ← rls-yazma.sql (kur.sh, 12-uretim-sil-kur'dan sonra).
 # SONUÇ: 5 geçti, 0 kaldı

@@ -1,4 +1,4 @@
-# satinalma_planla hedefli ölçüm (M7b2b); uygulama 1.744.951; taban taze kur.sh
+# satinalma_planla hedefli ölçüm (M7b2b); uygulama 1.744.959; taban taze kur.sh
   ✓ [H hazırlık (uygulama yolları, Yönetici oturumu)] []
   ✓ [H 'siparis' mali gizlilik bayrağı açık] "t"
   ✓ [H sk-f karşılanan 2 (düzenek)] 2
@@ -7,8 +7,8 @@
   ✓ [1 sonuç] "ok"
   ✓ [1 numara (ALS-1003 var → en büyük + 1)] "ALS-1004"
   ✓ [1 yanıtta fiyat / tutar yok] false
-  ✓ [1 kaynak: miktar 4, bağ Satınalma + numara, fiyat / pb / ek / ambalaj aynen] [4,{"tip":"Satınalma","referansNo":"ALS-1004"},71717.17,"USD",{"stk2":{"birim_id":"brm-97e3a4120541455eb9ba020594857a29","varyant_id":"vry-445fd8c54b5e440bbf029a5f1deacdcb"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift"]
-  ✓ [1 kalan parça: miktar 6, bağ yok, karşılanan 0, fiyat / pb / ek / birim KAYNAKTAN, sıra yükten] [6,null,0,71717.17,"USD",{"stk2":{"birim_id":"brm-97e3a4120541455eb9ba020594857a29","varyant_id":"vry-445fd8c54b5e440bbf029a5f1deacdcb"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift","ss-1",99]
+  ✓ [1 kaynak: miktar 4, bağ Satınalma + numara, fiyat / pb / ek / ambalaj aynen] [4,{"tip":"Satınalma","referansNo":"ALS-1004"},71717.17,"USD",{"stk2":{"birim_id":"brm-d80aab901dfb44cd960ecd90dd8039e6","varyant_id":"vry-0ceefc4a879b4d2582cf0da6500f5758"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift"]
+  ✓ [1 kalan parça: miktar 6, bağ yok, karşılanan 0, fiyat / pb / ek / birim KAYNAKTAN, sıra yükten] [6,null,0,71717.17,"USD",{"stk2":{"birim_id":"brm-d80aab901dfb44cd960ecd90dd8039e6","varyant_id":"vry-0ceefc4a879b4d2582cf0da6500f5758"},"olcuId":"b-40","renkId":"r-siyah","kalemNotu":"not-a"},"Çift","ss-1",99]
   ✓ [1 kalan parça ambalajı kaynaktan] "{\"koli\": 12}"
   ✓ [1 alış kalemi: 40 × 4, fiyat NULL (satış fiyatı türetilmedi), pb TRY, ek yalnız tanım kimlikleri, bağ yok, sıra 0] [4,null,"TRY",{"olcuId":"b-40","renkId":"r-siyah"},null,0,"als-1"]
   ✓ [1 alış kalemi ambalajı yok] "null"
@@ -25,7 +25,7 @@
   ✓ [2c aynı istek, başka kullanıcının yetkisiz denemesi (kayıtlı sonuç dönmez) — bütünlük (hiçbir satır değişmedi)] true
 ## 3. Tam planlama — Yönetici, alış fiyatıyla
   ✓ [3 sonuç + numara] ["ok","ALS-1005"]
-  ✓ [3 kaynak bölünmedi: miktar 10, bağ, fiyat / ek aynen] [10,{"tip":"Satınalma","referansNo":"ALS-1005"},72727.27,{"stk2":{"birim_id":"brm-97e3a4120541455eb9ba020594857a29","varyant_id":"vry-3ea261c4fcb043e89c44caa8641cd2e9"},"olcuId":"b-41","renkId":"r-siyah"}]
+  ✓ [3 kaynak bölünmedi: miktar 10, bağ, fiyat / ek aynen] [10,{"tip":"Satınalma","referansNo":"ALS-1005"},72727.27,{"stk2":{"birim_id":"brm-d80aab901dfb44cd960ecd90dd8039e6","varyant_id":"vry-07a5ce0a4d284bf1a8fa6c8faff61280"},"olcuId":"b-41","renkId":"r-siyah"}]
   ✓ [3 ss-1 kalem sayısı (9 tohum + 1 bölme; bölme yok → +0)] "10"
   ✓ [3 alış kalemi fiyatı = gönderilen alış fiyatı] 61616.16
 ## 4. Kullanıcı yetkileri

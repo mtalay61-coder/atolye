@@ -3,6 +3,10 @@
 -- (+ 174'ün KR137 / KR144 / KR145 kodları köken bağı için aynı anlamla). Ölçüm: test/temiz-kurulum/siparis-uretim.js.
 -- Önkoşul: 174 plan kaydı, M3 (Teslim Al), M5 (satış ihtiyacı), M7b2b (satinalma_planla + pln_istek.kullanici) kurulu. Geri alma:
 -- M10-siparis-uretim-geri-al.sql. Dosya tek işlem; tekrar çalıştırılabilir (create or replace / if not exists).
+-- 959 (son aday, a5-geri-al G-3): işlev hakları `service_role`'den de AÇIKÇA geri alınır. İlk zincir kurulumunda (16-varsayilan-yetki-kapat
+-- ÖNCESİ) bu işlevlerde service_role hakkı zaten yoktu; geri alma + yeniden kurulumda 16'nın varsayılanı (authenticated + service_role)
+-- 9 işleve `service_role ALL` bırakıyor, şema ilk kurulumla birebir olmuyordu. Sonuç artık kurulum anındaki varsayılan haklara bağlı değil
+-- (ilk kurulumun sonucu değişmez; güvenlik etkisi yoktu — service_role zaten tam yetkili sunucu rolü).
 --
 -- NEDEN (B-1c, 17 Aralık ölçümü — M2130): D1'de siparişten üretim açan desteklenen yol YOKTU. 174 `uretim_planla` emri siparişe
 -- `uretim.rezervasyon_siparis_id` ile bağlar ve `stok_rezervasyonlari`na yazar; ikisi de D1'de kapalı (stk2_a2_uretim_rez_koru M2130,
@@ -79,7 +83,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
   select auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') = 'service_role'
       or coalesce(public.yetki_var_mi(array['uretim'], 'goruntuleme'), false) or coalesce(public.yetki_var_mi(array['siparis'], 'goruntuleme'), false)
 $$;
-revoke all on function public.m10_okur() from public, anon;
+revoke all on function public.m10_okur() from public, anon, service_role;
 grant execute on function public.m10_okur() to authenticated;
 drop view if exists public.stk2_uretim_koken_v;
 create view public.stk2_uretim_koken_v with (security_barrier) as
@@ -134,7 +138,7 @@ begin
     end if;
   end loop;
 end $$;
-revoke all on function public.m10_kalem_acik_denetle(jsonb, jsonb, jsonb, text) from public, anon, authenticated;
+revoke all on function public.m10_kalem_acik_denetle(jsonb, jsonb, jsonb, text) from public, anon, authenticated, service_role;
 
 -- 4) PLANLAMA (174 `uretim_planla` gövdesinin kopyası; farklar işaretli). Döner: 174 sonucu + { koken: [...], satinalma: <satinalma_planla sonucu | null> }.
 -- p = { istek, siparisId, noTaban?, kalemOnce, kalemSatirlari, kalemKaynak?, uretim (rezervasyon_siparis_id BOŞ), satinalma? }
@@ -452,7 +456,7 @@ begin
   perform set_config('pln.plan_islem', '', true);
   return v_sonuc;
 end $$;
-revoke all on function public.siparis_uretim_planla(jsonb) from public, anon;
+revoke all on function public.siparis_uretim_planla(jsonb) from public, anon, service_role;
 grant execute on function public.siparis_uretim_planla(jsonb) to authenticated;
 
 -- 5) PLAN GERİ ALMA — p = { istek, uretimId }. Yalnız BAŞLAMAMIŞ emir (stk2_uretim satırı yok, iş verilmemiş). Köken iptal işaretlenir,
@@ -536,7 +540,7 @@ begin
   perform set_config('pln.plan_islem', '', true);
   return v_sonuc;
 end $$;
-revoke all on function public.siparis_uretim_plan_geri_al(jsonb) from public, anon;
+revoke all on function public.siparis_uretim_plan_geri_al(jsonb) from public, anon, service_role;
 grant execute on function public.siparis_uretim_plan_geri_al(jsonb) to authenticated;
 
 -- 6) KÖKEN KORUMALARI (174 KR137 / KR144 / KR145'in köken bağı karşılığı). 174'ün gövdeleri DEĞİŞMEDİ; ayrı tetikleyiciler.
@@ -578,8 +582,8 @@ create or replace function public.m10_uretim_ad(p_id text) returns text
 language sql stable security definer set search_path = public, pg_temp as $$
   select coalesce((select nullif(btrim(siparis_no), '') from public.uretim where id = p_id), p_id)
 $$;
-revoke all on function public.m10_koken_kalem_koru() from public, anon, authenticated;
-revoke all on function public.m10_uretim_ad(text) from public, anon, authenticated;
+revoke all on function public.m10_koken_kalem_koru() from public, anon, authenticated, service_role;
+revoke all on function public.m10_uretim_ad(text) from public, anon, authenticated, service_role;
 drop trigger if exists pln_koken_kalem_koru on public.siparis_kalemleri;
 create trigger pln_koken_kalem_koru before update or delete on public.siparis_kalemleri
   for each row execute function public.m10_koken_kalem_koru();
@@ -605,7 +609,7 @@ begin
   end if;
   return new;
 end $$;
-revoke all on function public.m10_koken_uretim_koru() from public, anon, authenticated;
+revoke all on function public.m10_koken_uretim_koru() from public, anon, authenticated, service_role;
 drop trigger if exists pln_koken_uretim_koru on public.uretim;
 create trigger pln_koken_uretim_koru before update or delete on public.uretim
   for each row execute function public.m10_koken_uretim_koru();
@@ -624,7 +628,7 @@ begin
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end $$;
-revoke all on function public.m10_koken_siparis_koru() from public, anon, authenticated;
+revoke all on function public.m10_koken_siparis_koru() from public, anon, authenticated, service_role;
 drop trigger if exists pln_koken_siparis_koru on public.siparisler;
 create trigger pln_koken_siparis_koru before update of durum or delete on public.siparisler
   for each row execute function public.m10_koken_siparis_koru();
@@ -741,7 +745,7 @@ begin
     'satirlar', jsonb_build_array(jsonb_build_object('ihtiyac_id', i.id, 'depo_id', v_depo, 'girilen_miktar', v_ayir -> 'miktar'))));
   return jsonb_build_object('zatenVar', false, 'teslim', v_t, 'ayir', v_a, 'ihtiyac_id', i.id);
 end $$;
-revoke all on function public.stk2_teslim_al_ayir(jsonb) from public, anon;
+revoke all on function public.stk2_teslim_al_ayir(jsonb) from public, anon, service_role;
 grant execute on function public.stk2_teslim_al_ayir(jsonb) to authenticated;
 
 commit;

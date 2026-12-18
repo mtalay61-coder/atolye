@@ -169,6 +169,8 @@ node birim-gunluk-yedek.js || HATA=1
 node birim-kurtarma-kopyasi.js || HATA=1
 node birim-cari-hareket-tutar.js || HATA=1
 node birim-cari-bakiye-gizli.js || HATA=1
+# 959 (son aday tam regresyonu): 955'te eklenen 7a birimi listeye girmemişti → aşağıdaki "listede olmayan birim" denetimi koşuyu düşürdü.
+node birim-7a-ucret.js || HATA=1
 for f in birim-*.js; do
   grep -q "^node $f " "$KOK/kosu.sh" || { echo "  birim $f ................. ATLANDI (kosu.sh listesinde yok)"; HATA=1; }
 done

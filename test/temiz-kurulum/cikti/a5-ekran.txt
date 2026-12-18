@@ -1,16 +1,16 @@
-# A5 ekran sınaması — uygulama sürümü 1.744.942; ekran src/159-stk2-sevk.jsx; taban: birleşik temiz kurulum (stok-v2/temiz-kurulum/kur.sh)
-# taban: taze kurulum (kur.sh)
+# A5 ekran sınaması — uygulama sürümü 1.744.959; ekran src/159-stk2-sevk.jsx; taban: birleşik temiz kurulum (stok-v2/temiz-kurulum/kur.sh)
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ H-0 hazırlık (Ali Yönetici + Sevkci fiyatsız, ürün + varyant, 2 depo, giriş B 50 / A 10, cari + şube, sipariş SS-1: kimlikli 30 + kimliksiz 5) — 12 adım
 GEÇTİ E-1 Sevkci (fiyat izni yok) 'Satış sevki' sekmesini görür
 GEÇTİ E-2 kalem durumları: kimlikli kalem 'kimlikli', kimliksiz 'yok' — kimlikli / yok
-GEÇTİ E-3 ayırma: panel yalnız bu kalemin ihtiyacını gösterir; B'ye 8 ayrıldı — panel 1 satır · {"ayr":"8","sevk":"0","kalan":"30","fatb":"0","esli":true} · Ayrıldı: fiş AYR-261216000002 (Mamul Depo 8).
-GEÇTİ E-4 kısmi sevk: irsaliye kesildi; ayrılmıştan düştü (ayrılan 3), sevk 5, kalan 25, faturalanabilir 5; B deposu 45; şube adı/adresi irsaliyede — Sevk kesinleşti: irsaliye SEV-261216000003 · 1 satır. Stok düştü; fatura bekliyor. · {"ayr":"3","sevk":"5","kalan":"25","fatb":"5","esli":true} · {"sube_ad":"Kadıköy şube","teslim_adres":"Şube 1 adresi","plaka":"34 ABC 01"}
+GEÇTİ E-3 ayırma: panel yalnız bu kalemin ihtiyacını gösterir; B'ye 8 ayrıldı — panel 1 satır · {"ayr":"8","sevk":"0","kalan":"30","fatb":"0","esli":true} · Ayrıldı: fiş AYR-261218000002 (Mamul Depo 8).
+GEÇTİ E-4 kısmi sevk: irsaliye kesildi; ayrılmıştan düştü (ayrılan 3), sevk 5, kalan 25, faturalanabilir 5; B deposu 45; şube adı/adresi irsaliyede — Sevk kesinleşti: irsaliye SEV-261218000003 · 1 satır. Stok düştü; fatura bekliyor. · {"ayr":"3","sevk":"5","kalan":"25","fatb":"5","esli":true} · {"sube_ad":"Kadıköy şube","teslim_adres":"Şube 1 adresi","plaka":"34 ABC 01"}
 GEÇTİ E-5 ekran sunucu sayılarını gösterir (ayrılan / sevk edilen / kalan / faturalanabilir) — 3 / 5 / 25 / 5
 GEÇTİ E-6 kimliksiz kalem doğrulamayla eşlendi (kaynak dogrulama) — {"ayr":"0","sevk":"0","kalan":"5","fatb":"0","esli":true} · Satış kalemi eşlendi: Sınama Ayakkabı → Siyah / 40 · 5 Çift (ana).
-GEÇTİ E-7 ikinci irsaliye iki kalem: sk-1 ayrılan 0 / sevk 8 / kalan 22; sk-3 sevk 2; A deposu 8 — Sevk kesinleşti: irsaliye SEV-261216000004 · 2 satır. Stok düştü; fatura bekliyor. · satır 2 · {"ayr":"0","sevk":"8","kalan":"22","fatb":"8","esli":true}
-GEÇTİ E-8 irsaliye çıktısı: başlık, numara, alıcı, şube, plaka, satır var; fiyat yok — SEVK İRSALİYESİ SEV-261216000003 16.12.2026 21:29:52 Alıcı Sınama Müşteri Şube: Kadıköy şube Şube 1 adresi Sipariş SS-1 Plaka: 34 ABC 01 Şoför: — Koli: — # Ürün Renk Ölçü Miktar Ana miktar Depo 1 Sınama Ayakkabı Siyah 40 5 Çift 5 Mamul Depo Teslim eden Teslim 
-GEÇTİ E-9 irsaliye bilgisi düzeltildi (plaka), satırlar aynı — İrsaliye SEV-261216000003 bilgisi düzeltildi (satırlar değişmedi).
-GEÇTİ E-10 geri alma: irsaliye 'geri alındı'; sk-1 ayrılan 3 / sevk 5 / kalan 25; sk-3 sevk 0; B 45, A 10 — İrsaliye SEV-261216000004 geri alındı: stok ve ayırma eski hâline döndü. · {"ayr":"3","sevk":"5","kalan":"25","fatb":"5","esli":true}
+GEÇTİ E-7 ikinci irsaliye iki kalem: sk-1 ayrılan 0 / sevk 8 / kalan 22; sk-3 sevk 2; A deposu 8 — Sevk kesinleşti: irsaliye SEV-261218000004 · 2 satır. Stok düştü; fatura bekliyor. · satır 2 · {"ayr":"0","sevk":"8","kalan":"22","fatb":"8","esli":true}
+GEÇTİ E-8 irsaliye çıktısı: başlık, numara, alıcı, şube, plaka, satır var; fiyat yok — SEVK İRSALİYESİ SEV-261218000003 18.12.2026 08:15:39 Alıcı Sınama Müşteri Şube: Kadıköy şube Şube 1 adresi Sipariş SS-1 Plaka: 34 ABC 01 Şoför: — Koli: — # Ürün Renk Ölçü Miktar Ana miktar Depo 1 Sınama Ayakkabı Siyah 40 5 Çift 5 Mamul Depo Teslim eden Teslim 
+GEÇTİ E-9 irsaliye bilgisi düzeltildi (plaka), satırlar aynı — İrsaliye SEV-261218000003 bilgisi düzeltildi (satırlar değişmedi).
+GEÇTİ E-10 geri alma: irsaliye 'geri alındı'; sk-1 ayrılan 3 / sevk 5 / kalan 25; sk-3 sevk 0; B 45, A 10 — İrsaliye SEV-261218000004 geri alındı: stok ve ayırma eski hâline döndü. · {"ayr":"3","sevk":"5","kalan":"25","fatb":"5","esli":true}
 GEÇTİ E-11 fiyat yok: sevk ekranında 987 geçmez; sevk sekmesinin sipariş / kalem / cari okumaları sütun seçer ve fiyat / tutar sütunu istemez — 205 istek
 GEÇTİ E-12 sayfa hatası yok (Sevkci oturumu)
 GEÇTİ E-13 ayrılmış malı olan sevkli sipariş: onay 'iptal' der (silme değil); sunucu M2528 ile durdurur; sipariş, kalemler, irsaliye, ayırma yerinde — onay iptal · {"durum":"Onaylandı","kalem":2,"irsaliye":1,"ihtiyac":1,"ayrilan":"3"} · iptal edilemedi — hiçbir değişiklik yapılmadı (Sipariş SS-1 iptal edilemez: kalemlerinde ayrılmış mal var («SS-1 / Sınama Ayakkabı» (kalem sk-1) 3) — önce ayırm

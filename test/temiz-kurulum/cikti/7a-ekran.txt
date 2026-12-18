@@ -1,5 +1,5 @@
-# 7a ekran sınaması (ücret / maaş gizliliği, M11) — uygulama sürümü 1.744.956; zincir stok-v2/temiz-kurulum/kur.sh
-# taban: taze kurulum (kur.sh)
+# 7a ekran sınaması (ücret / maaş gizliliği, M11) — uygulama sürümü 1.744.959; zincir stok-v2/temiz-kurulum/kur.sh
+# taban: şablon kopyası (geliştirme koşusu)
 # hazırlık: kullanıcılar:ok · cariler:ok · proses + bölüm + maaş + ara ücret + işçilik:ok · ürün:ok
 GEÇTİ H hazırlık (Yönetici); ayrı tabloda 4 değer —  {"maas:bl-kesim:c-p1":"15000","maas:bl-kesim:c-p2":"12500","araProsesUcret:ap-1:":"3","sablonIscilik:rs-1:":"{\"prosesUcretleri\": {\"prs-dikim\": 5}}"}
 
@@ -35,10 +35,10 @@ GEÇTİ M-5 Muhasebe cihaz kopyasında (bütün anahtarlar) maaş / ücret değe
 ## S — aynı tarayıcıda kullanıcı değişimi (ücret tanımlayan → Depo → Sevk → ücret tanımlayan)
 GEÇTİ S-1 ücret tanımlayan: maaş 17500 yazması sunucuya ulaşmadı → bekleyen kayıt (bekleyen:yazma → Tanımlar), sunucu değeri aynı — PATCH denemesi 4 · bekleyen:yazma {"tanimlar:data":{"tablo":"tanimlar","hata":"Failed to fetch — PATCH tanimlar · gövde 88 KB · adres 47 karakter","zaman" · değer taşıyan: depo [yedek:2026-12-18,tanimlar:data] ls [tanimlar:bekleyen-taban,yerel:sahip@mqdgucoomgqcvhvgixbl] · DB 16000
 GEÇTİ S-2a Depo (aynı sekme, oturum depo@atolye.local): ekranda maaş yok (17.500 / 16.000 / 15.000 / 12.500); uygulamanın okuduğu depo (Tanımlar, günlük yedek, ürün) ücretsiz — form true · açık depo [tanimlar:data,yedek:2026-12-18] · değer taşıyan []
-GEÇTİ S-2b Depo: canlı bekleyen demette (gönderilecek yazmalar, Tanımlar bekleyen tabanı) ücret YOK; öteki kullanıcının bekleyeni sahibine park edildi, SİLİNMEDİ — canlı değer taşıyan [] · park kaydı [bekleyen:park@<f>/ucrettanim@atolye.local#1797572911544] · park içeriği [tanimlar:data@park:ucrettanim@atolye.local#…] · değer taşıyan park [bekleyen:park@<f>/ucrettanim@atolye.local#…,tanimlar:data@park:ucrettanim@atolye.local#…]
+GEÇTİ S-2b Depo: canlı bekleyen demette (gönderilecek yazmalar, Tanımlar bekleyen tabanı) ücret YOK; öteki kullanıcının bekleyeni sahibine park edildi, SİLİNMEDİ — canlı değer taşıyan [] · park kaydı [bekleyen:park@<f>/ucrettanim@atolye.local#1797581991789] · park içeriği [tanimlar:data@park:ucrettanim@atolye.local#…] · değer taşıyan park [bekleyen:park@<f>/ucrettanim@atolye.local#…,tanimlar:data@park:ucrettanim@atolye.local#…]
 GEÇTİ S-2c Depo: öteki kullanıcının bekleyen yazması GÖNDERİLMEDİ (Tanımlar PATCH yok), sunucu değeri 16000; sayfa hatası yok — PATCH 0 · temiz
 GEÇTİ S-3a Sevk (aynı sekme, oturum sevk@atolye.local): ekranda maaş yok (17.500 / 16.000 / 15.000 / 12.500); uygulamanın okuduğu depo (Tanımlar, günlük yedek, ürün) ücretsiz — form true · açık depo [tanimlar:data,yedek:2026-12-18] · değer taşıyan []
-GEÇTİ S-3b Sevk: canlı bekleyen demette (gönderilecek yazmalar, Tanımlar bekleyen tabanı) ücret YOK; öteki kullanıcının bekleyeni sahibine park edildi, SİLİNMEDİ — canlı değer taşıyan [] · park kaydı [bekleyen:park@<f>/ucrettanim@atolye.local#1797572911544] · park içeriği [tanimlar:data@park:ucrettanim@atolye.local#…] · değer taşıyan park [bekleyen:park@<f>/ucrettanim@atolye.local#…,tanimlar:data@park:ucrettanim@atolye.local#…]
+GEÇTİ S-3b Sevk: canlı bekleyen demette (gönderilecek yazmalar, Tanımlar bekleyen tabanı) ücret YOK; öteki kullanıcının bekleyeni sahibine park edildi, SİLİNMEDİ — canlı değer taşıyan [] · park kaydı [bekleyen:park@<f>/ucrettanim@atolye.local#1797581991789] · park içeriği [tanimlar:data@park:ucrettanim@atolye.local#…] · değer taşıyan park [bekleyen:park@<f>/ucrettanim@atolye.local#…,tanimlar:data@park:ucrettanim@atolye.local#…]
 GEÇTİ S-3c Sevk: öteki kullanıcının bekleyen yazması GÖNDERİLMEDİ (Tanımlar PATCH yok), sunucu değeri 16000; sayfa hatası yok — PATCH 0 · temiz
 GEÇTİ S-4 sahibi (ücret tanımlayan) döndü: bekleyen yazması aynen geri geldi ve gönderildi → sunucuda 17500 (ayrı tabloda), Tanımlar satırında maaş yok — oturum ucrettanim@atolye.local · PATCH 1 · DB 17500 · bekleyen:yazma {}
 # SONUÇ: 30 geçti, 0 kaldı

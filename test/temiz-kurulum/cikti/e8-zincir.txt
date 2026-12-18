@@ -1,12 +1,12 @@
-# E-8 / Z-15 satış zinciri — uygulama sürümü 1.744.948; zincir stok-v2/temiz-kurulum/kur.sh
-# taban: taze kurulum (kur.sh)
+# E-8 / Z-15 satış zinciri — uygulama sürümü 1.744.959; zincir stok-v2/temiz-kurulum/kur.sh
+# taban: şablon kopyası (geliştirme koşusu)
 GEÇTİ H-0 hazırlık: 5 dar kullanıcı, ürün + varyant, depo, birim, giriş 50, cari
 GEÇTİ Z-0 başlangıç: depo 50, ayrılmış 0, cari bakiye 0 — {"stok":"50","ayr":"0","bakiye":"0"}
 GEÇTİ Z-1 satış siparişi SS-Z: 20 × 250 ₺ (%10) — kabul
 GEÇTİ Z-2 ihtiyaç açıldı ve 20 çift AYRILDI (depo 50, ayrılmış 20) — kabul · 50 / 20
 GEÇTİ Z-3 sevk 20: depo 30, ayrılmış 0 (sevk ayırmadan düştü) — kabul · 30 / 0
 GEÇTİ Z-4 satış faturası KESİN 5.500 ₺; cari bakiye 5.500 — kabul · kesin 5500 · 5500
-GEÇTİ Z-5 tahsilat (para fişi, Kasa kullanıcısı): cari bakiye 0 — kabul · fiş TH-261217001 · 0
+GEÇTİ Z-5 tahsilat (para fişi, Kasa kullanıcısı): cari bakiye 0 — kabul · fiş TH-261218001 · 0
 GEÇTİ Z-6 ileri zincir sonunda bütün denetim görünümleri 0 — 50 kural · sıfır dışı yok · mali 0
 GEÇTİ G-1 tahsilat iptal edildi: cari bakiye yeniden 5.500 — kabul · 5500
 GEÇTİ G-2 tam mali düzeltme (20 çift) + birlikte fiziksel iade aynı depoya KESİN: net 0, kaynak fatura değişmedi (kesin) — kabul · net {"m":"0","mt":"0"}
