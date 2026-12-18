@@ -98,7 +98,10 @@ kimliği denetimi kullanıcı adında da çalışır.
   — sıralama veritabanının VARSAYILAN harmanlamasıyla yapılır. Yerel kurulumlar `lc_collate 'C.UTF-8'` ile açılır; Supabase `postgres`
   veritabanı C değil. Aynı 42d8725b ağacı yerelde (PG 16) ICU `en-US` varsayılan harmanlamalı yeni veritabanına kurulunca adım 75'te
   AYNI parmak iziyle (`8b1872dc…`) duruyor → işlev İÇERİKLERİ aynı, yalnız sıralama farklı. PG 17 / psql 19 farkı bu durmanın nedeni
-  değil (ayrıca ölçülmedi). Supabase veritabanının gerçek harmanlaması kullanıcıdan salt okur sorguyla alınacak.
+  değil (ayrıca ölçülmedi). **Doğrulandı (kullanıcı, salt okur sorgu):** pilot `postgres` veritabanı `datlocprovider = i`,
+  `datlocale = en-US`, `datcollate / datctype = en_US.UTF-8` — yeniden üretimdeki ICU en-US ile aynı sağlayıcı ve yerel. Fark: yerel
+  denemede libc `lc_collate / lc_ctype` C.UTF-8 idi (en_US libc yereli bu ortamda yok); ICU varsayılanlı veritabanında sıralamayı ICU
+  belirler, ctype farkının etkisi ölçülmedi.
 - **Etki:** paket bugünkü hâliyle C olmayan harmanlamalı veritabanına kurulamaz. Aynı desen (`md5(string_agg(… order by …::text))`)
   kurulumda M2, M3, M4, M4-2…M4-5 önkoşullarında ve kur.sh §6 parmak izinde var (M2 geçti — sırası tesadüfen aynı). Paket SABİT
   olduğundan pilot projesine elle yama YAPILMAZ.
