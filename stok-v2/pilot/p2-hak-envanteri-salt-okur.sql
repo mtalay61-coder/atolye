@@ -14,7 +14,7 @@ islev as (
   select 'islev|' || p.oid::regprocedure::text || '|' ||
          case when p.prosecdef then 'tanimlayici' else 'cagiran' end || '|' ||
          coalesce(array_to_string(p.proconfig, ','), '-') || '|' ||
-         (select string_agg(rol || '=' || case when has_function_privilege(rol, p.oid, 'execute') then 'x' else '-' end, ',' order by rol) from r) || '|' ||
+         (select string_agg(rol || '=' || case when has_function_privilege(rol, p.oid, 'execute') then 'x' else '-' end, ',' order by rol collate "C") from r) || '|' ||
          'PUBLIC=' || case when exists (select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee = 0) then 'x' else '-' end s
   from pg_proc p where p.pronamespace = 'public'::regnamespace
 ),
@@ -28,7 +28,7 @@ iliski as (
             case when has_table_privilege(rol, c.oid, 'delete') then 'D' else '-' end ||
             case when has_table_privilege(rol, c.oid, 'truncate') then 'T' else '-' end ||
             case when has_table_privilege(rol, c.oid, 'references') then 'R' else '-' end ||
-            case when has_table_privilege(rol, c.oid, 'trigger') then 'G' else '-' end, ',' order by rol) from r) s
+            case when has_table_privilege(rol, c.oid, 'trigger') then 'G' else '-' end, ',' order by rol collate "C") from r) s
   from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p', 'v', 'm', 'f')
 ),
 dizi as (
@@ -36,11 +36,11 @@ dizi as (
          (select string_agg(rol || '=' ||
             case when has_sequence_privilege(rol, c.oid, 'usage') then 'U' else '-' end ||
             case when has_sequence_privilege(rol, c.oid, 'select') then 'S' else '-' end ||
-            case when has_sequence_privilege(rol, c.oid, 'update') then 'P' else '-' end, ',' order by rol) from r) s
+            case when has_sequence_privilege(rol, c.oid, 'update') then 'P' else '-' end, ',' order by rol collate "C") from r) s
   from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'S'
 ),
 sutun as (  -- yalnız AÇIK sütun hakları (tablo hakkından ayrı verilenler); tablo hakkı zaten 'iliski' satırında
-  select 'sutun|' || c.relname || '.' || a.attname || '|' || g.rolname || '=' || string_agg(x.privilege_type, '+' order by x.privilege_type) s
+  select 'sutun|' || c.relname || '.' || a.attname || '|' || g.rolname || '=' || string_agg(x.privilege_type, '+' order by x.privilege_type collate "C") s
   from pg_attribute a join pg_class c on c.oid = a.attrelid
   cross join lateral aclexplode(a.attacl) x join pg_roles g on g.oid = x.grantee
   where c.relnamespace = 'public'::regnamespace and a.attnum > 0 and not a.attisdropped and a.attacl is not null
@@ -62,13 +62,13 @@ varsayilan as (  -- postgres'in varsayılan hakları (global + public): yeni nes
 sema as (
   select 'sema|public|' || (select string_agg(rol || '=' ||
            case when has_schema_privilege(rol, 'public', 'usage') then 'U' else '-' end ||
-           case when has_schema_privilege(rol, 'public', 'create') then 'C' else '-' end, ',' order by rol) from r) s
+           case when has_schema_privilege(rol, 'public', 'create') then 'C' else '-' end, ',' order by rol collate "C") from r) s
 ),
 yayin as (
   select 'yayin|supabase_realtime|public=' || count(*) s from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'
 ),
 ozet as (
-  select 'ozet|islev_parmak_izi|' || md5(string_agg(md5(pg_get_functiondef(oid)), '' order by oid::regprocedure::text)) s
+  select 'ozet|islev_parmak_izi|' || md5(string_agg(md5(pg_get_functiondef(oid)), '' order by oid::regprocedure::text collate "C")) s
     from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'
   union all select 'ozet|sayilar|islev=' || (select count(*) from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f')
     || ',tablo=' || count(*) filter (where relkind = 'r') || ',gorunum=' || count(*) filter (where relkind = 'v')

@@ -47,7 +47,7 @@ begin
       raise exception 'M4-5 önkoşulu: % zaten var — kurulum yapılmadı', ad;
     end if;
   end loop;
-  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text collate "C")) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
   if v_iz is distinct from '0804273908275a4a110e88861a2697e9' then
     raise exception 'M4-5 önkoşulu: A1–A4 + M4-2 + M4-3 + M4-4 işlevleri beklenen sürümde değil (parmak izi %) — kurulum yapılmadı', v_iz;

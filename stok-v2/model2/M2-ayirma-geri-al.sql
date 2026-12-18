@@ -214,7 +214,7 @@ do $$
 declare
   v_iz text;
 begin
-  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text collate "C")) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
   if v_iz is distinct from '319b4e665114172f21fa58dfc9f60886' then
     raise exception 'M2 geri al: A1 işlevleri M1 hâline dönmedi (parmak izi %) — geri alma yapılmadı', v_iz;

@@ -73,7 +73,7 @@ drop function public.stk2_a4_tanim_belge_gor(text, text);
   drop function public.stk2_a4_iscilik_mi(jsonb);
   drop function public.stk2_a4_surum2_mi(text);
 
-  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text collate "C")) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
   if v_iz is distinct from '0e67d43b6730eeedcaf36f4b3140d31d' then
     raise exception 'M4 geri alma: işlev parmak izi M3 hâline dönmedi (%) — hiçbir şey değişmedi', v_iz;

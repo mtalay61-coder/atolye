@@ -24,6 +24,9 @@
 #    · veritabanı VARSA betik durur (üstüne kurulmaz; silme yapılmaz).
 #    · ilk hatada durur; hangi adımda durduğunu yazar.
 #    · TMPDIR verilirse ara dosyalar oraya yazılır.
+#    · KUR_HARMANLAMA=en-US (varsayılan C): yerel veritabanı ICU en-US varsayılan harmanlamayla açılır — pilot Supabase `postgres`
+#      veritabanının harmanlaması (datlocprovider i, datlocale en-US; 248 §2.3). P-2 adım 75 düşüşü (önkoşul parmak izinin sırası
+#      harmanlamaya bağlıydı) bununla yerelde yeniden üretildi. libc lc_collate / lc_ctype C.UTF-8 kalır (en_US libc yereli her ortamda yok).
 #  SUPABASE KİPİ (245 Ö-3):  KUR_KIP=supabase YONETICI_EPOSTA=… PGHOST=<yeni proje> PGUSER=… stok-v2/temiz-kurulum/kur.sh postgres
 #    · Veritabanı OLUŞTURULMAZ (Supabase projesinde hazır); hedefin public şemasında tek bir tablo bile varsa DUR (canlı / dolu proje
 #      üstüne kurulmaz — K-T2 (a): yalnız YENİ proje). Eski canlı proje kimliği host / kullanıcı / veritabanı adında geçerse bağlanmadan DUR.
@@ -53,7 +56,12 @@ if [ "$KIP" = yerel ]; then
   if [ "$(psql -X -At -d postgres -c "select count(*) from pg_database where datname = '$DB'")" != 0 ]; then
     echo "DUR — '$DB' zaten var. Temiz kurulum yalnız yeni veritabanına yapılır (silme bu betiğin işi değil)."; exit 1
   fi
-  psql -X -q -d postgres -c "create database $DB template template0 encoding 'UTF8' lc_collate 'C.UTF-8' lc_ctype 'C.UTF-8'" > /dev/null
+  case "${KUR_HARMANLAMA:-C}" in
+    C)     harm="lc_collate 'C.UTF-8' lc_ctype 'C.UTF-8'";;
+    en-US) harm="locale_provider icu icu_locale 'en-US' lc_collate 'C.UTF-8' lc_ctype 'C.UTF-8'";;
+    *) echo "KUR_HARMANLAMA yalnız 'C' ya da 'en-US'"; exit 2;;
+  esac
+  psql -X -q -d postgres -c "create database $DB template template0 encoding 'UTF8' $harm" > /dev/null
 else
   # Eski canlı proje kimliği (prova-geri-yukle.sh ile aynı sabit): adlarda geçerse BAĞLANMADAN dur. Yeni proje kimliği bilinmediği için
   # olumlu eşleşme yapılamaz; ikinci koruma "public boş mu" denetimi (canlıda onlarca tablo var).
@@ -228,6 +236,7 @@ psql -X -At -v ON_ERROR_STOP=1 -d "$DB" -c "select 'açık dönem: ' || acik_don
   -c "select 'sürüm kapısı: ' || min_istemci_surum from public.stk_ayar where id = 'tekil'" \
   -c "select 'gizlilik: ' || string_agg(tablo || '=' || case when etkin then 'açık' else 'kapalı' end, ', ' order by tablo) from public.mali_gizlilik" \
   -c "select 'tablolar: ' || count(*) filter (where relkind = 'r') || ' · görünümler: ' || count(*) filter (where relkind = 'v') from pg_class where relnamespace = 'public'::regnamespace" \
-  -c "select 'işlevler: ' || count(*) || ' · parmak izi: ' || md5(string_agg(md5(pg_get_functiondef(oid)), '' order by oid::regprocedure::text)) from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'" \
+  -c "select 'harmanlama: ' || d.datlocprovider::text || ' / ' || coalesce(to_jsonb(d) ->> 'datlocale', to_jsonb(d) ->> 'daticulocale', d.datcollate) from pg_database d where d.datname = current_database()" \
+  -c "select 'işlevler: ' || count(*) || ' · parmak izi: ' || md5(string_agg(md5(pg_get_functiondef(oid)), '' order by oid::regprocedure::text collate \"C\")) from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'" \
   -c "select 'iş verisi satırı: ' || (select count(*) from public.urunler) + (select count(*) from public.cariler) + (select count(*) from public.siparisler) + (select count(*) from public.stk2_fis) + (select count(*) from public.car_hareket) + (select count(*) from public.stk_fis)"
 echo "TEMİZ KURULUM TAMAM: $DB ($ADIM adım)"

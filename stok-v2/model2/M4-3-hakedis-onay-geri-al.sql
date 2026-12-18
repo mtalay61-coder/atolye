@@ -77,7 +77,7 @@ begin
              where n.nspname = 'public' and (p.proname like 'stk2\_a4o\_%' or p.proname like 'stk2\_hakedis\_onay%' or p.proname = 'stk2_hakedis_reddet')) then
     raise exception 'M4-3 geri alma: kaldırılmamış işlev kaldı — hiçbir şey değişmedi';
   end if;
-  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text collate "C")) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
   if v_iz is distinct from 'd79af3fb0829ff5f2d0bcd8f53c28c3c' then
     raise exception 'M4-3 geri alma: işlev parmak izi M4-2 hâline dönmedi (%) — hiçbir şey değişmedi', v_iz;

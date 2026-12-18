@@ -36,7 +36,7 @@ begin
       raise exception 'M2 önkoşulu: % zaten var — kurulum yapılmadı (önce geri al dosyasını çalıştırın ya da durumu inceleyin)', ad;
     end if;
   end loop;
-  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text collate "C")) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
   if v_iz is distinct from '319b4e665114172f21fa58dfc9f60886' then
     raise exception 'M2 önkoşulu: A1 işlevleri beklenen sürümde değil (parmak izi %) — kurulum yapılmadı', v_iz;

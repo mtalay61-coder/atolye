@@ -58,7 +58,7 @@ begin
     'hakedis_satir_cikar', 'hakedis_iptal', 'hakedis_gozden_gecir', 'calisan_sinif_tanimla', 'calisan_sinif_kaldir', 'bolum_proses_bagla',
     'bolum_proses_kaldir', 'iscilik_sinif_dogrula', 'onay_hakedis', 'red_hakedis'));
 
-  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text collate "C")) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
   if v_iz is distinct from 'a6861695fd71a99651b25a8479cda3b9' then
     raise exception 'M4-4 geri alma: işlev parmak izi M4-3 hâline dönmedi (%) — hiçbir şey değişmedi', v_iz;

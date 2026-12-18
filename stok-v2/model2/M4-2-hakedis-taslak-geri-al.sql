@@ -57,7 +57,7 @@ begin
                or p.proname like 'stk2\_bolum\_proses%' or p.proname like 'stk2\_iscilik\_sinif%')) then
     raise exception 'M4-2 geri alma: kaldırılmamış işlev kaldı — hiçbir şey değişmedi';
   end if;
-  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text collate "C")) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
   if v_iz is distinct from 'b47eb0e74834f78293c1cc3339f23236' then
     raise exception 'M4-2 geri alma: işlev parmak izi M4 hâline dönmedi (%) — hiçbir şey değişmedi', v_iz;

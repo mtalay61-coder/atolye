@@ -35,7 +35,7 @@ begin
     execute format('drop function %s', r.t);
   end loop;
 
-  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text)) into v_iz
+  select md5(string_agg(pg_get_functiondef(p.oid), chr(10) order by p.oid::regprocedure::text collate "C")) into v_iz
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'stk2%';
   if v_iz is distinct from '0804273908275a4a110e88861a2697e9' then
     raise exception 'M4-5 geri al: stk2 işlevleri M4-4 hâline dönmedi (parmak izi %) — hiçbir şey değişmedi', v_iz;

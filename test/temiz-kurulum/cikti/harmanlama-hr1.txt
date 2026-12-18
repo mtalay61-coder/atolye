@@ -1,0 +1,54 @@
+# HR-1 — HARMANLAMA (ICU en-US) UYUMU: önkoşul parmak izi sıralaması + kabul takımları iki harmanlamada (18 Aralık 2026; wplan 248 §2.3)
+# Neden: pilot P-2 (Supabase, PG 17.12) adım 75 M3'te DURDU — "A1 + A2 işlevleri beklenen sürümde değil (parmak izi 8b1872dc…)".
+#   Önkoşul md5(string_agg(pg_get_functiondef, … order by oid::regprocedure::text)) sırası veritabanının VARSAYILAN harmanlamasına bağlı;
+#   yerel kurulumlar C.UTF-8, pilot `postgres` veritabanı ICU en-US (kullanıcı salt okur sorgu: datlocprovider i, datlocale en-US).
+# Yeniden üretim: 42d8725b ağacı, yerel PG 16, ICU en-US varsayılanlı yeni veritabanı → adım 75'te AYNI parmak izi (8b1872dc…) ile DUR.
+#   → işlev içerikleri aynı, yalnız sıralama farklı.
+# Düzeltme (yalnız sıralama; denetlenen içerik ve beklenen değerler AYNI):
+#   · `order by p.oid::regprocedure::text collate "C"` — M2, M3, M4, M4-2, M4-3, M4-4, M4-5 önkoşulları + 7 geri alma dosyası;
+#   · kur.sh §6 parmak izi `collate "C"`; §6'ya veritabanı harmanlaması satırı; yerel kip için KUR_HARMANLAMA=C | en-US (varsayılan C);
+#   · stok-v2/pilot/p2-hak-envanteri-salt-okur.sql sıralamaları `collate "C"` (çıktı C'de değişmedi: beklenen 1311 satırla fark 0).
+#
+# 1) TAZE KURULUM (kur.sh, 107 adım)            C.UTF-8                     ICU en-US
+#    adım                                        107 ✓                       107 ✓
+#    işlev parmak izi                            7c26f4b1f160d026a42181b4c8f5e391 (649)   AYNI
+#    şema + hak dökümü md5 (pg_dump -s)          2f879129f1ed9d2240ee266b052c0a54          AYNI (959 tabanı tk_pm42 ile de aynı)
+#    hak envanteri (p2) beklenenle fark         0                           0
+#
+# 2) KABUL TAKIMLARI — her biri kendi taze kur.sh tabanında (KUR_HARMANLAMA ortamdan kur.sh'a geçer; takım veritabanlarının
+#    harmanlaması pg_database'ten ayrıca okundu: en-US koşusunda 22 veritabanı `i / en-US`, C koşusunda `c`)
+# takım                 en-US            C
+  eski-faturalar      rc=0  SONUÇ: 15 geçti / 0 kaldı       | SONUÇ: 15 geçti / 0 kaldı
+  e1                  rc=0  SONUÇ: 43 geçti / 0 kaldı       | SONUÇ: 43 geçti / 0 kaldı
+  a5                  rc=0  SONUÇ: 73 geçti, 0 kaldı        | SONUÇ: 73 geçti, 0 kaldı
+  f8                  rc=0  SONUÇ: 96 geçti / 0 kaldı       | SONUÇ: 96 geçti / 0 kaldı
+  e1-kapanis          rc=0  SONUÇ: 16 geçti / 0 kaldı       | SONUÇ: 16 geçti / 0 kaldı
+  siparis-uretim      rc=0  SONUÇ: 50 geçti / 0 kaldı       | SONUÇ: 50 geçti / 0 kaldı
+  s3-yazicilar        rc=0  SONUÇ: 44 geçti / 0 kaldı       | SONUÇ: 44 geçti / 0 kaldı
+  7a                  rc=0  SONUÇ: 75 geçti, 0 kaldı        | SONUÇ: 75 geçti, 0 kaldı
+  dar-yetki           rc=0  SONUÇ: 18 geçti, 0 kaldı        | SONUÇ: 18 geçti, 0 kaldı
+  k208                rc=0  SONUÇ: 7 geçti, 0 kaldı         | SONUÇ: 7 geçti, 0 kaldı
+  sina                rc=0  SONUÇ: 45 geçti, 0 kaldı        | SONUÇ: 45 geçti, 0 kaldı
+  satinalma-planla    rc=0  SONUÇ: 119 geçti · 0 kaldı     | SONUÇ: 119 geçti · 0 kaldı
+  e8-zincir           rc=0  SONUÇ: 13 geçti / 0 kaldı       | SONUÇ: 13 geçti / 0 kaldı
+  e8-birlesik         rc=0  SONUÇ: 23 geçti / 0 kaldı       | SONUÇ: 23 geçti / 0 kaldı
+  e1-ekran            rc=0  SONUÇ: 24 geçti, 0 kaldı        | SONUÇ: 24 geçti, 0 kaldı
+  f8-ekran            rc=0  SONUÇ: 27 geçti, 0 kaldı        | SONUÇ: 27 geçti, 0 kaldı
+  a5-ekran            rc=0  SONUÇ: 17 geçti, 0 kaldı        | SONUÇ: 17 geçti, 0 kaldı
+  e8-ekran            rc=0  SONUÇ: 10 ✓ / 0 ✗             | SONUÇ: 10 ✓ / 0 ✗
+  e8-acilis-ekran     rc=0  SONUÇ: 12 ✓ / 0 ✗             | SONUÇ: 12 ✓ / 0 ✗
+  su-ekran            rc=0  SONUÇ: 10 geçti / 0 kaldı       | SONUÇ: 10 geçti / 0 kaldı
+  su-uctan-uca        rc=0  SONUÇ: 22 geçti / 0 kaldı       | SONUÇ: 22 geçti / 0 kaldı
+  7a-ekran            rc=0  SONUÇ: 30 geçti, 0 kaldı        | SONUÇ: 30 geçti, 0 kaldı
+  k16-zincir          rc=0  geçen 242 · kalan 0 · fiyat 0         | geçen 242 · kalan 0 · fiyat 0
+  m8-geri-al          rc=0  SONUÇ: 3 geçti, 0 kaldı         | SONUÇ: 3 geçti, 0 kaldı
+  m9-geri-al          rc=0  SONUÇ: 3 geçti, 0 kaldı         | SONUÇ: 3 geçti, 0 kaldı
+  m11-geri-al         rc=0  SONUÇ: 3 geçti, 0 kaldı         | SONUÇ: 3 geçti, 0 kaldı
+  a5-geri-al          rc=0  SONUÇ: 4 geçti, 0 kaldı         | SONUÇ: 4 geçti, 0 kaldı
+#    (bütün rc 0; test paketi derlemesi iki koşuda rc 0)
+#    Çıktı karşılaştırması (rastgele kimlik / zaman ayıklanarak, kayıtlı çıktılarla): en-US'te yalnız (a) dar-yetki "yetki reddi 82"
+#    listesinin YAZIM SIRASI (aynı 82 işlev, küme özeti aynı) ve (b) su-ekran rastgele istek eki; C'de yalnız (b). Davranış farkı yok.
+#
+# ÖLÇÜLMEDİ: PostgreSQL 17 (yerelde yalnız 16); psql 19 istemcisi; en_US libc lc_ctype (yerelde C.UTF-8 — ICU varsayılanlı tabanda
+#   sıralamayı ICU belirler, ctype farkının etkisi ölçülmedi); K17–K24 / model 2 a1–a4 takımları (kur.sh değil ayrı şablonla kurulur)
+#   en-US'te koşulmadı; istemci senaryoları (kosu.sh) veritabanı harmanlamasından bağımsız, koşulmadı.
