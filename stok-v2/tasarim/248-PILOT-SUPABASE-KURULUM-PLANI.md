@@ -179,7 +179,7 @@ MAINTAIN / REFERENCES / TRIGGER / TRUNCATE; yeni `varsayilan|public|f|postgres=E
 **Ölçülmedi:** PG 17 / psql 19 üstünde R-1 / R-2 (pg_get_functiondef çıktısı farklıysa R-1 satır 4 false, R-2 K2'de durur — güvenli yön); gerçek Supabase
 şemalarının arka plan DDL'i (K5'i tetiklerse işlem geri sarılır — güvenli yön); pilot varsayılan haklarının Supabase özgün değeri.
 
-### 2.5 P-3a — beklenenden fazla hakların dar geri alınması — HAZIR, pilotta ÇALIŞTIRILMADI (uygulama dalı `dc159374`)
+### 2.5 P-3a — beklenenden fazla hakların dar geri alınması — PİLOTTA UYGULANDI 18 Aralık (uygulama dalı `dc159374`)
 
 Kullanıcı kararı (P-3 sonrası): "Yalnız beklenen tablodan fazla olan hakları kaldıran dar paketi hazırla"; SIUD hakları, politikalar, Supabase
 sistem şemaları, başka nesne sahipleri ve veritabanı geneli DOKUNULMAZ; MAINTAIN envantere girer, betik sürümü tanır.
@@ -217,6 +217,17 @@ yukarıdaki kalan fark; yeni ACL satırı 0; giden satırların hepsi hedef tür
 **Pilot adımları (onay sonrası, her biri ayrı):** (1) `dc159374`'ten dosyalar + blob hash denetimi; (2) yeni p2 ile P-3 → `cikti/p3-daralt-p2-once-pg17.txt`
 ile karşılaştır (FARK 0 beklenir; değilse DUR); (3) DENE → HEDEF izi `7d034def…` olmalı (değilse UYGULA yok, inceleme); (4) UYGULA `-v hedef_iz=7d034def…`;
 (5) P-3 yeniden → `cikti/p3-daralt-p2-sonra-pg17.txt` ile FARK 0. **Ölçülmedi:** gerçek Supabase'te HEDEF'in yerelle birebir aynı olduğu (adım 2–3 ölçer).
+
+**P-3a PİLOT SONUCU (kullanıcı çalıştırdı, 18 Aralık; yazılı onaylar: 1–3 adımlar, ardından "UYGULA adımını onaylıyorum", iz `7d034def…`):**
+(1) `dc159374`'e geçiş; (2) 6 dosyanın blob hash'i beklenen; (3) yeni p2 (MAINTAIN'li) pilotta 1385 satır, yerel öykünmenin `p3-daralt-p2-once-pg17.txt`
+ile FARK 0; (4) DENE: HEDEF 318 kalem / 99 REVOKE / iz `7d034defe78f982c5163beb5b2306123` (yerelle aynı), K3 temiz, geri alındı. DENE'deki
+"hak satırı önce 3875 / değişmez kalem 163" yereldeki 3825 / 159'dan farklıydı → salt okur döküm (4a) ile açıklandı: +50 = `sema:postgres` 1 +
+`sema:service_role` 1 (public şema hakkı) + supabase_admin'in varsayılan kayıtları 4 rol × 12 (başka sahip — kapsam dışı, dokunulmadı); +4 = pilotta
+11 / yerelde 7 public dışı şema (graphql, graphql_public, pgbouncer, vault). Öteki bütün sayımlar yerelle aynı. (5) UYGULA `hedef_iz=7d034def…`:
+çıkış 0, 318 kalem / 99 REVOKE, K3 TEMİZ (3875 → 3557; yeni hak 0; hedef dışı giden 0; 163 kalem aynı; veri 140 tablo aynı), COMMIT.
+(6) P-3 yeniden: 1313 satır, `p3-daralt-p2-sonra-pg17.txt` ile FARK 0; **MAINTAIN `anon=0,authenticated=0,service_role=0`**; beklenen PG 17 dosyasına
+göre kalan fark YALNIZ açıklanmış fark (postgres'in kendi `public|S` / `public|r` kayıtları + `public|f|postgres=EXECUTE`; 1312 + 1 satır).
+Kabul edilmiş fark yok; açıklanmış fark kullanıcı kararına açık. Geri alma dosyası kullanılmadı. Eski canlı / main / yayın / silme yok.
 
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
