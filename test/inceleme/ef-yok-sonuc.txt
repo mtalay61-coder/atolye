@@ -1,0 +1,34 @@
+# EDGE FUNCTION'SIZ ÇEKİRDEK ÇALIŞMA — ÖLÇÜM (18 Aralık 2026; wplan 248 P-4 / P-6)
+# Kullanıcı: "Edge Function'lar için geniş service_role yetkisi verme. Çekirdek giriş ve ERP işlemlerinin bunlar olmadan çalışacağını doğrula."
+# Taban: sabit paket 42d8725b'nin yerel temiz kurulumu (tk_pm42) kopyaları. Köprü (gercek-pg-kopru.js) /functions/v1/* → 404 (kurulmamış
+# Edge Function gibi). Sayaç: node --require test/inceleme/ef-sayac.js — takım dosyaları DEĞİŞMEDİ; yanıt değişmedi, yalnız sayıldı.
+#
+# 1) EKRAN TAKIMLARI (Chromium, gerçek PG; Edge Function'sız)
+#   su-uctan-uca  (sipariş → üretim planlama → başlatma → teslim → ayırma → sevk; plan geri alma; belirsiz sonuç)  22 geçti / 0 kaldı
+#   7a-ekran      (ücret / maaş gizliliği, tahakkuk)                                                             30 geçti / 0 kaldı
+#   f8-ekran      (satış / alış faturası, cari, pasif cari)                                                      27 geçti / 0 kaldı (çıktı dosyası değişmedi)
+#   Yapılan Edge Function istekleri (hepsi 404, akış sürdü):
+#     su-uctan-uca  functions/kur=404 ×6  
+#     7a-ekran      functions/kur=404 ×10  
+#     f8-ekran      functions/kur=404 ×8  
+#   → yalnız açılıştaki otomatik kur denemesi (functions/kur). kullanici / eposta / gun-sonu / site-bildirim bu akışlarda HİÇ çağrılmadı.
+#   Pakette olmayan tablolara giden sessiz yoklamalar (404, yakalanıyor, ekranda iz yok): rest/site_talepleri, rest/rpc/site_kayit_listesi
+#   (site bildirimi, 2 dk), rest/surum (bağlantı yoklaması — herhangi HTTP yanıtı "bağlantı var" sayılır → çevrimdışı kilit TETİKLENMEZ).
+#
+# 2) KULLANICI AÇMA — panel + stok-v2/pilot/p6-kullanici-ekle.sql (tk_pm42 kopyası; auth.users yerelde taklit tabloyla)
+#   hesap auth.users'ta yok → DUR (yazma yok) · hesap var → EKLENDİ (yetkiler boş, bulutHesabi true) · ikinci kez → DUR (yinelenen)
+#   SQL Editor yolu (JWT'siz) islem_izi satırı yazmadı (kur.sh §5 ile aynı yol).
+#   Yönetici JWT'siyle yetki verme (siparis goruntuleme + kaydetme) → yazıldı; etkin yetki: siparis.goruntuleme=t, siparis.kaydetme=t,
+#   uretim.goruntuleme=f, stok.goruntuleme=f. Kullanıcının kendine uretim yetkisi yazma denemesi → tanimlar_kullanici_koruma REDDETTİ.
+#
+# 3) KOD OKUMASI (src, 1.744.959) — Edge Function çağıran yerlerin TAMAMI (grep functions/v1): 5 yer
+#   030 epostaGonder        → fiş / mutabakat / gün sonu e-postası: fonksiyon yoksa "kurulu değil" iletisi; PDF indirme / yazdırma yerel
+#   030 bulutKullaniciIslemi → Tanımlar › Kullanıcılar: Ekle / Sil / Şifre değiştir. Yönetici oturumu AÇIKKEN fonksiyon yoksa kullanıcı
+#                             EKLENMEZ, SİLİNMEZ ("kayıt DURUYOR"), şifre değişmez → pilotta panel + p6 SQL; şifre / silme panelden
+#   100 kurlariCek          → açılışta bir kez, sessiz; 404 → öteki kaynaklar (248 P-5'te planlanan CSP dış adresleri engelleyecek) →
+#                             "Kur girilmedi" rozeti; kur elle girilir (KurRozeti onElleKaydet)
+#   264 gün sonu "sunucudan dene" düğmesi → yalnız tıklanınca; rapor ekranı / PDF yerel
+#   266 site bildirimi "deneme gönder" düğmesi → yalnız tıklanınca
+#   Giriş (auth/v1) ve bütün ERP okuma / yazmaları (rest/v1) Edge Function kullanmaz.
+#
+# SINIR (ölçülmedi): gerçek GoTrue girişi (yerelde Docker / Supabase yığını yok; ekran takımları sahte oturumla açılır) → 248 K-1.
