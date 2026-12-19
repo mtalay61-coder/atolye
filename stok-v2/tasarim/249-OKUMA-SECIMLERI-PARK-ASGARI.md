@@ -180,7 +180,8 @@ tarayıcı senaryosu yok (grep); tam regresyon kullanıcı isteğiyle TEKRARLANM
 | K-249-3 | Park şifreleme (seçenek C) | şimdi değil (öneri) / ayrı paket |
 | K-249-4 | Hızlı cari ekleme | (a) Cari ekleme yetkisi / (b) onay bekleyen kayıt / (c) bilinçli kabul |
 | K-249-5 | Park küçültme (seçenek B) uygulansın mı | **yerelde uygulandı (1.744.963, §9)** — pilota geçiş ayrı onay |
-| K-249-6 | Reddedilen liste değişikliği (koli / teklif) aynı listedeki sonraki kabul edilen yazmayla birlikte gidiyor (§9.5, ölçüldü) | düzelt (ayrı tur) / bilinçli kabul |
+| K-249-6 | Reddedilen liste değişikliği (koli / teklif) aynı listedeki sonraki kabul edilen yazmayla birlikte gidiyor (§9.5, ölçüldü) | **yerelde düzeltildi (1.744.964, §10)** — pilota geçiş ayrı onay |
+| K-249-7 | Çöp kaydı yazması 403 (`cop` upsert, §10.4; nedeni ölçüldü) | düz INSERT + ayrı koşullu güncelleme / yalnız çöp için dar yazma işlevi / bilinçli kabul — geniş hak açılmaz |
 | — | S-1 … S-8 | onay / değişiklik |
 
 ## 9. Park B uygulaması — 1.744.963 (19 Aralık; YALNIZ YEREL, pilota UYGULANMADI)
@@ -232,3 +233,49 @@ ilerlemiyor. "Kendiliğinden yeniden gönderilmeyecek" iletisiyle çelişir. Ayr
 ### 9.6 Pilot
 Pilota hiçbir şey uygulanmadı. Kurulacak farkta istemci kopyası `stok-v2/pilot/istemci/atolye-erp-v1.744.963.html` (`90e4fbd0…`, uygulama dalı);
 sunucu sırası aynı (M12 → M13; Park B sunucu değişikliği istemez).
+
+## 10. K-249-6 düzeltmesi — 1.744.964 (19 Aralık; YALNIZ YEREL, pilota UYGULANMADI)
+
+Kullanıcı: "K-249-6'yı yerelde düzelt. Kalıcı reddedilen değişiklik, aynı listedeki başka bir kayıt başarılı olduğunda gönderilmesin. Kullanıcının
+değişikliği kaybolmadan incelemede kalsın; yeniden deneme açık kullanıcı işlemine bağlı olsun … Pilota uygulama; bu aşamada tam regresyonu tekrarlama."
+
+### 10.1 Tasarım
+- **Liste v2 (koliler, teklifler, faturalar, görevler, modeller, fiş defteri, mesajlar):** kalıcı ret (KR / 42501) gelince yükteki her kayıt
+  `bekleyen:inceleme`ye alınır (`liste: {veri}` değişen / yeni, `{sil:true}` iptal). Sonraki yazmalarda incelemedeki kimlikler yükten çıkarılır;
+  başarıda yeni taban bu kimliklerde ESKİ taban kaydını korur → fark yeniden doğmaz. Tablo düzeyinde bekleyen işaret konmaz (açılıştaki "yerel
+  esas" birleşimi farkı yeniden kurdururdu). Kullanıcı ekranda kendi değişikliğini görür (açılış ve yoklama, bulut hâlinin üstüne incelemedeki
+  hâl), şerit "inceleme" der.
+- **Satır tabloları (ör. ürün kategorisi):** satır kimliği taşımayan kalıcı retlerde bu yazmanın ana kayıtları (ve çocukların ebeveyni)
+  incelemeye alınır, kalanlar gönderilir. Kayıt defteri incelemedeki satırları korur → açılışta yerel kazanır, dakikalık deneme atlar.
+- **Yeniden deneme:** yalnız şeritteki "Yeniden dene" (açık kullanıcı işlemi).
+- **Belirsiz ağ hatası** değişmedi: inceleme DEĞİL, bekleyen; aynı yazım kimliği + beklenen sürüm (sunucu kendi yazmasını tanır).
+- **Firma değişimi:** incelemedeki kayıt da engeller (liste reddi artık `bekleyen:yazma` bırakmadığı için engel gevşerdi).
+
+### 10.2 Kanıt — eski kod (963) ✗, düzeltme (964) ✓ (ölçüldü)
+| Ölçüm | 963 | 964 |
+|---|---|---|
+| `test/birim-ret-ayrimi.js` — A ret → B kabul (koli), teklif kopyası, yenileme, kullanıcı A→B→A, açık "Yeniden dene", liste ağ hatası, kategori satır yolu, satır ağ hatası (aynı yazım kimliği) | 16 ✗ / 9 ✓ | 25 ✓ / 0 ✗ |
+| Tarayıcı `k1-ekran-ret-ayrimi.js` (gerçek-pg-köprü, k26_k1 + M12 + M13 kopyası; geçici KR990 tetikleyicisi ret adımından hemen sonra kaldırılır — yeniden gönderim olursa sunucu KABUL eder) | 6 UYGUN · 8 BULGU (DB: K-R-001 de iptal, TKL-1001 de yazıldı, u3 Yarı Mamul) | 13 UYGUN · 1 BULGU (gözlem, §10.3) |
+
+Çıktılar uygulama dalında `test/temiz-kurulum/cikti/` (`birim-ret-ayrimi*.txt`, `k1-ekran-ret-ayrimi*.txt`).
+
+### 10.3 Gözlem (K-249-6 dışı, düzeltilmedi)
+Yönetici aynı sekmede başka kullanıcıdan geri dönünce mali sahiplik kararı görme özeti okunmadan verildiği için demet `<kullanıcı>~CASU` adıyla yeniden
+parklanıyor (7b-1 / K22 temkinli yönü). Gönderim yok, DB aynı; sayfa yenilenince inceleme geri geliyor (ölçüldü).
+
+### 10.4 Çöp kaydı 403 nedeni (ölçüldü; düzeltilmedi)
+M7-0b1 ve M7b4 `cop.veri` / `cop.silen` doğrudan SELECT hakkını `authenticated`dan kaldırıyor. İstemci çöp kaydını `Prefer: resolution=merge-duplicates`
+ile yazıyor → PostgREST `INSERT … ON CONFLICT DO UPDATE SET veri = EXCLUDED.veri, silen = …` üretir → bu sütunlarda SELECT ister → 42501.
+`set role authenticated` ile: düz INSERT, `ON CONFLICT DO NOTHING`, `RETURNING id`, DELETE geçiyor; `DO UPDATE SET veri/silen` ve `RETURNING *`
+reddediliyor. Rol bazlı → Yönetici'ye özgü değil (çıkarım; yalnız Yönetici ile ölçüldü). Geniş hak açılmadı; seçenekler K-249-7.
+
+### 10.5 Park B yeniden ölçümü ve taban deposu
+- Tam k1-ekran takımı (964 paketi): **69 UYGUN · 0 BULGU**; B4-park (961'de BULGU: başka kullanıcının park kaydında kişisel cari bilgisi) artık UYGUN.
+- `test/birim-taban-sizinti.js` 10 ✓: kullanıcı değişiminde `bekleyen:taban` silinir, tüm yerel depoda değişmemiş kişisel alan yok, park farkı yalnız
+  değişen alan; bekleyen / inceleme varken başka projeye geçiş engelli; gönderimden sonra taban boş. Gözlem: demo geçişi bekleyenle serbest → taban ana
+  projenin saklama kutusunda kalır (aynı cihaz, aynı kullanıcı; dönüşte geri gelir).
+- Tam regresyon koşulmadı (kullanıcı isteği). RETAYRIM son koşusu firma engeli eklenmeden önceki pakette.
+
+### 10.6 Pilot
+Pilota hiçbir şey uygulanmadı. Kurulacak farkta istemci kopyası `stok-v2/pilot/istemci/atolye-erp-v1.744.964.html` (`56f8ae8c…`, uygulama dalı);
+sunucu sırası aynı (M12 → M13).

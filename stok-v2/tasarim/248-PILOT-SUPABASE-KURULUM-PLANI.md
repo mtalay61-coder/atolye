@@ -335,6 +335,14 @@ yoksa tahmin yok, satır korunur ve incelemeye alınır; eski parklar dokunulmad
 Yeni karar maddesi K-249-6 (reddedilen liste değişikliği sonraki kabulle gidiyor — ölçüldü, düzeltilmedi).
 **Kurulacak farkta istemci değişti:** 962 yerine `stok-v2/pilot/istemci/atolye-erp-v1.744.963.html` (`90e4fbd0…`). Sunucu sırası aynı: M12 → M13.
 
+### 2.11 K-249-6 düzeltmesi + istemci 1.744.964 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI)
+
+Ayrıntı 249 §10. Kalıcı reddedilen liste / satır değişikliği incelemede kalır, aynı listedeki sonraki kabul edilen yazmayla gitmez; yeniden deneme
+yalnız açık kullanıcı işlemiyle. Eski kod: birim 16 ✗, tarayıcı 8 BULGU; 964: birim 25 ✓, tarayıcı 13 UYGUN · 1 gözlem. Park B tam k1-ekran 69 UYGUN.
+Çöp 403 nedeni ölçüldü (upsert'in `DO UPDATE` sütunları SELECT ister; M7-0b1 / M7b4 kaldırdı) — pilotta da aynı hak düzeni kuruluysa aynı 403
+beklenir (çıkarım; pilotta ölçülmedi). Karar K-249-7.
+**Kurulacak farkta istemci değişti:** 963 yerine `stok-v2/pilot/istemci/atolye-erp-v1.744.964.html` (`56f8ae8c…`). Sunucu sırası aynı: M12 → M13.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
