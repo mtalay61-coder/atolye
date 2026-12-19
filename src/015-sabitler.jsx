@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.965";
+const SURUM = "1.744.966";
 const SURUM_TARIHI = "2026-12-19";
-const SURUM_NOTU = "YALNIZ YEREL (965): çöp kaydı artık yalnız dar sunucu işleviyle (M14 `cop_yaz`) yazılıyor; sunucu kaydı, kaynak kayıt silindiğini doğrulayınca ve silmeyle aynı işlemde yayınlıyor. Silen bilgisi sunucudaki oturumdan alınıyor.";
+const SURUM_NOTU = "YALNIZ YEREL (966): çöp kaydı silmesi de dar sunucu işleviyle (M14 `cop_sil`) gidiyor — başkasının çöp kaydını yetkisiz kullanıcı silemiyor. Tanım silmesi çöp kaydını bekliyor. Çöp kutusu, tamamlanmamış (bekleyen / reddedilen) silmeyi açıkça gösteriyor.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.966", tarih: "19.12.2026", eklenen: ["Çöp Kutusu kartında silme durumu: \"Silme bekliyor\" (kaynak kayıt henüz silinmedi), \"Sunucuya gitmedi\", \"Silme reddedildi\" (kaynak sunucuda duruyor) ya da \"Çöp kaydı reddedildi\" — tamamlanmamış silme, tamamlanmış gibi görünmez."], degisen: ["YALNIZ YEREL (M14 2. tur): çöpten çıkarma, kalıcı silme, boşaltma ve süre budaması dar sunucu işleviyle (`cop_sil`) gider; koşulları sunucu uygular (yönetici 30 gün sonra, herkes 90 gün sonra, geri yüklenen kaydın çöpü kaydetme yetkisiyle). Reddedilen silme incelemeye alınır. Bekleyen (kaynağı henüz silinmemiş) çöp kaydı yerelden çıkarılınca sunucudaki niyeti de iptal edilir.", "Tanımlardan öğe silerken tanım yazması, çöp kaydının sunucuya ulaşmasını bekler (sunucu tanım çöpünü yalnız silmeyle aynı işlemde kabul eder)."], duzeltilen: [] },
   { surum: "1.744.965", tarih: "19.12.2026", eklenen: [], degisen: ["YALNIZ YEREL (M14): çöp kaydı dar sunucu işleviyle (`cop_yaz`) yazılır. Sunucu kaydı, kaynak kaydın bu oturumda silindiğini doğrulayınca yayınlar; çöp kaydı silmeden önce gönderildiyse silmeyle AYNI işlemde. Silen kişi ve zaman sunucudaki oturumdan yazılır; aynı kaydın tekrarı ikinci çöp kaydı açmaz; başka kullanıcının çöp kaydı değiştirilemez."], duzeltilen: ["Çöp kaydı her kullanıcıda sunucuya yazılamıyordu (403 — gizli sütun kuralı); kaynak kayıt silinirken çöp kaydı düşüyordu. Kaynağın silinmesi reddedilirse çöp kaydı da yayınlanmaz."] },
   { surum: "1.744.964", tarih: "19.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL (K-249-6): sunucunun kalıcı olarak reddettiği değişiklik, aynı listede / tabloda başka bir kayıt başarıyla kaydedilince onunla birlikte sunucuya gidiyordu (ör. reddedilen koli silmesi, sonraki koli silinirken uygulanıyordu). Artık reddedilen kayıt incelemede kalır, ekranda değişiklik korunur; sayfa yenilense ya da kullanıcı değişse de kendiliğinden gönderilmez — yalnız inceleme şeridindeki \"Yeniden dene\" ile. İncelemede kayıt varken firma değiştirilemez. Bağlantı hatası (sonucu belirsiz) eskisi gibi bekler ve aynı yazım kimliğiyle yeniden gönderilir."] },
   { surum: "1.744.963", tarih: "19.12.2026", eklenen: [], degisen: ["YALNIZ YEREL (Park B): oturum kapanırken gönderilmemiş cari / sipariş / ürün vb. kayıtlar bu cihazda TAM SATIR yerine yalnız değişen alanlar (+ çakışma için önceki değerler ve beklenen sürüm) olarak saklanıyor; sunucu temeli bilinmeyen kayıt tahminle bölünmüyor, korunup incelemeye alınıyor. Eski park kayıtlarına dokunulmuyor."], duzeltilen: [] },

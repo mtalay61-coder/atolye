@@ -10,8 +10,14 @@
 //   U4 yanıt kaybı (sunucu işledi, yanıt koptu): başarı denmez, bekleyen; yeniden gönderim aynı kimlik + aynı içerikle → tek çöp kaydı.
 //   U5 kaynak silme reddedildi: çöp yayınlanmaz, kayıt defterde bekler (sahte "silindi" yok).
 //   U6 güncellenen çöp kaydı gönderilmez.
-//   U7 (ayrı süreç) M14 kurulu değilse eski yol (POST cop) — bugünkü davranış.
-// Eski kod (1.744.964) bu testte BAŞARISIZ olmalı (ters denetim).
+//   U7 (ayrı süreç) M14 kurulu değilse eski yol (POST cop; silme DELETE cop) — bugünkü davranış.
+// 1.744.966 (M14 2. tur — kullanıcı: "Çöp silme yetkisini daralt … Kaynak silmesi reddedildiğinde yerel çöp kaydını tamamlanmış silme gibi
+// gösterme; bekleyen/reddedilen durumunu açık göster."):
+//   U8 çöpten silme `rpc/cop_sil` ile gider; `DELETE cop` hiç gitmez.
+//   U9 sunucu silmeyi reddeder (CS001): başarı denmez, kayıt incelemede, sunucuda durur; çöp kutusu "reddedildi" der.
+//   U10 bekleyen (kaynağı silinmemiş) çöp kaydı yerelden çıkarılınca niyet de iptal edilir (`cop_sil` → iptal).
+//   U11 kaynak silmesi reddedilen çöp kaydı "silme-reddedildi" gösterir; bekleyen "bekliyor"; tamamlanmış silme durum göstermez.
+// Eski kod (1.744.964 / 965) bu testte BAŞARISIZ olmalı (ters denetim).
 const M14_YOK = process.argv.includes("--m14yok");
 const bellek = {};
 const depo = {};
@@ -36,6 +42,7 @@ const cop = new Map();           // yayınlanmış çöp kaydı
 const yetkiYok = new Set();      // CP001 verilecek çöp kimlikleri
 const istekler = [];
 let silmeReddi = null;           // (id) => true → DELETE 400 KR990
+const copSilRed = new Set();     // cop_sil CS001 verilecek çöp kimlikleri
 let agKes = null;                // (istek) => "sonra" (işlenir, yanıt kopar)
 const yanit = (j, st = 200) => ({ ok: st < 300, status: st, headers: { get: () => null }, json: async () => j, text: async () => JSON.stringify(j) });
 const yayinla = (id) => { const n = niyet.get(id); if (n && !n.yayin) { n.yayin = true; cop.set(id, n.icerik); } };
@@ -62,7 +69,20 @@ global.fetch = async (url, sec = {}) => {
     if (agKes && agKes(ist) === "sonra") throw new TypeError("Failed to fetch");
     return yanit(sonuc);
   }
-  if (/^cop\b/.test(yol) && yontem === "POST") return yanit({ code: "42501", message: "permission denied for table cop" }, 403);
+  if (yol.startsWith("rpc/cop_sil")) {
+    if (M14_YOK) return yanit({ code: "PGRST202", message: "Could not find the function public.cop_sil" }, 404);
+    return yanit((govde.p.idler || []).map((id) => {
+      if (cop.has(id)) {
+        if (copSilRed.has(id)) return { id, durum: "ret", kod: "CS001", sebep: "CS001: çöp kaydını yalnız yönetici (30 gün sonra) kalıcı siler; silinmedi" };
+        cop.delete(id); return { id, durum: "silindi", neden: "kalici" };
+      }
+      const n = niyet.get(id);
+      if (n && !n.yayin) { niyet.delete(id); return { id, durum: "iptal" }; }
+      return { id, durum: "yok" };
+    }));
+  }
+  if (/^cop\b/.test(yol) && (yontem === "POST" || (yontem === "DELETE" && !M14_YOK))) return yanit({ code: "42501", message: "permission denied for table cop" }, 403);
+  if (/^cop\b/.test(yol) && yontem === "DELETE") return yanit([]);
   if (/^urunler\b/.test(yol)) {
     if (yontem === "DELETE") {
       const ids = ((yol.match(/id=in\.\(([^)]*)\)/) || [])[1] || "").split(",").map((x) => x.replace(/^"|"$/g, "")).filter(Boolean);
@@ -90,6 +110,7 @@ const U = (id) => ({ id, ad: `Ürün ${id}`, kategori: "Hammadde", birim: "Adet"
 const K = (id, kaynak) => ({ id, tur: "urun", baslik: `Ürün ${kaynak}`, ozet: "", veri: U(kaynak), ustKayit: null, yanEtkiliMi: false,
   geriAlinabilirMi: true, silinmeTarihi: "2026-12-19T10:00:00.000Z", kullaniciAd: "Yönetici", kullaniciId: "u-yon" });
 const yollar = (bas) => istekler.slice(bas).filter((x) => !/^gunluk\b/.test(x.yol)).map((x) => (x.yol.startsWith("rpc/cop_yaz") ? `cop_yaz[${x.govde.p.kayitlar.map((k) => k.id).join(",")}]`
+  : x.yol.startsWith("rpc/cop_sil") ? `cop_sil[${x.govde.p.idler.join(",")}]`
   : `${x.yontem} ${x.yol.replace(/\?.*$/, "")}`));
 const copDefter = () => Object.keys(((E.bekleyenKayitlariOku().cop || {}).ana) || {}).sort();
 const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
@@ -108,6 +129,10 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
     const bas = istekler.length;
     const r = await copaAt(K("c7", "u7"));
     bekle("cop_yaz 404 → POST cop (eski yol; sunucu 42501 → kalıcı ret, başarı yok)", [yollar(bas), r.ok], [["cop_yaz[c7]", "POST cop"], false]);
+    E.tabloBaslangicTam("cop", [K("c8", "u8")]);
+    const bas2 = istekler.length;
+    const r2 = await E.tabloYaz("cop:data", "cop", []);
+    bekle("silme: cop_sil 404 → DELETE cop (eski yol)", [yollar(bas2), r2.ok], [["cop_sil[c8]", "DELETE cop"], true]);
     process.exit(hata);
   }
 
@@ -176,6 +201,33 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   await E.tabloYaz("cop:data", "cop", derin(copListe));
   const c2Gitti = istekler.slice(bas).some((x) => (x.yol.startsWith("rpc/cop_yaz") && x.govde.p.kayitlar.some((k) => k.id === "c2")) || /^cop\b/.test(x.yol));
   bekle("c2 için istek yok", c2Gitti, false);
+
+  console.log("U8 — çöpten silme dar işlevle");
+  bas = istekler.length;
+  copListe = copListe.filter((k) => k.id !== "c2");
+  const r8 = await E.tabloYaz("cop:data", "cop", derin(copListe));
+  // Bekleyen niyetler (c7, c5) her çöp yazmasında yeniden gönderilir (U3/U5 davranışı); burada yalnız silme yolu ölçülür.
+  bekle("istek cop_sil[c2]; DELETE cop YOK; sunucudan silindi; başarı",
+    [yollar(bas).filter((x) => !x.startsWith("cop_yaz")), r8.ok, cop.has("c2")], [["cop_sil[c2]"], true, false]);
+
+  console.log("U9 — sunucu çöp silmeyi reddeder (CS001)");
+  copSilRed.add("c4");
+  copListe = copListe.filter((k) => k.id !== "c4");
+  const r9 = await E.tabloYaz("cop:data", "cop", derin(copListe));
+  bekle("başarı DEĞİL (kalıcı ret); c4 incelemede; sunucuda duruyor", [r9.ok, !!r9.kaliciRet, ince().includes("c4"), cop.has("c4")], [false, true, true, true]);
+  bekle("çöp kutusu durumu: reddedildi", (E.copKayitDurumu(K("c4", "u4")) || {}).durum, "reddedildi");
+
+  console.log("U10 — bekleyen çöp kaydı yerelden çıkarılınca niyet iptal");
+  bekle("c5 durumu önce: bekliyor (kaynak silinmedi)", [(E.copKayitDurumu(K("c5", "u5")) || {}).durum, niyet.has("c5")], ["bekliyor", true]);
+  bas = istekler.length;
+  copListe = copListe.filter((k) => k.id !== "c5");
+  const r10 = await E.tabloYaz("cop:data", "cop", derin(copListe));
+  bekle("istek cop_sil[c5]; sunucudaki niyet iptal; durum artık yok", [yollar(bas).filter((x) => x.startsWith("cop_sil")), r10.ok, niyet.has("c5"), E.copKayitDurumu(K("c5", "u5"))],
+    [["cop_sil[c5]"], true, false, null]);
+
+  console.log("U11 — kaynak silmesi reddedilen çöp kaydı tamamlanmış görünmez");
+  bekle("c7 (ürün silmesi reddedildi): silme-reddedildi", (E.copKayitDurumu(K("c7", "u7")) || {}).durum, "silme-reddedildi");
+  bekle("c6 (tamamlanmış silme): durum yok", E.copKayitDurumu(K("c6", "u6")), null);
 
   // U7 ayrı süreçte (oturum bayrağı sıfırdan).
   const { execFileSync } = require("child_process");

@@ -1212,8 +1212,16 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
     }
     throw new Error("Tanımlar art arda başka cihazlarca değiştirildi — bu cihazın değişikliği yazılamadı, yeniden denenecek");
   };
+  // TANIM ÇÖP NİYETİ ÖNCE (1.744.966, M14 2. tur — kullanıcı: "“Kayıt yok” durumunu silme kanıtı sayma. Tanım … yollarında kaynak, oturum
+  // ve silme işlemi güvenilir biçimde eşleşsin."). Tanımlar tek satırdır, silme izi tutulmaz: sunucu tanım çöp kaydını YALNIZ öğeyi
+  // çıkaran PATCH ile aynı işlemde yayınlar (M14 `m14_cop_tanim_yayinla`), sonradan gelen niyeti CP003 ile reddeder. 965'te bu yazma çöp
+  // niyetini BEKLEMİYORDU (sıra kaçınca tanım çöpü reddedilirdi). Kaynak silen öbür yazmalar gibi açık çöp işaretlerini bekler (040), yazma
+  // bitince `bekliyor` çöp kayıtları yeniden sorulur.
+  const tanimNiyetBekle = (f) => (tablo === "tanimlar" && typeof copNiyetleriBekle === "function"
+    ? () => copNiyetleriBekle().then(f).then((v) => { if (typeof copNiyetTazele === "function") copNiyetTazele(); return v; })
+    : f);
   const isi = () => (birlestir
-    ? tanimSurumlu()
+    ? tanimNiyetBekle(tanimSurumlu)()
     // Öbür tek parça tablolar: üç yönlü birleştir → yaz (tanımlar bu yoldan GİTMEZ — yukarıda kendi koşullu yazması var).
     : (ucYonlu
       ? supabaseIstek(`${tablo}?id=eq.tekil&select=veri`).then((r) => {

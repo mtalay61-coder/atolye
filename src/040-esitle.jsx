@@ -397,6 +397,7 @@ async function _copNiyetleriYaz(y) {
   });
   y.sayim.eklenen = gitti;
   y.copBekleyen = new Set(yeniler.map((k) => String(k.id)).filter((id) => _copBekleyenler.has(id)));
+  copDurumDegisti();
   if (ret.length) {
     const e = new Error(ret.length === 1 ? ret[0].sebep : `${ret[0].sebep} (+${ret.length - 1} çöp kaydı)`);
     e.kaliciRet = true; e.kod = ret[0].kod; e.farkSatirlari = { cop: ret.map((x) => x.id) };
@@ -404,6 +405,35 @@ async function _copNiyetleriYaz(y) {
   }
   return null;
 }
+// ÇÖP KAYDININ SUNUCU DURUMU (1.744.966 — kullanıcı: "Kaynak silmesi reddedildiğinde yerel çöp kaydını tamamlanmış silme gibi gösterme;
+// bekleyen/reddedilen durumunu açık göster."). Çöp kutusu (130) her kart için sorar; tamamlanmış silmede null döner. Durumlar:
+//   reddedildi       — çöp kaydının kendisi sunucuda reddedildi (cop incelemede: CP001 yetki, CP003 kanıt yok, KR167 …);
+//   silme-reddedildi — kaynak kaydın silinmesi sunucuda reddedildi (kaynak tablo incelemede) → kayıt duruyor, çöp kaydı tamamlanmış değil;
+//   bekliyor         — sunucu niyeti aldı, kaynağın silinmesini bekliyor (`bekliyor`);
+//   gonderilmedi     — çöp kaydı bekleyen kayıt defterinde (henüz sunucuya ulaşmadı ya da sonucu doğrulanmadı; sayfa yenilense de kalır).
+// Kaynak tablosu (inceleme anahtarı) türden — M14 `m14__tur` ile aynı ad. Tanım tek satırdır (inceleme kimliği `tekil`).
+const COP_KAYNAK_TABLOSU = { urun: "urunler", cari: "cariler", siparis: "siparisler", uretim: "uretim", koli: "koliler", teklif: "teklifler",
+  model: "modeller", gorev: "gorevler", tanim: "tanimlar" };
+function copKayitDurumu(k) {
+  if (!k || k.id === undefined || k.id === null) return null;
+  const id = String(k.id);
+  const inc = (t) => (typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar(t) : new Set());
+  if (inc("cop").has(id)) return { durum: "reddedildi", ileti: "Çöp kaydı sunucuda reddedildi — incelemede; bu silme sunucuda kayıtlı değil" };
+  const kaynakTablo = COP_KAYNAK_TABLOSU[k.tur];
+  const kaynakId = k.tur === "tanim" ? "tekil" : k.veri && k.veri.id !== undefined ? String(k.veri.id) : null;
+  const defterde = !!(((bekleyenKayitlariOku().cop || {}).ana || {})[id]);
+  if ((_copBekleyenler.has(id) || defterde) && kaynakTablo && kaynakId && inc(kaynakTablo).has(kaynakId)) {
+    return { durum: "silme-reddedildi", ileti: "Kaynak kaydın silinmesi sunucuda reddedildi — kayıt sunucuda duruyor; bu, tamamlanmış bir silme değil" };
+  }
+  if (_copBekleyenler.has(id)) return { durum: "bekliyor", ileti: "Silme sunucuda bekliyor — kaynak kayıt henüz silinmedi (tamamlanmış silme değil)" };
+  if (defterde) return { durum: "gonderilmedi", ileti: "Çöp kaydı henüz sunucuya ulaşmadı — bekleyen kayıtlarda; silme doğrulanmadı" };
+  return null;
+}
+// Çöp kutusunun yeniden çizilmesi için (130 dinler). Bekleyen küme / inceleme değişince çağrılır.
+function copDurumDegisti() {
+  try { if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("atolye:cop-durum")); } catch (e) { /* */ }
+}
+
 // Çöp niyeti kaynak silmesinden ÖNCE gitsin (silme tetiği aynı işlemde yayınlasın). `copaAt` (077) eşzamanlı işaret açar; çöp yazması bitince
 // kapanır. Kaynak silen yazmalar (bu dosyada `_tabloEsitleUygula` / `_zarfUygula`, 030 liste yazması, 078 `uretim_sil`) ağa çıkmadan açık
 // işaretleri bekler — en çok COP_NIYET_BEKLE_MS (takılı işaret silmeyi durdurmasın; o zaman sıra kaçar, sunucu kanıtla yine doğru karar verir).
@@ -447,6 +477,7 @@ async function copNiyetTazele() {
     const kalan = new Set(Object.keys(ana).filter((id) => !giden.includes(String(id))));
     bekleyenKayitTemizle("cop", kalan.size ? kalan : null);
   }
+  copDurumDegisti();
   return giden;
 }
 
@@ -732,11 +763,54 @@ async function _altKayitlariRestYaz(y) {
 
 }
 
+// ÇÖP SİLME DAR SUNUCU İŞLEVİYLE (1.744.966, M14 2. tur — kullanıcı: "Çöp silme yetkisini daralt. Başkasının çöp kaydını yetkisiz kullanıcı
+// silemesin."). M14 cop'ta DELETE hakkını kaldırır; çöpten çıkarma (geri yükleme sonrası), kalıcı silme, boşaltma ve 90 gün budaması
+// `rpc/cop_sil` ile gider. Koşulları SUNUCU verir (sahip / yönetici / süre / geri yükleme — M14 başlığı); istemcinin 077 denetimleri yalnız
+// düğmeyi gizler. Sonuç kimlik kimlik: silindi / iptal / yok → gitti; ret (CS001 yetki, CS002 başkasının bekleyen kaydı) → KALICI RET:
+// kimlikler incelemeye (K-249-6 yolu), fark belleği geri alınır — kayıt yerelde silinmiş görünse de sunucuda durur, şerit bunu söyler.
+// BEKLEYEN NİYET İPTALİ: sunucunun `bekliyor` dediği (kaynağı henüz silinmemiş) çöp kaydı yerel listeden çıkarılırsa fark belleğinde
+// hiç yoktu (`_copNiyetleriYaz` geri aldı) — silme farkı oluşmaz, sunucudaki niyet kalırdı (sonra kaynak silinince yeniden doğardı). Bu
+// kimlikler de cop_sil'e gider (`iptal`). İşlev yoksa (M14 kurulmamış / eski M14) oturum boyunca eski DELETE yolu.
+let _copSilVar = null;
+async function _copSilinenleriYaz(y) {
+  const mevcut = new Set((y.kayitlar || []).map((k) => String(k && k.id)));
+  const iptal = [..._copBekleyenler].filter((id) => !mevcut.has(id));
+  const idler = [...new Set([...(y.fark.silinen || []).map(String), ...iptal])];
+  if (!idler.length) return null;
+  let r;
+  try {
+    r = await supabaseIstek("rpc/cop_sil", { method: "POST", body: JSON.stringify({ p: { idler } }) });
+    _copSilVar = true;
+  } catch (e) {
+    if (_copSilVar !== true && korumaliYazIslevYokMu(e)) { _copSilVar = false; return "ESKI_YOL"; }
+    throw e;   // ağ / sunucu hatası: belirsiz — bekleyen deftere düşer; tekrar güvenli (sunucu `yok` der)
+  }
+  const durum = new Map((Array.isArray(r) ? r : []).map((x) => [String(x && x.id), x || {}]));
+  const ret = [];
+  idler.forEach((id) => {
+    const d = durum.get(id);
+    if (!d) throw new Error(`Çöp silme yanıtı eksik (${id}) — sonuç bilinmiyor, yeniden denenecek`);
+    if (d.durum === "silindi" || d.durum === "iptal" || d.durum === "yok") { _copBekleyenler.delete(id); _copBekleyenIcerik.delete(id); return; }
+    ret.push({ id, kod: d.kod || "CS", sebep: d.sebep || "çöp kaydı silinemedi" });
+  });
+  copDurumDegisti();
+  if (ret.length) {
+    const e = new Error(ret.length === 1 ? ret[0].sebep : `${ret[0].sebep} (+${ret.length - 1} çöp kaydı)`);
+    e.kaliciRet = true; e.kod = ret[0].kod; e.farkSatirlari = { cop: ret.map((x) => x.id) };
+    throw e;
+  }
+  return null;
+}
+
 // Silinen ana kayıtlar.
 async function _silinenAnaKayitlariYaz(y) {
   const { tablo, fark } = y;
   if (!_surumler[tablo]) _surumler[tablo] = new Map();
   const surumMap = _surumler[tablo];
+  if (tablo === "cop" && _copSilVar !== false && supabaseAcikMi()) {
+    const sonuc = await _copSilinenleriYaz(y);
+    if (sonuc !== "ESKI_YOL") { fark.silinen.forEach((id) => surumMap.delete(id)); return; }
+  }
   // 3) SİLİNEN ANA KAYITLAR — alt kayıtlar cascade ile birlikte gider.
   if (fark.silinen.length > 0) {
     await supabaseSil(tablo, fark.silinen);
@@ -828,6 +902,7 @@ function _yazmaDustu(y, e) {
   // açılışta tablo buluttan gelir, gönderilmemiş değişiklikler kaybolurdu. İşaret kalınca açılış 090 onu yazma defterine alır (030 inceleme
   // kaydı varsa almaz) ve reddedilen satır incelemede olduğu için yeniden gönderime girmez.
   ucustaIsaretle(y.tablo, !!(e && e.kaliciRet && !(e.tablo && e.tablo !== y.tablo)));
+  if (y.tablo === "cop" || (y.fark && y.fark.silinen && y.fark.silinen.length)) copDurumDegisti();   // 1.744.966: çöp kutusu durumu
 }
 // Hepsi gitti: defterdeki önceki bekleyenler de bu yazmayla gönderildi (tabanda yoklardı); yazma sonrası doğrulama.
 async function _yazmaBitti(y) {
@@ -838,6 +913,7 @@ async function _yazmaBitti(y) {
   ucustaIsaretle(y.tablo, false);
   // Kaynak silen yazma bitti → bekleyen çöp kayıtları hemen yeniden sorulur (1.744.965).
   if (y.tablo !== "cop" && y.fark && y.fark.silinen && y.fark.silinen.length) copNiyetTazele();
+  if (y.tablo === "cop") copDurumDegisti();
   // Yazım kayıtları zarfın SONUNDA temizlenir (v1.744.172, D1) — tablo kuyruğu sıralı, defterle aynı kapsam.
   yazimKayitlariniTemizle(y.tablo);
   await yazmayiDogrula(y.tablo, y.sema, y.sayim, y.cocukFarklari);

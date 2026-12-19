@@ -50,6 +50,13 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
   const [aktifTanimSekme, setAktifTanimSekme] = useState("firma"); // "genel" | "renkBeden" | "uretim" | "kullanicilar" | "cop"
   const [urunAltSekme, setUrunAltSekme] = useState("renk"); // Ürün sekmesinin alt sekmesi (v1.731.0, URUN_ALT_SEKMELERI)
   const [copTurFiltre, setCopTurFiltre] = useState("Tümü");
+  // ÇÖP KAYDI SUNUCU DURUMU (1.744.966, 040 `copKayitDurumu`): bekleyen küme / inceleme değişince kartlar yeniden çizilir.
+  const [, setCopDurumSayaci] = useState(0);
+  useEffect(() => {
+    const f = () => setCopDurumSayaci((n) => n + 1);
+    window.addEventListener("atolye:cop-durum", f);
+    return () => window.removeEventListener("atolye:cop-durum", f);
+  }, []);
   const [copArama, setCopArama] = useState("");
   const [acikCopId, setAcikCopId] = useState(null);
 
@@ -2822,6 +2829,18 @@ function TanimlarModule({ onaylar, onYetimRezervasyonSil, onDefterFisIptal, onCa
                         {k.ustKayit && (
                           <div className="mono" style={{ fontSize: 9, color: "var(--erp-text-3)" }}>içinde: {k.ustKayit.ad}</div>
                         )}
+                        {(() => {
+                          // Tamamlanmamış silme açıkça yazılır (kullanıcı, 19 Aralık: "Kaynak silmesi reddedildiğinde yerel çöp kaydını
+                          // tamamlanmış silme gibi gösterme; bekleyen/reddedilen durumunu açık göster.").
+                          const d = typeof copKayitDurumu === "function" ? copKayitDurumu(k) : null;
+                          if (!d) return null;
+                          const kirmizi = d.durum === "reddedildi" || d.durum === "silme-reddedildi";
+                          return (
+                            <div data-cop-durum={d.durum} role="status" style={{ marginTop: 4, fontSize: 11, fontWeight: 700, color: kirmizi ? "var(--erp-danger)" : "var(--erp-warn)" }}>
+                              {d.durum === "bekliyor" ? "⏳ Silme bekliyor" : d.durum === "gonderilmedi" ? "⏳ Sunucuya gitmedi" : d.durum === "silme-reddedildi" ? "⚠ Silme reddedildi" : "⚠ Çöp kaydı reddedildi"} — {d.ileti}
+                            </div>
+                          );
+                        })()}
                       </div>
                       <div className="mono" style={{ fontSize: 10, color: "var(--erp-text-2)", textAlign: "right", whiteSpace: "nowrap" }}>
                         <div>{new Date(k.silinmeTarihi).toLocaleString("tr-TR")}</div>

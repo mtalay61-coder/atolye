@@ -16,7 +16,19 @@ U5 — kaynak silme reddedildi
   ✓ çöp niyeti (c7; bekleyen c5 de aynı pakette) silmeden önce gitti
 U6 — güncellenen çöp kaydı gönderilmez
   ✓ c2 için istek yok
+U8 — çöpten silme dar işlevle
+  ✓ istek cop_sil[c2]; DELETE cop YOK; sunucudan silindi; başarı
+U9 — sunucu çöp silmeyi reddeder (CS001)
+  ✓ başarı DEĞİL (kalıcı ret); c4 incelemede; sunucuda duruyor
+  ✓ çöp kutusu durumu: reddedildi
+U10 — bekleyen çöp kaydı yerelden çıkarılınca niyet iptal
+  ✓ c5 durumu önce: bekliyor (kaynak silinmedi)
+  ✓ istek cop_sil[c5]; sunucudaki niyet iptal; durum artık yok
+U11 — kaynak silmesi reddedilen çöp kaydı tamamlanmış görünmez
+  ✓ c7 (ürün silmesi reddedildi): silme-reddedildi
+  ✓ c6 (tamamlanmış silme): durum yok
 U7 — M14 kurulu değil: eski yol
   ✓ cop_yaz 404 → POST cop (eski yol; sunucu 42501 → kalıcı ret, başarı yok)
+  ✓ silme: cop_sil 404 → DELETE cop (eski yol)
 
 SONUÇ: hepsi geçti
