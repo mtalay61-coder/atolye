@@ -83,10 +83,13 @@ function UretimModule({ panelKipi, orders, cop, onAtamaPersonelVer, onSave, show
       prosesIlerleme: uretimIlkIlerleme(seciliUrun, renk, tanimlar),   // D1'de [] (bkz. 080 uretimIlkIlerleme)
       olusturuldu: new Date().toISOString(),
     };
-    onSave([order, ...orders]);
+    const yazim = onSave([order, ...orders]);
     resetForm();
     setShowForm(false);
-    showToast("Üretim siparişi oluşturuldu");
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): 100 saveUretim tabloYaz sonucunu döndürür; sunucu reddettiyse / henüz gönderilemediyse
+    // "oluşturuldu" denmez. Emir ekranda kalır (Jut: bekleyen kayıt defteri) — silinmez.
+    Promise.resolve(yazim).then((r) => showToast(yazimSonucIletisi(r, "Üretim siparişi oluşturuldu", `Üretim siparişi ${order.siparisNo}`)),
+      () => showToast(`Üretim siparişi ${order.siparisNo} SUNUCUYA KAYDEDİLMEDİ`));
   }
 
   return (

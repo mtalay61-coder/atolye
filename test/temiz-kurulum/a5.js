@@ -219,7 +219,9 @@ async function main() {
   ok("S5-5c başka müşterinin şubesine sevk reddedilir", ret(r, "M2522"), sonuc(r));
   r = await sevk(KUL.sevk, { istek: ist("s"), siparis_id: "ss-1", cari_id: "c-mus2", satirlar: [{ kalem_id: "sk-1", depo_id: D.B, girilen_miktar: 1 }] });
   ok("S5-5d yükte cari gönderilemez (cari siparişten)", ret(r, "M2012"), sonuc(r));
-  r = await oturum(KUL.muh, "update cariler set ek = jsonb_set(ek, '{subeler,0,adres}', '\"Şube 1 YENİ adres\"') where id = 'c-mus'");
+  // M13 (19 Aralık): `ek` sütunu doğrudan OKUNAMAZ (dar sütun hakkı) → jsonb_set(ek, …) 42501. Uygulama `ek`i okumadan bütün yazar; adım da öyle.
+  r = await oturum(KUL.muh, "update cariler set ek = $1::jsonb where id = 'c-mus'",
+    [JSON.stringify({ subeler: [{ id: "s-1", ad: "Kadıköy şube", adres: "Şube 1 YENİ adres" }, { id: "s-2", ad: "Bornova şube", adres: "Şube 2 adresi" }] })]);
   x = await satir("select teslim_adres from stk2_sevk_v where fis_id = $1", [S1.fis_id]);
   ok("S5-5e şube adresi sonradan değişse de irsaliye o anki adresi gösterir", r.ok && x.teslim_adres === "Şube 1 adresi", `${sonuc(r)} · ${JSON.stringify(x)}`);
   r = await oturum(KUL.sevk, "select stk2_sevk_bilgi($1::jsonb) r", [JSON.stringify({ istek: ist("b"), fis_id: S1.fis_id, plaka: "34 XYZ 99", koli_sayisi: 2 })]);

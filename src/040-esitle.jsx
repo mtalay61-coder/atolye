@@ -308,7 +308,16 @@ async function yazimSonucunuSor(tablo, sema, kayit, beklenen, yz, govde) {
   const kimlikli = YAZIM_KIMLIGI_TABLOLARI.has(tablo);
   let satir;
   try {
-    const r = await supabaseIstek(`${tablo}?id=eq.${pgKimlik(kayit.id)}&select=${kimlikli ? "id,surum,ek" : "*"}`);
+    // 961 (M13): cariler / siparisler `ek` sütunu doğrudan okunamaz (dar sütun hakkı → 42501). Aynı üç alan okuma işlevinden gelir; işlev
+    // görmeyen kullanıcıya da `ek`te yazım kimliğini (`__yz`) bırakır — karar aynı kalır. İşlev yoksa (M13 kurulmamış) ret de gelmez.
+    let r;
+    try {
+      r = await supabaseIstek(`${tablo}?id=eq.${pgKimlik(kayit.id)}&select=${kimlikli ? "id,surum,ek" : "*"}`);
+    } catch (e0) {
+      if (!(kimlikli && (tablo === "cariler" || tablo === "siparisler") && (e0.yetkiReddi || /42501|permission denied/i.test(String(e0.message || ""))))) throw e0;
+      r = await supabaseIstek(tablo === "cariler" ? "rpc/cariler_oku" : "rpc/siparisler_oku", { method: "POST",
+        body: JSON.stringify({ p_sutunlar: ["id", "surum", "ek"], p_sinir: 1, p_atla: 0, p_idler: [String(kayit.id)] }) });
+    }
     satir = Array.isArray(r) ? (r[0] || null) : undefined;
   } catch (e) {
     console.warn("Yazım sonucu okunamadı:", e && e.message);
@@ -424,7 +433,7 @@ async function _anaKayitlariYaz(y) {
         if (surumDesteklenmiyor) return suzulmusSatir(k);
         const g = { ...suzulmusSatir(k), surum: 1 };
         const yz = yeniKimlik(k);
-        if (yz) g.ek = { ...(g.ek || {}), [YAZIM_KIMLIK_ALANI]: yz };
+        if (yz && !gizliEkDuzYazma(tablo, k)) g.ek = { ...(g.ek || {}), [YAZIM_KIMLIK_ALANI]: yz };   // 961: gizli `ek` → kimlik eklenmez (PATCH ile aynı)
         return g;
       }), korunan ? Object.keys(korunan.kolon || {}) : null);
     }
@@ -456,7 +465,10 @@ async function _anaKayitlariYaz(y) {
       if (!ayniDeneme) yazimKaydiYaz(tablo, k.id, { beklenen, yz, oz: gidenOz, zaman: Date.now() });
       const patchGonder = async (kosul, kimlik) => {
         const govde = { ...govdeTaban, surum: kosul + 1 };
-        if (YAZIM_KIMLIGI_TABLOLARI.has(tablo)) govde.ek = { ...(govde.ek || {}), [YAZIM_KIMLIK_ALANI]: kimlik };
+        // 961 (M13): `ek` görmeyen kullanıcının yükünde YOK (036 — gizli `ek` hiç gönderilmez); kimlik eklenseydi `ek` {__yz} olur, gizli
+        // anahtarlar silinirdi (sunucu M1302 reddeder). Kimliksiz yazmada yanıt kaybı "çakışma" sayılır — güvenli yön (ezme yok).
+        // Ek'i BOŞ olan (gizli olmayan) kayıtta kimlik eskisi gibi eklenir — yanıt kaybı tanıma bozulmasın (birim-yazim-kimligi 1).
+        if (YAZIM_KIMLIGI_TABLOLARI.has(tablo) && !gizliEkDuzYazma(tablo, k)) govde.ek = { ...(govde.ek || {}), [YAZIM_KIMLIK_ALANI]: kimlik };
         // Sürüm koşullu korumalı yazma: dönen kimlik listesi PATCH'in `select=id` yanıtıyla aynı anlamda (boş = koşul tutmadı).
         if (korumaliYol()) {
           const donen = await korumaliYazCagir([korumaliYazOgesi(tablo, k, sema.satir(k), oncekiSatir(k), kosul, YAZIM_KIMLIGI_TABLOLARI.has(tablo) ? kimlik : null)]);
@@ -1040,6 +1052,28 @@ function yazimSonucIletisi(r, basari, ne) {
   if (r.yerel) return `${ne} KAYDEDİLMEDİ — cihaza yazılamadı${ek}.`;
   if (r.bulut === false) return `${ne} SUNUCUYA KAYDEDİLMEDİ${ek}.`;
   return `${ne} sunucuya henüz gönderilemedi${ek} — bekleyen kayıtlarda; bağlantı gelince gönderilecek. Sunucuya kaydedilmiş SAYILMAZ.`;
+}
+
+// TEK PARÇA YAZMANIN SUNUCU SONUCU (1.744.960 devamı — kalan erken başarı iletileri: koli, teklif, model, model rengi, asorti).
+// NEDEN AYRI: 030 `tekilYaz` sunucu hatasında da ÇÖZÜLÜR (hata yolu kaydı bekleyen yazma defterine yazar, şerit gösterir) ve yerel yazmanın
+// sonucunu döndürür — "çözüldü" sunucunun kabul ettiği anlamına gelmez. Sonuç, 100 `saveTanimlar`ın 960'ta yaptığı gibi, yazma bittikten sonra
+// bekleyen yazma defterinden okunur: bu anahtar defterdeyse yazma sunucuya GİTMEDİ (inceleme = kalıcı ret; değilse bekliyor). Değişiklik
+// silinmez, defter kaydı ve şerit olduğu gibi kalır; yalnız çağıranın iletisi buna göre seçilir (`yazimSonucIletisi`).
+// EKSİK YÜKLEME KİLİDİ: kilitliyken tekilYaz sunucuya göndermez ve deftere de YAZMAZ (eksik hâl "yerel esas" sayılmasın) — defter boş diye
+// başarı sanılmasın. Kilit çağrı anında (tekilYaz'ın kendi denetimiyle aynı an) ya da bitişte açıksa sonuç "kaydedilmedi"dir; bitişteki
+// denetim, yoldayken kilitlenip 030 kapısında (`yazmaKapisi: eksik-yukleme`, deftere yazılmaz) düşen yazmayı da başarı saymaz (güvenli yön).
+// `soz` REDDEDİLİRSE ret aynen geçer (çağıranın kendi hata bildirimi — kaydetmeHatasiBildir — çalışsın). Çağıran tekilYaz'la AYNI anda çağırır.
+function tekilYazimSonucu(anahtar, soz) {
+  // Kilit bulutsuz kipte de yazmayı keser (060 guvenliYaz kilitliyken yerele de yazmaz) — denetim bulut açık / kapalı ayırmaz.
+  const kilitli = () => typeof VERI_KILIDI !== "undefined" && !!VERI_KILIDI.aktif;
+  const bastaKilitli = kilitli();
+  return Promise.resolve(soz).then((r) => {
+    if (r && typeof r === "object" && r.ok === false) return r;   // yazimiIzle: yerel yazma reddi
+    if (bastaKilitli || kilitli()) return { ok: false, bulut: false, hata: "veriler eksik yüklendi — kaydetme kapalı" };
+    if (!supabaseAcikMi()) return { ok: true, bulut: false };
+    const kalan = (typeof bekleyenYazmalariOku === "function" ? bekleyenYazmalariOku() : {})[anahtar];
+    return kalan ? { ok: false, bulut: true, hata: kalan.hata || "", kaliciRet: !!kalan.inceleme } : { ok: true, bulut: true };
+  });
 }
 
 // KASA + CARİ ZARFI (v1.729.0, 205): kasa/banka hareketi ile cari karşılığı tek işlemde — yalnız Kasa & Banka v2'deyken.

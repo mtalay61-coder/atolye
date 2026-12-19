@@ -1038,10 +1038,14 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
 
 
 
+  // SONUÇ DÖNER + İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): saveStok tabloYaz sonucunu döndürür. "Ürün güncellendi" yalnız sunucu
+  // kabulünde; reddedilen / henüz gönderilemeyen değişiklik başarılı gösterilmez (ekranda kalır — Jut). Çağıran (ör. 160 asorti barkodu)
+  // kendi iletisini aynı sonuca bağlar; bu iletiden SONRA çıkar (aynı sözün sonraki .then'i) ve onun yerine geçer.
   function urunGuncelle(productId, fields) {
     const next = items.map((p) => (p.id === productId ? { ...p, ...fields } : p));
-    onSave(next);
-    showToast("Ürün güncellendi");
+    const yazim = Promise.resolve(onSave(next));
+    yazim.then((r) => showToast(yazimSonucIletisi(r, "Ürün güncellendi", "Ürün değişikliği")), () => showToast("Ürün değişikliği SUNUCUYA KAYDEDİLMEDİ"));
+    return yazim;
   }
 
   function updateKategori(productId, kategori) {

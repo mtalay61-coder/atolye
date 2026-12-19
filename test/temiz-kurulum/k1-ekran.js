@@ -23,6 +23,9 @@ const KOK = path.join(__dirname, "../..");
 const KAYNAK = process.env.K1E_KAYNAK || "k26_k1";
 const DB = process.env.K1E_DB || "k1e_olcum";
 const M12_KURULU = process.env.K1E_M12 !== "0";
+// M13 (19 Aralık; okuma yetkisi: cari kişisel alanları / tam sipariş / fiş-kasa okuması görüntüleme yetkisine bağlı): öntanımlı KURULU —
+// ölçülen hedef "pilot + kurulacak fark (M12 + M13 + 961)". K1E_M13=0 eski durum (M13 yokken aynı ölçüm, karşılaştırma için).
+const M13_KURULU = M12_KURULU && process.env.K1E_M13 !== "0";
 const CIKTI = process.env.TK_CIKTI || path.join(__dirname, "cikti/k1-ekran.txt");
 const GORUNTU = process.env.K1E_GORUNTU || path.join(process.env.TMPDIR || "/tmp", "k1e");
 const PG = ["-U", "postgres", "-h", "localhost", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"];
@@ -70,6 +73,8 @@ async function kur() {
   // M12 (19 Aralık; mali fiş işlem yetkisi + tutar görme): öntanımlı KURULU — ölçülen hedef durum "pilot + kurulacak fark". K1E_M12=0 eski kural.
   if (M12_KURULU) execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f",
     path.join(__dirname, "../../stok-v2/model2/M12-mali-fis-yetkisi.sql")], { stdio: ["ignore", "pipe", "pipe"] });
+  if (M13_KURULU) execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f",
+    path.join(__dirname, "../../stok-v2/model2/M13-okuma-yetkisi.sql")], { stdio: ["ignore", "pipe", "pipe"] });
   c = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
   await c.connect();
   const hz = [];
@@ -106,11 +111,11 @@ async function kur() {
 module.exports = { kur };
 if (require.main === module) (async () => {
   fs.mkdirSync(GORUNTU, { recursive: true });
-  yaz(`# K-1 ekran ölçümü — uygulama ${SURUM}; taban ${KAYNAK} kopyası (${DB})${M12_KURULU ? " + M12" : " (M12 YOK)"}`);
+  yaz(`# K-1 ekran ölçümü — uygulama ${SURUM}; taban ${KAYNAK} kopyası (${DB})${M12_KURULU ? " + M12" : " (M12 YOK)"}${M13_KURULU ? " + M13" : " (M13 YOK)"}`);
   const tamam = await kur();
   if (!tamam) { yaz("DUR — hazırlık tamamlanmadı"); process.exit(2); }
   if (process.env.K1E_YALNIZ_KUR) { await c.end(); return; }
-  require("./k1-ekran-olcum.js").calistir({ DB, c, yaz, olc, not, kisa, bekle, sizanlar, ekranAc, girisYap, O, GORUNTU, oturum, deger, EP, HAREKET, FIYAT })
+  require("./k1-ekran-olcum.js").calistir({ DB, c, yaz, olc, not, kisa, bekle, sizanlar, ekranAc, girisYap, O, GORUNTU, oturum, deger, EP, HAREKET, FIYAT, sub, M13_KURULU })
     .then(async () => {
       yaz(`# özet: ${uygun} UYGUN · ${bulgu} BULGU`);
       fs.writeFileSync(CIKTI, satirlar.join("\n") + "\n");

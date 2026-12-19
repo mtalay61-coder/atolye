@@ -361,14 +361,22 @@ function FiyatListesiModule({ stok, tanimlar, kurlar, cariler, kurGecmisi, onSto
       uyumsuz.forEach((r) => { fiyatlar[r.urunId] = r.kayitli; paraBirimleri[r.urunId] = hedef; });
     }
     const { urunler, degisen } = fiyatListesiYaz(stok, kaynak, fiyatlar, { kim, paraBirimleri, not: kurla ? `kurla ${hedef}'ye çevrildi` : `birim ${hedef} yapıldı` });
-    if (degisen) onStokKaydet(urunler);
-    showToast(`${degisen} fiyat ${pbSembol(hedef)} ${kurla ? "olarak çevrildi" : "yapıldı"}` + (cevrilemeyen ? ` · ${cevrilemeyen} ürün kur olmadığı için atlandı` : ""));
+    const soz = degisen ? onStokKaydet(urunler) : null;
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı; Kaydet / Farklı kaydet ile aynı kural): saveStok tabloYaz sonucunu döndürür — reddedilen
+    // ya da henüz gönderilemeyen eşitleme "yapıldı / çevrildi" diye gösterilmez. Değişiklik ekranda kalır (Jut).
+    const basari = `${degisen} fiyat ${pbSembol(hedef)} ${kurla ? "olarak çevrildi" : "yapıldı"}` + (cevrilemeyen ? ` · ${cevrilemeyen} ürün kur olmadığı için atlandı` : "");
+    Promise.resolve(soz).then((r) => showToast(yazimSonucIletisi(r, basari, `${degisen} fiyatın birim eşitlemesi (${pbSembol(hedef)})`)),
+      () => showToast(`${degisen} fiyatın birim eşitlemesi SUNUCUYA KAYDEDİLMEDİ`));
   };
   // SATIR BİRİMİ: fiyat kutusunun yanındaki sembol artık seçim kutusu — tek ürünün birimi buradan değiştirilir.
   const satirBirimi = (r, pb) => {
     if (!(r.kayitli > 0) || pb === r.paraBirimi) return;
     const { urunler, degisen } = fiyatListesiYaz(stok, kaynak, { [r.urunId]: r.kayitli }, { kim, paraBirimleri: { [r.urunId]: pb }, not: `birim ${pb} yapıldı` });
-    if (degisen) onStokKaydet(urunler);
+    if (!degisen) return;
+    // BAŞARI İLETİSİ YOK (seçici sessizce değişir) ama SUNUCU REDDİ / BEKLEME SESSİZ KALMASIN (1.744.960 devamı): ekrandaki yeni birim sunucuda
+    // kayıtlı sanılmasın — yalnız yazma düştüyse ileti.
+    Promise.resolve(onStokKaydet(urunler)).then((s) => { if (s && s.ok === false) showToast(yazimSonucIletisi(s, "", `"${(r.urun && r.urun.ad) || r.urunId}" fiyat birimi (${pb})`)); },
+      () => showToast(`"${(r.urun && r.urun.ad) || r.urunId}" fiyat birimi SUNUCUYA KAYDEDİLMEDİ`));
   };
 
   // TOPLU İŞLEMİ BU LİSTEYE AL: yeni değerler düzenleme olarak yazılır — kullanıcı görür, isterse tek tek

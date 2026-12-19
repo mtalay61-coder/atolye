@@ -3,7 +3,7 @@
 // yazmasının Yönetici oturumuyla GÖNDERİLİP GÖNDERİLMEDİĞİ istek günlüğünden (yol + gövde + oturum) sayılır.
 "use strict";
 async function b1(X) {
-  const { DB, c, olc, not, kisa, bekle, sizanlar, ekranAc, O, deger, KALICI, izle, istekler, bekleyenOzet, cikisGiris, cariAc, toast, metin, goruntu } = X;
+  const { DB, c, olc, not, kisa, bekle, sizanlar, ekranAc, O, deger, KALICI, izle, istekler, bekleyenOzet, cikisGiris, cariAc, toast, metin, goruntu, yerelDepo } = X;
   let aktif = "fiyatsiz";
   const e = await ekranAc(DB, { kullanici: "fiyatsiz", adres: O.TEST_KOK + "test.html", oturumBirKez: true, mudahale: async (s) => { await s.addInitScript(KALICI); } });
   const s = e.sayfa;
@@ -98,7 +98,21 @@ async function b1(X) {
     oneriler = await s.evaluate(() => [...document.querySelectorAll("[data-cari-secenek]")].map((x) => x.getAttribute("data-cari-secenek")));
     await goruntu(s, "b4-planlama-cari-arama");
     if (oneriler.includes("K1E Müşteri")) { await s.locator('[data-cari-secenek="K1E Müşteri"]').first().dispatchEvent("mousedown"); await bekle(s, 400); } }
-  olc("B4 planlama (cari yetkisi YOK) sipariş formunda müşteri araması", "açık okuma bulgusu: cariler listelenir (sunucu cari okumasını modül yetkisine bağlamıyor)",
+  // 961 / M13 (kullanıcı, 19 Aralık: "Müşteri seçimi için gereken kimlik, unvan, kod ve tür okunabilsin; tam cari kartındaki kişisel bilgiler
+  // Cari görüntüleme yetkisi istesin"): M13 kuruluyken unvanın önerilmesi BEKLENEN davranıştır; ölçülen, kişisel bilginin GELMEMESİ (ekran
+  // ve cihaz kopyası). M13 yokken eski bulgu satırı aynen kalır (karşılaştırma).
+  if (X.M13_KURULU) {
+    const ekr = await metin(s); const dp = await yerelDepo(s);
+    // Cihaz kopyası ikiye ayrılır: planlama'nın KENDİ kopyası (park dışı anahtarlar) ve başka kullanıcının park kaydı (Jut v1.556 — gönderilemeyen
+    // değişiklik sahibine bağlı saklanır, sahibi dönünce geri gelir; bu sekmede önce fiyatsiz'in reddedilen unvan değişikliği parklandı).
+    const kendi = Object.keys(dp).filter((k) => !/@park:/.test(k) && dp[k].includes("5551112233"));
+    const park = Object.keys(dp).filter((k) => /@park:/.test(k) && dp[k].includes("5551112233"));
+    olc("B4 planlama (cari yetkisi YOK) sipariş formunda müşteri araması — M13", "unvan önerilir (seçim asgarisi); telefon ekranda ve planlama'nın kendi cihaz kopyasında YOK",
+      `öneriler: ${oneriler.join(", ") || "yok"} · telefon ekranda ${ekr.includes("5551112233") ? "VAR" : "yok"} · kendi kopyasında ${kendi.length ? `VAR (${kendi.join(", ")})` : "yok"}`,
+      oneriler.includes("K1E Müşteri") && !ekr.includes("5551112233") && kendi.length === 0);
+    olc("B4-park başka kullanıcının park kaydı (aynı cihaz) kişisel cari bilgisi taşıyor mu", "yok (açık bulgu adayı — M13 dışı, Jut park tasarımı; düzeltilmedi)",
+      park.length ? `VAR: ${park.map((k) => k.replace(/@park:([^#]+)#\d+/, "@park:<$1>")).join(", ")} — ekranda gösterilmez, cihaz deposunda okunabilir` : "yok", park.length === 0);
+  } else olc("B4 planlama (cari yetkisi YOK) sipariş formunda müşteri araması", "açık okuma bulgusu: cariler listelenir (sunucu cari okumasını modül yetkisine bağlamıyor)",
     `öneriler: ${oneriler.join(", ") || "yok"}`, false);
   not(`"Yeni Sipariş" düğmesi görünür: ${yeniDugme ? "evet" : "hayır"} (planlama'da sipariş kaydetme YOK)`);
   // Kalem: ürün ara → K1E Ürün 1 → miktar 3 → Ekle

@@ -39,7 +39,14 @@ function maskeliOkumaKullaniliyorMu(tablo) { return _maskeliOkuma.has(tablo); }
 // (kayıt başına sunucu imzası) `_teklifImzalari`nda tutulur: siparişe dönüşümde "okuduğum hâl hâlâ güncel mi" denetimi için sunucuya gider.
 // 948 (M7b4 §10): `tanimlar` — kullanıcı listesi. `veri` sütunu doğrudan okunmaz (bayraktan bağımsız, Yönetici dahil); okuma `tanimlar_oku`
 // (030 `tanimlarIslevleOku`; Yönetici tam liste, öteki kendi kaydı tam + ötekilerin yalnız id / ad / rol / pasif, e-posta yok).
-const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri", "teklifler", "faturalar", "tanimlar"]);
+// 961 (M13, 19 Aralık; K-1 açık okuma bulgusu): `cariler` / `siparisler` / `siparisler_okuma` — sunucu M13 kuruluysa tablo hakkı dar sütunlara
+// iner (cariler: id, unvan, tip, kod, pasif, para birimi, fiyat grubu, sürüm, barkod, bağlı prosesler; siparisler: kimlik / no / tür / cari /
+// durum / tarihler / ambalaj / defter-kur bilgisi), `select=*` herkese (Yönetici dahil) 42501. Tam satır `cariler_oku` / `siparisler_oku`
+// işlevinden: kişisel bilgi (telefon, vergi no, adres, ek iletişim / kimlik) Cari görüntüleme, müşteri kodu / not / ek Sipariş görüntüleme
+// ister; gizli alan satırdan KALKAR ve `gizli_alanlar`a yazılır (036 — yazma yükü gizli alanı göndermez, sunucu M1301 / M1302 ayrıca reddeder).
+// M13 kurulmamış sunucuda doğrudan okuma bugünkü gibi çalışır (ret gelmez, geçiş olmaz).
+const MASKELI_OKUMA_TABLOLARI = new Set(["urunler", "cop", "cari_hareketleri", "fis_listesi", "muhasebe", "fis_defteri", "siparis_kalemleri", "teklifler", "faturalar", "tanimlar",
+  "cariler", "siparisler", "siparisler_okuma"]);
 let _teklifImzalari = {};
 function teklifImzasi(id) { return _teklifImzalari[id] || null; }
 function teklifImzalariniBirlestir(yeni) { if (yeni && typeof yeni === "object") _teklifImzalari = { ..._teklifImzalari, ...yeni }; }
@@ -115,6 +122,22 @@ async function maskeliTumSatirlar(tablo, sorgu) {
       const dizi = Array.isArray(parca) ? parca : [];
       hepsi.push(...dizi);
       if (dizi.length < parcaBoyu) break;
+    }
+    return hepsi;
+  }
+  // Cari / sipariş (M13): urunler_oku ile aynı biçim (DB sütun adları + `gizli_alanlar`, kimlik sırası, 1000'lik sayfa). `siparisler_okuma`
+  // görünümünün yerine geçerken durum sunucuda hesaplanır (p_durum_hesap — görünümle aynı `siparis_durum_hesap`).
+  if (tablo === "cariler" || tablo === "siparisler" || tablo === "siparisler_okuma") {
+    const islev = tablo === "cariler" ? "rpc/cariler_oku" : "rpc/siparisler_oku";
+    const sutunlar = _secimSutunlari(sorgu);
+    const hepsi = [];
+    for (let atla = 0; ; atla += 1000) {
+      const govde = { p_sutunlar: sutunlar, p_sinir: 1000, p_atla: atla, p_idler: null };
+      if (tablo !== "cariler") govde.p_durum_hesap = tablo === "siparisler_okuma";
+      const parca = await supabaseIstek(islev, { method: "POST", body: JSON.stringify(govde) });
+      const dizi = Array.isArray(parca) ? parca : [];
+      hepsi.push(...dizi);
+      if (dizi.length < 1000) break;
     }
     return hepsi;
   }

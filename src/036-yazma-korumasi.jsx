@@ -72,13 +72,21 @@ function korunanGonderilmezMi(kayit, uygAlan, dbAd, gizli) {
 
 // Saf: şema satırından (035 `satir` / `cikar` çıktısı) gönderilmeyecek korunan sütunları ve `ek` anahtarlarını çıkarır. Döner
 // { satir, dusenKolon[], dusenEk[] }. Girdi satırı DEĞİŞTİRİLMEZ. Korunan alanı olmayan tablo / kayıtta satır aynen döner.
+// 961 (M13, 19 Aralık — okuma yetkisi): sunucu satırı modül görüntüleme yetkisine göre DARALTIR (cariler: telefon / vergi_no / adres / resim,
+// siparisler: musteri_kodu / not_metni; ikisinde `ek`in bir kısmı) ve kaldırdığı alanı `gizli_alanlar`a yazar. Şema satırı (035) bu alanları
+// `|| null` ile doldurduğundan yük onları NULL diye gönderip sunucudaki değeri silerdi. Kural tablo listesinden bağımsızdır: satırın
+// `gizliAlanlar`ında DB adıyla geçen sütun yüke GİRMEZ. "ek" geçiyorsa elimizdeki `ek` eksiktir: korumalı yazmada (`korumali_yaz`, ek_yama)
+// yalnız görünen anahtarlar yazılır ve hiçbir anahtar silinmez (`korumaliYazOgesi`); düz PATCH / POST `ek`i bütün yazdığından `ek` yükten
+// tümüyle çıkar (040 yazım kimliğini de eklemez). Sunucu ayrıca görmediği alanı değiştiren yazmayı reddeder (M1301 / M1302) — ikinci kat.
+function gizliEkVarMi(kayit) { return gizliAlanKumesi(kayit).has("ek"); }
 function korunanAlanlariSuz(ad, kayit, satir) {
+  const genel = gizliSutunlariSuz(ad, kayit, satir);
   const tanim = YAZMA_KORUNAN_ALANLAR[ad];
-  if (!tanim || !satir) return { satir, dusenKolon: [], dusenEk: [] };
+  if (!tanim || !genel.satir) return genel;
   const gizli = gizliAlanKumesi(kayit);
-  const s = { ...satir };
-  const dusenKolon = [];
-  const dusenEk = [];
+  const s = { ...genel.satir };
+  const dusenKolon = [...genel.dusenKolon];
+  const dusenEk = [...genel.dusenEk];
   Object.entries(tanim.kolon || {}).forEach(([db, uyg]) => {
     if (db in s && korunanGonderilmezMi(kayit, uyg, db, gizli)) { delete s[db]; dusenKolon.push(db); }
   });
@@ -92,6 +100,26 @@ function korunanAlanlariSuz(ad, kayit, satir) {
     });
     if (ek) s.ek = ek;
   } else (tanim.ek || []).forEach((a) => { if (korunanGonderilmezMi(kayit, a, `ek.${a}`, gizli)) dusenEk.push(a); });
+  return { satir: s, dusenKolon, dusenEk };
+}
+
+// Saf: yukarıdaki genel kural (yalnız ana tablolar — alt tablo adı "<ana>::<alt>"). Gizli işaretli sütun düşer; "ek" işaretliyse korumalı
+// yazma tablosunda `ek` kalır (ek_yama yalnız gönderilen anahtarı yazar), öteki tabloda `ek` düşer.
+// 961: kayıt `ek`i gizli VE tablo düz PATCH / POST ile yazılıyor (korumalı yazma dışı: siparisler) mı? O zaman yazım kimliği `ek`e
+// eklenmez — `ek` bütün olarak yazılır, {__yz} gizli anahtarları silerdi. Korumalı yazma tablolarında kimlik `ek_yama` ile birleşir, zararsız.
+function gizliEkDuzYazma(tablo, kayit) { return gizliEkVarMi(kayit) && !KORUMALI_YAZ_TABLOLARI.has(tablo); }
+
+function gizliSutunlariSuz(ad, kayit, satir) {
+  const g = gizliAlanKumesi(kayit);
+  if (!satir || !g.size || String(ad).includes("::")) return { satir, dusenKolon: [], dusenEk: [] };
+  const s = { ...satir };
+  const dusenKolon = [];
+  const dusenEk = [];
+  Object.keys(s).forEach((k) => {
+    if (k === "id" || k === "surum" || k === "ek" || !g.has(k)) return;
+    delete s[k]; dusenKolon.push(k);
+  });
+  if (g.has("ek") && "ek" in s && !KORUMALI_YAZ_TABLOLARI.has(ad)) { delete s.ek; dusenEk.push("*"); }
   return { satir: s, dusenKolon, dusenEk };
 }
 
@@ -114,7 +142,8 @@ function korumaliYazOgesi(tablo, kayit, satir, oncekiSatir, kosulSurum, yazimKim
   const korunanEk = new Set(((YAZMA_KORUNAN_ALANLAR[tablo] || {}).ek) || []);
   const yeniEk = ek && typeof ek === "object" && !Array.isArray(ek) ? ek : {};
   const eskiEk = oncekiSatir && oncekiSatir.ek && typeof oncekiSatir.ek === "object" ? oncekiSatir.ek : {};
-  const ekSil = Object.keys(eskiEk).filter((a) => !(a in yeniEk) && !korunanEk.has(a) && a !== GIZLI_ALAN_ADI);
+  // 961 (M13): `ek` sunucuda daraltılmış okunduysa eksik anahtar "gizli"dir, silme DEĞİL — hiçbir anahtar silinmez.
+  const ekSil = gizliEkVarMi(kayit) ? [] : Object.keys(eskiEk).filter((a) => !(a in yeniEk) && !korunanEk.has(a) && a !== GIZLI_ALAN_ADI);
   const ekYama = { ...yeniEk };
   if (yazimKimligi && typeof YAZIM_KIMLIK_ALANI !== "undefined") ekYama[YAZIM_KIMLIK_ALANI] = yazimKimligi;
   const o = { alanlar };

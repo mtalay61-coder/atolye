@@ -222,6 +222,9 @@ ver lf $M/M11-ucret-maas-gizliligi.sql   # okuma ucret.gor; yazma ucret.tanimla 
 echo "── 4h. Elle mali fişte türe özel işlem yetkisi + tutar görme (M12; pilot K-1 bulgusu, 19 Aralık) — 186 tetiğini yeniden tanımlar, kasa tetiği ekler"
 ver lf $M/M12-mali-fis-yetkisi.sql   # Alış / Tahsilat / Ödeme / Gider: muhasebe / fişler; Satış + sipariş; cari kaydetme tek başına yetmez; S-3 görme
 
+echo "── 4i. Okuma yetkisi (M13; pilot K-1 açık okuma bulgusu, 19 Aralık) — cari kişisel bilgi / tam sipariş / fiş ve kasa hareketi modül görüntülemesine bağlı"
+ver lf $M/M13-okuma-yetkisi.sql   # cariler / siparisler sütun hakkı + cariler_oku / siparisler_oku; fiş-kasa kısıtlayıcı politika; okuma işlevleri satır kuralı
+
 echo "── 5. Başlangıç: ilk Yönetici, D1, sürüm kapısı, gizlilik bayrakları"
 # Tanımlar: yalnız ilk Yönetici + giriş açık (öteki tanımlar uygulamadan girilir — 241 Z-6). Hesap ve yetkiler açıkça atanır (K-T4).
 sql "ilk Yönetici + giriş açık" "insert into public.tanimlar (id, veri) values ('tekil', '{}'::jsonb) on conflict (id) do nothing;

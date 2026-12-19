@@ -1,0 +1,210 @@
+# M13 okuma yetkisi — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban k26_k1 + M12 + M13
+── yon (pilot kaydı)
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, iban, subeAdres, resim] · görülen: HTTP 200 · kişisel: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, iban, subeAdres, resim] · gizli_alanlar []
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: tam satır (not, müşteri kodu, ek) · görülen: HTTP 200 · tam alan: [sipNot, musteriKodu, sipEk] · ek.__yz var · gizli_alanlar []
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 1 + 1 · görülen: HTTP 200/200 · 1 + 1
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 1 satır, tutar görünür · görülen: HTTP 200 · 1 satır · tutar VAR
+  UYGUN  H3 cari_bakiye_oku — beklenen: 1 satır, bakiye görünür · görülen: HTTP 200 · 1 satır · tutar VAR
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 1 satır, tutar görünür · görülen: HTTP 200 · 1 satır · tutar VAR
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: ≥1 + ≥1 · görülen: HTTP 200/200 · 1 + 1
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasa listesi + ad; tutar görünür · görülen: HTTP 200 · kasalar 1 · kasa adı VAR · tutar VAR
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── planlama (pilot kaydı)
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [resim] · görülen: HTTP 200 · kişisel: [resim] · gizli_alanlar ["telefon","vergi_no","adres","ek"]
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: tam satır (not, müşteri kodu, ek) · görülen: HTTP 200 · tam alan: [sipNot, musteriKodu, sipEk] · ek.__yz var · gizli_alanlar []
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 1 + 1 · görülen: HTTP 200/200 · 1 + 1
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 0 satır, bakiye yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasalar boş + gizliAlanlar; tutar yok · görülen: HTTP 200 · kasalar 0 · kasa adı yok · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── depo (pilot kaydı)
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [adres, subeAdres] · görülen: HTTP 200 · kişisel: [adres, subeAdres] · gizli_alanlar ["telefon","vergi_no","resim","ek"]
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 1 + 1 · görülen: HTTP 200/200 · 1 + 1
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 0 satır, bakiye yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasalar boş + gizliAlanlar; tutar yok · görülen: HTTP 200 · kasalar 0 · kasa adı yok · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── fiyatsiz (pilot kaydı)
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, iban, subeAdres, resim] · görülen: HTTP 200 · kişisel: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, iban, subeAdres, resim] · gizli_alanlar []
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 1 satır, tutar yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 1 satır, bakiye yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 1 satır, tutar yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasalar boş + gizliAlanlar; tutar yok · görülen: HTTP 200 · kasalar 0 · kasa adı yok · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── carigor0 {"cari":{"goruntuleme":true}}
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, iban, subeAdres, resim] · görülen: HTTP 200 · kişisel: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, iban, subeAdres, resim] · gizli_alanlar []
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 1 satır, tutar yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 1 satır, bakiye yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 1 satır, tutar yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasalar boş + gizliAlanlar; tutar yok · görülen: HTTP 200 · kasalar 0 · kasa adı yok · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── fisgor {"fisler":{"goruntuleme":true}}
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi] · görülen: HTTP 200 · kişisel: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi] · gizli_alanlar ["resim","ek"]
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 1 + 1 · görülen: HTTP 200/200 · 1 + 1
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 1 satır, tutar yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 1 satır, bakiye yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 1 satır, tutar yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: ≥1 + ≥1 · görülen: HTTP 200/200 · 1 + 1
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasa listesi + ad; tutar yok · görülen: HTTP 200 · kasalar 1 · kasa adı VAR · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── muhgor {"muhasebe":{"goruntuleme":true}}
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [] · görülen: HTTP 200 · kişisel: [] · gizli_alanlar ["telefon","vergi_no","adres","resim","ek"]
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 1 satır, tutar yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 1 satır, bakiye yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 1 satır, tutar yok · görülen: HTTP 200 · 1 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: ≥1 + ≥1 · görülen: HTTP 200/200 · 1 + 1
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasa listesi + ad; tutar yok · görülen: HTTP 200 · kasalar 1 · kasa adı VAR · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── tanimci {"tanimlar":{"goruntuleme":true}}
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [] · görülen: HTTP 200 · kişisel: [] · gizli_alanlar ["telefon","vergi_no","adres","resim","ek"]
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 0 satır, bakiye yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasalar boş + gizliAlanlar; tutar yok · görülen: HTTP 200 · kasalar 0 · kasa adı yok · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── uretimci {"uretim":{"goruntuleme":true}}
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [resim] · görülen: HTTP 200 · kişisel: [resim] · gizli_alanlar ["telefon","vergi_no","adres","ek"]
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 1 + 1 · görülen: HTTP 200/200 · 1 + 1
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 0 satır, bakiye yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasalar boş + gizliAlanlar; tutar yok · görülen: HTTP 200 · kasalar 0 · kasa adı yok · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── carikay0 {"cari":{"kaydetme":true,"duzenleme":true}}
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [] · görülen: HTTP 200 · kişisel: [] · gizli_alanlar ["telefon","vergi_no","adres","resim","ek"]
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 0 satır, bakiye yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasalar boş + gizliAlanlar; tutar yok · görülen: HTTP 200 · kasalar 0 · kasa adı yok · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── sipkay0 {"siparis":{"kaydetme":true,"duzenleme":true}}
+  UYGUN  C1 cariler dar sütun (id, unvan, kod, tip) — beklenen: 200, 1 satır, unvan · görülen: HTTP 200 · 1 satır
+  UYGUN  C2 cariler select=* (doğrudan tam satır) — beklenen: 42501 (herkes; tam satır işlevden) · görülen: HTTP 403 42501
+  UYGUN  C3 cariler select=telefon (doğrudan) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 cariler_oku kişisel alanlar — beklenen: unvan + resmiUnvan; kişisel: [] · görülen: HTTP 200 · kişisel: [] · gizli_alanlar ["telefon","vergi_no","adres","resim","ek"]
+  UYGUN  S1 siparisler dar sütun — beklenen: 200, 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  S2 siparisler select=* — beklenen: 42501 (herkes) · görülen: HTTP 403 42501
+  UYGUN  S3 siparisler_okuma görünümü — beklenen: 42501 (herkes; istemci işleve geçer) · görülen: HTTP 403 42501
+  UYGUN  S4 siparisler_oku — beklenen: dar satır; not / müşteri kodu / ek yok; ek.__yz var · görülen: HTTP 200 · tam alan: [] · ek.__yz var · gizli_alanlar ["musteri_kodu","not_metni","ek"]
+  UYGUN  S5 sipariş kalemi (tablo + işlev) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  H1 car_hareket (tutarsız sütunlar) — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H2 cari_hareketleri_oku — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H3 cari_bakiye_oku — beklenen: 0 satır, bakiye yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  H4 stk_fis tahsilat başlığı — beklenen: 0 satır · görülen: HTTP 200 · 0 satır
+  UYGUN  H5 fis_listesi_oku tahsilat — beklenen: 0 satır, tutar yok · görülen: HTTP 200 · 0 satır · tutar yok
+  UYGUN  K1 kas_hareket + kas_hesap (doğrudan) — beklenen: 0 + 0 · görülen: HTTP 200/200 · 0 + 0
+  UYGUN  K2 muhasebe_oku kasalar — beklenen: kasalar boş + gizliAlanlar; tutar yok · görülen: HTTP 200 · kasalar 0 · kasa adı yok · tutar yok
+  UYGUN  K3 fis_defteri_oku — beklenen: 200 (eski defter boş tabanda) · görülen: HTTP 200
+── yazma koruması
+  UYGUN  Y1 carikay0 (cari kaydet, görmez) PATCH telefon=null — beklenen: 42501 M1301, satır aynı · görülen: HTTP 403 42501 · M1301: Cari kartının görme yetkiniz olmayan bilgisi (iletişim / kimlik / adres) değiştirilemez; kayıt yazılmadı.
+  UYGUN  Y2 carikay0 korumali_yaz ek.tckn silme — beklenen: 42501 M1301, satır aynı · görülen: HTTP 403 42501 · M1301: Cari kartının görme yetkiniz olmayan bilgisi (iletişim / kimlik / adres) değiştirilemez; kayıt yazılmadı.
+  UYGUN  Y3 carikay0 korumali_yaz unvan + ek.altTip (görünür alanlar) — beklenen: 200; unvan değişir, telefon / gizli ek aynı · görülen: HTTP 200 · unvan M13 Musteri B · telefon aynı · tckn aynı · [{"id":"c-m13"}]
+  UYGUN  Y4 sipkay0 (sipariş kaydet, görmez) PATCH not=null — beklenen: 42501 M1302, satır aynı · görülen: HTTP 403 42501 · M1302: Siparişin görme yetkiniz olmayan bilgisi (müşteri kodu / not / ek bilgiler) değiştirilemez; kayıt yazılmadı.
+  UYGUN  Y5 sipkay0 PATCH ek={__yz} (maskeli ek'i geri yazmak) — beklenen: 42501 M1302, gizli ek aynı · görülen: HTTP 403 42501 · M1302: Siparişin görme yetkiniz olmayan bilgisi (müşteri kodu / not / ek bilgiler) değiştirilemez; kayıt yazılmadı.
+  UYGUN  Y6 sipkay0 PATCH yalnız durum (ek / not gönderilmez — 961 istemci yükü) — beklenen: 200 1 satır; not ve gizli ek aynı · görülen: HTTP 200 · 1 satır · durum Hazırlanıyor · not aynı · [{"id":"s-m13"}]
+  UYGUN  Y7 depo yazım sonucu sorgusu (040 yazimSonucunuSor işlev yolu: id, surum, ek.__yz) — beklenen: 200; surum + ek.__yz, gizli ek yok · görülen: HTTP 200 · {"ek":{"__yz":"yz-1"},"id":"s-m13","surum":2,"gizli_alanlar":["ek"]}
+  UYGUN  Y8 olumlu: Yönetici PATCH not — beklenen: 200, not değişir · görülen: HTTP 200 · [{"id":"s-m13"}]
+M13 OKUMA YETKİSİ: 195/195 uygun — TEMİZ
+# ÖLÇÜLMEDİ: gerçek GoTrue jetonu; Supabase pg_graphql uç noktası (yerelde yok); Realtime (uygulama kullanmıyor).

@@ -21,6 +21,21 @@
 
 const STK2_SATIS_TIP = "Satış";
 
+// SEVK EKRANININ CARİ BİLGİSİ (961, M13): unvan + merkez adresi + şubeler. M13 kuruluysa `adres` ve `ek` sütunları doğrudan okunamaz (42501);
+// aynı bilgi `cariler_oku` işlevinden gelir — Stok görüntüleme yetkilisine adres ve şubeler açıktır (M13 S-2), öteki iletişim / kimlik
+// bilgisi gelmez. M13 kurulmamış sunucuda doğrudan okuma bugünkü gibi. İşlevde adres yoksa (yetki dışı) alan boş kalır, uydurulmaz.
+async function stk2SevkCarisiOku(cariId) {
+  try {
+    return (await stk2Oku(`cariler?id=eq.${stk2Q(cariId)}&select=id,unvan,adres,subeler:ek->subeler`))[0] || null;
+  } catch (e) {
+    if (!(e && (e.yetkiReddi || /42501|permission denied/i.test(String(e.message || ""))))) throw e;
+    const r = await supabaseIstek("rpc/cariler_oku", { method: "POST",
+      body: JSON.stringify({ p_sutunlar: ["id", "unvan", "adres", "ek"], p_sinir: 1, p_atla: 0, p_idler: [String(cariId)] }) });
+    const c = Array.isArray(r) ? r[0] : null;
+    return c ? { id: c.id, unvan: c.unvan, adres: c.adres, subeler: c.ek && Array.isArray(c.ek.subeler) ? c.ek.subeler : null } : null;
+  }
+}
+
 function stk2IrsaliyeHtml(s, satirlar, firma) {
   const k = (v) => htmlKacis(v == null ? "" : String(v));
   const tarih = s.tarih ? new Date(s.tarih).toLocaleString("tr-TR") : "";
@@ -139,7 +154,7 @@ function Stk2SatisSevk({ depolar, birimler, sevkYetkili, ayirmaYetkili, geriYetk
         stk2Oku(`stk2_sevk_satir_v?siparis_id=eq.${q}&select=sevk_satir_id,fis_id,satir_no,kalem_id,urun_id,urun_ad,renk_ad,olcu_ad,depo_id,depo_ad,girilen_miktar,birim_ad,miktar,tahsisten,gecerli,faturalanan,faturalanabilir&order=fis_id,satir_no`),
       ]);
       const s = sp[0] || null;
-      const cari = s && s.cari_id ? (await stk2Oku(`cariler?id=eq.${stk2Q(s.cari_id)}&select=id,unvan,adres,subeler:ek->subeler`))[0] || null : null;
+      const cari = s && s.cari_id ? await stk2SevkCarisiOku(s.cari_id) : null;
       // Kalemin satış ihtiyacının depo depo ayrılmışı: sevk satırında "bu depodan önce ayrılmış düşer" önizlemesi için (yalnız gösterim).
       const ihIds = durum.map((d) => d.ihtiyac_id).filter(Boolean);
       const tahsis = ihIds.length ? await stk2Oku(`stk2_tahsis_v?ihtiyac_id=in.(${ihIds.map(stk2Q).join(",")})&select=ihtiyac_id,depo_id,depo_ad,ayrilan`) : [];

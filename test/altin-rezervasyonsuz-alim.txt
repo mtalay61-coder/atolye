@@ -58,7 +58,7 @@
   ],
   "dugmeOnaysizKapali": true,
   "dugmeOnayliKapali": false,
-  "toast": "ALS-1001 hammadde alış siparişi oluşturuldu — 1 kalem · 1 kalem rezervasyonsuz: siparişe tahsis edilmedi, teslim alınınca serbest stoğa girer",
+  "toast": "ALS-1001 hammadde alış siparişi sunucuya henüz gönderilemedi: Failed to fetch — POST siparisler · gövde 0 KB · adres 10 karakter — bekleyen kayıtlarda; bağlantı gelince gönderilecek. Sunucuya kaydedilmiş SAYILMAZ.",
   "depo": {
    "deriTaba": 0,
    "alislar": [

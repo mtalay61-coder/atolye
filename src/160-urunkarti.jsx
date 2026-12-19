@@ -6465,11 +6465,15 @@ function ProductMatrixCard({
               const mevcut = product.asortiBarkodlari || [];
               const yeniler = renkler.filter((r) => !mevcut.some((x) => x.renk === r && x.asortiId === asortiForm.asortiId))
                 .map((r) => ({ id: uid("asb"), renk: r, asortiId: asortiForm.asortiId }));
-              if (yeniler.length) onUrunGuncelle(product.id, { asortiBarkodlari: [...mevcut, ...yeniler] });
+              // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): 152 urunGuncelle saveStok sonucunu döndürür — reddedilen / henüz gönderilemeyen
+              // barkod "oluşturuldu" diye gösterilmez (kayıt ekranda kalır).
+              const yazim = yeniler.length ? onUrunGuncelle(product.id, { asortiBarkodlari: [...mevcut, ...yeniler] }) : null;
               // Kod parçaları (stok no, renk kodu, asorti kodu) eksikse tamamlanır — ürün yazımı otursun diye kısa gecikmeyle.
               const asortiKodsuz = (asortiler || []).some((a) => a.id === asortiForm.asortiId && !(a.barkodKodu > 0));
               if (yeniler.length && (barkodEksikMi || asortiKodsuz)) setTimeout(() => { if (barkodTamamlaRef.current) barkodTamamlaRef.current(product.id, true); }, 700);
-              if (showToast) showToast(yeniler.length ? `${yeniler.length} asorti barkodu oluşturuldu` : "Bu asorti barkodları zaten var");
+              if (showToast && !yeniler.length) showToast("Bu asorti barkodları zaten var");
+              else if (showToast) Promise.resolve(yazim).then((r) => showToast(yazimSonucIletisi(r, `${yeniler.length} asorti barkodu oluşturuldu`, `${yeniler.length} asorti barkodu`)),
+                () => showToast(`${yeniler.length} asorti barkodu SUNUCUYA KAYDEDİLMEDİ`));
               setAsortiForm(null);
             };
             if (uygunAsortiler.length === 0 && kayitlar.length === 0) return null;

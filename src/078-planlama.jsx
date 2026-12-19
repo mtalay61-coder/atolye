@@ -859,15 +859,17 @@ const planlaHammaddeSatinAlma = useCallback((talepler, cariId) => {
     };
 
     const next = [yeniAlis, ...prev];
-    yazimiIzle(tabloYaz("siparis:data", "siparisler", next), "Siparişler", next);
-    showToast(
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): bu yol (mamul / üretim planlamasının aksine) tek sunucu işlemi DEĞİL, olağan sipariş
+    // yazması; ileti tabloYaz sonucunu bekler — sunucu reddettiyse / henüz gönderilemediyse "oluşturuldu" denmez. Alış ekranda kalır (Jut).
+    const basari =
       `${alisNo} hammadde alış siparişi oluşturuldu — ${kalemler.length} kalem` +
       (idListesi.length > 1 ? `, ${idListesi.length} satış siparişine rezerve` : "") +
       // REZERVASYONSUZ KALEM (1.744.132/134): hiçbir siparişe tahsis edilmedi — teslim alınana dek ihtiyaç açık; gelince serbest stok (5 Aralık).
       (kalemler.some((k) => k.rezervasyonlar.length === 0)
         ? ` · ${kalemler.filter((k) => k.rezervasyonlar.length === 0).length} kalem rezervasyonsuz: siparişe tahsis edilmedi, teslim alınınca serbest stoğa girer`
-        : "")
-    );
+        : "");
+    yazimiIzle(tabloYaz("siparis:data", "siparisler", next), "Siparişler", next)
+      .then((r) => showToast(yazimSonucIletisi(r, basari, `${alisNo} hammadde alış siparişi`)));
     return next;
   });
 }, [stok, showToast, cop, alisFiyatAlani, alisFiyatVeriHatasi]);   // alisFiyatAlani: 7b-2 alış fiyatı görme izni (tanimlar'a bağlı)

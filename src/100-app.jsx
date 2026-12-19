@@ -1708,12 +1708,10 @@ function AtolyeUygulamasi() {
     setTanimlar(kodlu);
     tanimRef.current = kodlu;   // v1.744.16: sıradaki tanım işi (otomatik / yeniden gönderme) render beklemeden bu hâli görür
     try {
-      await tanimYazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen }));
       // SONUÇ DÖNER (1.744.960): tekilYaz sözü sunucu hatasında da çözülür (hata yolu defteri yazar, şerit gösterir); çağıranın "oluşturuldu"
       // demesi için sonuç bekleyen yazma defterinden okunur — kayıt varsa bu yazma sunucuya GİTMEDİ (inceleme ya da bekliyor). Öteki
-      // çağıranlar sonucu kullanmıyor; davranışları değişmez.
-      const kalan = supabaseAcikMi() ? bekleyenYazmalariOku()["tanimlar:data"] : null;
-      return kalan ? { ok: false, bulut: true, hata: kalan.hata || "", kaliciRet: !!kalan.inceleme } : { ok: true };
+      // çağıranlar sonucu kullanmıyor; davranışları değişmez. Karar 040 `tekilYazimSonucu`nda (eksik yükleme kilidi de başarı sayılmaz).
+      return await tekilYazimSonucu("tanimlar:data", tanimYazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen })));
     } catch (e) {
       kaydetmeHatasiBildir(e, "Tanımlar", kodlu);
       return { ok: false, yerel: true, hata: String((e && e.message) || e) };
@@ -1940,9 +1938,12 @@ function AtolyeUygulamasi() {
   const saveUretim = useCallback(async (next) => {
     setUretim(next);
     try {
-      await tabloYaz("uretim:siparisler", "uretim", next);
+      // SONUÇ DÖNER (1.744.960 devamı): Üretim ekranı "Üretim siparişi oluşturuldu" iletisini SUNUCU SONUCUNA göre verir. Öteki çağıranlar
+      // dönüşü kullanmıyor; davranışları değişmez.
+      return await tabloYaz("uretim:siparisler", "uretim", next);
     } catch (e) {
       kaydetmeHatasiBildir(e, "Üretim", next);
+      return { ok: false, yerel: true, hata: String((e && e.message) || e) };
     }
   }, [showToast, kaydetmeHatasiBildir]);
 
@@ -2531,6 +2532,8 @@ function AtolyeUygulamasi() {
     });
   }, [showToast]);
 
+  // SONUÇ DÖNER (1.744.960 devamı): Modelhane "oluşturuldu / açıldı" iletisini sunucu sonucuna bağlar (040 `tekilYazimSonucu`). Öteki
+  // çağıranlar dönüşü kullanmıyor; davranışları değişmez.
   const saveModeller = useCallback((nextHam) => {
     const next = yeniKayitAdlari(modelRef.current, nextHam, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizKullanici: true });   // v1.744.81
     // Silinen model çöpe (v1.549.0).
@@ -2539,7 +2542,7 @@ function AtolyeUygulamasi() {
     });
     modelRef.current = next;
     setModeller(next);
-    yazimiIzle(tekilYaz("model:data", "modeller", next), "Modeller", next);
+    return tekilYazimSonucu("model:data", yazimiIzle(tekilYaz("model:data", "modeller", next), "Modeller", next));
   }, []);
 
   // KOLEKSİYONA AL: model → mamul ürün kartı. Teknik çizimler, teknik not ve künye bilgisi
@@ -2717,8 +2720,9 @@ function AtolyeUygulamasi() {
   const saveTeklifler = useCallback(async (next) => {
     teklifRef.current = next;
     setTeklifler(next);
-    try { await tekilYaz("teklif:data", "teklifler", next); }
-    catch (e) { kaydetmeHatasiBildir(e, "Teklifler", next); }
+    // SONUÇ DÖNER (1.744.960 devamı): Teklif formu "oluşturuldu / güncellendi" iletisini sunucu sonucuna bağlar (040 `tekilYazimSonucu`).
+    try { return await tekilYazimSonucu("teklif:data", tekilYaz("teklif:data", "teklifler", next)); }
+    catch (e) { kaydetmeHatasiBildir(e, "Teklifler", next); return { ok: false, yerel: true, hata: String((e && e.message) || e) }; }
   }, [kaydetmeHatasiBildir]);
   const teklifSil = useCallback((t) => {
     if (!t) return;
@@ -3548,12 +3552,16 @@ function AtolyeUygulamasi() {
   // model rengi açan kısa yollar tanımları DOĞRUDAN yazıyordu — kod adımını atlayıp. Artık hepsi bu
   // yardımcıdan geçiyor; `kodlariAta` kodu olana dokunmuyor, her yazımda güvenle çağrılabilir.
   const kodluYazSonRef = useRef(null);
+  // SUNUCU SONUCU (1.744.960 devamı): bu yazmanın { ok, kaliciRet, … } sonucu — "model rengi / asorti oluşturuldu" iletisi buna bağlı
+  // (040 `tekilYazimSonucu`; tekilYaz sunucu reddinde de çözülür). Dönüş değeri (kodlu) DEĞİŞMEDİ: çağıranlar etiketi / kodu hemen kullanıyor.
+  const kodluYazSonucRef = useRef(Promise.resolve({ ok: true }));
   const tanimlarKodluYaz = useCallback((next, tetikleyen) => {
     const kodlu = kodlariAta([], next).tanimlar;
     tanimSilinenleriCopeAt(kodlu);
     setTanimlar(kodlu);
     tanimRef.current = kodlu;
     kodluYazSonRef.current = tanimYazimiIzle(yazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen }), "Tanımlar", kodlu));   // otomatik tanım işi (sıralı) bunu bekler
+    kodluYazSonucRef.current = tekilYazimSonucu("tanimlar:data", kodluYazSonRef.current);
     return kodlu;
   }, [tanimSilinenleriCopeAt]);
 
@@ -4080,7 +4088,10 @@ function AtolyeUygulamasi() {
     const yeniKombi = { id: uid("kombi"), kod: otomatikKod, renkIdler };
     const nextTanimlar = { ...tanimlar, renkKombinasyonlari: [...mevcut, yeniKombi] };
     tanimlarKodluYaz(nextTanimlar);
-    showToast(`Model rengi ${otomatikKod} olarak oluşturuldu`);
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): reddedilen yazmada "oluşturuldu" denmez; etiket yine döner (değişiklik bu cihazda korunur,
+    // şeritte / bekleyen kayıtlarda görünür) — ürüne eklenen renk silinmez.
+    const sonucSozu = kodluYazSonucRef.current;
+    Promise.resolve(sonucSozu).then((r) => showToast(yazimSonucIletisi(r, `Model rengi ${otomatikKod} olarak oluşturuldu`, `Model rengi ${otomatikKod}`)));
     return `${otomatikKod} - ${renkAdlari.join("/")}`;
   }, [tanimlar, showToast, tanimlarKodluYaz]);
 
@@ -4194,7 +4205,9 @@ function AtolyeUygulamasi() {
       asortiler: [...(tanimlar.asortiler || []), { id: uid("asorti"), ad: temizAd, oranlar }],
     };
     tanimlarKodluYaz(nextTanimlar);   // asortinin barkod kodu da anında (v1.467.0)
-    showToast(`"${temizAd}" asortisi oluşturuldu`);
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): sunucu reddettiyse / henüz yazmadıysa "oluşturuldu" denmez.
+    const sonucSozu = kodluYazSonucRef.current;
+    Promise.resolve(sonucSozu).then((r) => showToast(yazimSonucIletisi(r, `"${temizAd}" asortisi oluşturuldu`, `"${temizAd}" asortisi`)));
   }, [tanimlar, showToast, tanimlarKodluYaz]);
 
   // `secenek.zarf` (v1.727.0): fiş akışı stokla aynı yazma zarfını verir — cari satırları stokla tek sunucu işleminde gider.

@@ -109,10 +109,13 @@ function ModelhaneModule({ tanimlarProsesler, tanimlarAraProsesler, receteSablon
       gecmis: [{ zaman: new Date().toISOString(), olay: `Model resimden oluşturuldu${ilham.taban ? ` · düşünülen taban: ${ilham.taban}` : ""}` }],
 
     });
-    onSave([kayit, ...(modeller || []).filter((m) => m.id !== ilham.id)]);
+    const yazim = onSave([kayit, ...(modeller || []).filter((m) => m.id !== ilham.id)]);
     setAnaSekme("modeller");
     setAcikModelId(kayit.id);
-    showToast(`${kod} · ${kayit.ad} oluşturuldu`);
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): 100 saveModeller sonucu döndürür (040 `tekilYazimSonucu`); reddedilen / henüz
+    // gönderilemeyen model "oluşturuldu / açıldı" diye gösterilmez. Model ekranda kalır.
+    Promise.resolve(yazim).then((r) => showToast(yazimSonucIletisi(r, `${kod} · ${kayit.ad} oluşturuldu`, `Model ${kod}`)),
+      () => showToast(`Model ${kod} SUNUCUYA KAYDEDİLMEDİ`));
   }
 
   function modelEkle() {
@@ -129,11 +132,12 @@ function ModelhaneModule({ tanimlarProsesler, tanimlarAraProsesler, receteSablon
       olusturuldu: new Date().toISOString(), gecmis: [{ zaman: new Date().toISOString(), olay: "Model açıldı" }],
 
     });
-    onSave([kayit, ...(modeller || [])]);
+    const yazim = onSave([kayit, ...(modeller || [])]);
     setYeni({ kod: "", ad: "", sezon: "", modelci: "" });
     setYeniAcik(false);
     setAcikModelId(kayit.id);
-    showToast(`${kod} açıldı`);
+    Promise.resolve(yazim).then((r) => showToast(yazimSonucIletisi(r, `${kod} açıldı`, `Model ${kod}`)),   // ileti sunucu sonucuna göre (yukarıda)
+      () => showToast(`Model ${kod} SUNUCUYA KAYDEDİLMEDİ`));
   }
 
   function asamaDegistir(model, yeniAsama) {

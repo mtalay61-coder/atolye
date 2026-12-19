@@ -10,12 +10,15 @@
 function useKoliler(d) {
   const { koliler, setKoliler, stok, showToast, copaAt, kaydetmeHatasiBildir, aktifKullanici } = d;
 
+// SONUÇ DÖNER (1.744.960 devamı): "Koli oluşturuldu" iletisi sunucu sonucuna bağlı (040 `tekilYazimSonucu` — tekilYaz sunucu reddinde de
+// çözülür, sonuç bekleyen yazma defterinden okunur). Öteki çağıranlar (sevk, ad değiştirme, silme) dönüşü kullanmıyor; davranışları değişmez.
 const saveKoliler = useCallback(async (next) => {
   setKoliler(next);
   try {
-    await tekilYaz("koli:data", "koliler", next);
+    return await tekilYazimSonucu("koli:data", tekilYaz("koli:data", "koliler", next));
   } catch (e) {
     kaydetmeHatasiBildir(e, "Koliler", next);
+    return { ok: false, yerel: true, hata: String((e && e.message) || e) };
   }
 }, [kaydetmeHatasiBildir]);
 
@@ -29,8 +32,9 @@ const koliEkle = useCallback((veri) => {
     kullanici: (aktifKullanici && aktifKullanici.ad) || null,
     ...veri,
   };
-  saveKoliler([yeni, ...(koliler || [])]);
-  showToast(`Koli oluşturuldu: ${kod}`);
+  // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): reddedilen / henüz gönderilemeyen koli "oluşturuldu" diye gösterilmez; koli ekranda
+  // kalır (değişiklik silinmez), ileti neden kaydedilmediğini söyler.
+  saveKoliler([yeni, ...(koliler || [])]).then((r) => showToast(yazimSonucIletisi(r, `Koli oluşturuldu: ${kod}`, `Koli ${kod}`)));
 }, [koliler, saveKoliler, showToast, aktifKullanici]);
 
 // ÇOKLU KOLİ (19 Eylül): asortili koli kurarken aynı anda N koli oluşturuluyor. `koliEkle`yi
@@ -54,8 +58,8 @@ const koliEkleCoklu = useCallback((adet, veri) => {
       kalemler: (veri.kalemler || []).map((k) => ({ ...k })),
     });
   }
-  saveKoliler([...yeniler.reverse(), ...mevcut]);
-  showToast(sayi === 1 ? `Koli oluşturuldu: ${yeniler[0].kod}` : `${sayi} koli oluşturuldu`);
+  saveKoliler([...yeniler.reverse(), ...mevcut]).then((r) => showToast(yazimSonucIletisi(r,   // ileti sunucu sonucuna göre (yukarıdaki koliEkle)
+    sayi === 1 ? `Koli oluşturuldu: ${yeniler[0].kod}` : `${sayi} koli oluşturuldu`, sayi === 1 ? `Koli ${yeniler[0].kod}` : `${sayi} koli`)));
 }, [koliler, saveKoliler, showToast, aktifKullanici]);
 
 const koliSil = useCallback((koliId) => {

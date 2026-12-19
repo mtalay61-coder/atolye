@@ -94,6 +94,8 @@ async function calistir(X) {
     r.cihaz = Object.keys(d).filter((k) => sizanlar(d[k]).length).map((k) => `${k}:[${sizanlar(d[k]).join(",")}]`);
     return r;
   };
+  // K1E_YALNIZ=M13: yalnız M13 ekran fazı (geliştirme sırasında hızlı koşu; kabul koşusu tam takımdır).
+  if (process.env.K1E_YALNIZ === "M13") return require("./k1-ekran-m13.js").m13({ ...X, KALICI, izle, istekler, bekleyenOzet, cikisGiris, cariAc, toast, metin, goruntu, yerelDepo });
   let Y = {};
   {
     const e = await ekranAc(DB, { kullanici: "Yönetici", adres: O.TEST_KOK + "test.html" }); const s = e.sayfa;
@@ -129,5 +131,8 @@ async function calistir(X) {
   }
   if (process.env.K1E_YALNIZ === "B2") return;
   await require("./k1-ekran-b1.js").b1({ ...X, KALICI, izle, istekler, bekleyenOzet, cikisGiris, cariAc, toast, metin, goruntu, yerelDepo });
+  // M13 ekran fazı (19 Aralık, 961): okuma kısıtı + sipariş güncelleme + Fiyat Listesi Kaydet. B1 SONRASI koşar (B1 fikstürü değiştirmez;
+  // M13 fazı kendi gizli değerlerini ekler — B1/B2/B3 ölçümleri bu değerlerden etkilenmesin).
+  await require("./k1-ekran-m13.js").m13({ ...X, KALICI, izle, istekler, bekleyenOzet, cikisGiris, cariAc, toast, metin, goruntu, yerelDepo });
 }
 module.exports = { calistir };

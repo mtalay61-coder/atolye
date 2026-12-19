@@ -193,15 +193,19 @@ function TeklifModule({ teklifler, onSave, siparisler, cariler, stok, firmaBilgi
     if (duzenlenenId) {
       const mevcut = (teklifler || []).find((t) => t.id === duzenlenenId);
       if (!mevcut) { formuKapat(); return showToast("Teklif bulunamadı"); }
-      onSave((teklifler || []).map((t) => (t.id !== duzenlenenId ? t : { ...t, ...alanlar, guncellendi: new Date().toISOString() })));
-      showToast(`${mevcut.teklifNo} güncellendi`);
+      // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960 devamı): 100 saveTeklifler sonucu döndürür (040 `tekilYazimSonucu`); reddedilen / henüz
+      // gönderilemeyen teklif "güncellendi / oluşturuldu" diye gösterilmez. Değişiklik ekranda kalır.
+      Promise.resolve(onSave((teklifler || []).map((t) => (t.id !== duzenlenenId ? t : { ...t, ...alanlar, guncellendi: new Date().toISOString() }))))
+        .then((r) => showToast(yazimSonucIletisi(r, `${mevcut.teklifNo} güncellendi`, `Teklif ${mevcut.teklifNo} değişikliği`)),
+          () => showToast(`Teklif ${mevcut.teklifNo} değişikliği SUNUCUYA KAYDEDİLMEDİ`));
     } else {
       const teklif = {
         id: uid("tkl"), teklifNo: sonrakiTeklifNo(teklifler, cop), ...alanlar,
         durum: "Hazırlanıyor", olusturuldu: new Date().toISOString(), olusturan: (aktifKullanici && aktifKullanici.ad) || undefined,
       };
-      onSave([teklif, ...(teklifler || [])]);
-      showToast(`${teklif.teklifNo} oluşturuldu`);
+      Promise.resolve(onSave([teklif, ...(teklifler || [])]))
+        .then((r) => showToast(yazimSonucIletisi(r, `${teklif.teklifNo} oluşturuldu`, `Teklif ${teklif.teklifNo}`)),
+          () => showToast(`Teklif ${teklif.teklifNo} SUNUCUYA KAYDEDİLMEDİ`));
     }
     formuKapat();
   }

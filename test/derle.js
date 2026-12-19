@@ -21,6 +21,10 @@ const DISA_AKTAR = [
   // oturumu uygulamanın kendi giriş yolundan kurar (yalnız test paketi; uygulama davranışı değişmez).
   // 1.744.960: yetki reddi kalıcı + yanlış başarı (birim-yetki-reddi-kalici.js).
   "yazimSonucIletisi", "kayitSunucuDurumu",
+  // 1.744.960 devamı: kalan erken başarı iletileri (birim-erken-basari.js).
+  "tekilYazimSonucu", "sonrakiSiparisNo",
+  // 1.744.961: M13 okuma yetkisi — gizli sütun / ek yük dışı, cari / sipariş işlev yolu (birim-m13-okuma.js).
+  "gizliSutunlariSuz", "gizliEkVarMi", "gizliEkDuzYazma", "supabaseTumSatirlar", "MASKELI_OKUMA_TABLOLARI", "yazimSonucunuSor", "stk2SevkCarisiOku",
   "supabaseGiris", "korunanImzayaGorePaketle", "gizliBakiye", "bakiyeGizliMi", "cariTutarGizliMi", "alanGizliMi", "cariMaliAlanGizliMi", "cariTutarMetni", "tutarDurumu", "durumBirlestir", "gizliToplamEkle", "gizliToplamMetni", "hesaplanamazMetni", "kapsamTutarDurumu", "BOZUK_HUCRE", "RAPOR_GIZLI_SAYI", "raporKolonAra", "tumFisleriTopla", "bakiyeEksi", "bakiyeMetni", "bakiyeAyir", "bakiyeleriTopla", "bakiyeYonu", "cariHareketSirasi", "YAZMA_KORUNAN_ALANLAR",
   "PLAN_YER", "planYerTutucuDoldur", "planKalemFarki", "planKalemleriUygula", "planKaydiHataMetni", "uretimPlaniKur", "alisKaynakFiyati", "satinAlmaPlaniKur", "alisFiyatiGirdisiCoz", "urunResimsizSutunlari", "uretimPlanlaGonder", "uretimPlanGeriAlGonder",
   // v1.744.165 yazım kimliği / işlem kimlikleri (birim-yazim-kimligi)
