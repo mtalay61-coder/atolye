@@ -636,6 +636,8 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
       if (/^M2\d\d\d$/.test(j.code) || (/^rpc\/stk2_/.test(yol) && j.code === "42501")) return j;
       // 956 (7a): maaş tahakkuku retleri (M7A01 maaş tanımsız … M7A06 istek kimliği iptal / başka ay) — sunucunun Türkçe metni + kod.
       if (/^rpc\/maas_tahakkuk_kes(?:\?|$)/.test(yol) && /^M7A\d\d$/.test(j.code)) return j;
+      // 974 (M18): onaylanan işlemin sunucuda uygulanması reddi (M1803 … M1820) — işlem tek işlemde geri alındı; kesin ret.
+      if (/^rpc\/onay_karar_uygula(?:\?|$)/.test(yol) && /^M18\d\d$/.test(j.code)) return j;
       return null;
     })();
     if (stk2Ret) {
@@ -678,6 +680,8 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
     // veritabanı hatası) işlemin geri alındığını kesin söyler; bu söylemez. 078 `fisKesGonder` bu işareti ağ hatası gibi "sonuç belirsiz"
     // sayar ve aynı istek kimliğiyle sunucudan doğrular.
     if (yanit.status >= 500 && !islemKodu) sonHata.agGecidi = true;
+    sonHata.httpDurum = yanit.status;   // 974: onay sunucu uygulaması 4xx (kesin ret) ile 5xx'i (sonuç belirsiz) ayırır
+    sonHata.kod = sonHata.kod || islemKodu || null;
     throw sonHata;
   }
   return yanit.status === 204 ? null : yanit.json().catch(() => null);

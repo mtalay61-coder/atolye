@@ -24,6 +24,9 @@ async function onayKesinti(X) {
   const { c, olc, not, kisa, bekle, ekranAc, O, deger, KALICI, goruntu, izle, istekler, oturum, EP, sub } = X;
   execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", X.DB, "-f",
     path.join(__dirname, "../../stok-v2/model2/M15-onay-cek-erisim.sql")], { stdio: ["ignore", "pipe", "pipe"] });
+  // 974: K1E_M18=1 → M18 (onay_karar_uygula) M15'in üstüne kurulur (taban m18_taban = k26_k1 + M12..M17).
+  if (process.env.K1E_M18 === "1") execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", X.DB, "-f",
+    path.join(__dirname, "../../stok-v2/model2/M18-onay-uygula.sql")], { stdio: ["ignore", "pipe", "pipe"] });
   const KUL = [{ id: "u-onayper", kullaniciAdi: "onayper", ad: "Onay Personel", eposta: "onayper@atolye.local", rol: "Personel", yetkiler: { stok: { goruntuleme: true, kaydetme: true, duzenleme: true } } }];
   for (const k of KUL) await c.query("insert into auth.users (id, email) values ($1, $2) on conflict do nothing", [sub(k.eposta), k.eposta]);
   const hz = [];
@@ -39,12 +42,22 @@ async function onayKesinti(X) {
   // ag: onaylar için yanıt kaybı / bağlantı yok; ks: ürün işleminin sunucu yazmalarında kesinti noktası.
   const ag = { kayip: 0, kesik: false, kayipIslenen: 0 };
   const ks = { mod: null, tetik: false, bekleyen: null, ani: "" };
+  const ou = { mod: null, islenen: 0, tutulan: [] };
   const kur = (etiket) => async (s, k) => {
     await s.addInitScript(KALICI); await s.addInitScript(toastBetik);
     await s.route(/\/rest\/v1\/onaylar/, async (r) => {
       const q = r.request(); const yazma = q.method() !== "GET";
       if (yazma && ag.kayip > 0) { ag.kayip -= 1; await k.__yanitla(q); ag.kayipIslenen += 1; return r.abort("failed"); }
       if (ag.kesik) return r.abort("failed");
+      return r.fallback();
+    });
+    // 974 (M18): rpc/onay_karar_uygula — ou.mod "kayip": sunucuda İŞLENİR, yanıt düşer; "tut": istek bekletilir (KS4 iki bağlam aynı anda bırakır).
+    await s.route(/\/rest\/v1\/rpc\/onay_karar_uygula/, async (r) => {
+      const q = r.request();
+      if (ou.mod === "kayip") { ou.mod = null; ou.islenen += 1; await k.__yanitla(q); return r.abort("failed"); }
+      if (ou.mod === "kayipHep") { ou.islenen += 1; await k.__yanitla(q); return r.abort("failed"); }   // istemcinin kendi yeniden denemeleri de düşer
+      if (ou.mod === "gitmez") { ou.islenen += 1; return undefined; }   // sunucuya HİÇ gitmez, yanıt da gelmez (sayfa bu hâlde yenilenir)
+      if (ou.mod === "tut") { ou.tutulan.push({ r, q, k, etiket }); return undefined; }
       return r.fallback();
     });
     // Asıl işlem yolu: rpc/cop_yaz (niyet / yayın) + DELETE urunler. Kesinti anında yerel depodaki belirsiz kayıt da okunur.
@@ -254,67 +267,159 @@ async function onayKesinti(X) {
     await B.tarayici.close().catch(() => {});
   } else olc("KS2 iki sekme", "belirsiz kayıt hazır", "hazırlanamadı", false);
   await A.tarayici.close().catch(() => {});
-  if (process.env.K1E_KS_ESKI !== "1") await maliOlcum(X, { ac, panel, yenidenAc, kayitMetni, yeniIleti, onayDb });
+  if (process.env.K1E_KS_ESKI !== "1") await maliOlcum(X, { ac, panel, yenidenAc, kayitMetni, yeniIleti, onayDb, ou });
 }
 
-// ═══════ KS3 — MALİ TÜR (muhasebeHesapSil) aynı çözümleyiciden geçer: güvence var mı? (973) ═══════
-// Muhasebe işlemleri App belleğine bir görev olarak konur; görevi YALNIZ Muhasebe ekranı açıkken MuhasebeModule çalıştırır (205 useEffect).
-// Kayıt bu türlerde sunucu doğrulayıcısı olmadığı için kendiliğinden kapanmaz; ölçülen: (a) Muhasebe kapalıyken onay → işlem çalışıyor mu,
-// sayfa yenilenince ne oluyor; (b) onay + Muhasebe açılınca → çalışıyor mu, "uygulandı" deniyor mu, kayıt kalıyor mu.
+// ═══════ KS3 / KS4 — MALİ TÜR (muhasebeHesapSil) SUNUCUDA (974, M18 onay_karar_uygula) ═══════
+// 973'te muhasebe işlemi App belleğinde bir görevdi ve YALNIZ Muhasebe ekranı açıkken çalışıyordu (KS3a-İ bulgusu: ekran açılmazsa
+// "Onaylandı" görünüp kasa duruyordu). 974'te karar + işlem tek sunucu çağrısıdır; ölçütler:
+//   KS3a  Muhasebe ekranı hiç açılmadan onay → sunucuda uygulandı (kasa pasif, çöp 1, onay_uygulama uygulandi), kayıt kalmaz, "bir kez";
+//         sayfa yenilenince yeniden yapılmaz.
+//   KS3b  yanıt kaybı (sunucu İŞLEDİ, yanıt düştü) → "sonuç BİLİNMİYOR", kayıt "belirsiz"; yenilemede aynı istek kimliği → "zaten",
+//         kayıt silinir, çöp / uygulama tek.
+//   KS3c  hiç gönderilmedi (yazma kapısı) → "GÖNDERİLMEDİ", kayıt "gonderilmedi", sunucu değişmedi; kapı açılınca "Sunucuya sor" uygular.
+//   KS3d  ret: istek açıldıktan sonra kasa değişti → "istek açıldıktan sonra kayıt değişti", istek Bekliyor, sunucu değişmedi, kayıt yok.
+//   KS3e  eski (973) "Onaylandı fakat uygulanmadı" kaydı → sunucu incelemeye ayırır; panel "inceleme"; kapatma kasayı SİLMEZ, uygulanmış saymaz.
+//   KS4   iki AYRI tarayıcı (ayrı yerel depo — iki cihaz yerine) aynı onayı aynı anda onaylar → biri uygulandı, öteki zaten; çöp 1.
 async function maliOlcum(X, h) {
-  const { c, olc, not, kisa, bekle, O, deger, oturum, EP, sub } = X;
-  const { ac, panel, yenidenAc, kayitMetni, yeniIleti } = h;
+  const { c, olc, not, kisa, bekle, O, deger, oturum } = X;
+  const { ac, panel, yenidenAc, kayitMetni, yeniIleti, ou } = h;
   const per = "onayper@atolye.local";
   const fx = [];
-  // Kasa fikstürü yönetim bağlantısıyla doğrudan `kas_hesap` (yalnız düzenek; `muhasebe` görünümü bundan kurulur).
-  const y1 = await c.query("insert into public.kas_hesap (id, tur, sira, veri, olusturan) values ('K-KS3a', 'kasa', 2, '{\"ad\": \"KS3a Kasa\", \"paraBirimi\": \"TRY\"}', 'fikstur'), ('K-KS3b', 'kasa', 3, '{\"ad\": \"KS3b Kasa\", \"paraBirimi\": \"TRY\"}', 'fikstur')")
-    .then((r) => ({ ok: r.rowCount === 2, kod: "satır", ileti: String(r.rowCount) }), (e) => ({ ok: false, kod: e.code, ileti: e.message }));
+  const HARF = ["a", "f", "b", "g", "c", "d", "e", "4"];
+  const y1 = await c.query(`insert into public.kas_hesap (id, tur, sira, veri, olusturan) values ${HARF.map((x, i) => `('K-KS3${x}', 'kasa', ${i + 2}, '{"ad": "KS3${x} Kasa", "paraBirimi": "TRY"}', 'fikstur')`).join(", ")}`)
+    .then((r) => ({ ok: r.rowCount === HARF.length, kod: "satır", ileti: String(r.rowCount) }), (e) => ({ ok: false, kod: e.code, ileti: e.message }));
   fx.push(`kasalar:${y1.ok ? "ok" : `${y1.kod} ${kisa(y1.ileti, 80)}`}`);
-  for (const x of ["a", "b"]) {
+  const istekV = {};
+  for (const x of HARF) {
     const v = { id: `onay-ks3${x}`, kullaniciId: "u-onayper", kullaniciAd: "Onay Personel", modul: "muhasebe", islemTipi: "Sil", aciklama: `"KS3${x} Kasa" kasasını sil`,
       uygulaTipi: "muhasebeHesapSil", uygulaParametreleri: { tur: "kasa", id: `K-KS3${x}` }, tarih: new Date().toISOString(), durum: "Bekliyor" };
+    istekV[x] = v;
     const y = await oturum(per, "insert into onaylar (id, veri, durum) values ($1, $2::jsonb, 'Bekliyor') returning 1", [v.id, JSON.stringify(v)]);
     fx.push(`istek ${x}:${y.ok ? "ok" : `${y.kod} ${kisa(y.ileti, 80)}`}`);
   }
+  const gor = await deger("select count(*)::int from onay_uygulama where onay_id like 'onay-ks3%' and hedef is not null").catch((e) => `? ${e.message}`);
+  fx.push(`görüntü:${gor === HARF.length ? "ok" : gor}`);
   not(`KS3 fikstür: ${fx.join(" · ")}`);
   if (!fx.every((x) => /:ok$/.test(x))) { olc("KS3 fikstür", "hepsi ok", fx.join(" · "), false); return; }
+
   const kasaVar = (id) => deger("select count(*)::int from muhasebe, jsonb_array_elements(veri -> 'kasalar') k where k ->> 'id' = $1", [id]);
-  const onaySunucu = (id) => deger("select durum from onaylar where id = $1", [id]);
+  const sunucu = async (x) => {
+    const r = (await c.query(`select o.durum, u.durum ud, u.istek_id, (select count(*)::int from cop where id = 'cop-onay-' || o.id) cop,
+      (select count(*)::int from cop_niyet where kaynak_id = $2) niyet, (select aktif from kas_hesap where id = $2) aktif
+      from onaylar o left join onay_uygulama u on u.onay_id = o.id where o.id = $1`, [`onay-ks3${x}`, `K-KS3${x}`])).rows[0] || {};
+    return `istek ${r.durum} · uygulama ${r.ud} ${r.istek_id || "-"} · kasa aktif ${r.aktif} · görünümde ${await kasaVar(`K-KS3${x}`)} · çöp ${r.cop} · niyet ${r.niyet}`;
+  };
   const onayla = (s, ad) => s.evaluate((ad) => {
     const kutu = [...document.querySelectorAll("div")].filter((x) => x.innerText && x.innerText.includes(`"${ad}" kasasını sil`) && x.querySelectorAll("button").length === 2).pop();
     if (!kutu) return false; const b = [...kutu.querySelectorAll("button")].find((x) => x.innerText.trim() === "Onayla"); if (!b) return false; b.click(); return true; }, ad);
-  const uyg = (s, id) => s.evaluate((id) => { const e = document.querySelector(`[data-onay-uygulama="${id}"]`); return e ? `${e.getAttribute("data-onay-uygulama-durum")} «${e.innerText.replace(/\s+/g, " ").trim().slice(0, 160)}»` : "panelde yok"; }, id).catch(() => "okunamadı");
+  const uyg = (s, id) => s.evaluate((id) => { const e = document.querySelector(`[data-onay-uygulama="${id}"]`); return e ? `${e.getAttribute("data-onay-uygulama-durum")} «${e.innerText.replace(/\s+/g, " ").trim().slice(0, 200)}»` : "panelde yok"; }, id).catch(() => "okunamadı");
+  const sor = async (s) => { await panel(s); await s.locator("[data-onay-sor]").first().click().catch(() => {}); await bekle(s, 5000); };
   const Y = await ac("Yönetici", "Y:");
+  const MUH_ACIK = async (s) => s.evaluate(() => /Kasa & Banka|Kasalar/.test(document.body.innerText) && !!document.querySelector("[data-muhasebe]")).catch(() => false);
 
-  // (a) Muhasebe ekranı KAPALI → onay; sonra sayfa yenilenir, sonra Muhasebe açılır.
-  await panel(Y.sayfa); const t0 = Y.toastlar.length;
-  const tik = await onayla(Y.sayfa, "KS3a Kasa"); await bekle(Y.sayfa, 8000);
-  const m0 = yeniIleti(Y, t0); const k0 = await kayitMetni(Y.sayfa); const p0 = await uyg(Y.sayfa, "onay-ks3a");
-  const kasa0 = await kasaVar("K-KS3a");
-  const t1 = Y.toastlar.length; await yenidenAc(Y.sayfa); await bekle(Y.sayfa, 6000);
-  await O.modulAc(Y.sayfa, "Kasa & Banka").catch(() => {}); await bekle(Y.sayfa, 5000);
-  const kasa1 = await kasaVar("K-KS3a"); const k1 = await kayitMetni(Y.sayfa);
-  await panel(Y.sayfa); const p1 = await uyg(Y.sayfa, "onay-ks3a"); const m1 = yeniIleti(Y, t1);
-  olc("KS3a mali (muhasebeHesapSil): onay Muhasebe ekranı KAPALIYKEN verilir, sonra sayfa yenilenir ve Muhasebe açılır",
-    "ölçüm — güvence ölçütü: kayıt sunucu doğrulaması olmadan KAPANMAZ ve 'uygulandı' denmez. İşlemin kendisinin çalışıp çalışmadığı ayrıca yazılır",
-    `tık ${tik} · sunucu istek ${await onaySunucu("onay-ks3a")} · onay sonrası: kasa sunucuda ${kasa0} · kayıt uygulama ${/"asama":"uygulama"/.test(k0)} · maliYerelBitti ${/maliYerelBitti/.test(k0)} · panel ${p0} · iletiler ${kisa(m0.join(" ‖ "), 160)} · yenileme + Muhasebe açıldıktan sonra: kasa sunucuda ${kasa1} · kayıt uygulama ${/"asama":"uygulama"/.test(k1)} · maliYerelBitti ${/maliYerelBitti/.test(k1)} · panel ${p1} · iletiler ${kisa(m1.join(" ‖ "), 160)}`,
-    /"asama":"uygulama"/.test(k0) && /"asama":"uygulama"/.test(k1) && ![...m0, ...m1].some((x) => /uygulandı/.test(x)));
-  const kayboldu = kasa0 === 1 && kasa1 === 1;
-  olc("KS3a-İ mali işlem Muhasebe kapalıyken onaylanıp sayfa yenilenince UYGULANIYOR mu",
-    "işlem kaybolmaz (kasa silinir) ya da açıkça 'uygulanmadı' görünür",
-    `kasa sunucuda onaydan sonra ${kasa0}, yenileme + Muhasebe açıldıktan sonra ${kasa1} · panel ${p1}`,
-    !kayboldu);
+  // ── KS3a — Muhasebe ekranı hiç açılmadan onay ──
+  await panel(Y.sayfa); let t = Y.toastlar.length;
+  const tikA = await onayla(Y.sayfa, "KS3a Kasa"); await bekle(Y.sayfa, 6000);
+  const mA = yeniIleti(Y, t); const kA = await kayitMetni(Y.sayfa); const sA = await sunucu("a"); const muhA = await MUH_ACIK(Y.sayfa);
+  t = Y.toastlar.length; await yenidenAc(Y.sayfa); await bekle(Y.sayfa, 5000);
+  const mA2 = yeniIleti(Y, t); const sA2 = await sunucu("a"); const kA2 = await kayitMetni(Y.sayfa);
+  olc("KS3a mali (muhasebeHesapSil) Muhasebe ekranı AÇILMADAN onaylanır; sonra sayfa yenilenir",
+    "sunucuda uygulandı (istek Onaylandı, uygulama uygulandi ou:onay-ks3a, kasa aktif false, görünümde 0, çöp 1); 'uygulandı (bir kez)'; kayıt yok; yenilemede yeniden yapılmaz (çöp 1, yeni 'uygulandı' iletisi yok)",
+    `tık ${tikA} · Muhasebe açık ${muhA} · ${sA} · kayıt ${kA ? kisa(kA, 120) : "yok"} · iletiler ${kisa(mA.join(" ‖ "), 200)} · yenileme sonrası: ${sA2} · kayıt ${kA2 ? "VAR" : "yok"} · iletiler ${kisa(mA2.join(" ‖ "), 120)}`,
+    tikA && !muhA && /istek Onaylandı · uygulama uygulandi ou:onay-ks3a · kasa aktif false · görünümde 0 · çöp 1/.test(sA) && sA2 === sA && !kA && !kA2
+      && mA.some((x) => /sunucuda uygulandı \(bir kez\)/.test(x)) && !mA2.some((x) => /uygulandı/.test(x)));
 
-  // (b) onay, ardından Muhasebe açılır (yenileme yok).
-  const t2 = Y.toastlar.length;
-  const tik2 = await onayla(Y.sayfa, "KS3b Kasa"); await bekle(Y.sayfa, 3000);
-  await O.modulAc(Y.sayfa, "Kasa & Banka").catch(() => {}); await bekle(Y.sayfa, 9000);
-  const k2 = await kayitMetni(Y.sayfa); const kasa2 = await kasaVar("K-KS3b"); const m2 = yeniIleti(Y, t2);
-  await panel(Y.sayfa); const p2 = await uyg(Y.sayfa, "onay-ks3b");
-  olc("KS3b mali: onay + Muhasebe ekranı açılır (yenileme yok)",
-    "işlem çalışır (kasa sunucuda 0); kayıt KALIR (uygulama, maliYerelBitti) — sunucu doğrulaması yok, 'uygulandı (bir kez)' iletisi YOK; panel 'doğrulanamıyor' + 'Kontrol ettim — kaydı kapat'",
-    `tık ${tik2} · kasa sunucuda ${kasa2} · kayıt uygulama ${/"asama":"uygulama"/.test(k2)} · maliYerelBitti ${/maliYerelBitti/.test(k2)} · panel ${p2} · iletiler ${kisa(m2.join(" ‖ "), 200)}`,
-    kasa2 === 0 && /"asama":"uygulama"/.test(k2) && /maliYerelBitti/.test(k2) && /^dogrulanamaz/.test(p2) && !m2.some((x) => /uygulandı \(bir kez\)/.test(x)));
+  // ── KS3f — TEK yanıt kaybı: istemcinin ağ hatası yeniden denemesi (030) aynı istek kimliğiyle gider ──
+  await panel(Y.sayfa); t = Y.toastlar.length; ou.mod = "kayip"; ou.islenen = 0;
+  const tikF = await onayla(Y.sayfa, "KS3f Kasa"); await bekle(Y.sayfa, 6000);
+  const mF = yeniIleti(Y, t); const kF = await kayitMetni(Y.sayfa); const sF = await sunucu("f");
+  olc("KS3f tek yanıt kaybı (sunucu işledi, ilk yanıt düştü; istemci kendiliğinden yeniden dener)",
+    "yeniden deneme aynı istek kimliğiyle → 'daha önce uygulanmıştı — yeniden yapılmadı'; uygulama tek, kasa bir kez pasif, çöp 1; kayıt yok",
+    `tık ${tikF} · düşen yanıt ${ou.islenen} · ${sF} · kayıt ${kF ? "VAR" : "yok"} · iletiler ${kisa(mF.join(" ‖ "), 200)}`,
+    tikF && ou.islenen === 1 && /uygulama uygulandi ou:onay-ks3f · kasa aktif false · görünümde 0 · çöp 1/.test(sF) && !kF && mF.some((x) => /daha önce uygulanmıştı/.test(x)));
+
+  // ── KS3b — yanıt kaybı (tüm denemeler): sunucu işledi, hiçbir yanıt gelmedi ──
+  await panel(Y.sayfa); t = Y.toastlar.length; ou.mod = "kayipHep"; ou.islenen = 0;
+  const tikB = await onayla(Y.sayfa, "KS3b Kasa"); await bekle(Y.sayfa, 15000); ou.mod = null;
+  const mB = yeniIleti(Y, t); const kB = await kayitMetni(Y.sayfa); const sB = await sunucu("b"); await panel(Y.sayfa); const pB = await uyg(Y.sayfa, "onay-ks3b");
+  const ANAHTAR = await Y.sayfa.evaluate(() => Object.keys(localStorage).find((x) => /onay:karar-belirsiz/.test(x)) || null);
+  t = Y.toastlar.length; await yenidenAc(Y.sayfa); await bekle(Y.sayfa, 6000);
+  const mB2 = yeniIleti(Y, t); const kB2 = await kayitMetni(Y.sayfa); const sB2 = await sunucu("b");
+  olc("KS3b yanıt kaybı: sunucu İŞLEDİ, yanıt istemciye ulaşmadı; sonra sayfa yenilenir",
+    "kesinti anında: 'sonucu BİLİNMİYOR', kayıt asama sunucu + istekId ou:onay-ks3b, panel 'belirsiz' (gönderilmedi/ret DEĞİL); yenilemede aynı istek kimliği → 'daha önce uygulanmıştı', kayıt silinir; sunucu: uygulama tek, çöp 1",
+    `tık ${tikB} · işlenen ${ou.islenen} · ${sB} · kayıt ${/"asama":"sunucu"/.test(kB) && /"istekId":"ou:onay-ks3b"/.test(kB) ? "sunucu/ou:onay-ks3b" : kisa(kB, 100)} · panel ${pB} · iletiler ${kisa(mB.join(" ‖ "), 160)} · yenileme: ${sB2} · kayıt ${kB2 ? "VAR" : "yok"} · iletiler ${kisa(mB2.join(" ‖ "), 160)}`,
+    tikB && ou.islenen >= 1 && /"asama":"sunucu"/.test(kB) && /"istekId":"ou:onay-ks3b"/.test(kB) && /^belirsiz/.test(pB) && mB.some((x) => /BİLİNMİYOR/.test(x))
+      && !kB2 && mB2.some((x) => /daha önce uygulanmıştı/.test(x)) && /uygulama uygulandi ou:onay-ks3b · kasa aktif false · görünümde 0 · çöp 1/.test(sB2) && sB2 === sB);
+
+  // ── KS3g — istek sunucuya HİÇ ulaşmadan sayfa yenilenir (kayıt gönderimden önce yazılmıştı) ──
+  await panel(Y.sayfa); t = Y.toastlar.length; ou.mod = "gitmez"; ou.islenen = 0;
+  const tikG = await onayla(Y.sayfa, "KS3g Kasa"); await bekle(Y.sayfa, 3000);
+  const kG = await kayitMetni(Y.sayfa); const sG = await sunucu("g");
+  ou.mod = null; t = Y.toastlar.length; await yenidenAc(Y.sayfa); await bekle(Y.sayfa, 6000);
+  const mG = yeniIleti(Y, t); const kG2 = await kayitMetni(Y.sayfa); const sG2 = await sunucu("g");
+  olc("KS3g istek sunucuya HİÇ ulaşmadan sayfa yenilendi",
+    "kesinti anında sunucu değişmedi (istek Bekliyor, kasa aktif, çöp 0) ve kayıt VAR (asama sunucu, ou:onay-ks3g); yeniden açılışta aynı istek kimliğiyle gönderilir → uygulandı (bir kez), kayıt silinir — işlem kaybolmaz",
+    `tık ${tikG} · tutulan ${ou.islenen} · ara: ${sG} · kayıt ${/"asama":"sunucu"/.test(kG) && /ou:onay-ks3g/.test(kG) ? "sunucu/ou:onay-ks3g" : kisa(kG, 80)} · sonra: ${sG2} · kayıt ${kG2 ? "VAR" : "yok"} · iletiler ${kisa(mG.join(" ‖ "), 200)}`,
+    tikG && /istek Bekliyor · uygulama bekliyor - · kasa aktif true · görünümde 1 · çöp 0/.test(sG) && /"asama":"sunucu"/.test(kG) && /ou:onay-ks3g/.test(kG)
+      && /istek Onaylandı · uygulama uygulandi ou:onay-ks3g · kasa aktif false · görünümde 0 · çöp 1/.test(sG2) && !kG2 && mG.some((x) => /sunucuda (uygulandı \(bir kez\)|daha önce uygulanmıştı)/.test(x)));
+
+  // ── KS3c — "gönderilmedi" (yazma kapısı) TARAYICIDA ÖLÇÜLMEDİ ──
+  // İlk denemede yerel depo bozularak (090 VERI_KILIDI) kurulmak istendi: o kilit yalnız BULUT OKUNAMAYINCA çalışan yerel yükleme yolunda
+  // konur; bulut bağlıyken kurulamıyor (internetsiz kullanım da v1.557 kilidiyle kapalı). Kalan gerçek kaynak "oturum kapalı" kapısı (030
+  // `bulutYazmaEngeli`); onu tarayıcıda gerçek bir yoldan kuracak düzenek yok. Dal kodda var (075 `onaySunucuUygula`: e.yazmaKapisi →
+  // kayıt gonderim:null, panel "gonderilmedi"), ölçülmedi. İsteğin sunucuya ulaşmadığı gerçek kesinti KS3g'dedir: istemci gidip gitmediğini
+  // bilemez, kayıt "belirsiz" görünür ve yeniden açılışta aynı istek kimliğiyle gönderilir.
+  not("KS3c 'gönderilmedi' (yazma kapısı) tarayıcıda ÖLÇÜLMEDİ — bulut bağlıyken gerçek bir yoldan kurulamadı (ayrıntı betikte); K-KS3c kasası kullanılmadı");
+
+  // ── KS3d — ret: istek açıldıktan sonra kasa değişti ──
+  await c.query("update kas_hesap set veri = jsonb_set(veri, '{ad}', '\"KS3d Kasa\"') || '{\"not\": \"istekten sonra değişti\"}' where id = 'K-KS3d'");
+  await panel(Y.sayfa); t = Y.toastlar.length;
+  const tikD = await onayla(Y.sayfa, "KS3d Kasa"); await bekle(Y.sayfa, 5000);
+  const mD = yeniIleti(Y, t); const kD = await kayitMetni(Y.sayfa); const sD = await sunucu("d"); await panel(Y.sayfa); const pD = await uyg(Y.sayfa, "onay-ks3d");
+  const istekDuruyor = await Y.sayfa.evaluate(() => document.body.innerText.includes('"KS3d Kasa" kasasını sil')).catch(() => null);
+  olc("KS3d ret: istek açıldıktan sonra kasa kaydı değişti",
+    "'Sunucu işlemi UYGULAMADI — istek açıldıktan sonra kayıt değişti …'; sunucu değişmedi (istek Bekliyor, uygulama bekliyor, kasa aktif, çöp 0); kayıt yok (ret ayrı: belirsiz/gönderilmedi DEĞİL); istek panelde karar bekler",
+    `tık ${tikD} · ${sD} · kayıt ${kD ? "VAR" : "yok"} · panel uygulama ${pD} · istek listede ${istekDuruyor} · iletiler ${kisa(mD.join(" ‖ "), 220)}`,
+    tikD && !kD && /istek Bekliyor · uygulama bekliyor - · kasa aktif true · görünümde 1 · çöp 0/.test(sD) && mD.some((x) => /UYGULAMADI — .*istek açıldıktan sonra kayıt değişti/.test(x)) && !mD.some((x) => /BİLİNMİYOR|GÖNDERİLMEDİ/.test(x)) && istekDuruyor === true);
+
+  // ── KS3e — eski (973) "Onaylandı fakat uygulanmadı" kaydı ──
+  // Düzenek: istek bakım bağlantısıyla Onaylandı yapılır (973'ün yazdığı karar), 973 biçimli "uygulama" kaydı bu cihaza konur.
+  await c.query("update onaylar set durum = 'Onaylandı', veri = veri || jsonb_build_object('durum', 'Onaylandı', 'kararTarihi', now()::text) where id = 'onay-ks3e'");
+  const koy = ANAHTAR ? await Y.sayfa.evaluate(([a, v]) => { const x = JSON.parse(localStorage.getItem(a) || "{}");
+    x[v.id] = { kararVer: "Onaylandı", kararTarihi: new Date().toISOString(), istek: { ...v, durum: "Onaylandı" }, zaman: new Date().toISOString(), asama: "uygulama", deneme: 1 };
+    localStorage.setItem(a, JSON.stringify(x)); return "kondu"; }, [ANAHTAR, istekV.e]) : "anahtar bulunamadı (KS3b kaydı yok)";
+  t = Y.toastlar.length; await yenidenAc(Y.sayfa); await bekle(Y.sayfa, 6000);
+  const mE = yeniIleti(Y, t); const kE = await kayitMetni(Y.sayfa); const sE = await sunucu("e"); await panel(Y.sayfa); const pE = await uyg(Y.sayfa, "onay-ks3e");
+  const kapatVar = await Y.sayfa.locator('[data-onay-kapat="onay-ks3e"]').count();
+  t = Y.toastlar.length; await Y.sayfa.locator('[data-onay-kapat="onay-ks3e"]').first().click().catch(() => {}); await bekle(Y.sayfa, 2500);
+  const mE2 = yeniIleti(Y, t); const kE2 = await kayitMetni(Y.sayfa); const sE2 = await sunucu("e");
+  olc("KS3e eski (973) 'Onaylandı fakat uygulanmadı' kaydı",
+    "sunucu incelemeye ayırır (eski-onay), işlem YAPILMAZ (kasa aktif, çöp 0, uygulama bekliyor); panel 'inceleme' + ileti + kapat; kapatınca kasa yine durur, 'uygulanmış SAYILMADI'",
+    `kayıt ${koy} · ${sE} · kayıt asama ${(kE.match(/"asama":"(\w+)"/) || [])[1]} neden ${(kE.match(/"neden":"([\w-]+)"/) || [])[1]} · panel ${pE} · kapat düğmesi ${kapatVar} · iletiler ${kisa(mE.join(" ‖ "), 160)} · kapatınca: ${sE2} · kayıt ${kE2 ? "VAR" : "yok"} · iletiler ${kisa(mE2.join(" ‖ "), 140)}`,
+    koy === "kondu" && /istek Onaylandı · uygulama bekliyor - · kasa aktif true · görünümde 1 · çöp 0/.test(sE) && /"asama":"inceleme"/.test(kE) && /"neden":"eski-onay"/.test(kE)
+      && /^inceleme/.test(pE) && kapatVar === 1 && !kE2 && sE2 === sE && mE2.some((x) => /uygulanmış SAYILMADI/.test(x)) && !mE.some((x) => /sunucuda uygulandı/.test(x)));
+
+  // ── KS4 — iki AYRI tarayıcı bağlamı (ayrı yerel depo) aynı onayı aynı anda onaylar ──
+  const Z = await ac("Yönetici", "Z:");
+  await panel(Y.sayfa); await panel(Z.sayfa);
+  const tY = Y.toastlar.length, tZ = Z.toastlar.length;
+  ou.mod = "tut"; ou.tutulan = [];
+  const tik4 = [await onayla(Y.sayfa, "KS34 Kasa"), await onayla(Z.sayfa, "KS34 Kasa")];
+  for (let i = 0; i < 20 && ou.tutulan.length < 2; i++) await bekle(Y.sayfa, 300);
+  ou.mod = null;
+  const tut = ou.tutulan.splice(0);
+  // İkisi AYNI ANDA kendi köprü havuzlarından (ayrı veritabanı bağlantıları) bırakılır; yanıtlar sayfalara olduğu gibi döner.
+  const yan = await Promise.all(tut.map(async (x) => { const y = await x.k.__yanitla(x.q); await x.r.fulfill(y); return `${x.etiket}${y.status} ${kisa(String(y.body), 70)}`; }));
+  await bekle(Y.sayfa, 4000);
+  const m4 = [...yeniIleti(Y, tY).map((x) => `Y: ${x}`), ...yeniIleti(Z, tZ).map((x) => `Z: ${x}`)];
+  const s4 = await sunucu("4"); const k4 = (await kayitMetni(Y.sayfa)) + (await kayitMetni(Z.sayfa));
+  const uygSay = m4.filter((x) => /sunucuda uygulandı \(bir kez\)/.test(x)).length, zatenSay = m4.filter((x) => /daha önce uygulanmıştı/.test(x)).length;
+  olc("KS4 iki ayrı tarayıcı bağlamı (ayrı yerel depo; iki cihazın yerine) aynı onayı AYNI ANDA onaylar",
+    "iki istek de sunucuya ulaşır; biri 'uygulandı', öteki 'zaten' ('daha önce uygulanmıştı'); kasa bir kez pasif, çöp 1; iki cihazda da kayıt kalmaz",
+    `tık ${tik4.join("/")} · tutulan ${tut.length} · yanıtlar ${yan.join(" ‖ ")} · ${s4} · kayıt ${k4 ? "VAR" : "yok"} · iletiler ${kisa(m4.join(" ‖ "), 260)}`,
+    tut.length === 2 && uygSay === 1 && zatenSay === 1 && /istek Onaylandı · uygulama uygulandi ou:onay-ks34 · kasa aktif false · görünümde 0 · çöp 1/.test(s4) && !k4);
+  await Z.tarayici.close().catch(() => {});
   await Y.tarayici.close().catch(() => {});
 }
 module.exports = { onayKesinti };

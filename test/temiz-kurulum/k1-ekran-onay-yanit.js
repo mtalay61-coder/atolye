@@ -20,6 +20,9 @@ async function onayYanitKaybi(X) {
   const { c, olc, not, kisa, bekle, ekranAc, O, deger, KALICI, goruntu, izle, istekler, oturum, EP, sub } = X;
   execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", X.DB, "-f",
     path.join(__dirname, "../../stok-v2/model2/M15-onay-cek-erisim.sql")], { stdio: ["ignore", "pipe", "pipe"] });
+  // 974: K1E_M18=1 → M18 (onay_karar_uygula) M15'in üstüne kurulur (taban m18_taban = k26_k1 + M12..M17).
+  if (process.env.K1E_M18 === "1") require("child_process").execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", X.DB, "-f",
+    require("path").join(__dirname, "../../stok-v2/model2/M18-onay-uygula.sql")], { stdio: ["ignore", "pipe", "pipe"] });
   const KUL = [{ id: "u-onayper", kullaniciAdi: "onayper", ad: "Onay Personel", eposta: "onayper@atolye.local", rol: "Personel", yetkiler: { stok: { goruntuleme: true, kaydetme: true, duzenleme: true } } }];
   for (const k of KUL) await c.query("insert into auth.users (id, email) values ($1, $2) on conflict do nothing", [sub(k.eposta), k.eposta]);
   const hz = [];

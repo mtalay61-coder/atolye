@@ -3,7 +3,8 @@
 -- =====================================================================================================================
 --  Kullanıcı (19 Aralık): "Pilottaki mevcut duruma göre önkoşulları kontrol et; M15'in eklediği surum sütununu da kontrol listesine koy."
 --  Hiçbir şey yazmaz (salt okur işlem, sonunda rollback). Her satır: onk|<denetim>|beklenen=<…>|gercek=<…>|UYGUN ya da FARK.
---  Beklenen = pilotun bugünkü hâli (959 = 276db505 kurulumu + P-3a; M12–M17 KURULU DEĞİL). FARK varsa son satırdan sonra hata verir
+--  Beklenen = pilotun bugünkü hâli (959 = 276db505 kurulumu + P-3a; M12–M18 KURULU DEĞİL).
+--  1.744.974 (wplan 249 §16.10): satır 13 eklendi (M18 nesneleri yok); 01–12 satırları DEĞİŞMEDİ (önceki çıktıyla karşılaştırılabilir). FARK varsa son satırdan sonra hata verir
 --  (psql çıkış kodu ≠ 0) — DUR: DENE çalıştırılmaz, fark incelenir. Beklenen kendiliğinden güncellenmez.
 --  Bilgi satırları (bilgi|…) beklenenle karşılaştırılmaz (ör. onaylar / cek_gorselleri satır sayısı).
 --  Bağlantı koruması dort-tablo-sayim-salt-okur.sql ile aynı: `-v proje=pebqvacukggzgbdpnpab` + kullanıcı / adres proje kimliğini içermeli.
@@ -61,6 +62,10 @@ d(sira, ad, beklenen, gercek) as (
   (10, 'tanimlar_authenticated_DELETE_TRUNCATE', 'D=evet|T=hayir', (select 'D=' || case when has_table_privilege('authenticated', 'public.tanimlar', 'delete') then 'evet' else 'hayir' end
                                                      || '|T=' || case when has_table_privilege('authenticated', 'public.tanimlar', 'truncate') then 'evet' else 'hayir' end)),
   (11, 'eski_tablolar_satir', 'eski_gorevler=0|eski_modeller=0', (select 'eski_gorevler=' || (select count(*) from public.eski_gorevler) || '|eski_modeller=' || (select count(*) from public.eski_modeller))),
+  -- M18 (onay_karar_uygula): işlev, kayıt tablosu ve geri alma arşivi YOK olmalı (arşiv varsa daha önce kurulup geri alınmış demektir — incelenir).
+  (13, 'M18_nesneleri', 'yok', coalesce((select string_agg(x, ',' order by x collate "C") from (values ('onay_karar_uygula'), ('onay_uygulama'), ('m18_onay_uygulama_arsiv')) t(x)
+                                          where to_regclass('public.' || t.x) is not null
+                                             or exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = t.x)), 'yok')),
   (12, 'eski_tablolar_bagimlilik', '0', (select (count(distinct r.ev_class) + (select count(*) from pg_constraint k where k.confrelid in ('public.eski_gorevler'::regclass, 'public.eski_modeller'::regclass))
                                                 + (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ '\m(eski_gorevler|eski_modeller)\M')
                                                 + (select count(*) from pg_publication_rel pr where pr.prrelid in ('public.eski_gorevler'::regclass, 'public.eski_modeller'::regclass)))::text

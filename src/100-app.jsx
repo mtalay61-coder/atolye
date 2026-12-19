@@ -7680,21 +7680,28 @@ function AtolyeUygulamasi() {
                 {onayUygulamaKayitlari.map((u) => (
                   <div key={u.id} data-onay-uygulama={u.id} data-onay-uygulama-durum={u.durum}
                     style={{ background: "var(--erp-orange-bg)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 12, fontSize: 12 }}>
-                    <div style={{ fontWeight: 700, marginBottom: 4 }}>Onaylanan işlem — sonuç sunucuda doğrulanmadı: {u.istek.islemTipi}</div>
+                    <div style={{ fontWeight: 700, marginBottom: 4 }}>{u.durum === "inceleme" ? "Onaylanan işlem — İNCELEME" : "Onaylanan işlem — sonuç sunucuda doğrulanmadı"}: {u.istek.islemTipi}</div>
                     <div style={{ marginBottom: 8 }}>{u.istek.aciklama}</div>
+                    {/* 974 (M18): sunucuda uygulanan türlerde ret / gönderilmedi / belirsiz / inceleme AYRI gösterilir; kapatma uygulandı sayılmaz. */}
                     <div style={{ color: "var(--erp-warn)", marginBottom: 8 }}>
                       {u.durum === "dogrulaniyor" ? "Sunucu soruluyor…"
+                        : u.durum === "gonderiliyor" ? "Sunucuda uygulanıyor…"
+                        : u.durum === "gonderilmedi" ? "Sunucuya GÖNDERİLMEDİ — işlem yapılmadı. Bağlantı gelince aynı istek kimliğiyle gönderilir."
+                        : u.durum === "belirsiz" ? `Sonuç BİLİNMİYOR (deneme ${u.deneme}) — istek sunucuya gitti, yanıt alınamadı. Sunucu yeniden sorulur; aynı istek kimliğiyle işlem en çok bir kez yapılır.`
+                        : u.durum === "m18yok" ? "Sunucuda onay uygulama işlevi yok (M18) — işlem yapılmadı; kayıt korunuyor."
+                        : u.durum === "eskiKayit" ? "Önceki sürümle verilmiş onay — sonucu sunucuya soruluyor."
+                        : u.durum === "inceleme" ? `${u.ileti || "Bu onayın uygulanıp uygulanmadığı sunucuda kayıtlı değil."} Kapatırsanız işlem uygulanmış SAYILMAZ.`
                         : u.durum === "eksik" ? `İşlem sunucuda TAMAMLANMAMIŞ görünüyor (deneme ${u.deneme}). Yeni onay gerekmez: "Tamamla" aynı işlemi aynı çöp kaydıyla yeniden dener.`
                         : u.durum === "okunamadi" ? "Sunucu okunamadı — sonuç bilinmiyor; bağlantı gelince yeniden sorulur."
                         : `Bu işlem türünün sonucu sunucuda otomatik doğrulanamıyor${u.maliYerelBitti ? " (bu cihazda Muhasebe ekranında çalıştı)" : " (bu cihazda çalıştığı görülmedi)"}. Kontrol edip kaydı kapatın.`}
                     </div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button className="btn-ghost" style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayBelirsizCoz()}>Sunucuya sor</button>
+                      <button className="btn-ghost" data-onay-sor={u.id} style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayBelirsizCoz()}>Sunucuya sor</button>
                       {u.durum === "eksik" && (
                         <button className="btn-primary" data-onay-tamamla={u.id} style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayUygulamaTamamla(u.id)}>Tamamla / Yeniden dene</button>
                       )}
-                      {(u.durum === "dogrulanamaz" || u.durum === "eksik") && (
-                        <button className="btn-ghost" data-onay-kapat={u.id} style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayUygulamaKapat(u.id)}>Kontrol ettim — kaydı kapat</button>
+                      {(u.durum === "dogrulanamaz" || u.durum === "eksik" || u.durum === "inceleme") && (
+                        <button className="btn-ghost" data-onay-kapat={u.id} style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayUygulamaKapat(u.id)}>{u.durum === "inceleme" ? "İncelendi — kaydı kapat (uygulandı sayılmaz)" : "Kontrol ettim — kaydı kapat"}</button>
                       )}
                     </div>
                   </div>

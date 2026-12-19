@@ -116,7 +116,7 @@ async function kur() {
 module.exports = { kur };
 if (require.main === module) (async () => {
   fs.mkdirSync(GORUNTU, { recursive: true });
-  yaz(`# K-1 ekran ölçümü — uygulama ${SURUM}; taban ${KAYNAK} kopyası (${DB})${M12_KURULU ? " + M12" : " (M12 YOK)"}${M13_KURULU ? " + M13" : " (M13 YOK)"}${M14_KURULU ? " + M14" : ""}`);
+  yaz(`# K-1 ekran ölçümü — uygulama ${SURUM}; taban ${KAYNAK} kopyası (${DB})${M12_KURULU ? " + M12" : process.env.K1E_KAYNAK === "m18_taban" ? " (taban M12..M17 içerir; M12/M13 yeniden kurulmadı)" : " (M12 YOK)"}${M13_KURULU ? " + M13" : process.env.K1E_KAYNAK === "m18_taban" ? "" : " (M13 YOK)"}${process.env.K1E_M18 === "1" ? " + M18 (M15 fazından sonra)" : ""}${M14_KURULU ? " + M14" : ""}`);
   const tamam = await kur();
   if (!tamam) { yaz("DUR — hazırlık tamamlanmadı"); process.exit(2); }
   if (process.env.K1E_YALNIZ_KUR) { await c.end(); return; }

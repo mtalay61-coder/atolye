@@ -65,14 +65,32 @@ const ONAY_DOGRULAYICI = {
   urunSil: (p) => `urunler?id=eq.${encodeURIComponent(p.productId)}&select=id`,
   cariSil: (p) => `cariler?id=eq.${encodeURIComponent(p.cariId)}&select=id`,
 };
-// "Başlatıldı" iletisi türe göre: doğrulayıcısı olmayan türde "doğrulanınca bildirilecek" denmez (hiç doğrulanmayacak). Muhasebe türleri
-// yalnız Muhasebe ekranı açıkken çalışır (205) — ölçüldü KS3a: ekran kapalıyken onaylanıp sayfa yenilenirse HİÇ çalışmıyor (açık bulgu).
+// "Başlatıldı" iletisi türe göre: doğrulayıcısı olmayan türde "doğrulanınca bildirilecek" denmez (hiç doğrulanmayacak). 974'ten beri bulut
+// açıkken yalnız ürün / cari silme bu yoldan geçer (öteki türler sunucuda uygulanır — aşağıda).
 function onayBaslatildiIletisi(istek, bas) {
   const tip = istek && istek.uygulaTipi;
   if (ONAY_DOGRULAYICI[tip]) return `${bas} — işlem başlatıldı; sunucuda doğrulanınca bildirilecek.`;
-  if (/^muhasebe/.test(tip || "")) return `${bas} — işlem Muhasebe (Kasa & Banka) ekranında uygulanır; ekran açık değilse açın. Sonuç sunucuda otomatik doğrulanamıyor: onay panelinden kontrol edip kaydı kapatın.`;
   return `${bas} — işlem başlatıldı. Bu türün sonucu sunucuda otomatik doğrulanamıyor: onay panelinden kontrol edip kaydı kapatın.`;
 }
+
+// SUNUCUDA UYGULANAN ONAYLAR (1.744.974, M18 — kullanıcı: "Mali onayları ekranın açık olmasına bağlı olmaktan çıkar. … İşlem başlamadan
+// kalıcı kayda alınsın; sunucu sonucu doğrulanmadan tamamlandı sayılmasın. Ret, hiç gönderilmeme ve sonucu belirsiz durumlar ayrı
+// gösterilsin. Yenileme, ekranın kapalı olması, yanıt kaybı ve iki ayrı cihazda aynı işlemin tamamlanması mükerrer mali hareket üretmesin.
+// Bu güvence sunucuda sağlansın."). ÖLÇÜLDÜ (973, KS3a): muhasebe onayı yalnız Muhasebe ekranı açıkken çalışıyordu; ekran kapalıyken onaylanıp
+// sayfa yenilenince HİÇ uygulanmıyordu. Şimdi bulut açıkken bu altı türde karar + işlem TEK sunucu çağrısı (`onay_karar_uygula`, M18):
+//   · istek kimliği onaya bağlı ve kalıcı (`ou:<onay>`; saat değil), karar zamanı ayrıca gider; kayıt GÖNDERİMDEN ÖNCE yazılır
+//     (`asama: "sunucu"`, `gonderim` zamanı) — `gonderim` yoksa istek kesinlikle gönderilmemiştir;
+//   · sunucu isteğin açıldığı andaki hedef görüntüsünü saklar; kayıt sonradan değiştiyse uygulamaz ("istek açıldıktan sonra kayıt değişti");
+//     aynı onay ikinci kez gelirse (yeniden deneme, yanıt kaybı, başka cihaz) işlem yapmaz, kayıtlı sonucu döner ("zaten");
+//   · SONUÇ: uygulandı / zaten → kayıt silinir, "uygulandı (bir kez)"; RET (4xx, sunucu tek işlemde geri aldı) → kayıt silinir, istek
+//     "Bekliyor" kalır, ileti nedeni söyler; GÖNDERİLMEDİ (yazma kapısı) ve BELİRSİZ (ağ / 5xx) → kayıt kalır, çözümleyici aynı istek
+//     kimliğiyle kendiliğinden yeniden gönderir (sunucu eşgüçlü — mükerrer işlem olmaz); İNCELEME (M18 öncesi verilmiş karar) → kayıt kalır,
+//     kullanıcı kapatabilir ama kapatma "uygulandı" SAYILMAZ;
+//   · Muhasebe ekranına bağımlılık yok; sipariş / üretim silme onayı sunucuda UYGULANMAZ (inceleme — tekrar denemenin farklı iş yapabildiği
+//     yerel yol kapandı; bu istekleri bugün açan istemci yolu da yok).
+// Bulut KAPALIYKEN eski yerel yol (sunucu yok).
+const ONAY_SUNUCU_TIPLERI = ["muhasebeHareketSil", "muhasebeHareketGuncelle", "muhasebeHesapSil", "muhasebeCekSil", "siparisSil", "uretimSil"];
+function onaySunucudaMi(istek) { return !!(istek && ONAY_SUNUCU_TIPLERI.includes(istek.uygulaTipi)); }
 
 
 function useOnaySistemi(d) {
@@ -209,12 +227,14 @@ async function onayUygulamaTamamla(id) {
 function onayUygulamaKapat(id) {
   const k = onayBelirsizOku()[id];
   if (!k) return;
-  const ok = typeof window.confirm !== "function" || window.confirm("Bu onaylı işlemin sonucunu kontrol ettiniz mi? Kayıt kapatılır, işlem YENİDEN ÇALIŞTIRILMAZ.");
+  // 974: sunucuda uygulanan türde yalnız İNCELEME kaydı kapatılır; gönderilmedi / belirsiz kayıt sunucu sonucu gelmeden kapatılmaz.
+  if (onaySunucudaMi(k.istek) && k.asama !== "inceleme" && k.asama !== "uygulama") { showToast("Bu kaydın sonucu sunucudan gelecek — kapatılamaz. «Sunucuya sor»."); return; }
+  const ok = typeof window.confirm !== "function" || window.confirm("Bu onaylı işlemin sonucunu kontrol ettiniz mi? Kayıt kapatılır, işlem YENİDEN ÇALIŞTIRILMAZ ve UYGULANMIŞ SAYILMAZ.");
   if (!ok) return;
   onayBelirsizSil(id);
   setOnayUygulamaDurum((d) => { const x = { ...d }; delete x[id]; return x; });
-  gunlukYaz(`Onaylı işlem kaydı kullanıcı tarafından kapatıldı (sunucu doğrulaması olmadan): ${id} ${k.istek.uygulaTipi}`, "guvenlik", { onayId: id, deneme: k.deneme, maliYerelBitti: !!k.maliYerelBitti });
-  showToast("Kayıt kapatıldı — işlem sonucu sunucuda doğrulanmadı (günlüğe yazıldı).");
+  gunlukYaz(`Onaylı işlem kaydı kullanıcı tarafından kapatıldı (sunucu doğrulaması olmadan — uygulandı SAYILMAZ): ${id} ${k.istek.uygulaTipi}`, "guvenlik", { onayId: id, deneme: k.deneme, asama: k.asama || null, neden: k.neden || null, maliYerelBitti: !!k.maliYerelBitti });
+  showToast("Kayıt kapatıldı — işlem uygulanmış SAYILMADI, sonucu sunucuda doğrulanmadı (günlüğe yazıldı).");
 }
 
 // Muhasebe modülü görevi bitirince: yalnız "bu cihazda çalıştı" işareti. Sunucu doğrulaması DEĞİL — kayıt kalır.
@@ -223,6 +243,67 @@ function onayMaliYerelBitti(gorev) {
   const k = id && onayBelirsizOku()[id];
   if (k) onayBelirsizKoy(id, { ...k, maliYerelBitti: new Date().toISOString() });
 }
+
+// 974 (M18): karar + işlem sunucuda tek çağrı. Dönüş: "uygulandi" | "inceleme" | "ret" | "belirsiz" | "gonderilmedi" | "m18yok" | null.
+const sunucuGidiyorRef = useRef({});
+async function onaySunucuUygula(id, k0, neden) {
+  if (!supabaseAcikMi() || sunucuGidiyorRef.current[id]) return null;
+  const once = onayBelirsizOku()[id] || k0;
+  if (!once || !once.istek) return null;
+  const kayit = { ...once, asama: "sunucu", istekId: `ou:${id}`, gonderim: new Date().toISOString(), deneme: (once.deneme || 0) + 1 };
+  onayBelirsizKoy(id, kayit);   // gönderimden ÖNCE (sayfa istek yoldayken kapanırsa da kalır)
+  sunucuGidiyorRef.current[id] = true;
+  setOnayUygulamaDurum((d) => ({ ...d, [id]: "gonderiliyor" }));
+  let yanit = null; let hata = null;
+  try {
+    yanit = await supabaseIstek("rpc/onay_karar_uygula", { method: "POST",
+      body: JSON.stringify({ p: { onay_id: id, istek_id: kayit.istekId, karar_tarihi: kayit.kararTarihi } }) });
+  } catch (e) { hata = e; } finally { delete sunucuGidiyorRef.current[id]; }
+  const tip = kayit.istek.uygulaTipi;
+  const durumKoy = (x) => setOnayUygulamaDurum((d) => ({ ...d, [id]: x }));
+  const temizle = () => { onayBelirsizSil(id); setOnayUygulamaDurum((d) => { const x = { ...d }; delete x[id]; return x; }); };
+  const iz = (ne, ek) => gunlukYaz(`Onaylı işlem sunucuda (${neden}, deneme ${kayit.deneme}): ${id} ${tip} — ${ne}`, "guvenlik", { onayId: id, istekId: kayit.istekId, deneme: kayit.deneme, ...(ek || {}) });
+  if (!hata && yanit && (yanit.durum === "uygulandi" || yanit.durum === "zaten")) {
+    temizle(); iz(yanit.durum, { sonuc: yanit.sonuc });
+    showToast(yanit.durum === "zaten" ? "Onaylanan işlem sunucuda daha önce uygulanmıştı — yeniden yapılmadı (bir kez)." : "Onaylanan işlem sunucuda uygulandı (bir kez).");
+    if (bulutYenile) bulutYenile(["onaylar", "muhasebe", "cariler", "fisDefteri", "cop"]).catch(() => {});
+    return "uygulandi";
+  }
+  if (!hata && yanit && yanit.durum === "inceleme") {
+    // Eski karar (sunucuda "Onaylandı", uygulama kaydı yok) kalır; öteki nedenlerde istek "Bekliyor" — Yönetici reddeder, kayıt gerekmez.
+    if (yanit.neden === "eski-onay") { onayBelirsizKoy(id, { ...kayit, asama: "inceleme", neden: yanit.neden, ileti: yanit.ileti }); durumKoy("inceleme"); }
+    else temizle();
+    iz(`inceleme (${yanit.neden})`);
+    showToast(`İşlem UYGULANMADI — inceleme: ${yanit.ileti || yanit.neden}`);
+    if (bulutYenile) bulutYenile(["onaylar"]).catch(() => {});
+    return "inceleme";
+  }
+  const metin = String((hata && hata.message) || (yanit ? JSON.stringify(yanit).slice(0, 120) : "yanıt yok"));
+  if (hata && hata.yazmaKapisi) {
+    onayBelirsizKoy(id, { ...kayit, gonderim: null }); durumKoy("gonderilmedi"); iz("gönderilmedi", { hata: metin.slice(0, 160) });
+    showToast(`Onay sunucuya GÖNDERİLMEDİ (${metin.slice(0, 80)}) — işlem yapılmadı; bağlantı gelince aynı istek kimliğiyle gönderilir.`);
+    return "gonderilmedi";
+  }
+  if (hata && (hata.httpDurum === 404 || hata.kod === "PGRST202")) {
+    // Sunucuda M18 yok: işlem yapılmadı. Yeni karar kaydı silinir; eski (973) kaydı olduğu gibi kalır (sessizce düşmesin).
+    if (neden === "karar") temizle(); else { onayBelirsizKoy(id, once); durumKoy("m18yok"); }
+    iz("sunucuda onay_karar_uygula yok", { hata: metin.slice(0, 160) });
+    showToast("Sunucuda onay uygulama işlevi yok (M18 kurulmamış) — işlem YAPILMADI, karar yazılmadı.");
+    return "m18yok";
+  }
+  const kesinRet = hata && !hata.agHatasi && !hata.agGecidi && (hata.kaliciRet || (hata.httpDurum >= 400 && hata.httpDurum < 500));
+  if (kesinRet) {
+    temizle(); iz("ret", { hata: metin.slice(0, 200) });
+    showToast(`Sunucu işlemi UYGULAMADI — ${metin.replace(/\s*\[M18\d\d\]$/, "").slice(0, 220)} İstek bekliyor; gerekirse reddedin.`);
+    if (bulutYenile) bulutYenile(["onaylar"]).catch(() => {});
+    return "ret";
+  }
+  durumKoy("belirsiz"); iz("sonuç belirsiz", { hata: metin.slice(0, 160) });
+  showToast(`Onaylanan işlemin sonucu BİLİNMİYOR — sunucudan yanıt alınamadı (${metin.slice(0, 80)}). İşlem yapılmış olabilir; aynı istek kimliğiyle yeniden sorulacak (sunucu işlemi bir kez yapar).`);
+  return "belirsiz";
+}
+const sunucuUygulaRef = useRef(onaySunucuUygula);
+sunucuUygulaRef.current = onaySunucuUygula;
 
 // KARAR ÖNCE KAYDEDİLİR, İŞLEM SONRA UYGULANIR (1.744.970, M15). Önceden işlem (ürün / cari / sipariş silme…) karar yazılmadan
 // uygulanıyordu: sunucu kararı reddederse (M1507 — istek başka cihazda zaten karara bağlanmış; M1505 — oturum Yönetici değil) silme
@@ -247,6 +328,12 @@ function onayaKarar(onayId, kararVer) {
   showToast("Karar kaydediliyor…");
   if (onayBelirsizOku()[onayId]) { showToast("Bu isteğe verilen önceki kararın sonucu henüz bilinmiyor — sunucu sorulana kadar yeni karar verilmez."); return; }
   const kararTarihi = new Date().toISOString();
+  // 974 (M18): bu türlerde "Onaylandı" ayrıca yazılmaz — karar ve işlem sunucuda tek işlemde (bkz. SUNUCUDA UYGULANAN ONAYLAR). Ret eski yoldan.
+  if (kararVer === "Onaylandı" && supabaseAcikMi() && onaySunucudaMi(istek)) {
+    showToast("Onaylanan işlem sunucuda uygulanıyor…");
+    onaySunucuUygula(onayId, { kararVer, kararTarihi, istek, zaman: kararTarihi }, "karar");
+    return;
+  }
   // 972: gönderimden ÖNCE kayıt (yanıt kaybında kararın izi kalsın).
   onayBelirsizKoy(onayId, { kararVer, kararTarihi, istek, zaman: kararTarihi });
   const basarili = () => {
@@ -314,6 +401,10 @@ const onayBelirsizCoz = useCallback(async () => {
   try {
     for (const id of idler) {
       const k = kayitlar[id];
+      if (k.asama === "sunucu") { await sunucuUygulaRef.current(id, k, "çözümleyici"); continue; }   // 974: gönderilmedi / belirsiz → aynı kimlikle
+      if (k.asama === "inceleme") continue;   // 974: yalnız kullanıcı kapatır (uygulandı sayılmaz)
+      // 973 biçimi mali / sipariş / üretim kaydı: sunucuya sorulur — M18 "eski onay" der → inceleme (sessizce tamamlanmaz).
+      if (k.asama === "uygulama" && onaySunucudaMi(k.istek)) { await sunucuUygulaRef.current(id, k, "eski kayıt (973)"); continue; }
       if (k.asama === "uygulama") { await onayUygulamaDogrula(id); continue; }   // 973: karar zaten doğrulandı; yalnız işlem sonucu sorulur
       let satir;
       try { const s = await supabaseIstek(`onaylar?id=eq.${encodeURIComponent(id)}&select=durum,veri`); if (!Array.isArray(s)) continue; satir = s[0] || null; }
@@ -322,6 +413,7 @@ const onayBelirsizCoz = useCallback(async () => {
       if (bizim) {
         // 973: onayda kayıt SİLİNMEZ — "uygulama" aşamasına geçer (işlemden önce yazılır); sunucu işlemin tamamlandığını gösterince silinir.
         // Sayfa işlemin ortasında kapanırsa sonraki açılışta karar yeniden uygulanmaz, yalnız sonuç sorulur (ya da "Tamamla").
+        if (k.kararVer === "Onaylandı" && onaySunucudaMi(k.istek)) { await sunucuUygulaRef.current(id, k, "çözümleyici (eski karar)"); continue; }
         if (k.kararVer === "Onaylandı") onayUygulamaBaslat(id, k, "çözümleyici");
         else onayBelirsizSil(id);
         gunlukYaz(`Sonucu bilinmeyen onay kararı sunucuda bulundu: ${id} ${k.kararVer}${k.kararVer === "Onaylandı" ? " — işlem başlatıldı (doğrulama bekliyor)" : ""}`, "guvenlik", { onayId: id, kararVer: k.kararVer });
@@ -368,7 +460,14 @@ useEffect(() => {
 
   // Panel için uygulama aşamasındaki kayıtlar (istek sunucuda "Onaylandı" — bekleyen listede görünmez).
   const onayUygulamaKayitlari = onayBelirsizIdler
-    .map((id) => { const k = onayBelirsizOku()[id]; return k && k.asama === "uygulama" ? { id, istek: k.istek, deneme: k.deneme || 1, maliYerelBitti: k.maliYerelBitti || null, durum: onayUygulamaDurum[id] || (ONAY_DOGRULAYICI[k.istek.uygulaTipi] ? "dogrulaniyor" : "dogrulanamaz") } : null; })
+    .map((id) => {
+      const k = onayBelirsizOku()[id];
+      if (!k || !["uygulama", "sunucu", "inceleme"].includes(k.asama)) return null;
+      const durum = k.asama === "inceleme" ? "inceleme"
+        : k.asama === "sunucu" ? (onayUygulamaDurum[id] || (k.gonderim ? "belirsiz" : "gonderilmedi"))
+        : onayUygulamaDurum[id] || (onaySunucudaMi(k.istek) ? "eskiKayit" : ONAY_DOGRULAYICI[k.istek.uygulaTipi] ? "dogrulaniyor" : "dogrulanamaz");
+      return { id, istek: k.istek, deneme: k.deneme || 1, maliYerelBitti: k.maliYerelBitti || null, sunucuda: onaySunucudaMi(k.istek), ileti: k.ileti || null, durum };
+    })
     .filter(Boolean);
   return {
     onaySave, onayIste, onayUygula, onayaKarar, onayliIslem, setOnayliIslem,

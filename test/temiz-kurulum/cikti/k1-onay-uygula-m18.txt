@@ -1,0 +1,38 @@
+# M18 onay_karar_uygula — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban m18_taban + M18
+UYGUN G0 istek anında görüntü (sipariş / üretim hariç) — görüntülü 27, görüntüsüz 2 (on-t18s:tur-desteklenmiyor,on-t18u:tur-desteklenmiyor)
+UYGUN T1 fişsiz (eski usul) hareket — sunucu kuralı, ret — HTTP 400 M1820 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1820: fişsiz (eski usul) hareket sunucu kuralı gereği yalnız fiş kapısından iptal edilir — onaylı silme uygulanmaz; kay»
+UYGUN T3 saf mali fiş → fiş iptali (kasa + cari satırı) — 200 {"cek":[],"fisNo":"F-T3","islem":"fisIptal","bagliFisNo":null} · onay Onaylandı/uygulandi/ou:on-t3 · çöp 0 (istemci fiş yolunda da çöp yok)
+UYGUN T3b aynı onay ikinci kez (yeniden deneme) — 200 zaten · değişen tablo: yok · sonuç aynı true
+UYGUN T2 virman fişi → iki ayak birlikte — 200 uygulandi · ayaklar iptal true/true
+UYGUN T4 sipariş bağlı fiş (ret) — HTTP 400 M1808 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1808: hareketin fişi onayla iptal edilemez: fiş (ya da bağlı fişi) stok / sipariş / üretim / maaş fişi. Fiş, yetkili ku»
+UYGUN T5 eski çek tahsiline bağlı hareket (ret — çek geri alma yolu) — HTTP 400 M1810 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1810: hareket bir çek işlemine bağlı — onayla silinmez; çekin "son işlemi geri al" yolu kullanılmalı. Hiçbir şey değişm»
+UYGUN T5b fiş çek iziyle tahsil edilmiş çekin hareketi → fiş iptali, çek önceki durumuna — 200 {"cek":["cek-t5b"],"fisNo":"F-T5B","islem":"fisIptal","bagliFisNo":null} · çek Tahsilde iptal false
+UYGUN T7 istekten sonra fiş başka yoldan iptal edildi (ret) — HTTP 400 M1806 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1806: istek açıldıktan sonra kayıt değişti — eski onay uygulanmadı; yeni istek gerekir. Hiçbir şey değişmedi.»
+UYGUN T8a dönem kapanışı istekten sonra girildi (görüntü farkı, ret) — HTTP 400 M1806 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1806: istek açıldıktan sonra kayıt değişti — eski onay uygulanmadı; yeni istek gerekir. Hiçbir şey değişmedi.»
+UYGUN T8b kapalı dönemde hareket (ret) — HTTP 400 M1812 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1812: hareket kapalı dönemde (2026-11-30 ve öncesi). Hiçbir şey değişmedi.»
+UYGUN T9 fişsiz satır düzeltme (ret) — HTTP 400 M1813 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1813: kasa hareketi düzenlenmez (fiş kuralı) — silinip doğrusu yeni fişle girilir. Hiçbir şey değişmedi.»
+UYGUN T10 fişli satır düzeltme (ret) — HTTP 400 M1813 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1813: sunucu fişinin satırı düzenlenmez — fiş iptal edilip (silme) doğrusu yeni fişle girilir. Hiçbir şey değişmedi.»
+UYGUN T11 hareketsiz hesap → pasif + çöp — 200 · aktif false · çöp 1
+UYGUN T12 hareketli hesap (ret) — HTTP 400 M1815 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1815: hesapta 1 hareket kayıtlı — hareket gören hesap silinemez. Hiçbir şey değişmedi.»
+UYGUN T13 istekten sonra hesaba hareket girdi (ret) — HTTP 400 M1806 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1806: istek açıldıktan sonra kayıt değişti — eski onay uygulanmadı; yeni istek gerekir. Hiçbir şey değişmedi.»
+UYGUN T14 portföydeki çek → iptal + çöp — 200 · çek iptal true · çöp 1
+UYGUN T15 geçmişi olan çek (ret) — HTTP 400 M1817 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1817: bu çekin işlem geçmişi var — geçmişi olan çek silinemez. Hiçbir şey değişmedi.»
+UYGUN T15b geri alınmış geçmişli çek silinir (istemci cekEtkinGecmis ile aynı) — 200 · iptal true
+UYGUN T16 fişli cari hareketine bağlı çek → fiş iptali (çek fiş iziyle) — 200 {"cek":["cek-t16"],"fisNo":"F-T16","islem":"fisIptal","bagliFisNo":null} · çek iptal true
+UYGUN T17 fişsiz cari hareketine bağlı çek (ret) — HTTP 400 M1819 · değişen tablo: yok · onay Bekliyor/bekliyor · «M1819: eski kayıt: çek fişsiz bir cari hareketine bağlı — onayla silinmez; çek ve hareketi Cari ekranından silinir. Hiçb»
+UYGUN T18 sipariş silme onayı → inceleme — 200 inceleme/tur-desteklenmiyor · değişen tablo: yok
+UYGUN T18 üretim silme onayı → inceleme — 200 inceleme/tur-desteklenmiyor · değişen tablo: yok
+UYGUN E1 görüntüsüz istek → inceleme (uygulanmaz) — inceleme/goruntu-yok · değişen: yok
+UYGUN E2 M18 öncesi «Onaylandı» → inceleme, sessizce tamamlanmaz — inceleme/eski-onay · değişen: yok
+UYGUN Y1 yetki: personel uygulayamaz, saatle istek kimliği reddi, doğrudan «Onaylandı» PATCH reddi, onay_uygulama'ya istemci (Yönetici dahil) yazamaz — personel 403 M1801 · saat-kimliği 400 M1802 · PATCH 403 «M1809: bu onay türü (muhasebeHareketSil)» · INSERT 403 · UPDATE 403 · DELETE 403 · Yönetici UPDATE 403 · değişen: yok
+UYGUN Y2 okuma: isteyen ve Yönetici sonucu görür, başka personel görmez, görüntü sütunu kapalı, anonim kapalı — isteyen 200 [{"onay_id":"on-t3","durum":"uygulandi","istek_id":"ou:on-t3"}] · Yönetici 200 1 · başka personel 200 [] · hedef sütunu 403 · anonim 401
+UYGUN Y3 ret eskisi gibi PATCH ile; reddedilmiş istek uygulanmaz — ret PATCH 204 · sonra uygula 400 M1805
+UYGUN H1 fiş iptali (kasa + cari satırı) yazıldıktan sonra son adımda hata → hiçbiri kalmaz — 400 «K1U: sınama — son adımda hata» · değişen tablo: yok · onay Bekliyor/bekliyor
+UYGUN H2 çek iptali + çöp yazıldıktan sonra son adımda hata → çöp / niyet / çek / karar kalmaz — 400 · değişen tablo: yok · çöp 0 niyet 0
+UYGUN H1b/H2b hata giderilince aynı onaylar bir kez uygulanır — uygulandi / uygulandi · çöp 1
+UYGUN K1 kesinti (uygulama onay kilidini aldıktan sonra kasa kilidini beklerken bağlantı koparıldı) → hiçbir değişiklik yok — arka uç bulundu (tuttuğu danışma kilidi 1) · yanıt 503 «Database client error. Retrying the connection.» · değişen: yok
+UYGUN K1b kesintiden sonra yeniden deneme bir kez uygular — 200 uygulandi
+UYGUN YK1 yanıt kaybı: istemci yanıtı almadı; ikinci çağrı mükerrer işlem yapmaz — ilk çağrı istemcide AbortError · sunucuda ilk çağrı TAMAMLANDI (yanıt kayboldu) · ikinci çağrı zaten (değişen: yok) · iptal kasa satırı 1
+UYGUN İ1 aynı onay iki bağlantıdan eşzamanlı → bir uygulama + bir «zaten» — 200/200 uygulandi+zaten · iptal kasa 1 cari 1
+UYGUN İ2 aynı hareketi silen iki ayrı onay eşzamanlı → biri uygulanır, öteki «kayıt değişti» reddi — a 200 uygulandi · b 400 M1806 · iptal kasa satırı 1
+# 36 UYGUN · 0 BULGU
