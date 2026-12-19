@@ -398,3 +398,128 @@ eski yol; çöp yazması 42501 → kalıcı ret/inceleme (M14 öncesi davranış
 Salt okur `stok-v2/pilot/m14-hak-okuma-salt-okur.sql`; beklenen `m14-hak-beklenen-oncesi.txt` (şimdi), `-sonrasi.txt` (M14 sonrası),
 `-geri-al.txt`. Kalan, M14 dışı: `cek_gorselleri`, `eski_gorevler`, `eski_modeller`, `onaylar` RLS'siz, authenticated'da DELETE + TRUNCATE
 (ayrı karar). İstemci `stok-v2/pilot/istemci/atolye-erp-v1.744.966.html` (`cdffcbba…`).
+
+## 13. M14 3. tur + istemci 1.744.967 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI, kurulum YAPILMADI)
+
+Kullanıcı: "Önce kullanılan deponun adresini ve dosyaların sabit commit'ini doğrula. Pilot bağlantısını `pebqvacukggzgbdpnpab` olarak açıkça
+belirterek salt okunur hak kontrolünü adım adım ver. … M14 kurulmadan önce şu noktaları tamamla: … Diğer dört tablodaki açık DELETE/TRUNCATE
+haklarını ayrı kaydet. Kullanılan tablolar mı, eski ve boş tablolar mı belirle; kapsamlı yeni geliştirme başlatmadan kullanıma geçiş kararına sun."
+
+### 13.1 Depo ve sabit commit
+
+Uygulama deposu bu depo (GitHub `…/atolye`), dal `claude/model2-yerel`. 2. turun commit'i `37f845a9` GitHub'da var ve uzak dal
+ucu yerelle aynıydı (ölçüldü, `gh api` REST). Oturum kapsamında adı geçen `…/newdiamond` BOŞ bir depo (409) — dosyalar orada
+değil. 3. tur commit'i `ebca296556a190bd4d7bf62fe24bd4e6c2bbb562` (itildi; uzak dal ucu bununla aynı — ls-remote ile ölçüldü); pilot komutları (§13.6) dosyaları o commit'ten `git show` ile alır (çalışma ağacından değil).
+
+### 13.2 Tür → modül tablosunda virgül = VEYA
+
+`yetki_var_mi(moduller[], islem)` listedeki modüllerde döner, İLK eşleşmede `true`: kullanıcının listedeki modüllerden HERHANGİ BİRİNDE
+istenen işlem yetkisi varsa geçer (VE değil). 3. tur tablosu (`m14__tur`; işlem `silme`):
+
+| Tür | Modüller (VEYA) | Kaynak | Gerekçe |
+|---|---|---|---|
+| urun | stok | urunler | 2. tur (değişmedi) |
+| cari | cari | cariler | 2. tur |
+| siparis | siparis | siparisler | 2. tur |
+| uretim | uretim | uretim | 2. tur |
+| koli | stok, siparis | lst koliler | 2. tur |
+| teklif | siparis, cari | lst teklifler | 2. tur |
+| model | uretim, stok | lst modeller | 2. tur |
+| gorev | tanimlar, stok, uretim, siparis, cari, fisler, muhasebe | lst gorevler | aşağıda |
+| tanim | tanimlar, stok | tanimlar | aşağıda |
+| stokHareketi, cariHareketi, cek, kasaHareketi, bankaHareketi | **stok, fisler, siparis, uretim, cari, muhasebe** (FIS-6) | stk_hareket / car_hareket / kas_cek / kas_hareket | fiş iptaliyle AYNI liste (kullanıcı kararı 27 Kasım) |
+| kasa, banka (YENİ) | muhasebe | kas_hesap (pasif) | istemci 205 `hesapSil` |
+
+**`gorev` geniş listesinin gerekçesi (zayıf — karar kullanıcıda):** istemci kuralı "yalnız görevi veren kişi ya da Yönetici"
+(`src/370-gorevler.jsx:168–169`); bu kişiye bağlı bir kural, modül yetkisi değil. Sunucuda `lst_yaz` görev listesinde hiçbir modül denetimi
+yapmıyor; çöp tarafında 7 modülün VEYA'sı "görevi silebilen herkes çöp kaydını da yazabilsin" eşdeğerini kurmak için seçildi (seçim). Güçlü bir
+dayanağı yok: kişiye bağlı kural sunucuda yok. Seçenekler: (a) olduğu gibi bırak (açık bulgu olarak), (b) çöpte ve `lst_yaz`'da "veren = oturum
+veya Yönetici" — yeni geliştirme, başlatılmadı.
+
+**`tanim` listesinin gerekçesi:** istemci `src/158`:281 `tanimSilYetki = tanimlar silme || stok silme` — çöp eşlemesi bununla AYNI. Ancak
+kaynak kuralı öğe bazında (renk vb. → stok kaydetme / tanimlar düzenleme; cari tipleri → cari kaydetme; gider kartı → muhasebe kaydetme) ve
+çöp kaydını `src/100-app.jsx:1660–1672` `tanimSilinenleriCopeAt` HER tanım öğesi için üretir. Sonuç: yalnız muhasebe yetkili kullanıcı gider
+kartını kaldırabilir ama çöp kaydı CP001 ile reddedilir (kayıt incelemede kalır). Sessizce genişletilmedi (§13.3).
+
+### 13.3 İptal yetkisi ile çöp yetkisi tutarsızlığı — giderildi (daraltarak)
+
+2. turda `stk_yaz` / `car_yaz` iptali 7 modülün birinde, `kas_yaz` iptali ve hesap pasifleştirme muhasebe/fisler/cari'nin birinde **kaydetme**
+ile geçiyordu; çöp kaydı `silme` istiyordu. Çöp yetkisi GENİŞLETİLMEDİ; bunun yerine yeni `m14_silme_kapisi` (BEFORE UPDATE) kaynak tarafı
+daraltıldı: stk_hareket / car_hareket / kas_hareket / kas_cek satırının iptale geçişi FIS-6'nın birinde **silme**, kas_hesap pasife geçişi
+**muhasebe silme** ister. Kapı oturumsuz (bakım) çağrıya ve fişi ZATEN iptal edilmiş satıra karışmaz (fiş iptali kendi denetler). İstemci bu
+yollara silme yetkisi olmayanı zaten göndermiyordu (152 / 205 / 094 onay sistemine düşürür) — yani normal kullanımda davranış değişmez (çıkarım,
+ekran ölçümü yok). Ölçüm: car_yaz iptali kaydetmeli kullanıcıda ret, hareket iptal edilmez (G8). `stk_yaz` iptali: elde stok hareketi örneği
+yok → **ölçülmedi**. Not: car_hareket / kas_hareket fiş dışı yazmada KR009 (`fis_satir_koru`) alfabetik sırada önce tetiklenir.
+
+**Kalan tutarsızlıklar (düzeltilmedi; sessiz genişletme yok — kullanıcı kararı):**
+
+| Alan | Kaynak tarafı (sunucu) | Çöp tarafı | Durum |
+|---|---|---|---|
+| Satır tabloları (urunler / cariler / siparisler / uretim) | b3a: 7 modülün birinde kaydetme / düzenleme / silme; RLS ALL true | ilgili modülde silme | sunucu çöpten GEVŞEK; silme yetkisi olmayan kaynağı silebilir, çöp kaydı CP001 → incelemede |
+| Liste (`lst_yaz`: koli / teklif / model / gorev) | modül denetimi YOK | türe göre silme | aynı |
+| tanim | öğe bazında kaydetme/düzenleme | tanimlar VEYA stok silme | muhasebe-only gider kaldırma geçer, çöp CP001 |
+| gorev | kişi kuralı yalnız istemcide | 7 modül VEYA | zayıf eşleme (§13.2) |
+
+### 13.4 Geri yükleme doğrulaması
+
+Yeni `m14_cop_geri` (RLS açık, istemci hakkı yok) + `m14_cop_geri_izle` tetikleri: kaynak geri geldiğinde (satır INSERT; liste / hareket iptal
+→ false; tanım öğesi yeniden belirdi) çöp kaydıyla kimlik + ayırt edici alanlar (`m14__eslesir`) eşleşiyorsa iz yazılır (eden = `auth.uid()`,
+zaman). `cop_sil` geri_yukleme yolu ancak: tür geri yüklenebilir + iz çöp kaydından SONRA ve BU oturumca + kaynak şu an duruyor ve hâlâ
+eşleşiyor + tür modüllerinde kaydetme. Kaynağın varlığı tek başına yetmez (CS003). Ölçüldü V1–V7 (`k1-cop-m14.js`).
+
+**Önceden var olan bulgu (V5, M14 kaynaklı değil):** fiyat görme/düzenleme yetkisi olmayan kullanıcı (depo) FİYATLI ürünü geri yükleyemez:
+`a0_urun_fiyat_gizlilik` gizli fiyatları arşivden (`mg__son_arsiv`) doldurur, ardından `b3a2_urunler` sipariş/muhasebe düzenleme ister →
+KR040; çöp kaydı silinmez (CS003). Fiyatsız üründe geri yükleme çalışır.
+
+### 13.5 Diğer dört tablo — DELETE/TRUNCATE (ayrı kayıt; geliştirme BAŞLATILMADI)
+
+Yerel taban (`k26_k1` = pilot durumu, 959 + P-3a) ölçümü: dördünde RLS KAPALI, politika yok, `authenticated` SIUDT (SELECT/INSERT/UPDATE/
+DELETE/TRUNCATE), anon yok, 0 satır. TRUNCATE tetiği yok (`b3a_yazma_koru` yalnız deyim düzeyinde I/U/D). PostgREST TRUNCATE gönderemez
+(çıkarım) — TRUNCATE yalnız doğrudan SQL bağlantısıyla kullanılabilir.
+
+| Tablo | Kullanım | İstemci yolu | Sunucu başvurusu | Tetikler | Açık |
+|---|---|---|---|---|---|
+| onaylar | KULLANILIYOR | 075 onay istekleri; tabloYaz tam liste farkı → DELETE satır | 17 SQL dosyası; `veri_sifirla__m11` | b3a_yazma_koru, iz_islem, stk_istemci_koru | herhangi bir modülde yazma yetkili kullanıcı tüm onay isteklerini silebilir |
+| cek_gorselleri | KULLANILIYOR | 088 çek görselleri, 045 okuma, 093 yedek | `veri_sifirla__m11` | b3a_yazma_koru, stk_istemci_koru | çek görselleri her oturumlu kullanıcıya OKUNUR ve silinebilir (açık okuma bulgusu) |
+| eski_gorevler | istemci ve işlevlerde başvuru YOK | yok | yalnız temel-sema.sql ve p3 geri-al | stk_istemci_koru | eski, boş (yerelde) |
+| eski_modeller | istemci ve işlevlerde başvuru YOK | yok | yalnız temel-sema.sql ve p3 geri-al | stk_istemci_koru | eski, boş (yerelde) |
+
+Pilottaki satır sayıları **ölçülmedi** — `stok-v2/pilot/dort-tablo-sayim-salt-okur.sql` ile okunur (§13.6).
+
+**Kullanıma geçiş kararı için seçenekler (karar kullanıcıda; hiçbiri uygulanmadı):**
+- eski_gorevler / eski_modeller: pilotta 0 satır çıkarsa authenticated haklarını kaldırma (REVOKE) veya tabloyu kaldırma adayı — küçük, geri
+  alınabilir SQL; dolu çıkarsa önce içerik incelemesi.
+- onaylar / cek_gorselleri: kullanılıyor; REVOKE istemciyi bozar. Gerekli: RLS + politika tasarımı (onay: sahibi + onaylayıcı; çek görseli:
+  muhasebe/cari görme) — yeni geliştirme, BAŞLATILMADI. Ara seçenek: yalnız TRUNCATE'i kaldırmak (istemci kullanmıyor; çıkarım, ölçülmedi).
+- Hiçbir şey yapmadan geçiş: dört tablo açık bulgu olarak kabul kaydına yazılır.
+
+### 13.6 Pilot salt okunur hak kontrolü (adım adım; yazma YOK)
+
+Sorgu dosyası bağlantı korumalı: `-v proje=pebqvacukggzgbdpnpab` verilmezse, kullanıcı/sunucu adında proje kimliği yoksa veya
+`supabase_admin` rolü yoksa "DUR" yazar ve hata ile çıkar (`ON_ERROR_STOP=0` ile de rc=3 — ölçüldü). Parametresiz `psql` yerel tabana
+bağlanırsa sorgu çalışmaz. Parola komuta / dosyaya yazılmaz; psql sorar. Komutlar 248 §2.14'te ve son raporda tek tek.
+
+Beklenen: `m14-hak-beklenen-oncesi.txt` (69 satır) ile fark yalnız ilk satır (`on|surum=17`). Yerelde `service_role` satırları `-------`;
+pilotta farklı olabilir (**ölçülmedi**) — her fark DUR'dur ve bildirilir, kendiliğinden kabul edilmez.
+
+### 13.7 M14 kaldırılırsa istemci
+
+Geri alma `cop`'a istemci hakkı GERİ VERMEZ. İstemci 1.744.967 `cop_yaz` / `cop_sil` yoksa (404 / PGRST202 / 42883) eski doğrudan POST/DELETE
+yoluna HİÇ dönmez: yazma kalıcı ret (CP-YOK / CS-YOK) → inceleme, kart "reddedildi", ileti "M14 kurulu değil — yöneticiye bildirin". Eski
+istemci (≤ 966) eski DELETE'i dener → 42501 ile durur (çıkarım: hak yok; ≤ 966 tarayıcıda ölçülmedi). Zorunlu sıra: M14 kaldırılacaksa istemci
+967 veya sonrası; kurulumda M14 önce, istemci sonra. Bilinen, M14 dışı: M14'süz kaynak silmesi çöp kaydı olmadan gerçekleşir (CE6b; önceden var).
+
+### 13.8 Tarayıcı testi (istemci 967 paketi, gerçek PostgREST)
+
+`test/temiz-kurulum/k1-ekran-cop.js`: **7 UYGUN · 0 BULGU** — CE1 çöpten silme `rpc/cop_sil` (doğrudan cop isteği yok); CE2 sunucu ret
+(CS001) → kayıt durur, ileti "SUNUCUDA SİLİNMEDİ", kart "reddedildi" hemen ve yeniden açılışta; CE3 gecikmiş kaynak → "bekliyor", sonra
+yayın; CE4 KR990 → "silme-reddedildi"; CE5 bekleyen niyetle geri alma DURDU, temizleyince tamam, cop'ta istemci hakkı yok; CE6a/b M14'süz
+404 → eski yol yok. **İlk koşuda bulunan hata (düzeltildi, 077):** reddedilen kalıcı silmede kart çöp listesinden kayboluyor, bekleyen kayıt
+defterindeki "sil" yüzünden yeniden açılışta da gizleniyordu; şimdi kart geri konur, "sil" kaydı defterden kaldırılır.
+
+### 13.9 Ölçüm özeti ve açık sınırlar
+
+Sunucu (gerçek PostgREST 12.2.3 + yerel HS256 JWT; GoTrue değil) 81 UYGUN · 0 FARKLI; M14 öncesi ters 4 UYGUN. Birim `birim-cop-niyet`
+24 ✓ / 0 ✗ (966 koduyla ters: U7 4/4 ✗); ilgili 17 birim takımı 0 ✗; `./yap.sh` temiz; senaryolar cop-guvenlik, arsiv-goruntu AYNI.
+Tarayıcı 7 UYGUN. **Açık:** stk_yaz iptal kapısı ölçülmedi; pilotta service_role satırları ölçülmedi; tam regresyon koşulmadı; yönetim
+bağlantısıyla JWT taklidi gerçek GoTrue sınamasının yerine geçmez; §13.3 tablosu ve §13.5 kararları açık.

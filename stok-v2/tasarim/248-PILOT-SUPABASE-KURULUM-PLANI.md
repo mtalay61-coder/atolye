@@ -359,6 +359,24 @@ Geri alma bekleyen niyette durur. **Kurmadan önce (salt okur):** `stok-v2/pilot
 `m14-hak-beklenen-oncesi.txt` ile `diff` (PG 17'de yalnız ilk satır `on|surum=17` farklı beklenir); fark = DUR. Kurulacak farkta M12 → M13 →
 M14, istemci `stok-v2/pilot/istemci/atolye-erp-v1.744.966.html` (`cdffcbba…`), ardından aynı dosyanın çıktısı `-sonrasi.txt` ile.
 
+### 2.14 M14 3. tur + istemci 1.744.967 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI)
+
+Ayrıntı 249 §13. İptal / hesap pasifleştirme silme ister (kaydetme yetmez; FIS-6 / muhasebe); yeni türler kasa, banka, kasaHareketi,
+bankaHareketi; geri yükleme oturum izine bağlı (`m14_cop_geri`); geri alma cop'a hak vermez; istemci 967 M14'süz eski yola dönmez. Ölçüm:
+81 UYGUN sunucu, 7 UYGUN tarayıcı. Dört tablo (onaylar, cek_gorselleri KULLANILIYOR; eski_gorevler, eski_modeller başvurusuz) ayrı karar.
+
+**Salt okur hak kontrolü (adım adım; her komut ayrı; parola sorulur, yazılmaz):**
+1. `git fetch origin claude/model2-yerel`
+2. `git rev-parse origin/claude/model2-yerel` → `ebca296556a190bd4d7bf62fe24bd4e6c2bbb562` olmalı (ya da daha yeni bir commit bildirilmişse o); değilse DUR.
+3. `git show ebca296556a190bd4d7bf62fe24bd4e6c2bbb562:stok-v2/pilot/m14-hak-okuma-salt-okur.sql > m14-hak-okuma.sql` (çalışma ağacından değil; CRLF dönüşümü olmaz)
+4. `git show ebca296556a190bd4d7bf62fe24bd4e6c2bbb562:stok-v2/pilot/m14-hak-beklenen-oncesi.txt > m14-hak-beklenen-oncesi.txt`
+5. `PGHOST=<P-2 oturum havuzu adresi> PGPORT=5432 PGUSER=postgres.pebqvacukggzgbdpnpab PGDATABASE=postgres PGSSLMODE=require psql -X -At -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -f m14-hak-okuma.sql > m14-gercek.txt`
+6. `diff m14-hak-beklenen-oncesi.txt m14-gercek.txt` → yalnız `on|surum=17` beklenir; başka her fark DUR.
+7. Aynı 3 ve 5. adım `dort-tablo-sayim-salt-okur.sql` için (`> dort-gercek.txt`); beklenen dosya yok, satır sayıları rapor edilir.
+8. `unset PGPASSWORD` (ayarlandıysa).
+
+Dosya "DUR" yazarsa bağlantı pilot değildir; hiçbir şey okunmamıştır.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
