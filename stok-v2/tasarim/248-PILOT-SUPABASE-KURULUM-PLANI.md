@@ -251,6 +251,32 @@ Kabul edilmiş fark yok; açıklanmış fark kullanıcı kararına açık. Geri 
   cari görmeyen cari kaydetmeli kullanıcı tutarlı "Ürünsüz kayıt" (alış fişi) yazabildi — kural kaynakla doğrulanmadı, kullanıcı kararına açık.
 - **Düzeltme:** "ücret yetki kutuları yetki ekranında yok" ifadem YANLIŞTI; kutular Stk2YetkiEki'nde (159:689 / 720) var, pilotta görünür.
 
+### 2.7 K-1 bulgularının yerel düzeltmesi (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI, kurulum onayı bekler)
+
+- **M12 — elle mali fişte türe özel işlem yetkisi + tutar görme** (`stok-v2/model2/M12-mali-fis-yetkisi.sql`, geri alma `…-geri-al.sql`; kur.sh 4h).
+  Kural: Alış → muhasebe / fişler kaydetme + cari ∧ alış görme; Satış → muhasebe / fişler / sipariş + cari ∧ satış; Tahsilat, Ödeme, Cari virmanı,
+  çek türleri ve kasa-yalnız Virman / Gider / Gelir → muhasebe / fişler + cari görme. **Cari kaydetme tek başına hiçbir mali fişe yetmez** (186
+  K1 / K2'deki "cari" üyeliği elle fiş yolunda kalktı — kullanıcının 19 Aralık kararı). Denetim car_hareket (186 tetiği yeniden tanımlandı) VE
+  kas_hareket (yeni tetik) ekleme öncesi; tek işlem, ret 42501 ve hiçbir tablo değişmez. **Fatura yolu (M8 / M9 işlevleri) 186 kuralıyla birebir
+  kaldı** — ilk sürüm onları da kesmişti (regresyonda e1 / f8 / s3 / e8 kırıldı), düzeltildi. Ölçülüp kapatılan yeni açık: ürünsüz (para) Satış
+  fişine geçerli Satış siparişi kimliği yazılınca 186 muafiyet veriyordu → muafiyet artık yalnız stoklu fişte.
+  Sınama `k1-mali-fis.js` 54/54 (9 kullanıcı × 6 deneme, geçerli kasa K1; ret = 42501 + fiş / cari / kasa / stok sayıları, K1 bakiyesi ve cariler
+  md5'i aynı). Ekran (1.744.960 + M12 + kasa K1): fiyatsiz Ürünsüz kayıt ve Tahsilat 403 / 42501, DB 0, ekranda "kaydedilemedi". Sunucu regresyonu (taze kur.sh, M12 dahil) 16 takım temiz; e8-zincir Kasa kullanıcısına muhasebe kaydetme eklendi (tahsilat
+  amacı değişmedi; eski hâli tam bu kuralın kapattığı durumdu). Hak envanteri farkı: iki yeni işlev, anon / authenticated çalıştıramaz.
+- **Açık okuma sınıflaması** (`test/temiz-kurulum/k1-okuma.js`; yalnız ölçüm, izin değiştirilmedi): planlama / depo / fiyatsiz / yalnız-cari-görüntüleyen
+  (a) **seçim asgarisi** — `cariler` id, unvan, kod, tip okunur (sipariş müşteri seçimi için meşru); (b) **tam cari kartı** — telefon, vergi no,
+  adres ve `ek` (TC kimlik, e-posta, vergi dairesi, WhatsApp, il) modül izni OLMADAN tablodan okunur (RLS `true` + tüm sütun hakları) → **AÇIK
+  BULGU, güvenli sayılmaz**; (c) **mali tutar** — car_hareket / kas_hareket / stk_fis tutarları 42501, okuma işlevleri tutarı `gizli` /
+  `gizliAlanlar` ile maskeler; ancak **mali iz üst verisi** (hareket varlığı, fiş no, tarih, yön, işlem türü, kasa adı) modül izni olmadan okunur
+  → bulgu; (d) **siparişler** tam satır her girişli kullanıcıya açık (önceki bulgu, sürüyor). Düzeltme tasarımı kullanıcı kararına sunuldu.
+- **İstemci 1.744.960** (yanlış başarı + kalıcı ret): sunucunun yetki reddi (oturum açıkken 42501 dahil) kalıcı ret — defterde inceleme, otomatik
+  yeniden gönderim yok, değişiklik silinmez; başarı iletisi yalnız sunucu kabulünde, retlerde "SUNUCUYA KAYDEDİLMEDİ", satırda kırmızı işaret
+  (sipariş kaydı / güncellemesi, Fiyat Listesi Farklı kaydet / Kaydet, cari kartı). Ekran 37 UYGUN / 1 BULGU (kalan: B4 açık okuma).
+  Değiştirilmeyen aynı türden iletiler ve ölçülmeyenler uygulama dalı DEVAM-NOTU "devamı 72"de.
+- **Kurulacak fark (onay bekler; DENE → ayrı UYGULA):** M12 SQL + geri alma, pilot istemcisi `stok-v2/pilot/istemci/atolye-erp-v1.744.960.html`.
+  Önkoşul: pilotta b2_fis_tur_yetki md5 = 186 (`45338431…`). Beklenen hak farkı: iki yeni işlev (anon / authenticated kapalı); P-3 beklenen dosyası
+  M12 sonrası için yenilenir.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
