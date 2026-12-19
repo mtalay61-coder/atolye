@@ -377,6 +377,28 @@ bankaHareketi; geri yükleme oturum izine bağlı (`m14_cop_geri`); geri alma co
 
 Dosya "DUR" yazarsa bağlantı pilot değildir; hiçbir şey okunmamıştır.
 
+### 2.15 M14 4. tur + istemci 1.744.968 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI, kurulum YOK)
+
+Ayrıntı 249 §14. Satır tablolarında kaynak silmesi zaten `silme_koruma` ile modül silme ister (3. tur iddiası düzeltildi; M14 bunu ve altı yetki
+işlevinin gövdesini önkoşul yapar); liste iptali türün modülünde silme; görev silme yalnız veren kişi ya da Yönetici; tanım çöpü silinen tanım
+türünün b3a2 kuralıyla; stok iptali üç yapılandırmada ölçüldü (pilot yapılandırmasında kapıya istemci yolu ulaşmaz). İstemci 968 M14 yokken kaynak
+silmesini göndermez. Ölçüm: 110 UYGUN sunucu, 7 UYGUN tarayıcı. §2.14'teki adımlar YERİNE aşağıdakiler kullanılır (okuma dosyası ve beklenen
+"öncesi" dosyası değişti: §10 önkoşul parmak izleri; dört tablo okumasına bağımlılık satırları).
+
+**Salt okur hak ve tablo sayımı (adım adım; her komut ayrı; SQL kurulumu YOK; parola `-W` ile psql sorar, komuta/dosyaya yazılmaz):**
+1. `git fetch origin claude/model2-yerel`
+2. `git rev-parse origin/claude/model2-yerel` → `5fcc50eb6dab0a41bfa8111314f6f26c45c5f53b` olmalı (ya da daha yeni bir commit bildirilmişse o); değilse DUR.
+3. `git show 5fcc50eb6dab0a41bfa8111314f6f26c45c5f53b:stok-v2/pilot/m14-hak-okuma-salt-okur.sql > m14-hak-okuma.sql`
+4. `git show 5fcc50eb6dab0a41bfa8111314f6f26c45c5f53b:stok-v2/pilot/m14-hak-beklenen-oncesi.txt > m14-hak-beklenen-oncesi.txt`
+5. `git show 5fcc50eb6dab0a41bfa8111314f6f26c45c5f53b:stok-v2/pilot/dort-tablo-sayim-salt-okur.sql > dort-tablo.sql`
+6. `PGHOST=aws-1-eu-west-1.pooler.supabase.com PGPORT=5432 PGUSER=postgres.pebqvacukggzgbdpnpab PGDATABASE=postgres PGSSLMODE=require psql -X -At -W -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -f m14-hak-okuma.sql > m14-gercek.txt`
+7. `diff m14-hak-beklenen-oncesi.txt m14-gercek.txt` → yalnız `on|surum=17` beklenir; başka her fark (özellikle `onk4|…` satırları) DUR.
+8. `PGHOST=aws-1-eu-west-1.pooler.supabase.com PGPORT=5432 PGUSER=postgres.pebqvacukggzgbdpnpab PGDATABASE=postgres PGSSLMODE=require psql -X -At -W -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -f dort-tablo.sql > dort-gercek.txt`
+9. `dort-gercek.txt` olduğu gibi bildirilir (beklenen dosya yok; satır sayıları ve bağımlılık sayıları projeye özgü).
+10. `unset PGPASSWORD` (ayarlandıysa).
+
+Dosya "DUR" yazarsa bağlantı pilot değildir; hiçbir şey okunmamıştır. Okumalar `begin transaction read only` içinde ve `rollback` ile biter.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
