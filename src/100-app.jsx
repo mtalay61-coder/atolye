@@ -1574,8 +1574,9 @@ function AtolyeUygulamasi() {
   const onayIsleriRef = useRef({});
   const {
     onaySave, onayIste, onayUygula, onayaKarar, onayliIslem, setOnayliIslem,
-    muhasebeOnayliIslem, setMuhasebeOnayliIslem,
-  } = useOnaySistemi({ onaylar, setOnaylar, aktifKullanici, showToast, siparisler, setSiparisler, islerRef: onayIsleriRef, tanimlar, bulutYenile: bulutDegisikligiUygula });
+    muhasebeOnayliIslem, setMuhasebeOnayliIslem, onayBelirsizIdler, onayBelirsizCoz,
+  } = useOnaySistemi({ onaylar, setOnaylar, aktifKullanici, showToast, siparisler, setSiparisler, islerRef: onayIsleriRef, tanimlar, bulutYenile: bulutDegisikligiUygula,
+    hazir: !loading && !!aktifKullanici });   // 972: sonucu bilinmeyen kararlar veriler yüklenince sorulur
 
   const kaydetmeHatasiBildir = useCallback((hata, etiket, veri) => {
     const mesaj = String((hata && hata.message) || "");
@@ -7690,6 +7691,13 @@ function AtolyeUygulamasi() {
                       </span>
                     </div>
                     <div style={{ fontSize: 13, color: "var(--erp-text)", marginBottom: 10 }}>{istek.aciklama}</div>
+                    {/* 972: önceki kararın sonucu bilinmiyorsa istek karara KAPALI (iki karar / çift işlem olmasın); yalnız sunucu sorulur. */}
+                    {onayBelirsizIdler.includes(istek.id) ? (
+                      <div data-onay-belirsiz={istek.id} style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 12, color: "var(--erp-warn)" }}>
+                        Bu isteğe verilen kararın sonucu bilinmiyor (sunucudan yanıt alınamadı) — sunucu sorulana kadar karar verilemez.
+                        <button className="btn-ghost" style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayBelirsizCoz()}>Sunucuya sor</button>
+                      </div>
+                    ) : (
                     <div style={{ display: "flex", gap: 8 }}>
                       <button className="btn-primary" style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayaKarar(istek.id, "Onaylandı")}>
                         Onayla
@@ -7698,6 +7706,7 @@ function AtolyeUygulamasi() {
                         Reddet
                       </button>
                     </div>
+                    )}
                   </div>
                 ))}
               </div>

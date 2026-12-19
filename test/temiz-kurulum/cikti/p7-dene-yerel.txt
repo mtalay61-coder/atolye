@@ -1,0 +1,110 @@
+# P-7 DENE yerel sınaması (19 Aralık 2026) — k26_k1 kopyası (959 + P-3a = pilot durumu), PostgreSQL 16 yerel; pilotta ÇALIŞTIRILMADI.
+# Komut: psql -X -At -v ON_ERROR_STOP=1 -v yerel_beklenen=evet -v onay=DENE -f stok-v2/pilot/p7-son-paket-dene.sql   → rc=0
+# Karşılaştırma (PG 16'da 'bakim' satırı pg17 dosyasından farklıdır; o satır hariç):
+#   p7-dene-1-oncesi            vs p2-hak-beklenen-1.744.959-pg17.txt                 : 0 fark
+#   p7-dene-2-kurulum-sonrasi   vs p2-hak-beklenen-1.744.971-m12-m17-pg17.txt         : 0 fark
+#   p7-dene-3-geri-m15-m17      vs p2-hak-beklenen-1.744.971-geri-m15-m17-pg17.txt    : 0 fark
+#   p7-dene-4-geri-tam-engelli  vs p2-hak-beklenen-1.744.971-geri-tam-engelli-pg17.txt: 0 fark
+#   p7-dene-5-rollback-sonrasi  vs p7-dene-1-oncesi                                   : BİREBİR (cmp)
+# Durma yolları: -v onay verilmedi → rc=3, hiçbir dosya yazılmadı; cek_gorselleri.surum önceden var → önkoşul onk|09 FARK, rc=3, begin'e
+#   gelinmedi; başka oturum cop tablosunu kilitliyken → M14-cop-yazma.sql:166 lock timeout, rc=3; ardından önkoşul fark=0 (M12 + M13 de geri alındı).
+# Konsol (yol öneki kısaltıldı; NOTICE satırları 'zaten yok, atlanıyor' türü):
+== P7 DENE 0/10: önkoşul (salt okur)
+onk|01|rol|beklenen=postgres|gercek=postgres|UYGUN
+onk|02|sunucu_pg17|beklenen=evet|gercek=evet|UYGUN
+onk|03|public_islev_sayi_iz|beklenen=649|7c26f4b1f160d026a42181b4c8f5e391|gercek=649|7c26f4b1f160d026a42181b4c8f5e391|UYGUN
+onk|04|public_tablo_gorunum|beklenen=140|78|gercek=140|78|UYGUN
+onk|05|M12_M13_M14_M15_islevleri|beklenen=yok|gercek=yok|UYGUN
+onk|06|M14_M17_kayit_tablolari_ve_bakim_engeli|beklenen=yok|gercek=yok|UYGUN
+onk|07|onaylar_rls_politika|beklenen=rls=-|politika=0|gercek=rls=-|politika=0|UYGUN
+onk|08|cek_gorselleri_rls_politika|beklenen=rls=-|politika=0|gercek=rls=-|politika=0|UYGUN
+onk|09|cek_gorselleri_sutunlari|beklenen=arka_yuz,id,on_yuz|gercek=arka_yuz,id,on_yuz|UYGUN
+onk|10|tanimlar_authenticated_DELETE_TRUNCATE|beklenen=D=evet|T=hayir|gercek=D=evet|T=hayir|UYGUN
+onk|11|eski_tablolar_satir|beklenen=eski_gorevler=0|eski_modeller=0|gercek=eski_gorevler=0|eski_modeller=0|UYGUN
+onk|12|eski_tablolar_bagimlilik|beklenen=0|gercek=0|UYGUN
+bilgi|satir|onaylar=0|cek_gorselleri=0
+bilgi|baska_oturum|active=0|idle_in_transaction=0
+onk|SONUC|fark=0
+== P7 DENE 1/10: P-2 envanteri (öncesi) → p7-dene-1-oncesi.txt
+== P7 DENE 2/10: begin (tek işlem; commit YOK)
+== P7 DENE 3/10: kurulum M12 → M13 → M14 → M15 → M16 → M17
+psql:stok-v2/model2/M12-mali-fis-yetkisi.sql:153: NOTICE:  trigger "m12_kasa_fis_yetki" for relation "public.kas_hareket" does not exist, skipping
+M12 kuruldu: 2/2 tetik etkin
+psql:stok-v2/model2/M13-okuma-yetkisi.sql:160: NOTICE:  trigger "m13_cari_yazma_koru" for relation "public.cariler" does not exist, skipping
+psql:stok-v2/model2/M13-okuma-yetkisi.sql:217: NOTICE:  trigger "m13_siparis_yazma_koru" for relation "public.siparisler" does not exist, skipping
+psql:stok-v2/model2/M13-okuma-yetkisi.sql:237: NOTICE:  policy "m13_okuma" for relation "public.car_hareket" does not exist, skipping
+psql:stok-v2/model2/M13-okuma-yetkisi.sql:242: NOTICE:  policy "m13_okuma" for relation "public.kas_hareket" does not exist, skipping
+psql:stok-v2/model2/M13-okuma-yetkisi.sql:244: NOTICE:  policy "m13_okuma" for relation "public.kas_hesap" does not exist, skipping
+psql:stok-v2/model2/M13-okuma-yetkisi.sql:246: NOTICE:  policy "m13_okuma" for relation "public.kas_cek" does not exist, skipping
+psql:stok-v2/model2/M13-okuma-yetkisi.sql:248: NOTICE:  policy "m13_okuma" for relation "public.stk_fis" does not exist, skipping
+psql:stok-v2/model2/M13-okuma-yetkisi.sql:255: NOTICE:  policy "m13_okuma" for relation "public.siparis_kalemleri" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:150: NOTICE:  column "cop_silindi" of relation "cop_niyet" already exists, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:151: NOTICE:  column "son_hata" of relation "cop_niyet" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.urunler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.urunler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.cariler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.cariler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.siparisler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.siparisler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.uretim" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.uretim" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.lst_kayit" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.stk_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.car_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.kas_cek" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.kas_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_silme_kapisi" for relation "public.lst_kayit" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_silme_kapisi" for relation "public.stk_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_silme_kapisi" for relation "public.car_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_silme_kapisi" for relation "public.kas_cek" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_silme_kapisi" for relation "public.kas_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_yayinla" for relation "public.kas_hesap" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_silme_kapisi" for relation "public.kas_hesap" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.lst_kayit" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_tanim_yayinla" for relation "public.tanimlar" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma.sql:507: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.tanimlar" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:129: NOTICE:  trigger "m15_onay_koru" for relation "public.onaylar" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:133: NOTICE:  policy "m15_onay_oku" for relation "public.onaylar" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:134: NOTICE:  policy "m15_onay_ekle" for relation "public.onaylar" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:135: NOTICE:  policy "m15_onay_guncelle" for relation "public.onaylar" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:136: NOTICE:  policy "m15_onay_sil" for relation "public.onaylar" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:177: NOTICE:  policy "m15_cek_gorsel_oku" for relation "public.cek_gorselleri" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:178: NOTICE:  policy "m15_cek_gorsel_ekle" for relation "public.cek_gorselleri" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:179: NOTICE:  policy "m15_cek_gorsel_degistir" for relation "public.cek_gorselleri" does not exist, skipping
+psql:stok-v2/model2/M15-onay-cek-erisim.sql:180: NOTICE:  policy "m15_cek_gorsel_sil" for relation "public.cek_gorselleri" does not exist, skipping
+== P7 DENE 4/10: işlem içi denetim (kurulum sonrası)
+kurulum|cek_gorselleri_sutunlari= arka_yuz,id,on_yuz,surum |M12_M15_islevleri= 5 /5|M14_M17_tablolari= 2 /2
+== P7 DENE 5/10: P-2 envanteri (kurulum sonrası) → p7-dene-2-kurulum-sonrasi.txt
+== P7 DENE 6/10: geri alma provası 1 — M17 → M16 → M15
+== P7 DENE 7/10: geri alma provası 2 — bakım engeli → M14 → M13 → M12
+geri|bekleyen_niyet= 0
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_silme_kapisi" for relation "public.urunler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_silme_kapisi" for relation "public.cariler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_silme_kapisi" for relation "public.siparisler" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_silme_kapisi" for relation "public.uretim" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.stk_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.car_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.kas_cek" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.kas_hareket" does not exist, skipping
+psql:stok-v2/model2/M14-cop-yazma-geri-al.sql:77: NOTICE:  trigger "m14_cop_geri_izle" for relation "public.kas_hesap" does not exist, skipping
+b2_fis_tur_yetki|O
+M12 geri alındı: b2 md5=45338431c58e5a5ee1a74daec66f0212 (186 ile aynı)
+== P7 DENE 8/10: rollback (3., 6., 7. adımların tümü geri alınır)
+== P7 DENE 9/10: P-2 envanteri (rollback sonrası) → p7-dene-5-rollback-sonrasi.txt
+== P7 DENE 10/10: önkoşul YENİDEN (rollback kanıtı — fark=0 olmalı)
+onk|01|rol|beklenen=postgres|gercek=postgres|UYGUN
+onk|02|sunucu_pg17|beklenen=evet|gercek=evet|UYGUN
+onk|03|public_islev_sayi_iz|beklenen=649|7c26f4b1f160d026a42181b4c8f5e391|gercek=649|7c26f4b1f160d026a42181b4c8f5e391|UYGUN
+onk|04|public_tablo_gorunum|beklenen=140|78|gercek=140|78|UYGUN
+onk|05|M12_M13_M14_M15_islevleri|beklenen=yok|gercek=yok|UYGUN
+onk|06|M14_M17_kayit_tablolari_ve_bakim_engeli|beklenen=yok|gercek=yok|UYGUN
+onk|07|onaylar_rls_politika|beklenen=rls=-|politika=0|gercek=rls=-|politika=0|UYGUN
+onk|08|cek_gorselleri_rls_politika|beklenen=rls=-|politika=0|gercek=rls=-|politika=0|UYGUN
+onk|09|cek_gorselleri_sutunlari|beklenen=arka_yuz,id,on_yuz|gercek=arka_yuz,id,on_yuz|UYGUN
+onk|10|tanimlar_authenticated_DELETE_TRUNCATE|beklenen=D=evet|T=hayir|gercek=D=evet|T=hayir|UYGUN
+onk|11|eski_tablolar_satir|beklenen=eski_gorevler=0|eski_modeller=0|gercek=eski_gorevler=0|eski_modeller=0|UYGUN
+onk|12|eski_tablolar_bagimlilik|beklenen=0|gercek=0|UYGUN
+bilgi|satir|onaylar=0|cek_gorselleri=0
+bilgi|baska_oturum|active=0|idle_in_transaction=0
+onk|SONUC|fark=0
+== P7 DENE BİTTİ: pilotta değişiklik YOK (rollback). Şimdi beş diff — ilk farkta DUR; UYGULA ayrı onay.

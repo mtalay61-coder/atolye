@@ -1,0 +1,86 @@
+-- =====================================================================================================================
+--  PİLOT P-7 — SON PAKET (M12–M17) ÖNKOŞUL OKUMASI (SALT OKUR; 19 Aralık 2026, plan wplan 249 §16.7)
+-- =====================================================================================================================
+--  Kullanıcı (19 Aralık): "Pilottaki mevcut duruma göre önkoşulları kontrol et; M15'in eklediği surum sütununu da kontrol listesine koy."
+--  Hiçbir şey yazmaz (salt okur işlem, sonunda rollback). Her satır: onk|<denetim>|beklenen=<…>|gercek=<…>|UYGUN ya da FARK.
+--  Beklenen = pilotun bugünkü hâli (959 = 276db505 kurulumu + P-3a; M12–M17 KURULU DEĞİL). FARK varsa son satırdan sonra hata verir
+--  (psql çıkış kodu ≠ 0) — DUR: DENE çalıştırılmaz, fark incelenir. Beklenen kendiliğinden güncellenmez.
+--  Bilgi satırları (bilgi|…) beklenenle karşılaştırılmaz (ör. onaylar / cek_gorselleri satır sayısı).
+--  Bağlantı koruması dort-tablo-sayim-salt-okur.sql ile aynı: `-v proje=pebqvacukggzgbdpnpab` + kullanıcı / adres proje kimliğini içermeli.
+--  Yerel sınama: `-v yerel_beklenen=evet` (bağlantı koruması ve PG 17 denetimi atlanır).
+--  Çalıştırma:  psql -X -At -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -f p7-onkosul-salt-okur.sql
+-- =====================================================================================================================
+\set ON_ERROR_STOP 1
+\set QUIET 1
+\if :{?proje}
+\else
+  \set proje ''
+\endif
+\if :{?yerel_beklenen}
+\else
+  \set yerel_beklenen hayir
+\endif
+select (:'yerel_beklenen' = 'evet')
+    or (:'proje' = 'pebqvacukggzgbdpnpab'
+        and (position('pebqvacukggzgbdpnpab' in :'USER') > 0 or position('pebqvacukggzgbdpnpab' in :'HOST') > 0)
+        and exists (select 1 from pg_roles where rolname = 'supabase_admin')) as baglanti_dogru \gset
+\if :baglanti_dogru
+\else
+  \echo 'DUR: bu bağlantı pilot proje (pebqvacukggzgbdpnpab) değil ya da -v proje=pebqvacukggzgbdpnpab verilmedi — hiçbir şey okunmadı.'
+  do $$ begin raise exception 'p7-onkosul: bağlantı pilot projeye değil — DUR'; end $$;
+\endif
+-- Salt okur işlem: geçici görünüm bile açılmaz (read only işlemde CREATE VIEW reddedilir; katalog yazması da istenmez) — tüm denetimler
+-- tek sorguda, satırlar string_agg ile psql değişkenine alınıp basılır.
+begin transaction read only;
+with
+iz as (select count(*) n, md5(string_agg(md5(pg_get_functiondef(oid)), '' order by oid::regprocedure::text collate "C")) iz
+       from pg_proc where pronamespace = 'public'::regnamespace and prokind = 'f'),
+sy as (select count(*) filter (where relkind = 'r') tablo, count(*) filter (where relkind = 'v') gorunum from pg_class where relnamespace = 'public'::regnamespace),
+fn as (select string_agg(x, ',' order by x collate "C") v from (values ('m12_mali_fis_karar'), ('m13__gorur'), ('cop_yaz'), ('cop_sil'), ('m15_onay_koru')) f(x)
+       where exists (select 1 from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = f.x)),
+tb as (select string_agg(x, ',' order by x collate "C") v from (values ('m14_bakim_engeli'), ('m17_eski_tablo_hak'), ('cop_niyet')) t(x)
+       where to_regclass('public.' || t.x) is not null),
+d(sira, ad, beklenen, gercek) as (
+  values
+  (1, 'rol', 'postgres', current_user::text),
+  (2, 'sunucu_pg17', 'evet', case when current_setting('server_version_num')::int >= 170000 or :'yerel_beklenen' = 'evet' then 'evet' else 'hayir:' || current_setting('server_version') end),
+  (3, 'public_islev_sayi_iz', '649|7c26f4b1f160d026a42181b4c8f5e391', (select n || '|' || iz from iz)),
+  (4, 'public_tablo_gorunum', '140|78', (select tablo || '|' || gorunum from sy)),
+  (5, 'M12_M13_M14_M15_islevleri', 'yok', coalesce((select v from fn), 'yok')),
+  (6, 'M14_M17_kayit_tablolari_ve_bakim_engeli', 'yok', coalesce((select v from tb), 'yok')),
+  (7, 'onaylar_rls_politika', 'rls=-|politika=0', (select 'rls=' || case when c.relrowsecurity then 'a' else '-' end || '|politika=' || (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'onaylar')
+                                                    from pg_class c where c.oid = to_regclass('public.onaylar'))),
+  (8, 'cek_gorselleri_rls_politika', 'rls=-|politika=0', (select 'rls=' || case when c.relrowsecurity then 'a' else '-' end || '|politika=' || (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = 'cek_gorselleri')
+                                                    from pg_class c where c.oid = to_regclass('public.cek_gorselleri'))),
+  -- M15 SURUM SÜTUNU: M15 öncesi YOK (istemci yazması 42703 alır — temiz kurulumda ölçüldü; pilotta bu satır ölçer). M15 sonrası beklenen:
+  -- arka_yuz,id,on_yuz,surum (surum integer, varsayılan 1). Sütun ZATEN varsa M15 `add column if not exists` dokunmaz — yine de FARK
+  -- sayılır: tanımı (tür / varsayılan) incelenmeden DENE'ye geçilmez.
+  (9, 'cek_gorselleri_sutunlari', 'arka_yuz,id,on_yuz', (select string_agg(column_name::text, ',' order by column_name collate "C") from information_schema.columns
+                                                         where table_schema = 'public' and table_name = 'cek_gorselleri')),
+  -- Beklenen p2-hak-beklenen-1.744.959-pg17.txt satır 248'den (authenticated=-IUD-RG: DELETE var, TRUNCATE YOK) — M16 DELETE'i alır.
+  (10, 'tanimlar_authenticated_DELETE_TRUNCATE', 'D=evet|T=hayir', (select 'D=' || case when has_table_privilege('authenticated', 'public.tanimlar', 'delete') then 'evet' else 'hayir' end
+                                                     || '|T=' || case when has_table_privilege('authenticated', 'public.tanimlar', 'truncate') then 'evet' else 'hayir' end)),
+  (11, 'eski_tablolar_satir', 'eski_gorevler=0|eski_modeller=0', (select 'eski_gorevler=' || (select count(*) from public.eski_gorevler) || '|eski_modeller=' || (select count(*) from public.eski_modeller))),
+  (12, 'eski_tablolar_bagimlilik', '0', (select (count(distinct r.ev_class) + (select count(*) from pg_constraint k where k.confrelid in ('public.eski_gorevler'::regclass, 'public.eski_modeller'::regclass))
+                                                + (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ '\m(eski_gorevler|eski_modeller)\M')
+                                                + (select count(*) from pg_publication_rel pr where pr.prrelid in ('public.eski_gorevler'::regclass, 'public.eski_modeller'::regclass)))::text
+                                          from pg_depend d join pg_rewrite r on r.oid = d.objid
+                                          where d.classid = 'pg_rewrite'::regclass and d.refobjid in ('public.eski_gorevler'::regclass, 'public.eski_modeller'::regclass) and r.ev_class not in ('public.eski_gorevler'::regclass, 'public.eski_modeller'::regclass)))
+)
+select string_agg('onk|' || lpad(sira::text, 2, '0') || '|' || ad || '|beklenen=' || beklenen || '|gercek=' || coalesce(gercek, 'NULL') || '|'
+                  || case when gercek is not distinct from beklenen then 'UYGUN' else 'FARK' end, E'\n' order by sira) as p7_satirlar,
+       count(*) filter (where gercek is distinct from beklenen) as p7_fark,
+       count(*) filter (where gercek is distinct from beklenen) > 0 as p7_fark_var
+from d \gset
+\echo :p7_satirlar
+select 'bilgi|satir|onaylar=' || (select count(*) from public.onaylar) || '|cek_gorselleri=' || (select count(*) from public.cek_gorselleri) as s;
+-- Bilgi: aynı veritabanında çalışan / işlem içinde bekleyen başka istemci oturumu (Supabase'in kendi servisleri de sayılabilir — karşılaştırılmaz;
+-- DENE kilit tutar, kullanıcılar dışarıdayken çalıştırılır).
+select 'bilgi|baska_oturum|active=' || count(*) filter (where state = 'active') || '|idle_in_transaction=' || count(*) filter (where state like 'idle in transaction%') as s
+  from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid() and backend_type = 'client backend';
+select 'onk|SONUC|fark=' || :p7_fark as s;
+rollback;
+\if :p7_fark_var
+  \echo 'DUR: önkoşul FARK var — DENE çalıştırılmaz; fark satırları incelenir.'
+  do $$ begin raise exception 'p7-onkosul: FARK var — DUR'; end $$;
+\endif

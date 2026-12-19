@@ -1,9 +1,9 @@
-# K-1 ekran ölçümü — uygulama 1.744.971; taban k26_k1 kopyası (k1e_olcum) + M12 + M13 + M14
+# K-1 ekran ölçümü — uygulama 1.744.972; taban k26_k1 kopyası (k1e_olcum) + M12 + M13 + M14
 # hazırlık (Yönetici oturumu): ürünler:ok · cariler:ok · hareket h-k1e-1:ok · hareket h-k1e-2:ok · hareket h-k1e-3:ok · hareket h-k1e-4:ok · kasa:ok · birim:ok · depo:ok · stok ayarı u-k1e-1:ok · stok ayarı u-k1e-2:ok · stok ayarı u-k1e-3:ok · varyant:ok · sipariş:ok · sipariş kalemi:ok
   · fikstür (Yönetici oturumu): kullanıcılar:ok · ürünler:ok · çekler:ok
-ÖLÇÜM OE1 personel ürün silme → onay isteği — beklenen: onaylar yazması 2xx; sunucuda 1 satır Bekliyor, kullaniciId u-onayper, ad oturumdan (iz_kisi: kullaniciAdi 'onayper'); ürün durur; 'onayı istendi' yanıttan SONRA · görülen: istek onaylar:201 · satır [{"id":"onay-mxuiiagx-7ozt","durum":"Bekliyor","kid":"u-onayper","kad":"onayper"}] · ürün 1 · iletiler Yönetici onayı isteniyor… ‖ Bu işlem için yönetici onayı istendi · UYGUN
-  · istek 2: onaylar:201 · satır [{"id":"onay-mxuiifit-qu0a","durum":"Bekliyor","kid":"u-onayper","kad":"onayper"}]
-  · istek 3: onaylar:201 · satır [{"id":"onay-mxuiikhz-29fu","durum":"Bekliyor","kid":"u-onayper","kad":"onayper"}]
+ÖLÇÜM OE1 personel ürün silme → onay isteği — beklenen: onaylar yazması 2xx; sunucuda 1 satır Bekliyor, kullaniciId u-onayper, ad oturumdan (iz_kisi: kullaniciAdi 'onayper'); ürün durur; 'onayı istendi' yanıttan SONRA · görülen: istek onaylar:201 · satır [{"id":"onay-mxul1cqv-r3pp","durum":"Bekliyor","kid":"u-onayper","kad":"onayper"}] · ürün 1 · iletiler Yönetici onayı isteniyor… ‖ Bu işlem için yönetici onayı istendi · UYGUN
+  · istek 2: onaylar:201 · satır [{"id":"onay-mxul1hre-k878","durum":"Bekliyor","kid":"u-onayper","kad":"onayper"}]
+  · istek 3: onaylar:201 · satır [{"id":"onay-mxul1mq1-yrui","durum":"Bekliyor","kid":"u-onayper","kad":"onayper"}]
 ÖLÇÜM OE2 personel oturumu yalnız kendi isteklerini okur — beklenen: 3 (başkasının isteği eklendikten sonra da 3) · görülen: 200 3 → 200 3 · UYGUN
 ÖLÇÜM OE3 personel tarayıcı oturumundan doğrudan API: kendi isteğini onaylama / Yönetici adına istek — beklenen: ikisi de 4xx (M1505 / M1503); sunucu aynı · görülen: PATCH 403 {"code":"42501","message":"M1505: onay isteğine yalnız Yönetici karar  · POST 403 {"code":"42501","message":"M1503: başka bir kullanıcı adına onay isteğ · istek3 Bekliyor · sahte 0 · UYGUN
 ÖLÇÜM OE4 Yönetici A isteği reddeder — beklenen: 2xx; sunucu Reddedildi; ürün durur; 'İşlem reddedildi' · görülen: tık true · yonA onaylar:200 · Reddedildi · ürün 1 · Karar kaydediliyor… ‖ İşlem reddedildi · UYGUN

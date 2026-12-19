@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.971";
+const SURUM = "1.744.972";
 const SURUM_TARIHI = "2026-12-19";
-const SURUM_NOTU = "YALNIZ YEREL (971): sunucunun reddettiği yönetici kararı (başka cihazda karara bağlanmış istek) artık bu cihazda geri alınır ve sonraki kararla birlikte gönderilmez; karar yazması başarısız görünse de sunucuda kaydedilmişse onaylanan işlem uygulanır.";
+const SURUM_NOTU = "YALNIZ YEREL (972): yönetici kararının yanıtı alınamazsa (bağlantı koptu) karar artık «kaydedilmedi» sayılmaz — sonucu bilinmiyor olarak tutulur, istek karara kapanır; bağlantı gelince sunucu sorulur: karar oradaysa onaylanan işlem bir kez uygulanır, değilse istek yeniden karara açılır.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.972", tarih: "19.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL: yönetici kararı sunucuya yazılıp yanıtı kaybolduğunda (bağlantı koptu) istemci «Karar sunucuya KAYDEDİLMEDİ» diyordu; sunucuda ise karar kayıtlıydı ve bağlantı gelince onaylanan işlem (ör. ürün silme) hiç uygulanmıyordu, istekte düğme de kalmıyordu. Artık karar gönderilmeden önce bu cihaza not edilir; sonuç okunamazsa ileti «sonuç bilinmiyor» der, işlem uygulanmaz ve istek karara kapanır («Sunucuya sor» düğmesi). Bağlantı gelince, uygulama açılınca ya da sekme öne gelince sunucu sorulur: karar oradaysa işlem bir kez uygulanır; karar ulaşmamışsa istek yeniden karara açılır. Karar kendiliğinden yeniden gönderilmez."] },
   { surum: "1.744.971", tarih: "19.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL: bayat ekranda verilen ve sunucunun reddettiği onay kararı yerel listede kalıyor, aynı yöneticinin sonraki kararıyla birlikte yeniden gönderiliyordu; o yazma da başarısız sayılınca sunucuda onaylanmış isteğin işlemi hiç uygulanmıyordu. Artık reddedilen karar bu cihazda geri alınır, bekleyen kayıtlardan düşer ve gönderilmez; ileti sunucudaki durumu söyler. Yazma başarısız görünse de karar sunucuda bu tıklamayla kaydedilmişse işlem uygulanır."] },
   { surum: "1.744.970", tarih: "19.12.2026", eklenen: [], degisen: ["YALNIZ YEREL: onay isteği açıldığında «yönetici onayı istendi» iletisi sunucu kaydı kabul ettikten sonra çıkar; ret olursa nedeniyle söylenir."], duzeltilen: ["YALNIZ YEREL: yönetici kararı önce sunucuya yazılır; onaylanan işlem (ürün / cari / sipariş / üretim / muhasebe silme) yalnız karar kabul edilince uygulanır — önceden karar reddedilse de işlem yapılmış oluyordu. Karara bağlanmış istek yeniden karara bağlanmaz.", "YALNIZ YEREL: sunucunun reddettiği çek görseli için açık ileti (önceden yalnız şerit vardı, görsel kaydedilmiş gibi duruyordu)."] },
   { surum: "1.744.969", tarih: "19.12.2026", eklenen: [], degisen: ["YALNIZ YEREL: kaynak silme kapısı (968) önbelleksiz — her silmede çöp işlevi yeniden yoklanır, oturum ortasında M14 geri alınırsa silme gitmez; çöp yazmasında işlev yok yanıtı önceki «var» bilgisini düşürür. Yoklama doğrulanamazsa (ağ / sunucu) silme kalıcı ret CP-BILINMIYOR-KAYNAK olarak incelemeye düşer; bekleyen deftere girmez, yeniden kurulum sonrası kendiliğinden gönderilmez. Tanım öğesi çıkarma kapısı sunucunun o an okunan satırına göre (968 sonrası düzeltme). Sunucu tarafı (ayrı paket, yalnız yerel): M15 onay istekleri ve çek görselleri erişimi."], duzeltilen: [] },
