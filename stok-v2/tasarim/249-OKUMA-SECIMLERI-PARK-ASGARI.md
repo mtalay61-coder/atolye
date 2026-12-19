@@ -611,6 +611,8 @@ devreye girmez (çıkarım; ölçülmedi).
 
 ### 14.5 Güvenli bakım / geri dönüş sırası (geri alma dosyası başlığında da)
 
+> **DÜZELTİLDİ (§15.4):** bu sıra korumayı istemciye (968) bırakıyordu. 968 yalnız kendi silme isteklerini durdurur; M14'süz sunucudaki açığı kapatmaz (eski istemci, başka cihaz, doğrudan API). Geçerli sıra §15.4'tedir; aşağıdaki metin geçmiş kaydı olarak duruyor.
+
 Geri alma 4. tur korumalarını da kaldırır: liste iptal kapısı, görev veren kuralı, tanım eşlemesi, hareket kapısı (R2b ölçüldü: geri almadan sonra
 stok kaydetmeli kullanıcının koli iptali 200). `silme_koruma` tetikleri M14'ün değildir, kalır.
 
@@ -665,3 +667,110 @@ Tarayıcı `k1-ekran-cop.js` 7 UYGUN · 0 BULGU (CE6b: M14 yokken `lst_yaz` 0, k
 yönetim bağlantısıyla JWT taklidi gerçek tarayıcı–GoTrue–PostgREST sınamasının yerine geçmez (ayrı gösterilir); tanım kapısı birimde ölçülmedi
 (tarayıcıda da yok — sunucu tarafı D19–D22 ölçüldü); §14.6 tasarımı ve §14.7 önerisi karar bekler; "sipariş/cari okumasının modül izni olmadan açık
 olması ve yetkisiz hızlı cari ekleme" önceki bulgular olarak açık kalır.
+
+## 15. M15 onay / çek görseli erişimi + istemci 1.744.969 + bakım engeli (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI, kurulum YAPILMADI)
+
+Kullanıcı: "Pilot okumasını beklerken yalnız iki işi tamamla: 1. 968'in tanım silme kapısını kapat … 2. `onaylar` ve `cek_gorselleri` erişim
+tasarımını yerelde uygula. Onaylarda başka kişinin isteğini değiştirme ve kendini Yönetici gibi gösterme reddedilsin. Çek görsellerinde yetki,
+bağlı çek kaydı üzerinden doğrulansın; yalnız görsel kimliğini bilmek erişim sağlamasın. Geri dönüş belgesini de düzelt: 968 yalnız o istemcinin
+silme isteklerini durdurur; M14 kaldırılmış sunucudaki açığı kapatmaz. Bakım sırasında diğer istemciler ve doğrudan API erişimi de engellenmeli
+veya sunucu koruması yerinde kalmalı. Bekleyen silmeler yeniden kurulum sonrası kullanıcı onayı olmadan gönderilmesin. Tam regresyonu şimdilik
+tekrarlama; pilota yazma yapma."
+
+### 15.1 Pilot salt okunur okuma — kullanıcının çalıştırıp yapıştırdığı çıktı (kurulum YOK)
+
+Kullanıcı MSYS2 UCRT64 (psql 19 istemci → sunucu PG 17), sabit commit `5fcc50eb…` sığ çekim; üç dosyanın md5'i beklenenle aynı.
+- **Hak okuması:** satır sonları ayıklanınca (`diff --strip-trailing-cr`; Windows psql CRLF yazıyor) tek fark `on|surum=16` → `17` (bu satır
+  sunucunun PostgreSQL ana sürümü — beklenen tek fark). `onk4` (6 gövde md5 + 4 `silme_koruma` tanımı), `onkosul`, `islev`, `kaynak`, `tablo`,
+  `tetik`, `truncate` satırları yerel beklenenle aynı. M14 pilotta kurulu değil (`cop_yaz` / `cop_niyet` YOK).
+- **Dört tablo:** `onaylar`, `cek_gorselleri`, `eski_gorevler`, `eski_modeller` — hepsi 0 satır, RLS kapalı, politika 0, authenticated SIUDT;
+  eski iki tablonun bağımlılığı (görünüm / dış anahtar / işlev metni / yayın) 0.
+- Benim doğrulamam DEĞİL: çıktıyı kullanıcı çalıştırdı ve yapıştırdı; ben yalnız karşılaştırdım. (Sohbette dört tablo komutunu bir kez
+  `-v proje` olmadan verdim; dosyanın bağlantı koruması durdurdu, hiçbir şey okunmadı; düzeltilmiş komutla okundu.)
+
+### 15.2 M15 — `onaylar` ve `cek_gorselleri` erişimi (`stok-v2/model2/M15-onay-cek-erisim.sql` + geri-al)
+
+M13'e bağlı değil (pilotta M13 yok). Önkoşul: tablolar ve sütunları, `kas_cek.iptal`, `iz_kisi()`, `yonetici_mi()`, `yetki_var_mi(text[],text)`;
+M15 dışı politika varsa DUR (izinli politikalar VEYA'lanır — eski geniş politika kuralı boşa çıkarırdı).
+
+| Tablo | İşlem | Kural |
+|---|---|---|
+| onaylar | okuma | Yönetici hepsini; diğer kullanıcı yalnız `veri.kullaniciId` = `iz_kisi().id` olanı |
+| onaylar | ekleme | `kullaniciId` oturumdaki kişi (M1503); durum sütunda ve veride "Bekliyor", `kararTarihi` yok (M1504); `kullaniciAd` sunucuda oturumdaki adla yazılır (SEÇİM: düzeltme, ret değil) |
+| onaylar | güncelleme | yalnız Yönetici (M1505), yalnız "Bekliyor" istekte (M1507, SEÇİM), yalnız durum Onaylandı/Reddedildi + `kararTarihi` (M1508); id / tip / içerik değişmez (M1506); aynı içeriğin tekrarı geçer |
+| onaylar | silme | yalnız Yönetici (SEÇİM — istemcide istek silme yolu yok); TRUNCATE kaldırıldı |
+| cek_gorselleri | okuma | bağlı `kas_cek` var + iptal değil + Muhasebe / Fişler görüntüleme; Yönetici her satırı (iptal çekinki, yetim) |
+| cek_gorselleri | ekleme | bağlı çek var, iptal değil + Muhasebe / Fişler kaydetme ya da düzenleme (SEÇİM) |
+| cek_gorselleri | değiştirme | bağlı çek var, iptal değil + Muhasebe / Fişler düzenleme |
+| cek_gorselleri | silme | bağlı çek var, iptal değil + düzenleme ya da silme; yetim ya da iptal çekinki yalnız Yönetici (SEÇİM); TRUNCATE kaldırıldı |
+
+Yetki yardımcısı tanımlayıcı haklı ve yetkisiz kullanıcıda çekin varlığına bakmadan `false` döner — kimlik bilmek bilgi sızdırmaz. PostgreSQL
+silmede okuma kuralını da uyguladığı için görünmeyen satır silinemez (ilk denemede Yönetici yetim görseli silemiyordu — ölçümde bulundu,
+okuma kuralı Yönetici'ye açıldı).
+
+**Ölçüm (`test/temiz-kurulum/k1-onay-cek-m15.js`, gerçek PostgREST 12.2.3, JWT yerel HS256 — GoTrue değil):** **40 UYGUN · 0 FARKLI.** Başkası
+adına istek (O3), Yönetici adına istek (O4), kararı verilmiş istek ekleme (O5/O6), başkasının isteğini PATCH (O8: 0 satır) ve upsert (O9: RLS
+42501), kendi isteğini onaylama (O10 M1505), içerik değiştirme (O11), Yönetici'nin sahibi değiştirmesi (O15 M1506), kararı sonradan değiştirme
+(O17 M1507) reddedildi; olumlu: kendi isteği + tekrar (O1/O2), Yönetici onay / ret / silme (O16/O18/O20). Çek: kimliği bilen muhasebe görmeyen
+okuyamaz / yazamaz / silemez (Ç1–Ç3), çeki olmayan kimliğe görsel (Ç4), iptal çekin görseli (Ç8/Ç9/Ç15), yetim görsel (Ç10/Ç11), kimliği çeksiz
+kimliğe taşıma (Ç16) reddedildi; olumlu ekleme / değiştirme / silme (Ç6/Ç7/Ç14) ve Yönetici yetim / iptal silmesi (Ç12/Ç15b). Geri alma ve iki kez
+yeniden kurma envanteri aynı (R1/R2). **Ters kontrol (M15 yok): 24 UYGUN** — açık bugün var: başkası adına istek, kendi isteğini onaylama,
+başkasının isteğini değiştirme / silme, kimliği bilinen görseli okuma / ezme / silme, yetim görsel. (Yalnız görüntüleme yetkili kullanıcının
+görsel eklemesi M15 öncesi de `b3a_yazma_koru` ile reddediliyor.)
+
+İstemci değişmedi: Yönetici olmayan kullanıcı artık yalnız kendi isteklerini okur (panel zaten yalnız Yönetici'de); reddedilen yazma bugünkü
+kalıcı ret yolundan incelemeye düşer. Ekran ölçümü YAPILMADI (ölçülmedi).
+
+### 15.3 İstemci 1.744.969 — kaynak silme kapısı önbelleksiz, "bilinmiyor" incelemede, tanım çıkarma onaysız gitmez
+
+1. **Önbellek yok:** kapı her kaynak silmesinde boş `cop_yaz` ile yeniden yoklar. 968 oturumun ilk "var" cevabını saklıyordu: M14 oturum
+   ortasında geri alınırsa kaynak silmesi giderdi (U14 ölçüldü: 968'de DELETE gider, 969'da gitmez). Çöp yazmasında 404 önceki "var"ı düşürür.
+2. **Bilinmiyor = inceleme:** yoklama ağda / sunucuda düşerse kalıcı ret `CP-BILINMIYOR-KAYNAK`; bekleyen deftere girmez, dakikalık deneme
+   göndermez. Gönderim yalnız şeritteki "Yeniden dene" ile (kapı o anda yine yoklar).
+3. **Tanım çıkarma onaysız gitmez:** tanımlar tek belge — incelemedeki çıkarma kullanıcının sonraki HERHANGİ bir tanım değişikliğiyle birlikte
+   gidiyordu (T7 ölçüldü: 969 öncesi PATCH 1, çıkaran 1). Artık önceki yazma `CP-YOK-KAYNAK` / `CP-BILINMIYOR-KAYNAK` ile incelemedeyse ve yeni
+   yazma hâlâ çıkarma içeriyorsa yalnız elle "Yeniden dene" (`secenek.elleYenidenDeneme`, 100) gönderir. SEÇİM: o aralıkta tanım değişiklikleri de
+   bekler (tek belge — çıkarmayı ayırmak yerine).
+4. Satır tablolarında incelemedeki silme sonraki yazmayla gitmez (U13b ölçüldü; K-249-6 ayıklaması).
+
+### 15.4 Güvenli bakım / geri dönüş sırası (DÜZELTİLMİŞ — §14.5'in yerine; M14 geri-al başlığında da)
+
+İstemci kapısı (968 / 969) **yalnız kendi isteğini** durdurur. M14'süz sunucuda eski istemci (≤ 967), başka sekme / cihazda açık kalan sürüm ve
+doğrudan API (jetonla PostgREST'e elle istek) liste iptalini modül denetimsiz, hareket iptalini kaydetme yetkisiyle yapabilir. Sürüm kapısı
+(`x-atolye-surum` başlığı) güvenlik sınırı değildir — başlık elle yazılır.
+
+0. **Tercih: M14 geri alınmaz.** Sorun çıkarsa ileri düzeltme (yeni revizyon); sunucu koruması yerinde kalır.
+1. Geri alma kaçınılmazsa ÖNCE **sunucu tarafı yazma engeli** — `stok-v2/model2/M14-bakim-yazma-engeli.sql` (kullanıcılar dışarıdayken):
+   authenticated'dan `urunler / cariler / siparisler / uretim` DELETE, `tanimlar` UPDATE ve `lst_yaz / stk_yaz / car_yaz / kas_yaz / fis_iptal /
+   uretim_sil` EXECUTE geçici olarak alınır; önceki haklar `m14_bakim_engeli` tablosuna kaydedilir (PUBLIC'ten hâlâ çağrılabiliyorsa DUR).
+   Engel konmadan geri alma çalıştırılmaz.
+2. Bekleyen niyet sayısı okunur; > 0 ise geri alma DURUR (arşiv kararı kullanıcıda).
+3. M14 geri alma + salt okur hak okuması (`m14-hak-beklenen-geri-al.txt` ile diff; her fark DUR).
+4. Yeniden kurulum: önce M14 (+ hak okuması `-sonrasi`), SONRA `M14-bakim-yazma-engeli-kaldir.sql` — yalnız engel öncesi VAR olan hakları geri
+   verir; M14 kurulu değilse DURUR.
+5. İstemci 969 (§15.3): M14'süz ya da durumu doğrulanamayan aralıkta denenen silmeler incelemede kalır; yeniden kurulumdan sonra kendiliğinden
+   gitmez, yalnız kullanıcının "Yeniden dene"siyle. 969'dan eski istemci bakım öncesi kapatılmalı (1. adımdaki engel onları da durdurur).
+
+**Ölçüm (`k1-cop-m14.js`, 113 UYGUN · 0 FARKLI):** R2c — M14 geri alınmış + engel (iki kez kuruldu): doğrudan API koli iptali, ürün DELETE, tanım
+PATCH, `stk_yaz` hepsi 42501; koli iptal değil, ürün duruyor. R2d — M14 yokken engel kaldırma DURUR, haklar engel anındakiyle aynı. R5 — M14 yeniden
+kurulduktan sonra kaldırma: haklar engel öncesiyle aynı, kayıt tablosu yok, yetkili koli iptali 200. Not (ölçülmedi): `tanimlar` DELETE hakkı
+authenticated'da var (engel kapsamı dışında; satırı `tanimlar_kullanici_koruma` tetiği koruyor — kuralı bu turda ölçülmedi).
+
+### 15.5 Ölçüm özeti ve açık sınırlar
+
+| Ölçüm | Sonuç |
+|---|---|
+| `k1-onay-cek-m15.js` (M15) | 40 UYGUN · 0 FARKLI; ters (M15 yok) 24 UYGUN |
+| `k1-cop-m14.js` (M14 + bakım engeli) | 113 UYGUN · 0 FARKLI |
+| `birim-cop-niyet` | 31 ✓ (alt süreçlerle); 968 koduyla 9 ✗ (ters) |
+| `birim-tanim-cop-kapi` | 8 ✓; 968 koduyla 5 ✗ (ters) |
+| Bütün birim takımları (`test/birim-*.js`, 163) | 0 sorun |
+| Tarayıcı `k1-ekran-cop` (969 paketi) | 7 UYGUN · 0 BULGU |
+| `./yap.sh` | temiz (1.744.969) |
+| Tam regresyon (`kosu.sh`) | KOŞULMADI (kullanıcı kararı) |
+
+Pilot istemci kopyası: `stok-v2/pilot/istemci/atolye-erp-v1.744.969.html` (model2 dalı), sha256 `dc965b194848c347ac7e42b3fd1e82276a6f0a613f0f2d6fea91d6922fee2899`.
+
+Açık: M15 ve bakım engeli pilota KURULMADI; M15 ekran ölçümü yok; onay sisteminin uçtan uca (istek → Yönetici kararı → uygulama) tarayıcı
+ölçümü yok; `eski_gorevler` / `eski_modeller` hak kaldırma önerisi (§14.7) hâlâ uygulanmadı — pilot okuması 0 satır + 0 bağımlılık gösterdi,
+karar kullanıcıda.

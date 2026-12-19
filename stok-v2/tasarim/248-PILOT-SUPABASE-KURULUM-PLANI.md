@@ -399,6 +399,20 @@ silmesini göndermez. Ölçüm: 110 UYGUN sunucu, 7 UYGUN tarayıcı. §2.14'tek
 
 Dosya "DUR" yazarsa bağlantı pilot değildir; hiçbir şey okunmamıştır. Okumalar `begin transaction read only` içinde ve `rollback` ile biter.
 
+### 2.16 Pilot salt okunur okuma sonucu + M15 / bakım engeli / istemci 1.744.969 (19 Aralık; pilota UYGULANMADI, kurulum YOK)
+
+**§2.15 okuması (kullanıcı çalıştırdı ve çıktıyı yapıştırdı; benim doğrulamam değil):** üç dosyanın md5'i beklenenle aynı. Windows psql CRLF
+yazdığı için 7. adım `diff --strip-trailing-cr` ile yapılmalı (bayraksız her satır farklı görünür). Bayrakla tek fark `on|surum=16` → `17`
+(sunucunun PostgreSQL ana sürümü; beklenen). `onk4` satırları aynı. Dört tablo: `onaylar`, `cek_gorselleri`, `eski_gorevler`, `eski_modeller`
+— 0 satır, RLS kapalı, politika 0, authenticated SIUDT; eski iki tablonun bağımlılığı 0. (Dört tablo komutunu sohbette bir kez `-v proje`
+olmadan verdim; dosyanın koruması DUR dedi, okuma olmadı.)
+
+**Yerelde yapılan (ayrıntı 249 §15):** M15 (`onaylar` / `cek_gorselleri` RLS + tetik, 40 UYGUN), M14 bakım yazma engeli + kaldırma dosyası
+(113 UYGUN), istemci 1.744.969 (kaynak silme kapısı önbelleksiz; durum bilinmiyorsa ve M14 yokken silme incelemede kalır, yalnız "Yeniden dene"
+ile gider). M14 geri alma sırası düzeltildi (249 §15.4): istemci kapısı yalnız kendi isteğini durdurur; geri alma ancak sunucu tarafı engelden
+sonra. **Hiçbiri pilota kurulmadı;** pilotta M13 / M14 / M15 yok. Pilot istemci kopyası: `stok-v2/pilot/istemci/atolye-erp-v1.744.969.html`
+(sha256 `dc965b19…`, tamamı 249 §15.5). Tam regresyon koşulmadı.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
