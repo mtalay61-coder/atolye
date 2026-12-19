@@ -1,0 +1,51 @@
+# M15 onay + çek görseli erişimi — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban k26_k1 + M15
+── Hak envanteri
+   cek_gorselleri rls=true auth=DISU politika=m15_cek_gorsel_degistir+m15_cek_gorsel_ekle+m15_cek_gorsel_oku+m15_cek_gorsel_sil tetik=b3a_yazma_koru+stk_istemci_koru
+   onaylar rls=true auth=DISU politika=m15_onay_ekle+m15_onay_guncelle+m15_onay_oku+m15_onay_sil tetik=b3a_yazma_koru+iz_islem_ekle+iz_islem_guncelle+m15_onay_koru+stk_istemci_koru
+── O. Onay istekleri
+  UYGUN  O1 per1 kendi isteği (merge-duplicates, kullaniciAd SAHTE) — beklenen: 201; satır 1; kullaniciAd oturumdan (K1O Personel 1) · görülen: HTTP 201 · ad K1O Personel 1
+  UYGUN  O2 aynı isteğin tekrarı (yanıt kaybı) — beklenen: 2xx; tek satır, içerik aynı · görülen: HTTP 200 · satır 1 · md5 aynı
+  UYGUN  O3 per1, per2 adına istek açar — beklenen: 42501 M1503; satır yok · görülen: HTTP 403 42501 M1503: başka bir kullanıcı adına onay isteği açılamaz
+  UYGUN  O4 per1, Yönetici adına istek açar — beklenen: 42501 M1503 · görülen: HTTP 403 42501
+  UYGUN  O5 per1 kararı verilmiş (Onaylandı) istek ekler — beklenen: 42501 M1504 · görülen: HTTP 403 42501
+  UYGUN  O6 per1 Bekliyor ama kararTarihi dolu — beklenen: 42501 M1504 · görülen: HTTP 403 42501
+  UYGUN  O7 per2 okuma — beklenen: yalnız kendi isteği (onay-m15-2) · görülen: ekle 201 · görülen onay-m15-2
+  UYGUN  O8 per2, per1'in isteğini PATCH ile onaylar — beklenen: 0 satır (görmüyor); değişmedi · görülen: HTTP 200 · dönen [] · durum Bekliyor
+  UYGUN  O9 per2, per1'in istek kimliğiyle upsert (içerik + sahiplik değiştirme) — beklenen: 42501 (RLS: var olan satır görünmez); değişmedi · görülen: HTTP 403 42501 new row violates row-level security policy (USING expression · açıklama onay-m15-1 açıklama
+  UYGUN  O10 per1 KENDİ isteğini onaylar (Yönetici taklidi) — beklenen: 42501 M1505; Bekliyor kalır · görülen: HTTP 403 42501 · durum Bekliyor
+  UYGUN  O11 per1 kendi bekleyen isteğinin içeriğini değiştirir — beklenen: 42501 M1505; içerik aynı · görülen: HTTP 403 42501
+  UYGUN  O12 per1 DELETE (kendi + per2'nin isteği) — beklenen: hiçbiri silinmez (silme yalnız Yönetici) · görülen: HTTP 204 · kalan 2
+  UYGUN  O13 oturumsuz (anon) okuma — beklenen: 401 / 42501 ya da boş · görülen: HTTP 401 42501
+  UYGUN  O14 Yönetici okuma — beklenen: iki istek de · görülen: onay-m15-1,onay-m15-2
+  UYGUN  O15 Yönetici kararla birlikte istek sahibini değiştirir — beklenen: 42501 M1506; değişmedi · görülen: HTTP 403 42501
+  UYGUN  O16 OLUMLU: Yönetici onaylar (istemci onayaKarar biçimi, sürüm koşullu) — beklenen: 200, 1 satır; durum + veri.durum Onaylandı, kararTarihi dolu, sürüm +1, içerik aynı · görülen: HTTP 200 · Onaylandı · sürüm 1→2
+  UYGUN  O17 Yönetici kararı sonradan değiştirir — beklenen: 42501 M1507; Onaylandı kalır · görülen: HTTP 403 42501 · Onaylandı
+  UYGUN  O18 OLUMLU: Yönetici reddeder — beklenen: 200; Reddedildi · görülen: HTTP 200 · Reddedildi
+  UYGUN  O19 per1 kararı görür (kendi isteği) — beklenen: onay-m15-1 Onaylandı (tek satır) · görülen: [{"id":"onay-m15-1","durum":"Onaylandı"}]
+  UYGUN  O20 OLUMLU: Yönetici siler — beklenen: silindi · görülen: HTTP 204
+── Ç. Çek görselleri (satır kimliği = çek kimliği)
+  UYGUN  Ç1 kimliği bilen, muhasebe görmeyen (per2) okur — beklenen: per2 0 satır · muhgor 1 satır · görülen: muhgor 1 · per2 0
+  UYGUN  Ç2 per2 kimliği bilinen görselin üstüne yazar (upsert) — beklenen: 42501; değişmedi · görülen: HTTP 403 42501 · data:on-cek-m15-1
+  UYGUN  Ç3 per2 kimliği bilinen görseli siler — beklenen: silinmez · görülen: HTTP 204 
+  UYGUN  Ç4 per1 (muhasebe kaydetme) ÇEKİ OLMAYAN kimliğe görsel — beklenen: 42501; satır yok · görülen: HTTP 403 42501
+  UYGUN  Ç5 muhgor (yalnız görüntüleme) görsel ekler — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  Ç6 OLUMLU: per1 bağlı çeke görsel ekler (merge-duplicates) — beklenen: 201; satır var · görülen: HTTP 201 
+  UYGUN  Ç7 OLUMLU: per1 var olan görseli değiştirir (upsert, düzenleme) — beklenen: 2xx; yeni içerik · görülen: HTTP 200 · data:YENI
+  UYGUN  Ç8 İPTAL çekin görseli — beklenen: per1 0 · Yönetici 1 · görülen: per1 0 · yon 1
+  UYGUN  Ç9 per1 iptal çekin görselini değiştirir — beklenen: 42501; değişmedi · görülen: HTTP 403 42501
+  UYGUN  Ç10 YETİM görsel (çeki yok) okuma — beklenen: muhgor 0 · Yönetici 1 · görülen: muhgor 0 · yon 1
+  UYGUN  Ç11 muhsil (muhasebe silme) yetim görseli siler — beklenen: silinmez (yetim yalnız Yönetici) · görülen: HTTP 204 · kaldı true
+  UYGUN  Ç12 OLUMLU: Yönetici yetim görseli siler — beklenen: silindi · görülen: HTTP 204
+  UYGUN  Ç13 muhgor (yalnız görüntüleme) siler — beklenen: silinmez · görülen: HTTP 403
+  UYGUN  Ç14 OLUMLU: muhsil bağlı çekin görselini siler (istemci: görsel kaldırma = DELETE) — beklenen: silindi · görülen: HTTP 204
+  UYGUN  Ç15 per1 (düzenleme) iptal çekin görselini siler — beklenen: silinmez (iptal çekin görseli yalnız Yönetici — seçim) · görülen: HTTP 204
+  UYGUN  Ç15b OLUMLU: Yönetici iptal çekin görselini siler — beklenen: silindi · görülen: HTTP 204
+  UYGUN  Ç16 per1 görselin kimliğini çeki olmayan kimliğe taşır (PATCH id) — beklenen: 42501; satır yerinde · görülen: HTTP 403 42501
+── T. TRUNCATE hakkı
+  UYGUN  T1 authenticated TRUNCATE (onaylar / cek_gorselleri) — beklenen: yok / yok · görülen: false / false
+── R. Geri alma ve yeniden kurma
+   cek_gorselleri rls=false auth=DISTU politika=- tetik=b3a_yazma_koru+stk_istemci_koru
+   onaylar rls=false auth=DISTU politika=- tetik=b3a_yazma_koru+iz_islem_ekle+iz_islem_guncelle+stk_istemci_koru
+  UYGUN  R1 geri alma — beklenen: RLS kapalı, M15 politika / tetik yok, TRUNCATE geri (M15 öncesi hâl) · görülen: cek_gorselleri rls=false auth=DISTU politika=- tetik=b3a_yazma_koru+stk_istemci_koru | onaylar rls=false auth=DISTU politika=- tetik=b3a_yazma_koru+iz_islem_ekle+iz_islem
+  UYGUN  R2 yeniden kurma (iki kez) — beklenen: envanter ilk kurulumla aynı · görülen: aynı
+# SONUÇ: 40 UYGUN · 0 FARKLI

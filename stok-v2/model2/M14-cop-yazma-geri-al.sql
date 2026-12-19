@@ -20,13 +20,26 @@
 -- 4. TUR — GERİ ALMA KORUMALARI DA KALDIRIR (kullanıcı: "Sunucudaki geri almanın korumaları kaldırdığı durum için güvenli bakım/geri dönüş
 --   sırasını açıkça belirt."). Bu dosya çalışınca şunlar M14 ÖNCESİ hâline döner: liste kaydı iptali (koli / teklif / model / görev) yeniden
 --   modül denetimsiz (herhangi bir modülde yazma); stok / cari / kasa hareketi, çek iptali ve hesap pasifleştirme yeniden kaydetme ile; görev
---   "veren / Yönetici" kuralı yalnız istemcide. Satır tablolarının silme_koruma tetikleri M14'ün DEĞİL — kalır. GÜVENLİ SIRA (249 §14):
---     1. Kullanıcılar dışarıda: bakım penceresi duyurulur; istemci 1.744.968 açık kalır (≤ 967'ye dönülmez — 968 M14 yokken kaynak
---        silmesini de göndermez; 967 çöp kaydını durdurur ama kaynak silmesini gönderir).
+--   "veren / Yönetici" kuralı yalnız istemcide. Satır tablolarının silme_koruma tetikleri M14'ün DEĞİL — kalır.
+-- DÜZELTME (19 Aralık, M15 turu — kullanıcı: "968 yalnız o istemcinin silme isteklerini durdurur; M14 kaldırılmış sunucudaki açığı kapatmaz.
+--   Bakım sırasında diğer istemciler ve doğrudan API erişimi de engellenmeli veya sunucu koruması yerinde kalmalı. Bekleyen silmeler yeniden
+--   kurulum sonrası kullanıcı onayı olmadan gönderilmesin."). Önceki başlık "istemci 968 açık kalır" diyerek korumayı istemciye bırakıyordu;
+--   YANLIŞTI: istemci kapısı yalnız kendi isteğini durdurur. Eski istemci (≤ 967), başka sekme / cihazda açık kalan sürüm ve doğrudan API
+--   (PostgREST'e jetonla elle istek) bu dosyadan sonra liste iptalini modül denetimsiz, hareket iptalini kaydetme yetkisiyle yapabilir. Sürüm
+--   kapısı (stk_istemci_koru, x-atolye-surum başlığı) güvenlik sınırı DEĞİL — başlık elle yazılır.
+-- GÜVENLİ SIRA (249 §15.4):
+--     0. TERCİH: M14'ü GERİ ALMA. Sorun çıkarsa önce ileri düzeltme (yeni revizyon) — sunucu koruması yerinde kalır.
+--     1. Geri alma kaçınılmazsa ÖNCE sunucu tarafı yazma engeli: aynı bakım oturumunda, kullanıcılar dışarıdayken istemci rolünden kaynak
+--        tablolardaki silme / güncelleme haklarını geçici olarak al ve iptal yazan işlevlerin EXECUTE hakkını kapat (komut listesi 249 §15.4;
+--        bu dosya onları ÇALIŞTIRMAZ — ayrı karar). Engel konmadan bu dosya çalıştırılmaz.
 --     2. Bekleyen niyet sayısı okunur (select count(*) … yayin is null); 0 değilse arşiv kararı (yukarıdaki açık koruma yolu).
 --     3. Bu dosya çalıştırılır; ardından pilot hak okuması (m14-hak-okuma-salt-okur.sql) → m14-hak-beklenen-geri-al.txt ile diff.
---     4. M14'süz süre boyunca SİLME DURUR (968): kaynak silmesi ve çöp kaydı kalıcı ret / inceleme. Bu bilinçli: koruma yokken silme olmaz.
---     5. Yeniden kurulumda önce M14, sonra istemci silme yeniden açılır (968 işlevi bulunca kendiliğinden sürer).
+--     4. Yeniden kurulum: önce M14 (ve hak okuması), SONRA 1. adımdaki haklar geri verilir. Engel M14'süz aralığın tamamını kapsar.
+--     5. İstemci 1.744.969: M14'süz ya da durumu doğrulanamayan aralıkta denenen kaynak silmeleri incelemede kalır (CP-YOK-KAYNAK /
+--        CP-BILINMIYOR-KAYNAK), bekleyen deftere girmez; yeniden kurulumdan sonra KENDİLİĞİNDEN GÖNDERİLMEZ — yalnız kullanıcının şeritteki
+--        «Yeniden dene»siyle (o anda kapı yeniden yoklar). Tanımlarda incelemedeki çıkarma başka bir tanım değişikliğiyle de gitmez.
+--        968 bunu sağlamıyordu (oturumun ilk "var" cevabını saklıyordu; yoklama ağda düşerse silme bekleyen deftere girip kendiliğinden
+--        yeniden gidiyordu) — 969'dan eski istemci bakım öncesi kapatılmalı (1. adımdaki sunucu engeli bunu da kapsar).
 
 do $$
 declare b int := 0; kip text := coalesce(current_setting('m14.bekleyen_niyet', true), '');

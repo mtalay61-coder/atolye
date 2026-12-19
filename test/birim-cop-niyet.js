@@ -26,9 +26,12 @@
 //       düşerse silme geçici hatayla bekler (gitmez). M14 varken (U1–U11) yoklama yok, istek sırası değişmedi.
 // 967 kodu U12/U13'te BAŞARISIZ olmalı (kaynak silme gidiyordu).
 // Eski kod (1.744.964 / 965) bu testte BAŞARISIZ olmalı (ters denetim).
+// 1.744.969: U13 (yoklama doğrulanamazsa inceleme, kendiliğinden gönderilmez), U13b (incelemedeki silme sonraki yazmayla gitmez), U14 (M14
+// oturum ortasında geri alındı — önbellekteki «var» silmeye izin vermez). 968 kodunda bunlar başarısız (cikti/birim-cop-niyet-968-ters.txt).
 const M14_YOK = process.argv.includes("--m14yok") || process.argv.includes("--m14yok-ilk");
 const M14_YOK_ILK = process.argv.includes("--m14yok-ilk");
 let yoklamaAgHatasi = false;     // U13: cop_yaz yoklaması ağda düşer
+let m14Kaldirildi = false;       // U14 (969): M14 oturum ortasında geri alındı — cop_yaz artık 404
 const bellek = {};
 const depo = {};
 global.window = { __supabaseYenidenDenemeMs: [0, 0, 0] };
@@ -65,7 +68,7 @@ global.fetch = async (url, sec = {}) => {
   if (yol.startsWith("rpc/korumali_yaz")) return yanit({ code: "PGRST202" }, 404);
   if (yol.startsWith("rpc/cop_yaz")) {
     if (yoklamaAgHatasi) throw new TypeError("Failed to fetch");
-    if (M14_YOK) return yanit({ code: "PGRST202", message: "Could not find the function public.cop_yaz" }, 404);
+    if (M14_YOK || m14Kaldirildi) return yanit({ code: "PGRST202", message: "Could not find the function public.cop_yaz" }, 404);
     const sonuc = (govde.p.kayitlar || []).map((k) => {
       const id = String(k.id); const ozet = JSON.stringify(k); const kaynak = k.veri && k.veri.id;
       if (yetkiYok.has(id)) return { id, durum: "ret", kod: "CP001", sebep: "CP001: bu kaydı silme yetkiniz yok (urun); çöp kaydı yazılmadı" };
@@ -140,10 +143,20 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
     yoklamaAgHatasi = true;
     let bas = istekler.length;
     const r0 = await E.tabloYaz("stok:items", "urunler", derin(stok.filter((u) => u.id !== "u2")));
-    bekle("yoklama ağda düştü: DELETE GİTMEZ; başarı yok; ürün sunucuda; kalıcı ret DEĞİL (ürün incelemede değil)",
-      [yollar(bas).filter((x) => !x.startsWith("cop_yaz")), r0.ok, urun.has("u2"), Object.keys(E.incelemeOku().urunler || {}).includes("u2")],
-      [[], false, true, false]);
+    // 969: yoklama doğrulanamazsa kalıcı ret CP-BILINMIYOR-KAYNAK (inceleme) — bekleyen deftere düşüp kendiliğinden yeniden gitmez (968'de geçiciydi).
+    bekle("yoklama ağda düştü: DELETE GİTMEZ; başarı yok; ürün sunucuda; ürün İNCELEMEDE (CP-BILINMIYOR-KAYNAK — 969)",
+      [yollar(bas).filter((x) => !x.startsWith("cop_yaz")), r0.ok, urun.has("u2"), Object.keys(E.incelemeOku().urunler || {}).includes("u2"),
+        ((E.incelemeOku().urunler || {}).u2 || {}).kod],
+      [[], false, true, true, "CP-BILINMIYOR-KAYNAK"]);
     yoklamaAgHatasi = false;
+    // U13b (969): bağlantı geldi; kullanıcı BAŞKA bir ürünü değiştirir — incelemedeki u2 silmesi onunla birlikte gitmez.
+    E.tabloBaslangicTam("urunler", derin(stok));
+    let basB = istekler.length;
+    const rB = await E.tabloYaz("stok:items", "urunler", derin(stok.filter((u) => u.id !== "u2").map((u) => (u.id === "u3" ? { ...u, ad: "U3 yeni ad" } : u))));
+    bekle("U13b sonraki yazma: DELETE urunler YOK; u2 sunucuda ve hâlâ incelemede",
+      [yollar(basB).filter((x) => x.startsWith("DELETE")), urun.has("u2"), Object.keys(E.incelemeOku().urunler || {}).includes("u2")], [[], true, true]);
+    void rB;
+    E.incelemeSil("urunler", "u2");   // şeritteki «Yeniden dene» inceleme kaydını kapatır (100 data-inceleme-yeniden) — elle onay
     E.tabloBaslangicTam("urunler", derin(stok));
     bas = istekler.length;
     const r1 = await E.tabloYaz("stok:items", "urunler", derin(stok.filter((u) => u.id !== "u2")));
@@ -173,13 +186,13 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
     const r4 = await E.tabloYaz("stok:items", "urunler", derin(stok.filter((u) => u.id !== "u7")));
     bekle("ürün silmesi: DELETE urunler GİTMEZ; başarı yok; u7 sunucuda; u7 incelemede (Silme gönderilmedi)",
       [yollar(bas4), r4.ok, urun.has("u7"), Object.keys(E.incelemeOku().urunler || {}).includes("u7"),
-        /Silme gönderilmedi/.test(String(((E.incelemeOku().urunler || {}).u7 || {}).sebep || ""))], [[], false, true, true, true]);
+        /Silme gönderilmedi/.test(String(((E.incelemeOku().urunler || {}).u7 || {}).sebep || ""))], [["cop_yaz[]"], false, true, true, true]);   // 969: her silmede yoklama
     let h5 = null; const bas5 = istekler.length;
     try { await E.listeV2Gonder("koliler", { kayitlar: [], iptal: ["k1"] }); } catch (e) { h5 = e; }
-    bekle("koli iptali: lst_yaz GİTMEZ; kalıcı ret CP-YOK-KAYNAK", [yollar(bas5), !!(h5 && h5.kaliciRet), h5 && h5.kod], [[], true, "CP-YOK-KAYNAK"]);
+    bekle("koli iptali: lst_yaz GİTMEZ (yalnız yoklama); kalıcı ret CP-YOK-KAYNAK", [yollar(bas5), !!(h5 && h5.kaliciRet), h5 && h5.kod], [["cop_yaz[]"], true, "CP-YOK-KAYNAK"]);
     let h6 = null; const bas6 = istekler.length;
     try { await E.uretimSilGonder({ id: "ur1", sebep: "ölçüm", stokIdler: [], cariIdler: [] }); } catch (e) { h6 = e; }
-    bekle("üretim silme: uretim_sil GİTMEZ; kalıcı ret CP-YOK-KAYNAK", [yollar(bas6), !!(h6 && h6.kaliciRet), h6 && h6.kod], [[], true, "CP-YOK-KAYNAK"]);
+    bekle("üretim silme: uretim_sil GİTMEZ (yalnız yoklama); kalıcı ret CP-YOK-KAYNAK", [yollar(bas6), !!(h6 && h6.kaliciRet), h6 && h6.kod], [["cop_yaz[]"], true, "CP-YOK-KAYNAK"]);
     process.exit(hata);
   }
 
@@ -192,7 +205,7 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   const c1 = copaAt(K("c1", "u1")).then((r) => { bitir(); return r; });
   const [rs, rc] = await Promise.all([silme, c1]);
   await uyu(30);   // silme sonrası tazeleme
-  bekle("istek sırası: cop_yaz → DELETE urunler → cop_yaz (tazeleme); POST cop YOK", yollar(bas), ["cop_yaz[c1]", "DELETE urunler", "cop_yaz[c1]"]);
+  bekle("istek sırası: cop_yaz → yoklama (969: boş cop_yaz, her silmede) → DELETE urunler → cop_yaz (tazeleme); POST cop YOK", yollar(bas), ["cop_yaz[c1]", "cop_yaz[]", "DELETE urunler", "cop_yaz[c1]"]);
   bekle("silme + çöp sonucu başarı; sunucuda çöp kaydı c1 (silme işleminde yayınlandı)", [rs.ok, rc.ok, cop.has("c1"), urun.has("u1")], [true, true, true, false]);
   bekle("çöp bekleyen kayıt defteri kapandı", copDefter(), []);
 
@@ -201,7 +214,7 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   stok = stok.filter((u) => u.id !== "u2");
   await E.tabloYaz("stok:items", "urunler", derin(stok));
   const r2 = await copaAt(K("c2", "u2"));
-  bekle("cop_yaz yayinlandi; tek istek; defter boş", [yollar(bas), r2.ok, cop.has("c2"), copDefter()], [["DELETE urunler", "cop_yaz[c2]"], true, true, []]);
+  bekle("cop_yaz yayinlandi; tek çöp isteği; defter boş (969: silmeden önce yoklama)", [yollar(bas), r2.ok, cop.has("c2"), copDefter()], [["cop_yaz[]", "DELETE urunler", "cop_yaz[c2]"], true, true, []]);
 
   console.log("U3 — yetkisiz kayıt (CP001) + aynı yazmadaki öteki kayıt");
   stok = stok.filter((u) => u.id !== "u3" && u.id !== "u4");
@@ -240,7 +253,7 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   silmeReddi = null;
   bekle("silme reddi: ürün duruyor, çöp YAYINLANMADI, çöp kaydı defterde (gönderilmedi sayılır)", [r5s.ok, urun.has("u7"), cop.has("c7"), copDefter().includes("c7")], [false, true, false, true]);
   const y5 = yollar(bas);
-  bekle("çöp niyeti (c7; bekleyen c5 de aynı pakette) silmeden önce gitti", [/^cop_yaz\[.*c7/.test(y5[0] || ""), y5[1]], [true, "DELETE urunler"]);
+  bekle("çöp niyeti (c7; bekleyen c5 de aynı pakette) silmeden önce gitti (969: ardından yoklama, sonra DELETE)", [/^cop_yaz\[.*c7/.test(y5[0] || ""), y5[1], y5[2]], [true, "cop_yaz[]", "DELETE urunler"]);
 
   console.log("U6 — güncellenen çöp kaydı gönderilmez");
   bas = istekler.length;
@@ -284,6 +297,17 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   console.log("U11 — kaynak silmesi reddedilen çöp kaydı tamamlanmış görünmez");
   bekle("c7 (ürün silmesi reddedildi): silme-reddedildi", (E.copKayitDurumu(K("c7", "u7")) || {}).durum, "silme-reddedildi");
   bekle("c6 (tamamlanmış silme): durum yok", E.copKayitDurumu(K("c6", "u6")), null);
+
+  console.log("U14 — (969) M14 OTURUM ORTASINDA geri alındı: önceki «var» bilgisiyle kaynak silmesi gitmez");
+  { m14Kaldirildi = true;
+    const hedef = stok.find((u) => urun.has(u.id));
+    E.tabloBaslangicTam("urunler", derin(stok));
+    const bas14 = istekler.length;
+    const r14 = await E.tabloYaz("stok:items", "urunler", derin(stok.filter((u) => u.id !== hedef.id)));
+    const inc = (E.incelemeOku().urunler || {})[hedef.id] || {};
+    bekle("yoklama 404 → DELETE GİTMEZ; kalıcı ret CP-YOK-KAYNAK; ürün sunucuda ve incelemede (968: önbellekteki «var» ile DELETE giderdi)",
+      [yollar(bas14), r14.ok, urun.has(hedef.id), inc.kod], [["cop_yaz[]"], false, true, "CP-YOK-KAYNAK"]);
+    m14Kaldirildi = false; }
 
   // U7 ayrı süreçte (oturum bayrağı sıfırdan).
   const { execFileSync } = require("child_process");

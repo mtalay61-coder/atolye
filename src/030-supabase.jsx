@@ -1180,10 +1180,22 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
       // TABANINA bakıyordu (`tanimdanDusenler(tekilTabanOku(...), veri)`): taban yoksa (ilk yükleme, yeni cihaz, yenilemeden sonra bellekte
       // taban yok) "çıkarma yok" sayıp yazıyordu. Doğru karşılaştırma, sunucunun GÜNCEL satırı (az önce okundu, sürüm koşullu yazılacak) ile
       // gerçekten gönderilecek hâl `v`: sunucuda olup `v`de olmayan her liste öğesi bu PATCH'le silinir. Çıkarma varsa sunucuda çöp işlevinin
-      // varlığı (040 `copKaynakSilmeKapisi`) bilinmeli — yoksa kalıcı ret (inceleme), bilinmiyorsa geçici hata (bekleyen; gönderilmez).
+      // varlığı (040 `copKaynakSilmeKapisi`) bilinmeli — yoksa kalıcı ret (inceleme); 969'dan beri bilinmiyorsa da kalıcı ret (inceleme — kendiliğinden yeniden gönderilmez).
       // Çıkarmasız tanım değişiklikleri (ekleme / düzenleme) etkilenmez. Satırsız ilk oluşturmada çıkarılacak öğe yoktur.
-      if (satir && typeof copKaynakSilmeKapisi === "function" && typeof tanimdanDusenler === "function"
-          && tanimdanDusenler(bulut, v).length) await copKaynakSilmeKapisi("tanimlar", ["tekil"]);
+      // 969 (kullanıcı: "Bekleyen silmeler yeniden kurulum sonrası kullanıcı onayı olmadan gönderilmesin."): tanımlar TEK belge — incelemedeki
+      // çıkarma, kullanıcının sonraki herhangi bir tanım değişikliğiyle (ölçüldü, birim-tanim-cop-kapi T7) birlikte gidiyordu. Önceki yazma
+      // çöp kapısında kalıcı ret aldıysa (CP-YOK-KAYNAK / CP-BILINMIYOR-KAYNAK, defterde inceleme) ve bu yazma hâlâ çıkarma içeriyorsa
+      // yalnız şeritteki "Yeniden dene" (100 → `secenek.elleYenidenDeneme`) gönderir; diğer yazmalar aynı kodla incelemede kalır.
+      if (satir && typeof copKaynakSilmeKapisi === "function" && typeof tanimdanDusenler === "function" && tanimdanDusenler(bulut, v).length) {
+        const onceki = bekleyenYazmalariOku()[anahtar];
+        if (onceki && onceki.inceleme && /^CP-(YOK|BILINMIYOR)-KAYNAK$/.test(String(onceki.kod || "")) && !secenek.elleYenidenDeneme) {
+          const e = new Error("Tanım öğesi çıkarma incelemede bekliyor — yalnız «Yeniden dene» ile gönderilir; bu değişiklik çıkarmayla birlikte "
+            + "gideceği için gönderilmedi (kayıt yerinde, incelemede)");
+          e.kaliciRet = true; e.kod = onceki.kod;
+          throw e;
+        }
+        await copKaynakSilmeKapisi("tanimlar", ["tekil"]);
+      }
       if (satir && Number.isFinite(surum)) {
         const yazilan = await supabaseIstek(`tanimlar?id=eq.tekil&surum=eq.${surum}&select=id,surum`, {   // 948: dönüş yalnız id / surum (veri sütunu okunmaz)
           method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ veri: v }),

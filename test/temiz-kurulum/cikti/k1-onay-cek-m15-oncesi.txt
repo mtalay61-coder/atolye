@@ -1,0 +1,33 @@
+# M15 onay + çek görseli erişimi — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban k26_k1 (M15 YOK — ters kontrol)
+── Hak envanteri
+   cek_gorselleri rls=false auth=DISTU politika=- tetik=b3a_yazma_koru+stk_istemci_koru
+   onaylar rls=false auth=DISTU politika=- tetik=b3a_yazma_koru+iz_islem_ekle+iz_islem_guncelle+stk_istemci_koru
+── O. Onay istekleri
+  UYGUN  O1 per1 kendi isteği (merge-duplicates, kullaniciAd SAHTE) — beklenen: 201; kullaniciAd SAHTE AD kalır · görülen: HTTP 201 · ad SAHTE AD
+  UYGUN  O2 aynı isteğin tekrarı (yanıt kaybı) — beklenen: 2xx · görülen: HTTP 200 · satır 1 · md5 aynı
+  UYGUN  O3 per1, per2 adına istek açar — beklenen: 201 (açık — bulgu) · görülen: HTTP 201 
+  UYGUN  O4 per1, Yönetici adına istek açar — beklenen: 201 (açık — bulgu) · görülen: HTTP 201 
+  UYGUN  O5 per1 kararı verilmiş (Onaylandı) istek ekler — beklenen: 201 (açık — bulgu) · görülen: HTTP 201 
+  UYGUN  O6 per1 Bekliyor ama kararTarihi dolu — beklenen: 201 · görülen: HTTP 201 
+  UYGUN  O7 per2 okuma — beklenen: herkesinki (açık — bulgu) · görülen: ekle 201 · görülen onay-m15-1,onay-m15-2,onay-m15-kt,onay-m15-onayli,onay-m15-sahte,onay-m15-yon
+  UYGUN  O8 per2, per1'in isteğini PATCH ile onaylar — beklenen: 1 satır (açık — bulgu) · görülen: HTTP 200 · dönen [{"id":"onay-m15-1"}] · durum Onaylandı
+  UYGUN  O9 per2, per1'in istek kimliğiyle upsert (içerik + sahiplik değiştirme) — beklenen: değişir (açık — bulgu) · görülen: HTTP 200 · açıklama PER2 DEĞİŞTİRDİ
+  UYGUN  O10 per1 KENDİ isteğini onaylar (Yönetici taklidi) — beklenen: Onaylandı (açık — bulgu) · görülen: HTTP 200 · durum Onaylandı
+  UYGUN  O11 per1 kendi bekleyen isteğinin içeriğini değiştirir — beklenen: değişir · görülen: HTTP 200 
+  UYGUN  O12 per1 DELETE (kendi + per2'nin isteği) — beklenen: ikisi de silinir (açık — bulgu) · görülen: HTTP 204 · kalan 0
+  UYGUN  O13 oturumsuz (anon) okuma — beklenen: 401 / 42501 ya da boş · görülen: HTTP 401 42501
+── Ç. Çek görselleri (satır kimliği = çek kimliği)
+  UYGUN  Ç1 kimliği bilen, muhasebe görmeyen (per2) okur — beklenen: per2 de 1 satır (açık — bulgu) · görülen: muhgor 1 · per2 1
+  UYGUN  Ç2 per2 kimliği bilinen görselin üstüne yazar (upsert) — beklenen: değişir (açık — bulgu) · görülen: HTTP 200 · data:PER2
+  UYGUN  Ç3 per2 kimliği bilinen görseli siler — beklenen: silinir (açık — bulgu) · görülen: HTTP 204 
+  UYGUN  Ç4 per1 (muhasebe kaydetme) ÇEKİ OLMAYAN kimliğe görsel — beklenen: 201 (yetim görsel — bulgu) · görülen: HTTP 201 
+  UYGUN  Ç5 muhgor (yalnız görüntüleme) görsel ekler — beklenen: 42501 (M15 öncesi de: b3a — hiç yazma yetkisi yok) · görülen: HTTP 403 42501
+  UYGUN  Ç6 OLUMLU: per1 bağlı çeke görsel ekler (merge-duplicates) — beklenen: 201; satır var · görülen: HTTP 201 
+  UYGUN  Ç7 OLUMLU: per1 var olan görseli değiştirir (upsert, düzenleme) — beklenen: 2xx; yeni içerik · görülen: HTTP 200 · data:YENI
+  UYGUN  Ç8 İPTAL çekin görseli — beklenen: per1 1 · görülen: per1 1 · yon 1
+  UYGUN  Ç9 per1 iptal çekin görselini değiştirir — beklenen: değişir · görülen: HTTP 200 
+  UYGUN  Ç10 YETİM görsel (çeki yok) okuma — beklenen: muhgor 1 · görülen: muhgor 1 · yon 1
+  UYGUN  Ç11 muhsil (muhasebe silme) yetim görseli siler — beklenen: silinir · görülen: HTTP 204 · kaldı false
+── T. TRUNCATE hakkı
+  UYGUN  T1 authenticated TRUNCATE (onaylar / cek_gorselleri) — beklenen: var / var (bulgu) · görülen: true / true
+# SONUÇ: 25 UYGUN · 0 FARKLI

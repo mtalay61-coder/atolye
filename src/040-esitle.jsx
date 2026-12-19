@@ -397,7 +397,8 @@ async function _copNiyetleriYaz(y) {
     r = await supabaseIstek("rpc/cop_yaz", { method: "POST", body: JSON.stringify({ p: { kayitlar: yeniler } }) });
     _copIslevVar = true;
   } catch (e) {
-    if (_copIslevVar !== true && korumaliYazIslevYokMu(e)) { _copIslevVar = false; _copIslevYokRet(y, yeniler.map((k) => String(k.id)), "yaz"); }
+    // 969: önceden "var" bilinse de 404 / PGRST202 artık "yok" demektir (M14 oturum ortasında geri alındı) — önbellek düşer, kalıcı ret.
+    if (korumaliYazIslevYokMu(e)) { _copIslevVar = false; _copIslevYokRet(y, yeniler.map((k) => String(k.id)), "yaz"); }
     throw e;   // ağ / sunucu hatası: belirsiz — bekleyen deftere düşer, aynı kimlikle yeniden denenir (sunucu tekrarı tanır)
   }
   const durum = new Map((Array.isArray(r) ? r : []).map((x) => [String(x && x.id), x || {}]));
@@ -481,14 +482,14 @@ async function copNiyetleriBekle() {
 // türleri, 249 §13 tür tablosu) silme / iptal / tanım çıkarma ağa çıkmadan önce sunucuda `cop_yaz` işlevinin VARLIĞI bilinmeli:
 //   var (true)        → bugünkü yol (sunucu M14 kapısı + silme_koruma yetkiyi ayrıca doğrular);
 //   yok (false)       → KALICI RET "CP-YOK-KAYNAK": o satırlar incelemeye (K-249-6 yolu), fark belleği geri alınır, kayıt yerinde kalır;
-//   bilinmiyor (null) → bir kez yoklanır (`copIslevDurumu`: boş `cop_yaz` çağrısı — hiçbir şey yazmaz); ağ hatasında GEÇİCİ hata (bekleyen
-//                       deftere, sonra yeniden denenir) — "bilinmiyor" silmeye izin sayılmaz.
+//   bilinmiyor (null) → (968) geçici hata, bekleyen deftere; (969) KALICI RET "CP-BILINMIYOR-KAYNAK" — aşağıdaki 969 notu. Her iki
+//                       sürümde de "bilinmiyor" silmeye izin sayılmaz. Yoklama: boş `cop_yaz` çağrısı (hiçbir şey yazmaz), 969'da her seferinde.
 // Seçim: M14 yokken bu tablolardaki BÜTÜN kaynak silmeleri durur (çöp niyeti başarısız olsun olmasın) — niyet sonucu ile silme satırını
 // eşleştirmek yerine tek kural; M14'süz aralık bakım penceresidir (249 §14 sırası). Fiş / hareket / çek iptali bu kapsamda değil (fiş yolu,
 // kendi korumaları; D1 + fiş defterinde stk_hareket istemci yolundan değişmez — 249 §14 ölçümü).
 const COP_KAYNAK_SILME_TABLOLARI = new Set(["urunler", "cariler", "siparisler", "uretim", "koliler", "teklifler", "modeller", "gorevler", "tanimlar"]);
-async function copIslevDurumu() {
-  if (_copIslevVar !== null) return _copIslevVar;
+async function copIslevDurumu(taze) {
+  if (!taze && _copIslevVar !== null) return _copIslevVar;
   try {
     await supabaseIstek("rpc/cop_yaz", { method: "POST", body: JSON.stringify({ p: { kayitlar: [] } }) });
     _copIslevVar = true;
@@ -500,17 +501,28 @@ async function copIslevDurumu() {
   }
   return _copIslevVar;
 }
+// 1.744.969 (kullanıcı: "968 yalnız o istemcinin silme isteklerini durdurur … Bekleyen silmeler yeniden kurulum sonrası kullanıcı onayı olmadan
+// gönderilmesin."): iki açık kapatıldı.
+//   · ÖNBELLEK YOK: kapı her kaynak silmesinde sunucuya YENİDEN sorar (boş cop_yaz — hiçbir şey yazmaz). 968 oturumun ilk cevabını
+//     saklıyordu: M14 oturum ortasında geri alınırsa "var" bilgisiyle kaynak silmesi giderdi (çöp kaydı reddedilmiş, kaynak silinmiş).
+//     Silme seyrek; bir ek istek bedeli bilerek ödenir (seçim).
+//   · BİLİNMİYOR = İNCELEME: yoklama ağda / sunucuda düşerse silme artık bekleyen deftere (kendiliğinden yeniden gönderim) DÜŞMEZ; kalıcı
+//     ret "CP-BILINMIYOR-KAYNAK" → satırlar incelemeye, fark belleği geri, kayıt yerinde. Gönderim yalnız kullanıcının şeritteki
+//     "Yeniden dene"siyle (o anda kapı yine yoklar). Böylece bakım aralığında (M14 yok ya da durumu bilinmiyor) denenen hiçbir kaynak
+//     silmesi, M14 yeniden kurulunca kendiliğinden gitmez. (İnternet kesikken kayıt zaten girilmez — çevrimdışı kilit, v1.557.)
+// SINIR (249 §14.5): bu yalnız 969 istemcisini durdurur. M14'süz sunucuda başka (eski) istemci ya da doğrudan API silmesi bu kapıdan
+// geçmez — bakım sırası sunucu tarafında tutulmalı.
 async function copKaynakSilmeKapisi(tablo, idler) {
   if (!COP_KAYNAK_SILME_TABLOLARI.has(tablo) || !idler || !idler.length) return;
-  const var_ = await copIslevDurumu();
+  const var_ = await copIslevDurumu(true);
   if (var_ === true) return;
-  if (var_ === false) {
-    const e = new Error(`Silme gönderilmedi: sunucuda çöp işlevi yok (M14 kurulu değil) — silinen kayıt çöpe yazılamayacağı için kaynak kayıt `
-      + `silinmedi (${tablo}, ${idler.length} kayıt); yöneticiye bildirin`);
-    e.kaliciRet = true; e.kod = "CP-YOK-KAYNAK"; e.farkSatirlari = { [tablo]: idler.map(String) };
-    throw e;
-  }
-  throw new Error("Silme bekletildi: sunucuda çöp işlevinin durumu doğrulanamadı (bağlantı) — yeniden denenecek");
+  const e = var_ === false
+    ? new Error(`Silme gönderilmedi: sunucuda çöp işlevi yok (M14 kurulu değil) — silinen kayıt çöpe yazılamayacağı için kaynak kayıt `
+      + `silinmedi (${tablo}, ${idler.length} kayıt); yöneticiye bildirin`)
+    : new Error(`Silme gönderilmedi: sunucuda çöp işlevinin durumu doğrulanamadı — kaynak kayıt silinmedi (${tablo}, ${idler.length} kayıt); `
+      + `kendiliğinden yeniden gönderilmez, "Yeniden dene" ile gönderin`);
+  e.kaliciRet = true; e.kod = var_ === false ? "CP-YOK-KAYNAK" : "CP-BILINMIYOR-KAYNAK"; e.farkSatirlari = { [tablo]: idler.map(String) };
+  throw e;
 }
 // Kaynak silme yazması bitti: `bekliyor` çöp kayıtları hemen yeniden sorulur (sunucu silme işleminde yayınladıysa `zaten` döner). Tablo
 // yazması (tabloYaz) KULLANILMAZ: elde güncel çöp listesi yok, eski listeyle fark başka cihazın çöp kaydını silinmiş sayardı. Yalnız bekleyen

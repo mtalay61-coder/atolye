@@ -16,6 +16,8 @@
 // veren kişi veya Yönetici … Tanımlarda … silinen tanım türünün mevcut yetki kuralını kullan. Yeni daraltılan stok hareketi iptalini geçerli
 // örnekle ölç; yetkili olumlu kontrolü de olsun." → D (satır / liste / görev / tanım kaynak + çöp), S (stok hareketi iptali, üç yapılandırma),
 // R2b (geri alma liste kapısını da kaldırır — bakım sırası kanıtı).
+// M15 turu (19 Aralık): R2c / R2d / R5 — M14'süz aralıkta sunucu tarafı bakım yazma engeli (doğrudan API de durur), M14'süz kaldırma durur,
+// yeniden kurulumdan sonra haklar eski hâline döner.
 "use strict";
 const { execFileSync, spawn } = require("child_process");
 const fs = require("fs");
@@ -674,6 +676,32 @@ async function envanter() {
     { const r = await lstSil("stokkay", "koliler", "kk-c14-2"); const i = await lstIptal("koliler", "kk-c14-2");
       olc("R2b geri alma sonrası liste kapısı da YOK (bakım sırası kanıtı)", "stok KAYDETMELİ kullanıcı koli iptali 200 (M14 öncesi davranış — bu yüzden geri almadan önce istemci 968 ve silme durur)",
         r.durum === 200 && i, `lst_yaz ${r.durum} ${r.kod || ""} · iptal ${i}`); }
+    // R2c (19 Aralık, M15 turu — kullanıcı: "Bakım sırasında diğer istemciler ve doğrudan API erişimi de engellenmeli veya sunucu koruması
+    // yerinde kalmalı."): M14'süz aralıkta sunucu tarafı yazma engeli (M14-bakim-yazma-engeli.sql). Ölçüm doğrudan API isteği (istemci kapısı yok).
+    const hak = async () => (await tek(`select string_agg(x, ',' order by x) s from (
+        select t || ':' || p x from unnest(array['urunler','cariler','siparisler','uretim','tanimlar']) t, unnest(array['DELETE','UPDATE']) p
+          where has_table_privilege('authenticated', 'public.' || t, p)
+        union all select f from unnest(array['lst_yaz(jsonb)','stk_yaz(jsonb)','car_yaz(jsonb)','kas_yaz(jsonb)','fis_iptal(jsonb)','uretim_sil(jsonb)']) f
+          where has_function_privilege('authenticated', 'public.' || f, 'EXECUTE')) q`))[0].s;
+    const hak0 = await hak();
+    await c.query("insert into lst_kayit (tablo, id, veri) values ('koliler', 'kk-c14-r2c', '{\"id\":\"kk-c14-r2c\",\"kod\":\"K-R2C\",\"durum\":\"Hazır\"}'::jsonb)");
+    await c.query("insert into urunler (id, ad) values ('u-c14-r2c', 'C14 R2C')");
+    psql(DB, ["-f", M("M14-bakim-yazma-engeli")]); psql(DB, ["-f", M("M14-bakim-yazma-engeli")]);
+    const hakE = await hak();   // engel anı: kapsamdaki DELETE / tanımlar UPDATE / altı işlev YOK, kapsam dışı haklar (ör. cariler UPDATE) durur
+    const kapsam = /(urunler|cariler|siparisler|uretim):DELETE|tanimlar:UPDATE|(lst|stk|car|kas)_yaz|fis_iptal|uretim_sil/;
+    { const r1 = await lstSil("stoksil", "koliler", "kk-c14-r2c"); const i = await lstIptal("koliler", "kk-c14-r2c");
+      const r2 = await istek("stoksil", "urunler?id=eq.u-c14-r2c", null, "DELETE"); const u = (await tek("select count(*)::int n from urunler where id = 'u-c14-r2c'"))[0].n;
+      const r3 = await istek("tanimsil", "tanimlar?id=eq.tekil", { veri: {} }, "PATCH", { Prefer: "return=minimal" });
+      const r4 = await istek("tumsil", "rpc/stk_yaz", { p: { iptal: ["sh-yok"] } });
+      olc("R2c M14'süz + BAKIM ENGELİ (iki kez kuruldu): doğrudan API — koli iptali, ürün DELETE, tanım PATCH, stk_yaz",
+        "hepsi 42501; koli iptal değil, ürün duruyor (sürüm başlığından bağımsız — yetki veritabanında)",
+        [r1, r2, r3, r4].every((x) => x.durum === 403 || /42501/.test(String(x.kod))) && !i && u === 1,
+        `lst_yaz ${r1.durum} ${r1.kod || ""} · iptal ${i} · DELETE ${r2.durum} ${r2.kod || ""} · ürün ${u} · tanım PATCH ${r3.durum} ${r3.kod || ""} · stk_yaz ${r4.durum} ${r4.kod || ""}`); }
+    { let hata = null; try { psql(DB, ["-f", M("M14-bakim-yazma-engeli-kaldir")]); } catch (e) { hata = String(e.stderr || e.message); }
+      const h = await hak();
+      olc("R2d engeli M14 yokken kaldırma denemesi", "DURUR (55000); haklar engel anındakiyle aynı (kapsamdaki hiçbir hak geri gelmedi)",
+        !!hata && /KALDIRILMADI/.test(hata) && h === hakE && !kapsam.test(String(h || "")),
+        `${hata ? kisa(hata.split("ERROR:")[1] || hata).slice(0, 90) : "DURMADI"} · haklar ${h} · engel öncesi ${hak0}`); }
     { const r1 = await copYaz("stoksil", [copNesne("cop-c14-r", "urun", "R", { id: "u-c14-2" })]);
       const r2 = await istek("stoksil", "cop", [{ id: "cop-c14-r", tur: "urun", baslik: "R", veri: {}, silen: null }], "POST", { Prefer: "resolution=merge-duplicates,return=minimal" });
       const r3 = await istek("yon", `cop?id=eq.${kI.id}`, null, "DELETE");
@@ -685,6 +713,11 @@ async function envanter() {
     psql(DB, ["-f", M("M14-cop-yazma")]); psql(DB, ["-f", M("M14-cop-yazma")]);
     const env2 = await envanter();
     olc("R4 yeniden kurma (iki kez)", "envanter ilk kurulumla aynı", JSON.stringify(env2) === JSON.stringify(env0), JSON.stringify(env2) === JSON.stringify(env0) ? "aynı" : "FARKLI");
+    psql(DB, ["-f", M("M14-bakim-yazma-engeli-kaldir")]);
+    { const h = await hak(); const tb = (await tek("select to_regclass('public.m14_bakim_engeli') r"))[0].r;
+      const r = await lstSil("stoksil", "koliler", "kk-c14-r2c"); const i = await lstIptal("koliler", "kk-c14-r2c");
+      olc("R5 M14 yeniden kurulduktan sonra engel kaldırıldı", "haklar engel öncesiyle aynı; kayıt tablosu yok; yetkili (stok silme) koli iptali 200 + M14 kapısı",
+        h === hak0 && tb === null && r.durum === 200 && i, `haklar ${h === hak0 ? "aynı" : `FARKLI ${h} / ${hak0}`} · tablo ${tb} · lst_yaz ${r.durum} ${r.kod || ""} · iptal ${i}`); }
   }
   yaz(`# SONUÇ: ${uygun} UYGUN · ${fark} FARKLI`);
   fs.writeFileSync(CIKTI, satirlar.join("\n") + "\n");

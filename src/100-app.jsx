@@ -1067,7 +1067,8 @@ function AtolyeUygulamasi() {
           gunlukYaz(`Tanımlar sunucuyla uzlaştırıldı (bekleyen kayıt yeniden gönderilirken): ${taze.ozet.metin}`, "tanimlar",
             { tetikleyen: "bekleyen kayıt yeniden gönderme", ozet: taze.ozet.metin });
         }
-        await tekilYaz("tanimlar:data", "tanimlar", taze.tanimlar, { tetikleyen: "bekleyen kayıt yeniden gönderme" });
+        // 969: elle "Yeniden dene" (sessiz değil) incelemedeki tanım çıkarmasının onayıdır (030 çöp kapısı) — dakikalık deneme değildir.
+        await tekilYaz("tanimlar:data", "tanimlar", taze.tanimlar, { tetikleyen: "bekleyen kayıt yeniden gönderme", elleYenidenDeneme: !sessiz });
       }, "bekleyen"));
     }
     if (d["muhasebe:data"]) isler.push(tekilYaz("muhasebe:data", "muhasebe", muhasebe));

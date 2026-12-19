@@ -1,0 +1,24 @@
+M14 YOK / BELİRSİZ
+T1 — ilk yükleme (taban yok), çöp işlevi yoklaması ağda düşer
+  ✗ çıkaran PATCH yok; sunucuda r2 duruyor; inceleme CP-BILINMIYOR-KAYNAK (kendiliğinden gönderilmez)
+    beklenen: [0,["r1","r2"],true,true,"CP-BILINMIYOR-KAYNAK"] · çıkan: [0,["r1","r2"],true,false,null]
+  ✓ yoklama yapıldı: yalnız BOŞ cop_yaz (ağ hatasında olağan yeniden deneme kuralıyla birkaç kez)
+T2 — ilk yükleme, M14 yok (yoklama 404)
+  ✓ çıkaran PATCH yok; r2 duruyor; kalıcı ret CP-YOK-KAYNAK (inceleme)
+T3 — yenileme: bellekte taban yok, cihazda saklı bekleyen taban var
+  ✗ çıkaran PATCH yok; yoklama YENİDEN yapıldı (969 önbelleksiz); kalıcı ret CP-YOK-KAYNAK
+    beklenen: [0,1,true,"CP-YOK-KAYNAK"] · çıkan: [0,0,true,"CP-YOK-KAYNAK"]
+T4 — çıkarmasız değişiklik M14 yokken gider
+  ✓ PATCH gitti; r3 eklendi; r1 r2 duruyor; defter boş
+M14 VAR
+T6 — M14 var, yoklama ağda düşer: çıkarma gitmez, incelemeye düşer
+  ✗ ağ hatası: çıkaran PATCH yok; inceleme CP-BILINMIYOR-KAYNAK (969 — kendiliğinden gönderilmez)
+    beklenen: [0,true,true,"CP-BILINMIYOR-KAYNAK"] · çıkan: [0,true,false,null]
+T7 — bağlantı geldi (M14 var), kullanıcı BAŞKA bir tanım değişikliği yapar (r3 ekler); incelemedeki çıkarma ne olur?
+  ✗ çıkaran PATCH YOK (yoklama bile yok); sunucu r1 r2; hâlâ inceleme CP-BILINMIYOR-KAYNAK
+    beklenen: [0,0,["r1","r2"],true,"CP-BILINMIYOR-KAYNAK"] · çıkan: [1,1,["r1","r3"],false,null]
+T5 — kullanıcı şeritte «Yeniden dene» (elle onay) → çıkarma gider
+  ✗ yoklama 200 → PATCH gitti; r2 çıktı; defter boş
+    beklenen: [1,1,["r1"],null] · çıkan: [0,1,["r1","r3"],null]
+
+SONUÇ: HATA VAR

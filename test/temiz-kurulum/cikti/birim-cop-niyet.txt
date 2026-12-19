@@ -1,9 +1,9 @@
 U1 — niyet önce: çöp yazması silmeden sonra başlasa da silme bekler; aynı işlemde yayın
-  ✓ istek sırası: cop_yaz → DELETE urunler → cop_yaz (tazeleme); POST cop YOK
+  ✓ istek sırası: cop_yaz → yoklama (969: boş cop_yaz, her silmede) → DELETE urunler → cop_yaz (tazeleme); POST cop YOK
   ✓ silme + çöp sonucu başarı; sunucuda çöp kaydı c1 (silme işleminde yayınlandı)
   ✓ çöp bekleyen kayıt defteri kapandı
 U2 — silme önce, çöp sonra
-  ✓ cop_yaz yayinlandi; tek istek; defter boş
+  ✓ cop_yaz yayinlandi; tek çöp isteği; defter boş (969: silmeden önce yoklama)
 U3 — yetkisiz kayıt (CP001) + aynı yazmadaki öteki kayıt
   ✓ sonuç başarı DEĞİL (kalıcı ret); c3 incelemede; c4 yayınlandı, c3 yok
   ✓ sonraki çöp yazması c3'ü yeniden GÖNDERMEZ
@@ -13,7 +13,7 @@ U4 — yanıt kaybı: sunucu işledi, yanıt koptu
   ✓ yeniden gönderim aynı kimlik + aynı içerik → zaten; tek çöp kaydı; defterden çıktı
 U5 — kaynak silme reddedildi
   ✓ silme reddi: ürün duruyor, çöp YAYINLANMADI, çöp kaydı defterde (gönderilmedi sayılır)
-  ✓ çöp niyeti (c7; bekleyen c5 de aynı pakette) silmeden önce gitti
+  ✓ çöp niyeti (c7; bekleyen c5 de aynı pakette) silmeden önce gitti (969: ardından yoklama, sonra DELETE)
 U6 — güncellenen çöp kaydı gönderilmez
   ✓ c2 için istek yok
 U8 — çöpten silme dar işlevle
@@ -28,6 +28,8 @@ U10 — bekleyen çöp kaydı yerelden çıkarılınca niyet iptal
 U11 — kaynak silmesi reddedilen çöp kaydı tamamlanmış görünmez
   ✓ c7 (ürün silmesi reddedildi): silme-reddedildi
   ✓ c6 (tamamlanmış silme): durum yok
+U14 — (969) M14 OTURUM ORTASINDA geri alındı: önceki «var» bilgisiyle kaynak silmesi gitmez
+  ✓ yoklama 404 → DELETE GİTMEZ; kalıcı ret CP-YOK-KAYNAK; ürün sunucuda ve incelemede (968: önbellekteki «var» ile DELETE giderdi)
 U7 — M14 kurulu değil: eski yola DÖNMEZ, durur (967)
   ✓ cop_yaz 404 → POST cop GİTMEZ; kalıcı ret (başarı yok); c7 incelemede; durum reddedildi
   ✓ oturumun sonraki çöp yazması: hiç istek yok (işlev yok bilgisi), yine kalıcı ret
@@ -35,10 +37,12 @@ U7 — M14 kurulu değil: eski yola DÖNMEZ, durur (967)
   ✓ oturumun sonraki silmesi: hiç istek yok, kalıcı ret
 U12 — M14 yok: kaynak silme de GİTMEZ (968)
   ✓ ürün silmesi: DELETE urunler GİTMEZ; başarı yok; u7 sunucuda; u7 incelemede (Silme gönderilmedi)
-  ✓ koli iptali: lst_yaz GİTMEZ; kalıcı ret CP-YOK-KAYNAK
-  ✓ üretim silme: uretim_sil GİTMEZ; kalıcı ret CP-YOK-KAYNAK
+  ✓ koli iptali: lst_yaz GİTMEZ (yalnız yoklama); kalıcı ret CP-YOK-KAYNAK
+  ✓ üretim silme: uretim_sil GİTMEZ (yalnız yoklama); kalıcı ret CP-YOK-KAYNAK
+Sürüm çakışması: urunler [ 'u3' ] []
 U13 — oturumda çöp yazması yokken ilk iş silme (M14 yok): yoklama, silme gitmez (968)
-  ✓ yoklama ağda düştü: DELETE GİTMEZ; başarı yok; ürün sunucuda; kalıcı ret DEĞİL (ürün incelemede değil)
+  ✓ yoklama ağda düştü: DELETE GİTMEZ; başarı yok; ürün sunucuda; ürün İNCELEMEDE (CP-BILINMIYOR-KAYNAK — 969)
+  ✓ U13b sonraki yazma: DELETE urunler YOK; u2 sunucuda ve hâlâ incelemede
   ✓ yoklama: boş cop_yaz 404 → DELETE GİTMEZ; kalıcı ret; ürün sunucuda ve incelemede
 
 SONUÇ: hepsi geçti
