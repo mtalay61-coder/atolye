@@ -30,6 +30,7 @@ const FIRMAYA_OZEL_ANAHTARLAR = [
   // firmayla birlikte saklanmazsa öteki firmanın açılışı bunları kendi tablolarına uygulardı.
   "bekleyen:ucusta", "bekleyen:yazim", "bekleyen:anaSatirOnarim",
   "bekleyen:rezTuketim",   // v1.744.229 (025, Z3): teslimin rezervasyon tüketimi defteri — aynı kapsam
+  "bekleyen:taban",   // 1.744.963 (025): bekleyen kaydın değişmeden önceki sunucu hâli — kayıt defteriyle aynı kapsam
 ];
 
 // Kod: küçük harf, Türkçe harfler sadeleşir, yalnız [a-z0-9-]. "Öz Deri" → "ozderi" (kullanıcı nasıl yazarsa yazsın

@@ -395,21 +395,183 @@ function bekleyenDemetiDoluMu() {
 function _incelemeHaberVer() {
   try { if (window.__incelemeDegisti && typeof incelemeOku === "function") window.__incelemeDegisti(incelemeOku()); } catch (e) { /* */ }
 }
+// ═════════════ PARK FARKI — TABLO KOPYASI YERİNE ALAN FARKI (1.744.963; YALNIZ YEREL) ═════════════
+// Kullanıcı (19 Aralık): "Park B'yi yalnız yerelde uygula … Kullanıcının gönderilmemiş değişiklikleri kaybolmasın; sahiplik, proje ayrımı,
+// aynı istekle yeniden gönderme ve sürüm denetimi korunsun. Alan farkını, değiştirilmeden önceki güvenilir sunucu kopyasına göre hesapla.
+// Bu kopya yoksa tahminle alan çıkarma; kaydı koruyup incelemeye al. … Eski park kayıtlarına dokunma."
+// ÖLÇÜLEN SORUN (k1-ekran B4-park, 961): park içerik kopyası tablonun TAMAMIYDI — önceki kullanıcının reddedilen tek cari değişikliği için
+// cihaz deposunda bütün cariler, kişisel alanlarıyla kalıyordu (ekranda gösterilmez; cihaz deposunda okunur).
+// NEDEN YETERLİ: geri konunca 090 "yerel kazanır" yolu (025 `yereliBulutlaBirlestir`) ayrıntılı defterde YALNIZ defterdeki kayıtları
+// yerelden alır, gerisini buluttan. Yani tablo kopyasının o kayıtlar dışındaki satırları hiç kullanılmıyordu. Aynı koşul sağlanmıyorsa
+// (defter ayrıntısız / ebeveynsiz alt kayıt — eski sürüm defteri) bu içerik ESKİ BİÇİMDE (tam kopya) park edilir; davranış aynı kalır.
+// BİÇİM (içerik anahtarının park kopyası): { __parkFark: 1, tablo, kayitlar: { id: girdi } }; girdi:
+//   { t: "fark", b, alanlar, silinen, onceki } — güvenilir taban var (025 `bekleyenTabanKaydet`): yalnız değişen alanlar, kayıttan
+//      kaldırılanlar ve ÇAKIŞMA BİLGİSİ olarak o alanların taban değerleri; `b` tabanın sürümü (= yazım kaydındaki beklenen sürüm).
+//   { t: "yeni", satir } — yeni kayıt: tam satır (kullanıcının kendi girdisi; sunucuda karşılığı yok).
+//   { t: "tam", satir } — taban YOK (tahmin yapılmaz): tam satır korunur, geri konunca İNCELEME (otomatik gönderilmez).
+//   { t: "sil" } — silme: içerik gerekmez (defterdeki "sil" + 090 taban kuralı gönderir).
+//   { t: "yok" } — defterde var, yerel kopyada satır yok (saklanacak içerik yok; işaret olarak kalır).
+// Park kaydı { surum: 3, …, fark: [bu biçimdeki içerik anahtarları] }; fark yoksa kayıt eskisi gibi surum 2.
+// GERİ KOYMA (sahibinin oturumunda; `_parkiGeriKoy`, `_parkiBirlestirerekGeriKoy`): fark içerikleri canlı tabloya YAZILMAZ (sunucu satırı o
+// anda yok — açılışta bulut okumasından ÖNCE çalışır); `bekleyen:parkFark` deposunda bekler. Bulut okunduktan sonra 090 `parkFarkiUygula`
+// her fark girdisini GÜNCEL sunucu satırına uygular ve canlı kopyaya yazar; ardından olağan gönderim yazım kaydındaki BEKLENEN SÜRÜM ve AYNI
+// YAZIM KİMLİĞİYLE gider (944 / 040): sunucu arada değişmemişse yazma tutar; kendi yanıtı kaybolmuş yazmamızsa kimlikten tanınır; başkası
+// değiştirdiyse gerçek çakışma → inceleme. Yeni bir çakışma kuralı YOK.
+// PROJE AYRIMI: `window.storage` firmaya özel depodur; `bekleyen:taban` 032 firma saklama kutusunda.
+// ESKİ PARKLAR (surum 2, tam kopya): dokunulmaz, dönüştürülmez; sahibi dönünce bugünkü gibi geri konur.
+const PARK_FARK_ICERIK = "bekleyen:parkFark";
+function _icerikTablosu(a) { return Object.keys(BEKLEYEN_TABLO_ANAHTARI).find((t) => BEKLEYEN_TABLO_ANAHTARI[t] === a) || null; }
+function _parkFarkTablosuMu(t) { return !!t && typeof TABLO_SEMA === "object" && !!TABLO_SEMA[t]; }
+// Saf: tablo kopyası + defter + taban → fark girdileri, ya da null (ayrıntısız defter → eski biçim). 025 `yereliBulutlaBirlestir`'in
+// "ayrıntılı defter" koşuluyla AYNI koşul.
+function parkFarkiKur(tablo, defterTablo, liste, tabanTablo) {
+  const t = defterTablo || {};
+  const ana = t.ana || {};
+  const yazilan = Object.keys(ana).filter((id) => ana[id] === "yaz");
+  const silinen = Object.keys(ana).filter((id) => ana[id] === "sil");
+  const cocukGirdiler = Object.values(t.cocuk || {}).flatMap((kayitlar) => Object.values(kayitlar || {}));
+  const cocukYazVar = cocukGirdiler.length > 0;
+  const ebeveynsiz = cocukGirdiler.some((v) => v && v.p == null);
+  if ((yazilan.length === 0 && silinen.length === 0 && !cocukYazVar) || ebeveynsiz || !Array.isArray(liste)) return null;
+  const idler = new Set([...Object.keys(ana), ...cocukGirdiler.map((v) => v && v.p).filter((p) => p != null).map(String)]);
+  const harita = new Map(liste.filter((k) => k && k.id !== undefined).map((k) => [String(k.id), k]));
+  const taban = tabanTablo || {};
+  const kayitlar = {};
+  idler.forEach((id) => {
+    if (ana[id] === "sil") { kayitlar[id] = { t: "sil" }; return; }
+    const satir = harita.get(id);
+    if (!satir) { kayitlar[id] = { t: "yok" }; return; }
+    const e = taban[id];
+    if (e && e.yeni) { kayitlar[id] = { t: "yeni", satir }; return; }
+    if (e && e.s && Number.isFinite(Number(e.b))) {
+      const f = kayitAlanFarki(e.s, satir);
+      // Ürün görselleri yerel kopyada BOŞALTILMIŞ tutulur (062 `gorselleriAyir`, ayrı depo); taban ise sunucu satırını görselleriyle taşır.
+      // Görsel alanları farka girerse geri koymada sunucu görseli "" ile ezilirdi: ne değer, ne silinen, ne önceki olarak taşınır.
+      // Görsel değişikliği ayrı görsel deposunda kalır (bu turda park farkının kapsamı dışında — belge 249 §B sınırlar).
+      if (tablo === "urunler") {
+        ["kapakResmi", "renkResimleri"].forEach((a) => { delete f.alanlar[a]; delete f.onceki[a]; });
+        f.silinen = f.silinen.filter((a) => a !== "kapakResmi" && a !== "renkResimleri");
+      }
+      kayitlar[id] = { t: "fark", b: Number(e.b), alanlar: f.alanlar, silinen: f.silinen, onceki: f.onceki };
+      return;
+    }
+    kayitlar[id] = { t: "tam", satir };
+  });
+  return kayitlar;
+}
+// Geri konan fark içeriğini (ya da daha önce park edilmiş `bekleyen:parkFark` kopyasını) bekleyen fark deposuna ekler. Var olan girdi
+// korunur (yalnız "yok" işareti gerçek girdiyle değişir) — hiçbir girdi üzerine yazılarak kaybolmaz.
+async function _parkFarkiBekleyeneEkle(deger) {
+  let gelen = null;
+  try { gelen = JSON.parse(deger); } catch (e) { gelen = null; }
+  if (!gelen || typeof gelen !== "object") throw new Error("Park farkı okunamadı");
+  const tablolar = gelen.__parkFark ? { [gelen.tablo]: gelen.kayitlar || {} } : gelen;
+  let mevcut = {};
+  try { const r = await window.storage.get(PARK_FARK_ICERIK, true); mevcut = r && r.value ? JSON.parse(r.value) || {} : {}; } catch (e) { mevcut = {}; }
+  Object.entries(tablolar).forEach(([tablo, kayitlar]) => {
+    const m = mevcut[tablo] || {};
+    Object.entries(kayitlar || {}).forEach(([id, g]) => { if (!(id in m) || (m[id] && m[id].t === "yok")) m[id] = g; });
+    mevcut[tablo] = m;
+  });
+  await window.storage.set(PARK_FARK_ICERIK, JSON.stringify(mevcut));
+}
+async function parkFarkiVarMi(tablo) {
+  try { const r = await window.storage.get(PARK_FARK_ICERIK, true); const d = r && r.value ? JSON.parse(r.value) : null; return !!(d && d[tablo] && Object.keys(d[tablo]).length); } catch (e) { return false; }
+}
+// AÇILIŞTA, BULUT OKUNDUKTAN SONRA (090 `yerelKazansin`). `yerel` = canlı yerel kopya (yoksa null), `bulut` = bulutun gerçek hâli.
+// Döner { liste, uygulandi }. Sıra (Jut): yeni liste canlı kopyaya YAZILIR → taban defteri kurulur → bekleyen fark girdisi silinir.
+// Yazma hata verirse girdi silinmez (sonraki açılışta yeniden denenir).
+async function parkFarkiUygula(anahtar, tablo, yerel, bulut) {
+  let H = null;
+  try { const r = await window.storage.get(PARK_FARK_ICERIK, true); H = r && r.value ? JSON.parse(r.value) : null; } catch (e) { H = null; }
+  const g = H && H[tablo];
+  if (!g || !Object.keys(g).length) return { liste: yerel, uygulandi: 0 };
+  const bulutHarita = new Map((bulut || []).filter((k) => k && k.id !== undefined).map((k) => [String(k.id), k]));
+  const liste = (Array.isArray(yerel) ? yerel : (bulut || [])).slice();
+  const yerine = (row) => {
+    const i = liste.findIndex((k) => k && String(k.id) === String(row.id));
+    if (i >= 0) liste[i] = row; else liste.push(row);
+  };
+  const tabanD = bekleyenTabanOku();
+  const tt = tabanD[tablo] || {};
+  const bs = typeof _bulutSurumleri === "object" ? _bulutSurumleri[tablo] : null;
+  const inceleme = [];
+  let n = 0;
+  Object.entries(g).forEach(([id, e]) => {
+    if (!e) return;
+    if (e.t === "yeni") { yerine(e.satir); tt[id] = { yeni: 1 }; n++; return; }
+    if (e.t === "fark") {
+      const r = bulutHarita.get(id);
+      if (!r) {
+        inceleme.push([id, { kod: "PARK_SATIR_YOK", sebep: "Bu cihazda korunan değişikliğin sunucu kaydı okunamadı (silinmiş ya da yetki dışı) — değişiklik incelemede korunuyor, gönderilmedi.",
+          anahtar, kayit: { id, parkFark: { alanlar: e.alanlar, silinen: e.silinen, onceki: e.onceki, b: e.b } } }]);
+        return;
+      }
+      yerine(kayitAlanFarkiniUygula(r, e));
+      // Taban yalnız sunucu hâlâ farkın dayandığı sürümdeyse geçerli (sonraki düzenlemeler aynı tabana göre birikir).
+      const su = bs && bs.has(r.id) ? Number(bs.get(r.id)) : null;
+      tt[id] = su != null && su === Number(e.b) ? { b: Number(e.b), s: r } : { bilinmiyor: 1 };
+      n++;
+      return;
+    }
+    if (e.t === "tam") {
+      yerine(e.satir);
+      tt[id] = { bilinmiyor: 1 };
+      inceleme.push([id, { kod: "PARK_TABAN_YOK", sebep: "Bu değişikliğin değiştirilmeden önceki sunucu hâli bilinmiyordu; alan tahmin edilmedi. Kayıt bu cihazda korunuyor, kendiliğinden gönderilmez — sunucu hâliyle karşılaştırıp yeniden deneyin ya da bırakın.",
+        anahtar, kayit: e.satir }]);
+      n++;
+    }
+    // "sil" / "yok": içerik yok — defter yürütür.
+  });
+  let yazilacak = liste;
+  if (tablo === "urunler" && typeof gorselleriAyir === "function") yazilacak = gorselleriAyir(liste).stok;   // yerel stok kopyası görselsiz (062)
+  await window.storage.set(anahtar, JSON.stringify(yazilacak));
+  inceleme.forEach(([id, bilgi]) => incelemeEkle(tablo, id, bilgi));
+  tabanD[tablo] = tt;
+  bekleyenTabanYaz(tabanD);
+  bekleyenTabanBuda();
+  delete H[tablo];
+  if (Object.keys(H).length) await window.storage.set(PARK_FARK_ICERIK, JSON.stringify(H));
+  else await window.storage.delete(PARK_FARK_ICERIK);
+  if (inceleme.length) _incelemeHaberVer();
+  return { liste, uygulandi: n, inceleme: inceleme.length };
+}
+
 async function _demetiParkEt(firma, sahip) {
   const goruntu = {}; BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { goruntu[a] = _lsOku(a); });
   const damga = `${Date.now()}`;
-  const icerik = bekleyenDemetIcerikAnahtarlari(goruntu);
+  // Geri konup henüz sunucu satırına uygulanmamış park farkları (1.744.963, `bekleyen:parkFark`) da demetin içeriğidir: yeniden park
+  // edilirse onlar da taşınır (yalnız varsa kopyalanır; geri koymada mevcut girdilerle birleşir, üzerine yazılmaz).
+  const icerik = [...bekleyenDemetIcerikAnahtarlari(goruntu), PARK_FARK_ICERIK];
   const kopyalanan = [];
+  const farkli = [];
+  let defterJs = {};
+  try { defterJs = JSON.parse(goruntu["bekleyen:kayitlar"] || "{}") || {}; } catch (e) { defterJs = {}; }
+  const taban = bekleyenTabanOku();
   for (const a of icerik) {
     let deger = null;
     try { const r = await window.storage.get(a, true); deger = r ? r.value : null; } catch (e) { deger = null; }
-    if (deger != null) { await window.storage.set(_parkIcerikAnahtari(a, sahip, damga), deger); kopyalanan.push(a); }
+    if (deger == null) continue;
+    // FARK BİÇİMİ (1.744.963, yukarıda): defter ayrıntılıysa tablonun tamamı yerine yalnız defterdeki kayıtların farkı. Tanımlar canlıda kalır.
+    const tablo = a === "tanimlar:data" ? null : _icerikTablosu(a);
+    let yazilacak = deger;
+    if (_parkFarkTablosuMu(tablo)) {
+      let liste = null;
+      try { liste = JSON.parse(deger); } catch (e) { liste = null; }
+      const kayitlar = parkFarkiKur(tablo, defterJs[tablo], liste, taban[tablo]);
+      if (kayitlar) { yazilacak = JSON.stringify({ __parkFark: 1, tablo, kayitlar }); farkli.push(a); }
+    }
+    await window.storage.set(_parkIcerikAnahtari(a, sahip, damga), yazilacak);
+    kopyalanan.push(a);
   }
   const defter = {};
   BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { if (goruntu[a] != null) defter[a] = goruntu[a]; });
   window.localStorage.setItem(`${_demetParkOnEki(firma, sahip)}${damga}`,
-    JSON.stringify({ surum: 2, zaman: new Date().toISOString(), defter, icerik: kopyalanan }));
+    JSON.stringify(farkli.length ? { surum: 3, zaman: new Date().toISOString(), defter, icerik: kopyalanan, fark: farkli }
+      : { surum: 2, zaman: new Date().toISOString(), defter, icerik: kopyalanan }));
   BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { try { window.localStorage.removeItem(a); } catch (e) { /* */ } });
+  // Sunucu tabanı park EDİLMEZ (025): farkın ihtiyacı olan önceki değerler parkta; tam sunucu satırları başka kullanıcının oturumunda kalmasın.
+  try { window.localStorage.removeItem(BEKLEYEN_TABAN_ANAHTAR); } catch (e) { /* */ }
   // Canlı içerik (Tanımlar hariç — yukarıdaki not): yalnız parka KOPYALANMIŞ olanlar kaldırılır; kopyalanamayan (okunamayan) dokunulmaz.
   for (const a of kopyalanan) {
     if (a === "tanimlar:data") continue;
@@ -435,13 +597,19 @@ function parkSurumleriniUygula() {
   } catch (e) { /* yazım defteri okunamazsa sürüm haritası olduğu gibi kalır — hata yukarı çıkmaz, geri koyma geçerli */ }
   return n;
 }
+// Park içeriğini geri yazar: fark biçimi (ve park edilmiş bekleyen fark deposu) bekleyen fark deposuna EKLENİR (090 bulut okumasından sonra
+// uygular); eski biçim içerik canlı anahtara aynen (bugünkü davranış).
+async function _parkIceriginiGeriYaz(p, a, deger) {
+  if (a === PARK_FARK_ICERIK || (Array.isArray(p.fark) && p.fark.includes(a))) await _parkFarkiBekleyeneEkle(deger);
+  else await window.storage.set(a, deger);
+}
 async function _parkiGeriKoy(pa, sahip) {
   const damga = pa.slice(pa.lastIndexOf("#") + 1);
   const p = JSON.parse(window.localStorage.getItem(pa) || "null");
   if (!p || typeof p !== "object") return false;
   for (const a of (p.icerik || [])) {
     const r = await window.storage.get(_parkIcerikAnahtari(a, sahip, damga), true);
-    if (r && r.value != null) await window.storage.set(a, r.value);
+    if (r && r.value != null) await _parkIceriginiGeriYaz(p, a, r.value);
   }
   Object.entries(p.defter || {}).forEach(([a, v]) => { if (BEKLEYEN_DEMET_ANAHTARLARI.includes(a) && v != null) window.localStorage.setItem(a, v); });
   window.localStorage.removeItem(pa);
@@ -501,7 +669,7 @@ async function _parkiBirlestirerekGeriKoy(pa, sahip) {
   for (const a of (p.icerik || [])) {
     if (a === "tanimlar:data") continue;
     const r = await window.storage.get(_parkIcerikAnahtari(a, sahip, damga), true);
-    if (r && r.value != null) await window.storage.set(a, r.value);
+    if (r && r.value != null) await _parkIceriginiGeriYaz(p, a, r.value);
   }
   Object.entries(b.defter).forEach(([a, v]) => { if (v != null) window.localStorage.setItem(a, v); });
   window.localStorage.removeItem(pa);
@@ -527,6 +695,8 @@ async function bekleyenSahiplikUygula(simdiki, secenek) {
   _bekleyenSahiplikBasladi = true;
   if (simdiki.firma === "demo") { _bekleyenSahipOnayi = { firma: simdiki.firma, kullanici: simdiki.kullanici }; return rapor; }
   const eski = bekleyenSahipOku();
+  // Taban defteri yalnız defterdeki bekleyen kayıtlar için durur (025) — boş demette eskisinden kalan sunucu satırı bırakılmaz.
+  try { bekleyenTabanBuda(); } catch (e) { /* */ }
   const goruntu = {}; BEKLEYEN_DEMET_ANAHTARLARI.forEach((a) => { goruntu[a] = _lsOku(a); });
   const dolu = bekleyenDemetDoluAnahtarlar(goruntu);
   const karar = bekleyenSahiplikKarari(eski, simdiki, dolu.length > 0);

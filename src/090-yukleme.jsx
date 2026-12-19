@@ -147,12 +147,22 @@ useEffect(() => {
           const ALAN_TABLO = { stok: "urunler", siparisler: "siparisler", uretim: "uretim", cariler: "cariler",
             cop: "cop", onaylar: "onaylar", stokRezervasyonlari: "stok_rezervasyonlari" };
           const yerelKazansin = async (anahtar, alan) => {
-            if (!bekleyenler[anahtar]) return;
+            // PARK FARKI (1.744.963, 049): sahibine geri konan park bu tabloda alan farkı bırakmışsa tablo bekleyen yoldan geçer (fark yalnız
+            // güncel sunucu satırına uygulanabilir — burası bulut okunduktan sonraki ilk yer).
+            const parkFarkiVar = typeof parkFarkiVarMi === "function" && ALAN_TABLO[alan] ? await parkFarkiVarMi(ALAN_TABLO[alan]) : false;
+            if (!bekleyenler[anahtar] && !parkFarkiVar) return;
             bulutKopya[alan] = bulut[alan] || [];
             try {
               const okuma = await guvenliOku(anahtar, null);
-              if (okuma.deger) {
-                let yerelDeger = JSON.parse(okuma.deger);
+              let hamYerel = okuma.deger ? JSON.parse(okuma.deger) : null;
+              // Fark → güncel sunucu satırı + değişen alanlar; canlı kopyaya yazılır, sonra bekleyen fark silinir (Jut sırası). Taban yoksa
+              // tam satır + inceleme. Gönderim yazım kaydındaki beklenen sürüm + aynı yazım kimliğiyle (040) — sunucu arada değiştiyse çakışma.
+              if (parkFarkiVar) {
+                const pf = await parkFarkiUygula(anahtar, ALAN_TABLO[alan], hamYerel, bulutKopya[alan]);
+                if (pf.uygulandi || pf.inceleme) { hamYerel = pf.liste; console.warn(`Park farkı uygulandı: ${anahtar} (${pf.uygulandi} kayıt, ${pf.inceleme} inceleme)`); }
+              }
+              if (hamYerel) {
+                let yerelDeger = hamYerel;
                 // Mali gizlilik yolu görüldüyse yerel ürün / çöp kopyası ŞİMDİKİ görmeye göre maskelenir (049 `yerelUrunMaskele`): gizlenen alan
                 // kayıtta yoktur ve `gizliAlanlar`dadır → yazma katmanı göndermez, sunucu eski değeri korur (M7-0b1 tetikleyicisi).
                 if (maliYerelGor != null && Array.isArray(yerelDeger)) {

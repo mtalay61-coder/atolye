@@ -249,6 +249,7 @@ function bekleyenKayitlariOku() {
 }
 function bekleyenKayitlariYaz(d) {
   try { window.localStorage.setItem(BEKLEYEN_KAYIT_ANAHTAR, JSON.stringify(d)); } catch (e) { /* depo yoksa defter yok */ }
+  bekleyenTabanBuda(d);   // 1.744.963: taban defteri yalnız defterde "yaz" olan kayıtlar için durur (aşağıda)
 }
 // Düşen bir yazmanın farklarını deftere işler (öncekilerle birleşir; son durum kazanır).
 function bekleyenKayitEkle(tablo, fark, cocukFarklari) {
@@ -298,9 +299,108 @@ function ucustaIsaretle(tablo, var_) {
 }
 function bekleyenKayitTemizle(tablo) {
   const d = bekleyenKayitlariOku();
-  if (!d[tablo]) return;
+  if (!d[tablo]) { bekleyenTabanBuda(d); return; }
   delete d[tablo];
   bekleyenKayitlariYaz(d);
+}
+
+// =============================================================================================
+// BEKLEYEN KAYDIN SUNUCU TABANI (1.744.963 — park küçültme B; kullanıcı, 19 Aralık: "Park B'yi yalnız yerelde uygula … Alan farkını,
+// değiştirilmeden önceki güvenilir sunucu kopyasına göre hesapla. Bu kopya yoksa tahminle alan çıkarma; kaydı koruyup incelemeye al.").
+// SORUN: kullanıcı değişince önceki kullanıcının gönderilmemiş demeti park edilir (049); içerik kopyası TABLONUN TAMAMIYDI (bütün cariler,
+// kişisel alanlarıyla). Yalnız değişen alanları saklamak için kaydın DEĞİŞTİRİLMEDEN ÖNCEKİ sunucu hâli bilinmeli; park anında bu yoktur
+// (fark belleği `_sonHal` oturumla ölür, yenilemede bekleyen kimlikler tabandan düşülür). Bu defter o hâli, yazma ağa çıkmadan (040 ön kaydı)
+// ve düştüğünde, kalıcı tutar: { tablo: { id: { b: beklenen sürüm, s: sunucu satırı } | { yeni: 1 } | { bilinmiyor: 1 } } }.
+//   · GÜVENİLİR TABAN: yazmadan önceki fark belleğinde kayıt var VE sürüm haritası (yalnız buluttan yüklenir — 045 `surumleriYukle`) o
+//     kaydı biliyor. Taban ile `b` birlikte tutulur: aynı kayıt yeniden düşerse (birden çok düzenleme) taban DEĞİŞMEZ — fark hep ilk sunucu
+//     hâline göre birikir. Sürüm başkaysa (arada başarılı yazma olmuş) taban yenilenir.
+//   · YENİ: fark belleğinde de sürüm haritasında da yok ve tablo buluttan okunmuş → yeni kayıt (tam satırı zaten kullanıcının kendi girdisi).
+//   · BİLİNMİYOR: öteki her durum (eski sürümden kalan defter, buluttan okunmamış tablo, sürüm desteği yok). Tahmin YOK: park bu kaydı tam
+//     satırıyla saklar, geri konunca inceleme ister (049).
+// Yalnız defterde "yaz" olan ana kayıtlar için durur (`bekleyenTabanBuda`); başarılı yazma tablonun girdisini siler. FİRMAYA ÖZEL (032).
+// PARK EDİLMEZ: park yalnız alan farkını ve değişen alanların önceki değerini taşır, bu defter park anında silinir (049) — yoksa başka
+// kullanıcının cihaz deposunda tam sunucu satırları kalırdı. Geri konan farkın tabanı açılışta güncel sunucu satırından yeniden kurulur.
+const BEKLEYEN_TABAN_ANAHTAR = "bekleyen:taban";
+// Kaydın sunucu tabanı olmayan / farkı anlamsız alanları: sürüm ve yazım kimliği (gönderimde 040 koyar).
+// "__yz" = YAZIM_KIMLIK_ALANI (aşağıda tanımlı; dosya sırası yüzünden yazıyla).
+const TABAN_FARK_DISI = new Set(["surum", "__yz"]);
+function bekleyenTabanOku() {
+  try {
+    const d = JSON.parse((typeof window !== "undefined" && window.localStorage && window.localStorage.getItem(BEKLEYEN_TABAN_ANAHTAR)) || "{}");
+    return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+  } catch (e) { return {}; }
+}
+function bekleyenTabanYaz(d) {
+  try {
+    const bos = !d || !Object.keys(d).length;
+    if (bos) window.localStorage.removeItem(BEKLEYEN_TABAN_ANAHTAR);
+    else window.localStorage.setItem(BEKLEYEN_TABAN_ANAHTAR, JSON.stringify(d));
+  } catch (e) { /* depo yoksa taban yok — park o kaydı tam saklar (bilinmiyor) */ }
+}
+// Defterde "yaz" olmayan girdiler atılır (başarı, çakışmada geri alınan ön kayıt, sil). `defter` verilmezse okunur.
+function bekleyenTabanBuda(defter) {
+  let t;
+  try { t = window.localStorage.getItem(BEKLEYEN_TABAN_ANAHTAR); } catch (e) { return; }
+  if (!t) return;
+  const d = bekleyenTabanOku();
+  const df = defter || bekleyenKayitlariOku();
+  let degisti = false;
+  Object.keys(d).forEach((tablo) => {
+    const ana = (df[tablo] && df[tablo].ana) || {};
+    Object.keys(d[tablo] || {}).forEach((id) => { if (ana[id] !== "yaz") { delete d[tablo][id]; degisti = true; } });
+    if (!Object.keys(d[tablo] || {}).length) { delete d[tablo]; degisti = true; }
+  });
+  if (degisti) bekleyenTabanYaz(d);
+}
+// 040 ön kaydı ve düşen yazma çağırır. `tabanHarita` = yazmadan ÖNCEKİ fark belleği (040 `bellekYedegi[tablo]`).
+function bekleyenTabanKaydet(tablo, fark, tabanHarita) {
+  if (!fark) return;
+  const kayitlar = [...(fark.eklenen || []), ...(fark.guncellenen || [])].filter((k) => k && k.id !== undefined);
+  if (!kayitlar.length) return;
+  const d = bekleyenTabanOku();
+  const t = d[tablo] || {};
+  const surumMap = _surumler[tablo] instanceof Map ? _surumler[tablo] : null;
+  kayitlar.forEach((k) => {
+    const id = String(k.id);
+    const tabanDize = tabanHarita ? tabanHarita.get(k.id) : undefined;
+    const surum = surumMap && !surumDesteklenmiyor && surumMap.has(k.id) ? Number(surumMap.get(k.id)) : null;
+    const onceki = t[id];
+    if (tabanDize !== undefined && surum != null && Number.isFinite(surum)) {
+      if (onceki && onceki.s && Number(onceki.b) === surum) return;   // birden çok düzenleme: ilk sunucu hâli korunur
+      let satir = null;
+      try { satir = JSON.parse(tabanDize); } catch (e) { satir = null; }
+      t[id] = satir && typeof satir === "object" ? { b: surum, s: satir } : { bilinmiyor: 1 };
+      return;
+    }
+    if (onceki) return;   // yenilemeden sonra kayıt tabanda yok (bekleyen) — önceki girdi geçerli
+    t[id] = (tabanDize === undefined && surumMap && !surumDesteklenmiyor && surum == null) ? { yeni: 1 } : { bilinmiyor: 1 };
+  });
+  d[tablo] = t;
+  bekleyenTabanYaz(d);
+  bekleyenTabanBuda();
+}
+// Saf: tabana göre alan farkı. Döner { alanlar: { ad: yeni değer }, silinen: [ad], onceki: { ad: taban değeri } }. Açıkça boşaltılan alan
+// (değer "" / null) `alanlar`da o değerle, kayıttan kaldırılan alan `silinen`de durur — ikisi ayrı.
+function kayitAlanFarki(taban, yerel) {
+  const alanlar = {}; const silinen = []; const onceki = {};
+  const t = taban && typeof taban === "object" ? taban : {};
+  const y = yerel && typeof yerel === "object" ? yerel : {};
+  Object.keys(y).forEach((a) => {
+    if (TABAN_FARK_DISI.has(a)) return;
+    if (!(a in t) || JSON.stringify(t[a]) !== JSON.stringify(y[a])) { alanlar[a] = y[a]; if (a in t) onceki[a] = t[a]; }
+  });
+  Object.keys(t).forEach((a) => {
+    if (TABAN_FARK_DISI.has(a) || a in y) return;
+    silinen.push(a); onceki[a] = t[a];
+  });
+  return { alanlar, silinen, onceki };
+}
+// Saf: farkı sunucu satırına uygular (kopya).
+function kayitAlanFarkiniUygula(sunucu, f) {
+  const r = { ...(sunucu || {}) };
+  (f.silinen || []).forEach((a) => { delete r[a]; });
+  Object.entries(f.alanlar || {}).forEach(([a, v]) => { r[a] = v; });
+  return r;
 }
 // Açılışta, fark tabanı kurulduktan SONRA çağrılır: defterdeki "yaz"lar tabandan düşer (gönderilsin),
 // "sil"ler tabana eklenir (silme gönderilsin). Döner: işlenen kayıt sayısı.
@@ -509,12 +609,14 @@ const _surumler = {}; // tablo -> Map(id -> surum)
 // eski yoluyla sürer; aksi hâlde şema güncellenene kadar hiçbir şey kaydedilemezdi.
 let surumDesteklenmiyor = false;
 
+const _bulutSurumleri = {}; // tablo -> Map(id -> buluttaki sürüm); bekleyen kayıtların beklenen sürümü konmadan ÖNCEKİ hâl (1.744.963, 049 park farkı)
 function surumleriYukle(tablo, satirlar) {
   const m = new Map();
   (satirlar || []).forEach((r) => {
     if (r && r.id !== undefined && r.surum !== undefined && r.surum !== null) m.set(r.id, r.surum);
   });
   _surumler[tablo] = m;
+  _bulutSurumleri[tablo] = new Map(m);
   // Bekleyen kayıtların son denemedeki sürümü geri konur (v1.744.165, aşağıda `bekleyenSurumleriUygula`; B2 + yenileme).
   bekleyenSurumleriUygula(tablo);
 }

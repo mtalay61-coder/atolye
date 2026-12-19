@@ -95,6 +95,8 @@ async function calistir(X) {
     return r;
   };
   // K1E_YALNIZ=M13: yalnız M13 ekran fazı (geliştirme sırasında hızlı koşu; kabul koşusu tam takımdır).
+  // K1E_YALNIZ=ILETI: yalnız 962 iletilerinin kısa ekran ölçümü (k1-ekran-ileti.js; 963 turunda kullanıcı: "tam regresyonu tekrar çalıştırma").
+  if (process.env.K1E_YALNIZ === "ILETI") return require("./k1-ekran-ileti.js").ileti({ ...X, KALICI, goruntu });
   if (process.env.K1E_YALNIZ === "M13") return require("./k1-ekran-m13.js").m13({ ...X, KALICI, izle, istekler, bekleyenOzet, cikisGiris, cariAc, toast, metin, goruntu, yerelDepo });
   let Y = {};
   {

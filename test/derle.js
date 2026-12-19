@@ -23,6 +23,9 @@ const DISA_AKTAR = [
   "yazimSonucIletisi", "kayitSunucuDurumu",
   // 1.744.960 devamı: kalan erken başarı iletileri (birim-erken-basari.js).
   "tekilYazimSonucu", "sonrakiSiparisNo",
+  // 1.744.963: park farkı (birim-park-fark.js).
+  "bekleyenTabanOku", "bekleyenTabanKaydet", "kayitAlanFarki", "kayitAlanFarkiniUygula", "parkFarkiKur", "parkFarkiUygula", "parkFarkiVarMi", "PARK_FARK_ICERIK",
+  "tabloBaslangicTam", "incelemeOku",
   // 1.744.961: M13 okuma yetkisi — gizli sütun / ek yük dışı, cari / sipariş işlev yolu (birim-m13-okuma.js).
   "gizliSutunlariSuz", "gizliEkVarMi", "gizliEkDuzYazma", "supabaseTumSatirlar", "MASKELI_OKUMA_TABLOLARI", "yazimSonucunuSor", "stk2SevkCarisiOku",
   "supabaseGiris", "korunanImzayaGorePaketle", "gizliBakiye", "bakiyeGizliMi", "cariTutarGizliMi", "alanGizliMi", "cariMaliAlanGizliMi", "cariTutarMetni", "tutarDurumu", "durumBirlestir", "gizliToplamEkle", "gizliToplamMetni", "hesaplanamazMetni", "kapsamTutarDurumu", "BOZUK_HUCRE", "RAPOR_GIZLI_SAYI", "raporKolonAra", "tumFisleriTopla", "bakiyeEksi", "bakiyeMetni", "bakiyeAyir", "bakiyeleriTopla", "bakiyeYonu", "cariHareketSirasi", "YAZMA_KORUNAN_ALANLAR",

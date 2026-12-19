@@ -657,6 +657,8 @@ function _yazmaOnKaydi(y) {
   const cocukVar = (cocukFarklari || []).some(({ cFark }) => cFark.eklenen.length + cFark.guncellenen.length + (cFark.silinen || []).length > 0);
   if (!anaVar && !cocukVar) return;
   bekleyenKayitEkle(tablo, fark, cocukFarklari);
+  // SUNUCU TABANI (1.744.963, 025 `bekleyenTabanKaydet`): değişmeden önceki sunucu hâli ağa çıkmadan kalıcı — park yalnız alan farkını saklar.
+  bekleyenTabanKaydet(tablo, fark, y.bellekYedegi ? y.bellekYedegi[tablo] : null);
   y.onKayitYapildi = true;
   ucustaIsaretle(tablo, true);
   if (surumDesteklenmiyor) return;
@@ -691,6 +693,7 @@ function _yazmaDustu(y, e) {
   if (typeof window !== "undefined" && Array.isArray(window.__eskiYolKaydi)) { try { eskiYolKaydinaYaz([v2KopruYuku(y)].filter(Boolean), true); } catch (e) { /* */ } }
   y.bellegiGeriAl();
   bekleyenKayitEkle(y.tablo, y.fark, y.cocukFarklari);
+  bekleyenTabanKaydet(y.tablo, y.fark, y.bellekYedegi ? y.bellekYedegi[y.tablo] : null);   // 1.744.963 (ön kayıt yapılmadan düşen yazma da)
   // Yazma SONUÇLANDI (düştü): uçuş işareti kalkar — açılışta "yerel kazanır" kararını artık tablo düzeyindeki bekleyen yazma defteri (030,
   // `tabloYaz` hata yolu) verir. O yol eksik yükleme kilidinde bilerek yazmaz (eksik hâl yerel esas sayılmasın); 090 da onu çiğnemez
   // (bağımsız inceleme 3).
