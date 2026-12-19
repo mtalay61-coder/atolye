@@ -642,7 +642,27 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
       throw e;
     }
     const kuralMesaji = (metin.match(/"message"\s*:\s*"((?:Bu işlem için yetkiniz yok|[^"]*yalnız Yönetici)[^"]*)"/) || [])[1];
-    if (kuralMesaji) throw new Error(kuralMesaji);
+    // YETKİ REDDİ KALICIDIR (1.744.960, K-1 yerel ölçümü — kullanıcı: "403/42501 ve ilgili kalıcı retler incelemeye alınsın; otomatik yeniden
+    // gönderilmesin. Kullanıcının değişikliği silinmesin, kesin sunucu kaydı gibi de sunulmasın"). Ölçüm: yalnız sipariş GÖRÜNTÜLEME yetkili
+    // kullanıcının sipariş kaydı 403 / 42501 "Bu işlem için yetkiniz yok" aldı; hata `kaliciRet` taşımadığı için defterde inceleme işaretsiz
+    // (deneme 1, kod yok) kaldı → dakikalık deneme onu yeniden gönderebilirdi; ekran da "Sipariş oluşturuldu" diyordu. Aynı yazma, yetki
+    // değişmeden, her seferinde aynı cevabı alır: KR kuralları gibi kalıcı rettir (040 / 030 hata yolu tabloyu ya da satırı incelemeye alır;
+    // kayıt defterde kalır, silinmez; sahibe park değişmez). `yetkiReddi`: kural reddinden (KRnnn) ayrı — veri kuralı değil yetki; KR'ye özel
+    // onarım silmeleri (079 rez tüketimi) bunu kapsamaz.
+    if (kuralMesaji) {
+      const e = new Error(kuralMesaji);
+      e.kaliciRet = true; e.yetkiReddi = true; e.kod = islemKodu || "42501";
+      throw e;
+    }
+    // Oturum AÇIKKEN gelen 42501 / "permission denied" da kalıcıdır (girişle düzelmez: tablo ya da işlev hakkı yok). Oturum yokken eski
+    // davranış korunur (giriş yapınca bekleyen kayıtlar gönderilir).
+    if (_oturum && /42501|permission denied/i.test(metin)) {
+      const tablo = (metin.match(/for table (\w+)/) || [])[1] || "";
+      const e = new Error(`Sunucu yazmayı reddetti — bu hesabın yetkisi yok${tablo ? ` (${tablo})` : ""}. Kayıt sunucuya KAYDEDİLMEDİ, `
+        + `incelemede bekliyor. Ham hata: ${yanit.status} ${metin.slice(0, 80)}`);
+      e.kaliciRet = true; e.yetkiReddi = true; e.kod = islemKodu || "42501";
+      throw e;
+    }
     if (/42501|permission denied/i.test(metin)) {
       const tablo = (metin.match(/for table (\w+)/) || [])[1] || "";
       throw new Error(`Buluta yazma yetkisi yok${tablo ? ` (${tablo})` : ""} — kimlik koruması açık ama giriş yapılmamış. `

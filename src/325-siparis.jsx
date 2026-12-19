@@ -922,8 +922,10 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     };
     // TEKLİF KİPİ: kayıt sarmalayıcıya (326) gider; sipariş listesine dokunulmaz.
     if (teklifKipi) { if (onTeklifKaydet) onTeklifKaydet({ ...siparis, ...guncelAlanlar, gecerlilikTarihi }, siparis.id); duzenlemedenCik(); return; }
-    onSave(siparisler.map((s) => (s.id !== siparis.id ? s : { ...s, ...guncelAlanlar })));
-    showToast(`${siparis.siparisNo} güncellendi`);
+    const yazim = onSave(siparisler.map((s) => (s.id !== siparis.id ? s : { ...s, ...guncelAlanlar })));
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960; yeni sipariş kaydıyla aynı kural).
+    Promise.resolve(yazim).then((r) => showToast(yazimSonucIletisi(r, `${siparis.siparisNo} güncellendi`, `Sipariş ${siparis.siparisNo} değişikliği`)),
+      () => showToast(`Sipariş ${siparis.siparisNo} değişikliği SUNUCUYA KAYDEDİLMEDİ`));
     duzenlemedenCik();
   }
 
@@ -1042,10 +1044,13 @@ function SiparisModule({ cop, aktifSekme, onSiparisGitGlobal, mobilBolumAyari, o
     };
     // TEKLİF KİPİ: aynı kayıt nesnesi (kalemler, not, defter, para birimi…) + geçerlilik, sarmalayıcıya (326).
     if (teklifKipi) { if (onTeklifKaydet) onTeklifKaydet({ ...siparis, gecerlilikTarihi }, null); resetForm(); setShowForm(false); return; }
-    onSave([siparis, ...siparisler]);
+    const yazim = onSave([siparis, ...siparisler]);
     resetForm();
     setShowForm(false);
-    showToast("Sipariş oluşturuldu");
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960): ölçümde sunucu 403 ile reddettiği hâlde "Sipariş oluşturuldu" yazıyordu. Sipariş yerelde
+    // korunur (Jut: bekleyen kayıt defteri) ama listede "sunucuya kaydedilmedi" işaretiyle durur (KaydedilmediIsareti, 040).
+    Promise.resolve(yazim).then((r) => showToast(yazimSonucIletisi(r, "Sipariş oluşturuldu", `Sipariş ${siparis.siparisNo}`)),
+      () => showToast(`Sipariş ${siparis.siparisNo} SUNUCUYA KAYDEDİLMEDİ`));
   }
 
   // ELLE DURUM GÜNCELLEME KALDIRILDI (7 Eylül). Durum siparişin HAREKETLERİNDEN hesaplanıyor;

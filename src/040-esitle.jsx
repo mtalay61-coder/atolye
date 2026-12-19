@@ -1003,6 +1003,45 @@ function islemDurumu(kimlikler) {
   return bekliyor ? "bekliyor" : "gonderildi";
 }
 
+// TEK KAYDIN SUNUCU DURUMU (1.744.960, K-1 yerel ölçümü — kullanıcı: "Yerel değişiklik korunuyorsa açıkça 'sunucuya kaydedilmedi' olarak ayrı
+// gösterilsin … kesin sunucu kaydı gibi de sunulmasın"). Ölçüm: yetkisiz kullanıcının reddedilen cari unvanı (KR040) ve sipariş kaydı (42501)
+// listede, yenilemeden sonra da, sunucuda kayıtlıymış gibi duruyordu. Değişiklik SİLİNMEZ (Jut kuralı: bekleyen kayıt defterinde kalır); yalnız
+// yanına açık işaret konur. Karar `islemDurumu`nun (yukarıda) aynısı: "red" (inceleme — kendiliğinden gitmeyecek) | "bekliyor" (bağlantı / geçici
+// hata — gidecek) | null (defterde yok: sunucudaki hâl).
+function kayitSunucuDurumu(tablo, id) {
+  if (id === undefined || id === null) return null;
+  const d = islemDurumu({ [tablo]: { ana: [String(id)], cocuk: {} } });
+  return d === "red" || d === "bekliyor" ? d : null;
+}
+function KaydedilmediIsareti({ tablo, id, style }) {
+  const d = kayitSunucuDurumu(tablo, id);
+  if (!d) return null;
+  const red = d === "red";
+  return (
+    <span data-kaydedilmedi={d}
+      title={red ? "Sunucu bu değişikliği reddetti. Değişiklik bu cihazda korunuyor ama sunucuya KAYDEDİLMEDİ; kendiliğinden yeniden gönderilmeyecek (Bekleyen kayıtlar › inceleme)."
+        : "Bu değişiklik henüz sunucuya gönderilemedi; bekleyen kayıtlarda, bağlantı gelince gönderilecek."}
+      style={{ display: "inline-block", padding: "1px 7px", borderRadius: 999, fontSize: 10.5, fontWeight: 800, whiteSpace: "nowrap",
+        background: red ? "#fdecea" : "#fff4e0", color: red ? "#b42318" : "#9a5b00", border: `1px solid ${red ? "#f5c2bd" : "#f3d39a"}`, ...(style || {}) }}>
+      {red ? "sunucuya kaydedilmedi — inceleme" : "sunucuya gönderilmedi — bekliyor"}
+    </span>
+  );
+}
+
+// YAZIMIN SUNUCU SONUCUNA GÖRE İLETİ (1.744.960, K-1 yerel ölçümü — kullanıcı: "sunucunun reddettiği sipariş ve fiyat grubu 'oluşturuldu' diye
+// gösterilmesin"). `r`: tabloYaz / saveX sonucu ({ ok, hata, kaliciRet, kismi, cakisma, yerel, bulut }). Başarı iletisi YALNIZ sunucu yazdıysa
+// (ya da bulut kapalıyken yerel kayıt tuttuysa: ok !== false). Saf (birim testi).
+function yazimSonucIletisi(r, basari, ne) {
+  if (!r || r.ok !== false) return basari;
+  const neden = String(r.hata || "").replace(/\s+/g, " ").slice(0, 180);
+  const ek = neden ? `: ${neden}` : "";
+  if (r.kaliciRet || r.kismi) return `${ne} SUNUCUYA KAYDEDİLMEDİ — sunucu reddetti${ek}. Değişiklik bu cihazda korunuyor ve "sunucuya kaydedilmedi — inceleme" olarak işaretli; kendiliğinden yeniden gönderilmeyecek.`;
+  if (r.cakisma) return `${ne} SUNUCUYA KAYDEDİLMEDİ — sürüm çakışması${ek}.`;
+  if (r.yerel) return `${ne} KAYDEDİLMEDİ — cihaza yazılamadı${ek}.`;
+  if (r.bulut === false) return `${ne} SUNUCUYA KAYDEDİLMEDİ${ek}.`;
+  return `${ne} sunucuya henüz gönderilemedi${ek} — bekleyen kayıtlarda; bağlantı gelince gönderilecek. Sunucuya kaydedilmiş SAYILMAZ.`;
+}
+
 // KASA + CARİ ZARFI (v1.729.0, 205): kasa/banka hareketi ile cari karşılığı tek işlemde — yalnız Kasa & Banka v2'deyken.
 // Değilse null: iki yazma eskisi gibi sırayla (kasa beklenir, sonra cari).
 function kasaZarfiAc(cariVar) { return cariVar && kasaV2Aktif() ? yazmaZarfi(["muhasebe", "cariler"]) : null; }

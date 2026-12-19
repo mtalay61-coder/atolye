@@ -74,7 +74,9 @@ async function main() {
     { id: "u-sevk", kullaniciAdi: "Sevk", eposta: KUL.sevk, rol: "Personel", yetkiler: { stok: { goruntuleme: true, sevk: true } } },
     { id: "u-fsi", kullaniciAdi: "FaturaSatisIade", eposta: KUL.fsi, rol: "Personel",
       yetkiler: { fatura: { satis: true }, fiyat: { satisGor: true, cariGor: true }, cari, stok: { goruntuleme: true, sevk: true } } },
-    { id: "u-kasa", kullaniciAdi: "Kasa", eposta: KUL2.kasa, rol: "Personel", yetkiler: { cari: { goruntuleme: true, kaydetme: true, silme: true }, fiyat: { cariGor: true } } }])]);
+    // Kasa kullanıcısı: M12 (19 Aralık) — tahsilat mali kayıt; cari kaydetme tek başına yetmez (kullanıcı kararı), muhasebe kaydetme gerekir.
+    // Eskiden yalnız cari { g, k, s } idi ve 186 / kas_yaz bunu yeterli sayıyordu; adımın amacı (tahsilat + iptal zinciri) değişmedi.
+    { id: "u-kasa", kullaniciAdi: "Kasa", eposta: KUL2.kasa, rol: "Personel", yetkiler: { cari: { goruntuleme: true, kaydetme: true, silme: true }, muhasebe: { goruntuleme: true, kaydetme: true }, fiyat: { cariGor: true } } }])]);
   await adim("renk/beden", KUL.yon, "update tanimlar set veri = (public.tanimlar_oku() -> 0 -> 'veri') || $1::jsonb where id = 'tekil'", [JSON.stringify({ renkler: [{ id: "r-siyah", ad: "Siyah" }], bedenler: [{ id: "b-40", ad: "40", tip: "Beden" }] })]);
   await adim("ürün", KUL.yon, `insert into urunler (id, ad, kategori, birim, olcu_tipi, alis_fiyati, alis_para_birimi, satis_fiyati, satis_para_birimi, kdv_orani)
     values ('u-mamul', 'Sınama Ayakkabı', 'Mamul', 'Çift', 'Beden', 100, 'TRY', 250, 'TRY', 20)`);

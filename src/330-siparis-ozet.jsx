@@ -368,6 +368,7 @@ function SiparisOzetSatiri({ siparis, cariler, onAc, onTamEkran, tumSiparisler, 
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{cari ? cari.unvan : "—"}</span>
       </span>
       <span className="mono" style={{ fontWeight: 700, fontSize: 12, color: "var(--erp-text-2)" }}>{siparis.siparisNo}</span>
+      <KaydedilmediIsareti tablo="siparisler" id={siparis.id} />
       {/* NOT GÖSTERGESİ (v1.621.0): siparişte not varsa satırda sarı "not" rozeti; üzerine gelince genel not görünür. Notların
           tamamı kartın mor şeridindeki "Notlar" penceresinde. */}
       {(() => {

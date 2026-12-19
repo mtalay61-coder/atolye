@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.959";
-const SURUM_TARIHI = "2026-12-18";
-const SURUM_NOTU = "YALNIZ YEREL (959): ücret görmeyen kullanıcının yetki değişiminde park edilen kendi teklif / fatura kayıtları yeniden gönderilebiliyor (955'ten beri parkta takılı kalıyordu); ücret değeri taşıyan park içeriğinde ücret görme şartı aynen sürüyor.";
+const SURUM = "1.744.960";
+const SURUM_TARIHI = "2026-12-19";
+const SURUM_NOTU = "YALNIZ YEREL (960): sunucunun reddettiği kayıt artık \"oluşturuldu / kaydedildi\" diye görünmüyor; yetki reddi (42501 / 403) kalıcı ret sayılıp incelemeye alınıyor, kendiliğinden yeniden gönderilmiyor; reddedilen değişiklik silinmeden \"sunucuya kaydedilmedi\" işaretiyle duruyor.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.960", tarih: "19.12.2026", eklenen: ["Sipariş satırında ve cari kartı başlığında \"sunucuya kaydedilmedi — inceleme\" / \"sunucuya gönderilmedi — bekliyor\" işareti: reddedilen ya da gönderilemeyen değişiklik cihazda korunuyor ama sunucu kaydı gibi görünmüyor"], degisen: [], duzeltilen: ["YALNIZ YEREL (K-1 yerel ölçümü): yetkisiz sipariş kaydı sunucuda 403 ile reddedildiği hâlde \"Sipariş oluşturuldu\" yazıyordu; Fiyat Listesi \"Farklı kaydet\" reddedildiği hâlde \"oluşturuldu — N ürün fiyatı yazıldı\" diyordu. İleti artık sunucu sonucuna göre (sipariş ekleme / güncelleme, fiyat listesi Kaydet / Farklı kaydet).", "YALNIZ YEREL: \"Bu işlem için yetkiniz yok\" (42501) ve oturum açıkken gelen 42501 / permission denied kalıcı ret sayılmıyordu — bekleyen defterde inceleme işaretsiz kalıp dakikalık denemeye girebiliyordu. Artık inceleme işaretli, kendiliğinden gönderilmez; kayıt silinmez, sahibe park değişmez."] },
   { surum: "1.744.959", tarih: "18.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL (049, 959 — son aday K22 ölçümü): görmesi bilinmeyen mali park 955'ten beri koşulsuz `~CASU` adıyla açılıyordu; ücret görmeyen kullanıcı (cari + alış + satış) kendi teklif / fatura parkını geri alamıyor, kayıtlar gönderilmeden parkta kalıyordu (veri düşmedi). Artık \"U\" yalnız park içeriği ücret taşıyorsa (Tanımlar, ürün / çöp kopyası) ya da içerik bilinmiyorsa istenir; C/A/S şartı ve temkinli yön değişmedi."] },
   { surum: "1.744.958", tarih: "18.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL (M8, 958): pasif cariye faturalı sevk / satış / alış faturası yazılabiliyor ve bekleyen alış faturası onaylanabiliyordu — artık önizleme, yazım ve onay pasif caride açık ret (M2815; cari yoksa M2814) verir, irsaliye / stok / fatura / cari kaydı değişmez. Önizlemeden sonra pasifleştirilen cari de yakalanır; pasifleştirme ile aynı anda yazılan fatura sıraya girer."] },
   { surum: "1.744.957", tarih: "18.12.2026", eklenen: [], degisen: ["YALNIZ YEREL (7a, M11, 957): maliyet onayı koruması yeni ürün yolunda da — ücret ve alış fiyatı görme yetkisi olmayan kullanıcı yeni üründe maliyet onayı oluşturamaz (açık ret, kayıt yapılmaz); maliyet onaysız ürün açma değişmedi."], duzeltilen: [] },

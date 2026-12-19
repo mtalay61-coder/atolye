@@ -486,7 +486,7 @@ useEffect(() => {
           catch (e) {
             hata = true;
             gunlukYaz(`Üretim teslimi: rezervasyon tüketimi tamamlanamadı (${g.siparisNo || g.uretimId}, ${fisNo}): ${String((e && e.message) || e).slice(0, 160)}`, "uretim", { uretimId: g.uretimId, fisNo });
-            if (e && e.kaliciRet) rezTuketimOnarimSil(g.istek);   // sunucu kuralı reddetti (KR146–149): yeniden denemek sonucu değiştirmez
+            if (e && e.kaliciRet && !e.yetkiReddi) rezTuketimOnarimSil(g.istek);   // sunucu kuralı reddetti (KR146–149): yeniden denemek sonucu değiştirmez; yetki reddinde (1.744.960) onarım kaydı SİLİNMEZ
           }
           if (hata) continue;   // ağ / geçici hata: girdi kalır, sonraki tur
           if (t) {

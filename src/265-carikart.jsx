@@ -595,6 +595,8 @@ function CariCard({ onParaFisi, siteYonetici = false, tanimlar, onTanimlarKaydet
               </span>
             )}
             <span style={{ fontWeight: 700, fontSize: 15 }}>{cari.unvan}</span>
+            {/* SUNUCUYA KAYDEDİLMEDİ (1.744.960): reddedilen ya da gönderilemeyen değişiklik bu cihazda korunur ama sunucu kaydı gibi görünmez. */}
+            <KaydedilmediIsareti tablo="cariler" id={cari.id} />
             {/* RESMİ ÜNVAN (v1.666.0 — kullanıcı: "ekranda görünen firma markası, bir de resmi adı var; resmi işlemler bu
                 isimle yapılacak, aramalarda ikisi de görünsün"). Marka adı (unvan) her yerde; resmi ad yanında soluk. */}
             {cari.resmiUnvan && <span data-cari-resmi-unvan="1" style={{ fontSize: 12, color: "var(--erp-text-2)", fontStyle: "italic" }}>({cari.resmiUnvan})</span>}

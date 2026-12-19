@@ -340,9 +340,11 @@ function FiyatListesiModule({ stok, tanimlar, kurlar, cariler, kurGecmisi, onSto
     const fiyatlar = {};
     degisenler.forEach((r) => { fiyatlar[r.urunId] = r.fiyat; });
     const { urunler, degisen } = fiyatListesiYaz(stok, kaynak, fiyatlar, { kim });
-    if (degisen) onStokKaydet(urunler);
+    const soz = degisen ? onStokKaydet(urunler) : null;
     duzenTemizle();
-    showToast(`${degisen} ürünün "${kaynak.ad}" fiyatı kaydedildi`);
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960; Farklı kaydet ile aynı kural).
+    Promise.resolve(soz).then((r) => showToast(yazimSonucIletisi(r, `${degisen} ürünün "${kaynak.ad}" fiyatı kaydedildi`, `${degisen} ürünün "${kaynak.ad}" fiyatı`)),
+      () => showToast(`"${kaynak.ad}" fiyatları SUNUCUYA KAYDEDİLMEDİ`));
   };
 
   // BİRİM EŞİTLE (v1.600.0): grubun biriminden farklı kayıtlı fiyatlar — rakam aynı kalsın (birim etiketi değişir)
@@ -409,14 +411,23 @@ function FiyatListesiModule({ stok, tanimlar, kurlar, cariler, kurGecmisi, onSto
     const { fiyatlar, paraBirimleri, cevrilemeyen } = fiyatlariHedefBirime(kaynakSatirlar, hedef.genel ? null : hedef.paraBirimi, kurlar);
     const not = `${kaynak.ad}${islemAktif ? ` ${islemNorm.yon < 0 ? "−" : "+"}${islemNorm.tur === "yuzde" ? `%${islemNorm.deger}` : islemNorm.deger}` : ""}'dan`;
     const { urunler, degisen } = fiyatListesiYaz(stok, hedef, fiyatlar, { kim, not, paraBirimleri });
-    if (yeniTanimlar) onTanimlarKaydet(yeniTanimlar);
-    if (degisen) onStokKaydet(urunler);
+    const tanimSozu = yeniTanimlar ? onTanimlarKaydet(yeniTanimlar) : null;
+    const stokSozu = degisen ? onStokKaydet(urunler) : null;
     setFarkli(null);
     setIslem((i) => ({ ...i, deger: "" }));
     // Kaynak listedeki KAYDEDİLMEMİŞ düzenlemeler silinmez: kaynak başına tutuluyor, geri dönünce yerinde.
     setKaynakKey(hedef.key);   // sonucu hemen görsün
-    showToast(`"${hedef.ad}" ${yeniTanimlar ? "oluşturuldu" : "güncellendi"} — ${degisen} ürün fiyatı yazıldı`
-      + (cevrilemeyen ? ` · ${cevrilemeyen} ürün kur olmadığı için atlandı` : ""));
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.960, K-1 yerel ölçümü): sunucu yeni grubu KR040 ile reddettiği hâlde "'X' oluşturuldu — 0 ürün fiyatı
+    // yazıldı" görünüyordu. İki yazmanın sonucu beklenir; biri düştüyse başarı iletisi verilmez, hangisinin sunucuya gitmediği söylenir.
+    const basari = `"${hedef.ad}" ${yeniTanimlar ? "oluşturuldu" : "güncellendi"} — ${degisen} ürün fiyatı yazıldı`
+      + (cevrilemeyen ? ` · ${cevrilemeyen} ürün kur olmadığı için atlandı` : "");
+    Promise.all([tanimSozu, stokSozu].map((p) => Promise.resolve(p).catch((e) => ({ ok: false, hata: String((e && e.message) || e) })))).then(([tr, sr]) => {
+      const dusen = [
+        tr && tr.ok === false ? yazimSonucIletisi(tr, "", `"${hedef.ad}" fiyat grubu`) : "",
+        sr && sr.ok === false ? yazimSonucIletisi(sr, "", `${degisen} ürün fiyatı`) : "",
+      ].filter(Boolean);
+      showToast(dusen.length ? dusen.join(" · ") : basari);
+    });
   };
 
   const pbSembol = (pb) => PARA_SEMBOLU[pb] || pb || "";

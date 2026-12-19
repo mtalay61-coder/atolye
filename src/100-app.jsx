@@ -1709,8 +1709,14 @@ function AtolyeUygulamasi() {
     tanimRef.current = kodlu;   // v1.744.16: sıradaki tanım işi (otomatik / yeniden gönderme) render beklemeden bu hâli görür
     try {
       await tanimYazimiIzle(tekilYaz("tanimlar:data", "tanimlar", kodlu, { tetikleyen: secenek.tetikleyen }));
+      // SONUÇ DÖNER (1.744.960): tekilYaz sözü sunucu hatasında da çözülür (hata yolu defteri yazar, şerit gösterir); çağıranın "oluşturuldu"
+      // demesi için sonuç bekleyen yazma defterinden okunur — kayıt varsa bu yazma sunucuya GİTMEDİ (inceleme ya da bekliyor). Öteki
+      // çağıranlar sonucu kullanmıyor; davranışları değişmez.
+      const kalan = supabaseAcikMi() ? bekleyenYazmalariOku()["tanimlar:data"] : null;
+      return kalan ? { ok: false, bulut: true, hata: kalan.hata || "", kaliciRet: !!kalan.inceleme } : { ok: true };
     } catch (e) {
       kaydetmeHatasiBildir(e, "Tanımlar", kodlu);
+      return { ok: false, yerel: true, hata: String((e && e.message) || e) };
     }
   }, [showToast, kaydetmeHatasiBildir, tanimSilinenleriCopeAt]);
 
@@ -2866,9 +2872,12 @@ function AtolyeUygulamasi() {
     next = yeniSiparisleriDamgala(siparislerGuncelRef.current, next, damgaKullaniciAdi(), new Date().toISOString());
     setSiparisler(next);
     try {
-      await tabloYaz("siparis:data", "siparisler", next);
+      // SONUÇ DÖNER (1.744.960): sipariş formu başarı iletisini SUNUCU SONUCUNA göre verir (ölçüm: yetkisiz kayıtta 403 varken ekran
+      // "Sipariş oluşturuldu" diyordu). Öteki çağıranlar sonucu kullanmıyor; davranışları değişmez.
+      return await tabloYaz("siparis:data", "siparisler", next);
     } catch (e) {
       kaydetmeHatasiBildir(e, "Sipariş", next);
+      return { ok: false, yerel: true, hata: String((e && e.message) || e) };
     }
   }, [showToast, kaydetmeHatasiBildir]);
 

@@ -1,0 +1,98 @@
+# K-1 açık okuma sınıflaması — taban k26_k1 kopyası k1o_okuma (+M12); oturum rol taklidi (gerçek tarayıcı–JWT–PostgREST sınaması DEĞİL)
+# fikstür: ok · ok · ok · ok
+# izlenen değerler: telefon, vergiNo, adres, tckn, eposta, vergiDairesi, tahsilatTutari, siparisAciklama (yanıtta geçiyorsa o alan okunuyor)
+── yon (pilot kaydı)
+  T1 cariler tablosu: id, unvan, kod, tip (seçim için asgari): OKUDU 1 satır · unvan görünür
+  T2 cariler tablosu: tam satır (select *): OKUDU 1 satır · unvan görünür · AÇIK: telefon, vergiNo, adres, tckn, eposta, vergiDairesi
+  T3 cariler tablosu: tüm cariler sayısı: OKUDU 1 satır (n=1)
+  T4 car_hareket (yeni model cari satırı) tutar: RET 42501
+  T5 car_hareket satır sayısı (tutarsız): OKUDU 1 satır (n=1)
+  T6 kas_hareket (kasa satırı): RET 42501
+  T7 stk_fis başlığı (tutar): RET 42501
+  T8 cari_hareketleri (eski görünüm / tablo): RET 42501
+  T9 muhasebe görünümü: RET 42501
+  T10 fis_listesi görünümü: RET 42501
+  T11 fis_defteri görünümü: OKUDU 1 satır
+  F1 cari_bakiye_oku: OKUDU 1 satır · AÇIK: tahsilatTutari
+  F2 cari_hareketleri_oku: OKUDU 1 satır · AÇIK: tahsilatTutari
+  F3 fis_listesi_oku: OKUDU 1 satır · AÇIK: tahsilatTutari
+  F4 muhasebe_oku: OKUDU 1 satır · AÇIK: tahsilatTutari
+  S1 siparisler tablosu (tam satır): OKUDU 1 satır
+  S2 siparisler_okuma görünümü: OKUDU 1 satır
+── planlama (pilot kaydı)
+  T1 cariler tablosu: id, unvan, kod, tip (seçim için asgari): OKUDU 1 satır · unvan görünür
+  T2 cariler tablosu: tam satır (select *): OKUDU 1 satır · unvan görünür · AÇIK: telefon, vergiNo, adres, tckn, eposta, vergiDairesi
+  T3 cariler tablosu: tüm cariler sayısı: OKUDU 1 satır (n=1)
+  T4 car_hareket (yeni model cari satırı) tutar: RET 42501
+  T5 car_hareket satır sayısı (tutarsız): OKUDU 1 satır (n=1)
+  T6 kas_hareket (kasa satırı): RET 42501
+  T7 stk_fis başlığı (tutar): RET 42501
+  T8 cari_hareketleri (eski görünüm / tablo): RET 42501
+  T9 muhasebe görünümü: RET 42501
+  T10 fis_listesi görünümü: RET 42501
+  T11 fis_defteri görünümü: RET 42501
+  F1 cari_bakiye_oku: OKUDU 1 satır
+      ham: [{"r":"[{\"gizli\": true, \"cari_id\": \"c-k1o\"}]"}]
+  F2 cari_hareketleri_oku: OKUDU 1 satır
+      ham: [{"r":"[{\"ek\": {\"esId\": null, \"beden\": null, \"birim\": null, \"cariAd\": null, \"miktar\": null, \"hesapAd\": \"Kasa\", \"hesapPB\": \"TRY\", \"kalemId\": null, \"islemTipi\": \"Tahsilat\", \"kullanici\": \"x\", \"siparisId\": null, \"muhasebeBagId\": \"mhbag-k1o-th-7721\", \"kalemParaBirimi\": null}, \"id\": \"hrk-k1o-th-7721\", \"yon\": \"Alacak\", \"renk\": null, \"vade\": null, \"tarih\": \"2026-12-19\", \"zaman\": \"2026-12-19T10:00:00.000Z\", \"defter\": \"Genel\", \"fis_no\": \"TH-261219001\", \"cari_id\": \"c-k1o\", \"urun_ad\": null, \"uretim_id\": null, \"siparis_no\": null, \
+  F3 fis_listesi_oku: OKUDU 1 satır
+      ham: [{"r":"[{\"id\": \"TH-261219001\", \"veri\": {\"ek\": {}, \"id\": \"TH-261219001\", \"tip\": \"Tahsilat\", \"aile\": \"para\", \"onek\": \"TH\", \"fisNo\": \"TH-261219001\", \"iptal\": false, \"tarih\": \"2026-12-19T00:00:00+00:00\", \"zaman\": \"2026-12-19T06:53:07.077211+00:00\", \"cariId\": \"c-k1o\", \"defter\": \"Genel\", \"kaynak\": null, \"bagliFis\": null, \"kalemler\": [], \"uretimId\": null, \"siparisId\": null, \"siparisNo\": null, \"paraBirimi\": \"TRY\", \"iptalZamani\": null, \"kasaHesapId\": \"K1\", \"gizliAlanlar\": [\"aciklama\", \"iptalSebebi\", \"kdv\", \"kur\", \"tutar\"], 
+  F4 muhasebe_oku: OKUDU 1 satır
+      ham: [{"r":"[{\"id\": \"tekil\", \"veri\": {\"cekler\": [], \"kasalar\": [{\"ad\": \"Kasa\", \"id\": \"K1\", \"hareketler\": [{\"id\": \"mhrk-k1o-th-7721\", \"yon\": \"Giriş\", \"fisNo\": \"TH-261219001\", \"tarih\": \"2026-12-19\", \"cariId\": \"c-k1o\", \"defter\": \"Genel\", \"gizliAlanlar\": [\"aciklama\", \"tutar\"], \"muhasebeBagId\": \"mhbag-k1o-th-7721\"}], \"paraBirimi\": \"TRY\"}], \"bankalar\": []}}]"}]
+  S1 siparisler tablosu (tam satır): OKUDU 1 satır
+      ham: [{"id":"s-k1o","siparis_no":null,"tip":"Satış","cari_id":"c-k1o","durum":"Bekliyor","ek":null,"surum":1,"tarih":null,"teslim_tarihi":null,"musteri_kodu":null,"defter_tercihi":null,"kayit_para_birimi":null,"kayit_kurlari":null,"ambalaj":null,"not_metni":null,"olusturuldu":null}]
+  S2 siparisler_okuma görünümü: OKUDU 1 satır
+── depo (pilot kaydı)
+  T1 cariler tablosu: id, unvan, kod, tip (seçim için asgari): OKUDU 1 satır · unvan görünür
+  T2 cariler tablosu: tam satır (select *): OKUDU 1 satır · unvan görünür · AÇIK: telefon, vergiNo, adres, tckn, eposta, vergiDairesi
+  T3 cariler tablosu: tüm cariler sayısı: OKUDU 1 satır (n=1)
+  T4 car_hareket (yeni model cari satırı) tutar: RET 42501
+  T5 car_hareket satır sayısı (tutarsız): OKUDU 1 satır (n=1)
+  T6 kas_hareket (kasa satırı): RET 42501
+  T7 stk_fis başlığı (tutar): RET 42501
+  T8 cari_hareketleri (eski görünüm / tablo): RET 42501
+  T9 muhasebe görünümü: RET 42501
+  T10 fis_listesi görünümü: RET 42501
+  T11 fis_defteri görünümü: RET 42501
+  F1 cari_bakiye_oku: OKUDU 1 satır
+  F2 cari_hareketleri_oku: OKUDU 1 satır
+  F3 fis_listesi_oku: OKUDU 1 satır
+  F4 muhasebe_oku: OKUDU 1 satır
+  S1 siparisler tablosu (tam satır): OKUDU 1 satır
+  S2 siparisler_okuma görünümü: OKUDU 1 satır
+── fiyatsiz (pilot kaydı)
+  T1 cariler tablosu: id, unvan, kod, tip (seçim için asgari): OKUDU 1 satır · unvan görünür
+  T2 cariler tablosu: tam satır (select *): OKUDU 1 satır · unvan görünür · AÇIK: telefon, vergiNo, adres, tckn, eposta, vergiDairesi
+  T3 cariler tablosu: tüm cariler sayısı: OKUDU 1 satır (n=1)
+  T4 car_hareket (yeni model cari satırı) tutar: RET 42501
+  T5 car_hareket satır sayısı (tutarsız): OKUDU 1 satır (n=1)
+  T6 kas_hareket (kasa satırı): RET 42501
+  T7 stk_fis başlığı (tutar): RET 42501
+  T8 cari_hareketleri (eski görünüm / tablo): RET 42501
+  T9 muhasebe görünümü: RET 42501
+  T10 fis_listesi görünümü: RET 42501
+  T11 fis_defteri görünümü: RET 42501
+  F1 cari_bakiye_oku: OKUDU 1 satır
+  F2 cari_hareketleri_oku: OKUDU 1 satır
+  F3 fis_listesi_oku: OKUDU 1 satır
+  F4 muhasebe_oku: OKUDU 1 satır
+  S1 siparisler tablosu (tam satır): OKUDU 1 satır
+  S2 siparisler_okuma görünümü: OKUDU 1 satır
+── carigor0 {"cari":{"goruntuleme":true}}
+  T1 cariler tablosu: id, unvan, kod, tip (seçim için asgari): OKUDU 1 satır · unvan görünür
+  T2 cariler tablosu: tam satır (select *): OKUDU 1 satır · unvan görünür · AÇIK: telefon, vergiNo, adres, tckn, eposta, vergiDairesi
+  T3 cariler tablosu: tüm cariler sayısı: OKUDU 1 satır (n=1)
+  T4 car_hareket (yeni model cari satırı) tutar: RET 42501
+  T5 car_hareket satır sayısı (tutarsız): OKUDU 1 satır (n=1)
+  T6 kas_hareket (kasa satırı): RET 42501
+  T7 stk_fis başlığı (tutar): RET 42501
+  T8 cari_hareketleri (eski görünüm / tablo): RET 42501
+  T9 muhasebe görünümü: RET 42501
+  T10 fis_listesi görünümü: RET 42501
+  T11 fis_defteri görünümü: RET 42501
+  F1 cari_bakiye_oku: OKUDU 1 satır
+  F2 cari_hareketleri_oku: OKUDU 1 satır
+  F3 fis_listesi_oku: OKUDU 1 satır
+  F4 muhasebe_oku: OKUDU 1 satır
+  S1 siparisler tablosu (tam satır): OKUDU 1 satır
+  S2 siparisler_okuma görünümü: OKUDU 1 satır

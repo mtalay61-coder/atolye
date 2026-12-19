@@ -1,0 +1,69 @@
+# M12 mali fiş yetkisi hedefli sınama — taban k26_k1 kopyaları; oturum rol taklidi (gerçek tarayıcı yolu DEĞİL)
+# denemeler: 1=Ürünsüz Alış (kasasız) · 2=Ürünsüz Satış (kasasız) · 3=Tahsilat (kasa K1) · 4=Ödeme (kasa K1) · 5=Gider (yalnız kasa K1) · 6=Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK)
+# ÖNCE fikstür: ok · ok · ok
+# SONRA fikstür: ok · ok · ok
+── yon (pilot kaydı)
+  1 Ürünsüz Alış (kasasız): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  2 Ürünsüz Satış (kasasız): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  3 Tahsilat (kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  4 Ödeme (kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  5 Gider (yalnız kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+── fiyatsiz (pilot kaydı)
+  1 Ürünsüz Alış (kasasız): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Alış fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetmez
+  2 Ürünsüz Satış (kasasız): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişi mali kayıt yazar (gereken: muhasebe, fişler, sipariş modüllerinden birinde kaydetme; cari kartı yetkisi tek baş
+  3 Tahsilat (kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Tahsilat fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına ye
+  4 Ödeme (kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Ödeme fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetme
+  5 Gider (yalnız kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Gider fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetme
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişi mali kayıt yazar (gereken: muhasebe, fişler, sipariş modüllerinden birinde kaydetme; cari kartı yetkisi tek baş
+── carigor {"cari":{"goruntuleme":true,"kaydetme":true},"fiyat":{"cariGor":true,"alisGor":true,"satisGor":true}}
+  1 Ürünsüz Alış (kasasız): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Alış fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetmez
+  2 Ürünsüz Satış (kasasız): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişi mali kayıt yazar (gereken: muhasebe, fişler, sipariş modüllerinden birinde kaydetme; cari kartı yetkisi tek baş
+  3 Tahsilat (kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Tahsilat fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına ye
+  4 Ödeme (kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Ödeme fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetme
+  5 Gider (yalnız kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Gider fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetme
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişi mali kayıt yazar (gereken: muhasebe, fişler, sipariş modüllerinden birinde kaydetme; cari kartı yetkisi tek baş
+── muh {"muhasebe":{"goruntuleme":true,"kaydetme":true},"fiyat":{"cariGor":true,"alisGor":true,"satisGor":true}}
+  1 Ürünsüz Alış (kasasız): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  2 Ürünsüz Satış (kasasız): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  3 Tahsilat (kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  4 Ödeme (kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  5 Gider (yalnız kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+── fis {"fisler":{"goruntuleme":true,"kaydetme":true},"fiyat":{"cariGor":true,"alisGor":true,"satisGor":true}}
+  1 Ürünsüz Alış (kasasız): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  2 Ürünsüz Satış (kasasız): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  3 Tahsilat (kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  4 Ödeme (kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  5 Gider (yalnız kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+── muhkor {"muhasebe":{"goruntuleme":true,"kaydetme":true}}
+  1 Ürünsüz Alış (kasasız): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Alış fişinin tutarını görme yetkiniz yok (gereken görme izni: cari ve alış); tutarını göremediğiniz mali fişi kesemezsiniz
+  2 Ürünsüz Satış (kasasız): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişinin tutarını görme yetkiniz yok (gereken görme izni: cari ve satış); tutarını göremediğiniz mali fişi kesemezsin
+  3 Tahsilat (kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Tahsilat fişinin tutarını görme yetkiniz yok (gereken görme izni: cari); tutarını göremediğiniz mali fişi kesemezsiniz. Hi
+  4 Ödeme (kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Ödeme fişinin tutarını görme yetkiniz yok (gereken görme izni: cari); tutarını göremediğiniz mali fişi kesemezsiniz. Hiçbi
+  5 Gider (yalnız kasa K1): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Gider fişinin tutarını görme yetkiniz yok (gereken görme izni: cari); tutarını göremediğiniz mali fişi kesemezsiniz. Hiçbi
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişinin tutarını görme yetkiniz yok (gereken görme izni: cari ve satış); tutarını göremediğiniz mali fişi kesemezsin
+── muhalis {"muhasebe":{"goruntuleme":true,"kaydetme":true},"fiyat":{"cariGor":true,"alisGor":true}}
+  1 Ürünsüz Alış (kasasız): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  2 Ürünsüz Satış (kasasız): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişinin tutarını görme yetkiniz yok (gereken görme izni: cari ve satış); tutarını göremediğiniz mali fişi kesemezsin
+  3 Tahsilat (kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  4 Ödeme (kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  5 Gider (yalnız kasa K1): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişinin tutarını görme yetkiniz yok (gereken görme izni: cari ve satış); tutarını göremediğiniz mali fişi kesemezsin
+── sip {"siparis":{"goruntuleme":true,"kaydetme":true},"fiyat":{"cariGor":true,"satisGor":true}}
+  1 Ürünsüz Alış (kasasız): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Alış fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetmez
+  2 Ürünsüz Satış (kasasız): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+  3 Tahsilat (kasa K1): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Tahsilat fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına ye
+  4 Ödeme (kasa K1): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Ödeme fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetme
+  5 Gider (yalnız kasa K1): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: bu işlem (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA KABUL (tablolar değişti) · beklenen KABUL · UYGUN
+── depo (pilot kaydı)
+  1 Ürünsüz Alış (kasasız): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Alış fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetmez
+  2 Ürünsüz Satış (kasasız): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişi mali kayıt yazar (gereken: muhasebe, fişler, sipariş modüllerinden birinde kaydetme; cari kartı yetkisi tek baş
+  3 Tahsilat (kasa K1): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Tahsilat fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına ye
+  4 Ödeme (kasa K1): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Ödeme fişi mali kayıt yazar (gereken: muhasebe, fişler modüllerinden birinde kaydetme; cari kartı yetkisi tek başına yetme
+  5 Gider (yalnız kasa K1): ÖNCE RET 42501 · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: bu işlem (gereken: muhasebe, fişler, cari modüllerinden birinde kaydetme)
+  6 Ürünsüz Satış + geçerli Satış siparişi kimliği (para fişi — muafiyet YOK): ÖNCE KABUL · SONRA RET 42501 (tablolar AYNI) · beklenen RET 42501 + tablolar aynı · UYGUN · Bu işlem için yetkiniz yok: Satış fişi mali kayıt yazar (gereken: muhasebe, fişler, sipariş modüllerinden birinde kaydetme; cari kartı yetkisi tek baş
+# SONRA son durum: fiş 24 · cari hareket 20 · kasa hareket 12 · K1 bakiye 88.88
+K1 MALİ FİŞ (M12): 54/54 uygun — TEMİZ

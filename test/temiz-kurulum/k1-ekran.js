@@ -22,6 +22,7 @@ const { ekranAc, girisYap, O } = require("../ekran/ortak-ekran.js");
 const KOK = path.join(__dirname, "../..");
 const KAYNAK = process.env.K1E_KAYNAK || "k26_k1";
 const DB = process.env.K1E_DB || "k1e_olcum";
+const M12_KURULU = process.env.K1E_M12 !== "0";
 const CIKTI = process.env.TK_CIKTI || path.join(__dirname, "cikti/k1-ekran.txt");
 const GORUNTU = process.env.K1E_GORUNTU || path.join(process.env.TMPDIR || "/tmp", "k1e");
 const PG = ["-U", "postgres", "-h", "localhost", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"];
@@ -66,6 +67,9 @@ const sizanlar = (metin) => ARANAN.filter((x) => tutarKalibi(x).some((k) => Stri
 async function kur() {
   psql("postgres", `drop database if exists ${DB}`);
   psql("postgres", `create database ${DB} template ${KAYNAK}`);
+  // M12 (19 Aralık; mali fiş işlem yetkisi + tutar görme): öntanımlı KURULU — ölçülen hedef durum "pilot + kurulacak fark". K1E_M12=0 eski kural.
+  if (M12_KURULU) execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f",
+    path.join(__dirname, "../../stok-v2/model2/M12-mali-fis-yetkisi.sql")], { stdio: ["ignore", "pipe", "pipe"] });
   c = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
   await c.connect();
   const hz = [];
@@ -84,6 +88,8 @@ async function kur() {
       istek: `k1e-${h.id}`, zaman: new Date().toISOString(), kullaniciAd: "Yönetici" }).yuk;
     await adim(`hareket ${h.id}`, "select public.fis_kes($1::jsonb)", [JSON.stringify({ ...yuk, istemci: { surum: SURUM } })]);
   }
+  // Geçerli kasa hesabı (B1d Tahsilat kasa ayağı; kullanıcı: "Geçerli kasa hesabıyla ölç") — Yönetici, uygulamanın kas_yaz yolu.
+  await adim("kasa", "select kas_yaz($1::jsonb)::text", [JSON.stringify({ hesaplar: [{ id: "K1", tur: "kasa", veri: { id: "K1", ad: "Kasa", paraBirimi: "TRY" } }] })]);
   // Yeni stok modeli ana birimi (sipariş kalemi ekleme ister — "ürünün ana birimi tanımlı değil … Kalem eklenmedi"): uygulamada Stok (yeni model) › Tanımlar.
   const BR = (await adim("birim", "select stk2_birim_ekle('Adet', 'ad') id")).d;
   const DP = (await adim("depo", "select stk2_depo_ekle('K1E Depo', null, 1) id")).d;
@@ -100,7 +106,7 @@ async function kur() {
 module.exports = { kur };
 if (require.main === module) (async () => {
   fs.mkdirSync(GORUNTU, { recursive: true });
-  yaz(`# K-1 ekran ölçümü — uygulama ${SURUM}; taban ${KAYNAK} kopyası (${DB})`);
+  yaz(`# K-1 ekran ölçümü — uygulama ${SURUM}; taban ${KAYNAK} kopyası (${DB})${M12_KURULU ? " + M12" : " (M12 YOK)"}`);
   const tamam = await kur();
   if (!tamam) { yaz("DUR — hazırlık tamamlanmadı"); process.exit(2); }
   if (process.env.K1E_YALNIZ_KUR) { await c.end(); return; }

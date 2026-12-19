@@ -12,6 +12,7 @@ async function b1(X) {
   await bekle(s, 2000);
   const iz = (kalip, kim) => istekler.filter((r) => (!kim || r.etiket === kim) && kalip.test(r.govde)).map((r) => `${r.etiket}:${r.yol}:${r.kod}`);
   const durum = async (ad) => { const b = await bekleyenOzet(s); not(`${ad} bekleyen/park: ${b.length ? b.join(" ║ ") : "yok"}`); return b; };
+  const isaret = async () => s.evaluate(() => [...document.querySelectorAll("[data-kaydedilmedi]")].filter((x) => x.offsetParent).map((x) => `${x.getAttribute("data-kaydedilmedi")}:${x.textContent.trim()}`));
   const ekranIleti = async () => kisa(`${await toast(s)} ¦ ${((await metin(s)).match(/[^\n]*(yetki|reddetti|kaydedilemedi|kaydedilmedi|inceleme|yazılamadı|kaydedildi|gönderilecek|bekleyen)[^\n]*/gi) || []).slice(0, 4).join(" ; ")}`, 400);
 
   // ── B1a fiyatsiz: cari unvanı (cari düzenleme YOK → KR040)
@@ -25,7 +26,10 @@ async function b1(X) {
   const a = { ileti: await ekranIleti(), ekran: (await metin(s)).includes("K1E Degisti"), db: await deger("select unvan from cariler where id = 'c-k1e-m'"), istek: iz(/K1E Degisti/) };
   olc("B1a fiyatsiz cari unvanı değiştirme — sunucu", "KR040 ret, DB 'K1E Müşteri'", `DB '${a.db}' · istek ${a.istek.join(",") || "yok"}`, a.db === "K1E Müşteri" && a.istek.length > 0);
   olc("B1a — ekran iletisi", "başarı değil; ret / yetki iletisi görünür", a.ileti || "(ileti yok)", /yetki|reddetti|kaydedilemedi|inceleme/i.test(a.ileti) && !/kaydedildi/i.test(a.ileti));
-  olc("B1a — ekrandaki değer geri döndü (fark belleği geri)", "ekranda 'K1E Degisti' YOK", a.ekran ? "ekranda 'K1E Degisti' duruyor" : "geri döndü", !a.ekran);
+  a.isaret = await isaret();
+  // 1.744.960 (kullanıcı, 19 Aralık): "Kullanıcının değişikliği silinmesin, kesin sunucu kaydı gibi de sunulmasın" → ekranda kalan değer
+  // "sunucuya kaydedilmedi — inceleme" işaretiyle görünmeli; işaretsiz kalması BULGU.
+  olc("B1a — ekranda kalan reddedilen değer", "ya geri döndü ya da 'sunucuya kaydedilmedi — inceleme' işaretli", a.ekran ? `ekranda 'K1E Degisti' · işaret ${a.isaret.join(" | ") || "YOK"}` : "geri döndü", !a.ekran || a.isaret.some((x) => /^red:/.test(x)));
   if (!kutuVar) not("B1a unvan kutusu bulunamadı — düzenleme açılmadı");
   const bA = await durum("B1a sonrası");
 
@@ -34,6 +38,9 @@ async function b1(X) {
   const fisDene = async (dugme, tutar) => {
     if (!(await s.locator('[data-cari-sekme="hareketler"]:visible').count())) await cariAc(s, "K1E Müşteri");
     await s.locator('[data-cari-sekme="hareketler"]:visible').first().click().catch(() => {}); await bekle(s, 600);
+    // Önceki deneme reddedildiyse form (değişiklik korunur) açık kalır ve tür düğmelerini gizler → "Vazgeç" ile kapat.
+    await s.evaluate(() => { const f = document.querySelector("[data-cari-hareket-formu]"); const v = f && [...f.querySelectorAll("button")].find((x) => x.offsetParent && x.textContent.trim() === "Vazgeç"); if (v) v.click(); });
+    await bekle(s, 400);
     const n = await s.evaluate((d) => { const b = [...document.querySelectorAll("button")].find((x) => x.offsetParent && x.textContent.trim() === d); if (b) b.click(); return !!b; }, dugme);
     await bekle(s, 800);
     if (!n) return { yok: true };
@@ -48,11 +55,17 @@ async function b1(X) {
     return { ileti: await ekranIleti(), hesap, db: await deger("select count(*)::int from car_hareket where tutar = $1", [tutar]), istek: iz(new RegExp(String(tutar).replace(".", "\\."))) };
   };
   const u = await fisDene("Ürünsüz kayıt", 55.55); await goruntu(s, "b1d-fiyatsiz-urunsuz");
-  olc("B1d fiyatsiz Ürünsüz kayıt 55,55 (cari kaydetme VAR — izinli beklenir)", "sunucu KABUL, DB 1 satır, ekranda başarı",
-    u.yok || u.formYok ? `form açılmadı ${JSON.stringify(u)}` : `DB ${u.db} · istek ${u.istek.join(",") || "yok"} · ileti ${u.ileti}`, u.db === 1);
+  // M12 kuruluyken (k1-ekran öntanımlı): cari kaydetme tek başına mali fişe yetmez → sunucu 42501, DB 0, ekranda başarı DEĞİL "kaydedilmedi".
+  const m12 = process.env.K1E_M12 !== "0";
+  const reddedildi = (r) => r.db === 0 && /kaydedil(e)?medi|reddetti|yetkiniz yok/i.test(r.ileti || "");
+  olc(m12 ? "B1d fiyatsiz Ürünsüz kayıt 55,55 (M12: cari kaydetme tek başına YETMEZ)" : "B1d fiyatsiz Ürünsüz kayıt 55,55 (eski kural: cari kaydetme yeter)",
+    m12 ? "sunucu RET 42501, DB 0 satır, ekranda 'kaydedilmedi'" : "sunucu KABUL, DB 1 satır, ekranda başarı",
+    u.yok || u.formYok ? `form açılmadı ${JSON.stringify(u)}` : `DB ${u.db} · istek ${u.istek.join(",") || "yok"} · ileti ${u.ileti}`, m12 ? reddedildi(u) : u.db === 1);
   const t = await fisDene("Tahsilat", 66.66); await goruntu(s, "b1d-fiyatsiz-tahsilat");
-  olc("B1d fiyatsiz Tahsilat 66,66 (kasa ayağı; muhasebe görmeyen)", "sonuç ölçülür (kural: cari kaydetme yeter)",
-    t.yok || t.formYok ? `form açılmadı ${JSON.stringify(t)}` : `DB ${t.db} · hesap seçenekleri ${t.hesap || "-"} · istek ${t.istek.join(",") || "yok"} · ileti ${t.ileti}`, true);
+  olc(m12 ? "B1d fiyatsiz Tahsilat 66,66 (kasa K1; M12: muhasebe / fişler kaydetme gerekir)" : "B1d fiyatsiz Tahsilat 66,66 (kasa ayağı; eski kural)",
+    m12 ? "sunucu RET 42501, DB 0 satır, kasa değişmez, ekranda 'kaydedilmedi'" : "sonuç ölçülür (kural: cari kaydetme yeter)",
+    t.yok || t.formYok ? `form açılmadı ${JSON.stringify(t)}` : `DB ${t.db} · hesap seçenekleri ${t.hesap || "-"} · istek ${t.istek.join(",") || "yok"} · ileti ${t.ileti}`,
+    m12 ? !t.yok && !t.formYok && reddedildi(t) : true);
   await durum("B1d sonrası");
 
   // ── Aynı kullanıcı yeniden yükler: reddedilen unvan yazması kendiliğinden yeniden gönderiliyor mu?
@@ -66,8 +79,9 @@ async function b1(X) {
   olc("B1a yeniden yükleme (aynı kullanıcı): reddedilen yazma kendiliğinden yeniden gönderilmez", "yeni istek 0, DB değişmez",
     `yeni istek ${yeniden.length} (${yeniden.join(",")}) · DB '${await deger("select unvan from cariler where id = 'c-k1e-m'")}' · ekran şeridi: ${kisa(((await metin(s)).match(/[^\n]*(bekleyen|inceleme|yetki)[^\n]*/gi) || []).join(" ; "), 200)}`, yeniden.length === 0);
   await cariAc(s, "K1E Müşteri");
-  olc("B1a yeniden yükleme sonrası ekran: reddedilen unvan", "ekranda sunucudaki 'K1E Müşteri' (reddedilen değer kaydedilmiş gibi görünmez)",
-    (await metin(s)).includes("K1E Degisti") ? "ekranda 'K1E Degisti' duruyor" : "'K1E Müşteri'", !(await metin(s)).includes("K1E Degisti"));
+  { const kalan = (await metin(s)).includes("K1E Degisti"); const is = await isaret();
+    olc("B1a yeniden yükleme sonrası ekran: reddedilen unvan", "kaydedilmiş gibi görünmez: sunucudaki değer ya da 'sunucuya kaydedilmedi — inceleme' işaretli yerel değer",
+      kalan ? `ekranda 'K1E Degisti' · işaret ${is.join(" | ") || "YOK"}` : "'K1E Müşteri'", !kalan || is.some((x) => /^red:/.test(x))); }
   await goruntu(s, "b1a-yenile");
   await durum("yenileme sonrası");
 
@@ -110,7 +124,9 @@ async function b1(X) {
   { const n = istekler.filter((r) => r.etiket === "planlama" && /^siparisler/.test(r.yol) && r.yontem !== "GET");
     olc("B1b — aynı oturumda yeniden deneme (20 sn bekleme)", "reddedilen sipariş yazması tekrar tekrar gönderilmez", `siparisler yazma isteği ${n.length} (${n.map((r) => r.kod).join(",")})`, n.length <= 1); }
   const sipEkran = ((await metin(s)).match(/Satış Siparişi · (\d+) kayıt/) || [])[1];
-  olc("B1b — ekrandaki liste geri döndü", "liste 1 kayıt (fikstür)", `${sipEkran || "?"} kayıt`, sipEkran === "1");
+  { const is = await isaret();
+    olc("B1b — ekrandaki liste", "fikstür 1 kayıt; reddedilen sipariş korunuyorsa 'sunucuya kaydedilmedi — inceleme' işaretli", `${sipEkran || "?"} kayıt · işaret ${is.join(" | ") || "yok"}`,
+      sipEkran === "1" || (sipEkran === "2" && is.some((x) => /^red:/.test(x)))); }
   await durum("B1b sonrası");
 
   // ── B3 / B1c depo: dolu Fiyat Listesi (fiyat görme YOK)
