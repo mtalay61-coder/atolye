@@ -413,6 +413,16 @@ ile gider). M14 geri alma sırası düzeltildi (249 §15.4): istemci kapısı ya
 sonra. **Hiçbiri pilota kurulmadı;** pilotta M13 / M14 / M15 yok. Pilot istemci kopyası: `stok-v2/pilot/istemci/atolye-erp-v1.744.969.html`
 (sha256 `dc965b19…`, tamamı 249 §15.5). Tam regresyon koşulmadı.
 
+### 2.17 Son paket: M16 / M17 / M15 tarayıcı yolu / istemci 1.744.971 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI, kurulum YOK)
+
+Ayrıntı 249 §16. **M16** `tanimlar` için anon / authenticated DELETE, TRUNCATE, REFERENCES, TRIGGER haklarını alır (mevcut tetik Yönetici'ye
+`tekil` satırı silme izni bırakıyordu — tetik YETERLİ DEĞİLDİ, ölçüm 49 UYGUN); M14 bakım engeli açıkken M16 ve geri alması DURUR. **M17**
+boş ve bağımsız `eski_gorevler` / `eski_modeller`'in anon / authenticated haklarını kayıtla alır (tablo silinmez; 15 UYGUN). **M15**'e
+`cek_gorselleri.surum` sütunu eklendi (önceden var olan yazma hatası; pilot sütunları okunmadı — çıkarım). **İstemci 1.744.971:** sunucuda
+reddedilen onay kararı yerelde kalmaz, sonraki yazmayla gönderilmez, işlem uygulanmaz (tarayıcı yolu 12 UYGUN, gerçek-pg-köprü).
+Kurulum sırası **M12 → M13 → M14 → M15 → M16 → M17**; hak envanteri ve geri dönüş sırası 249 §16.5'te sabit. Pilot istemci kopyası
+`stok-v2/pilot/istemci/atolye-erp-v1.744.971.html` (sha256 `cd7d22bc…`). Kaynak: model2 commit `f4f51c89`. Tam regresyon (249 §16.6): 2. koşu rc=0, 285 AYNI. Pilota uygulama ayrı onayla.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |

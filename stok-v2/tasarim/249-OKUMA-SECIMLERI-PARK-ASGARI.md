@@ -774,3 +774,179 @@ Pilot istemci kopyası: `stok-v2/pilot/istemci/atolye-erp-v1.744.969.html` (mode
 Açık: M15 ve bakım engeli pilota KURULMADI; M15 ekran ölçümü yok; onay sisteminin uçtan uca (istek → Yönetici kararı → uygulama) tarayıcı
 ölçümü yok; `eski_gorevler` / `eski_modeller` hak kaldırma önerisi (§14.7) hâlâ uygulanmadı — pilot okuması 0 satır + 0 bağımlılık gösterdi,
 karar kullanıcıda.
+
+## 16. Son paket öncesi — tanım silme (M16), M15 tarayıcı ölçümü + istemci 1.744.971, eski tablo hakları (M17), bekleyen kararlar, son paket (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI, kurulum YAPILMADI)
+
+Kullanıcı (19 Aralık): "Son paketi hazırlamadan önce: 1. `tanimlar` için doğrudan DELETE, koşullu DELETE ve TRUNCATE yollarını ölç … 2. M15'i gerçek
+tarayıcı yolunda hedefli sına … 3. … `eski_gorevler` ve `eski_modeller` için tablo silmeden, anon/authenticated haklarını kaldıran geri alınabilir fark
+hazırla. 4. S-1…S-8, hızlı cari ekleme ve `stk_hareket` erişimi için bekleyen kararları tek tabloda topla; kapanan maddeleri yeniden açma. Bunlar
+tamamlanınca son SQL sırasını, istemciyi, hak envanterini ve geri dönüş planını sabitle. Ardından son aday üzerinde bir kez tam regresyon çalıştır.
+Pilota uygulama ayrı onayla yapılacak."
+
+### 16.1 `tanimlar` silme yolları → M16 (`stok-v2/model2/M16-tanim-silme-hakki.sql` + geri-al)
+
+Ölçüm (`test/temiz-kurulum/k1-tanim-silme.js`, gerçek PostgREST 12.2.3, k26_k1 + M12 + M13 + M14 kopyası; JWT yerel HS256 — GoTrue değil):
+- **Bugünkü taban (M16 yok):** authenticated'ın tablo DELETE hakkı VAR; Yönetici olmayan, ERP listesi dışı ve anon DELETE (koşulsuz / `?id=eq.tekil`)
+  → 42501; TRUNCATE → 42501 (yalnız sahipte). **BULGU:** Yönetici oturumu doğrudan API ile tek `tekil` satırını silebiliyor (204; kullanıcı
+  listesi dahil bütün tanımlar gider — satır sınamada geri kondu). Tetik (`tanimlar_kullanici_koruma`) silmeyi yalnız Yönetici'ye bırakıyor, yani
+  "mevcut tetik yeterli" DEĞİL. İstemcide tanım satırı silen yol yok (tanımlar TABLO_SEMA'da değil; değişiklik ve sıfırlama tek satır PATCH);
+  silen sunucu işlevi yok (ölçüldü) → hak gereksiz.
+- **M16:** anon + authenticated'dan tanimlar DELETE / TRUNCATE / REFERENCES / TRIGGER alınır (SEÇİM — istemcinin kullanmadığı tablo hakları;
+  okuma / ekleme / güncelleme sütun hakları ve tetikler değişmez). Sonra Yönetici dahil bütün DELETE yolları 42501; Yönetici ve tanım yetkili
+  PATCH 200 (olumlu).
+- **Bakım engeli:** M14 engeli artık `tanimlar` DELETE'i de kayda alıp kapatıyor (kayıt anahtarı `(nesne, hak)`); M16 kuruluysa kayıtta yalnız
+  UPDATE olur, engel kaldırılınca DELETE geri VERİLMEZ (D3).
+- **Sabitleme turunda bulunan sıra hatası (düzeltildi):** engel açıkken `M16-geri-al` DELETE'i geri veriyordu (engelin kapattığı yol bakım
+  sırasında açılıyordu); engel M16'sız kurulduysa sonradan kurulan M16, engel kaldırılınca bozuluyordu. İkisi de artık engel varken DURUR (55000,
+  F1–F4). M16 M14'ten bağımsızdır; bakım sırasında kurulması / geri alınması gerekmez.
+- **Sonuç:** 49 UYGUN · 0 FARKLI (`cikti/k1-tanim-silme.txt`).
+
+### 16.2 M15 gerçek tarayıcı yolu (`test/temiz-kurulum/k1-ekran-onay.js`, `K1E_YALNIZ=ONAY`) + istemci 1.744.971
+
+Düzenek: k1-ekran hazırlığı (k26_k1 + M12 + M13 + M14) + fazda M15; Chromium + gerçek-pg-köprü (istekler JWT iddialarıyla yerel veritabanına —
+gerçek PostgREST / GoTrue DEĞİL; HTTP düzeyi M15 ölçümü ayrıca `k1-onay-cek-m15.js`, gerçek PostgREST: 40 UYGUN · 0 FARKLI, sütun eklemesinden
+sonra da). Yönetim bağlantısıyla JWT iddiası / rol taklidi gerçek tarayıcı–GoTrue–PostgREST sınamasının yerine GEÇMEZ.
+
+**İlk koşuda bulunan iki istemci / şema hatası (düzeltildi):**
+1. **Reddedilen karar sonraki kararla gidiyordu (OE5 / OE6, 970'te ölçüldü):** iki Yönetici sekmesi; A isteği reddeder, B bayat ekranda aynı
+   isteği onaylar → B'nin yazması sürüm koşuluna takılır (PATCH 0 satır = çakışma; sunucu M1507'ye gelmeden). Karar B'nin yerel listesinde
+   kalıyordu; B başka bir isteği onaylayınca liste farkı iki isteği birden gönderdi (gövdede reddedilen istek VAR), yazma yine çakıştı → sunucuda
+   yeni istek "Onaylandı" yazılmışken istemci "UYGULANMADI" dedi, ürün silinmedi, panelde düğme de kalmadı. **971 (075 `onayaKarar`):** yazma
+   başarısızsa sunucu satırı tek okumayla sorulur; satır BU tıklamanın kararını (`kararTarihi`) taşıyorsa işlem uygulanır, taşımıyorsa karar
+   BIRAKILIR — yerel liste karar öncesine döner, satırın inceleme ve bekleyen defter girdisi silinir (tablonun öteki bekleyenleri kalır), liste
+   sunucudan tazelenir, ileti sunucudaki durumu söyler. SEÇİM: geçici hata (ağ / 5xx) da bırakılır — karar sonradan kendiliğinden gitseydi işlem
+   yine uygulanmazdı; Yönetici kararı yeniden verir. Bırakılan kararın yerel kopyası günlüğe (güvenlik) yazılır.
+2. **Çek görseli hiç buluta yazılamıyordu (ÇE1, M15'ten bağımsız, ÖNCEDEN VAR):** istemci yeni / değişen her satırı `surum: 1` ile yazar; temiz
+   kurulumdaki `cek_gorselleri` (test/ekran/sema-tamamla.sql: id, on_yuz, arka_yuz) bu sütunu taşımıyor → 400 / 42703. Pilot aynı kurulum betiğiyle
+   kuruldu; pilottaki sütunlar OKUNMADI (çıkarım: pilotta da aynı). **M15'e eklendi:** `alter table cek_gorselleri add column if not exists surum
+   integer default 1` (SEÇİM; geri almada düşürülmez — hak / politika taşımaz, düşürmek yazmayı yeniden bozar).
+
+Sınama dosyasındaki düzenek hataları da düzeltildi (ölçüm değil): "Ürün Stok" menüsü yalnız Mamul listeler (test ürünleri Mamul yapıldı; kart
+şeridi ürün satırına tıklanınca açılır); sayfadaki ilk dosya girişi Tanımlar › Logo (çek satırına daraltıldı); M15 `kullaniciAd`'ı `iz_kisi()`
+ile yazar — önce `kullaniciAdi` (beklenti "onayper").
+
+**Ölçüm (son koşu; `test/temiz-kurulum/k1-ekran-onay.js`, çıktı `cikti/k1-ekran-onay.txt`; istemci 1.744.971; taban k26_k1 kopyası + M12 + M13
++ M14 + fazda M15; gerçek-pg-köprü + Chromium — gerçek PostgREST / GoTrue DEĞİL, HTTP düzeyi ayrı: `k1-onay-cek-m15.js` 40 UYGUN):
+**12 UYGUN · 0 BULGU.**
+
+| # | Yol | Beklenen | Görülen |
+|---|---|---|---|
+| OE1 | personel ürün silme → onay isteği | 2xx; sunucuda Bekliyor, kullaniciId u-onayper, ad oturumdan; ürün durur; ileti yanıttan sonra | onaylar 201 · Bekliyor · kad "onayper" · ürün durur · UYGUN |
+| OE2 | personel yalnız kendi isteklerini okur | başkasının isteğinden önce / sonra 3 | 200 3 → 200 3 · UYGUN |
+| OE3 | personel oturumundan doğrudan API: kendi isteğini onaylama / Yönetici adına istek | iki 4xx (M1505 / M1503); sunucu aynı | PATCH 403 M1505 · POST 403 M1503 · istek Bekliyor · sahte satır 0 · UYGUN |
+| OE4 | Yönetici A reddeder | 2xx; Reddedildi; ürün durur | 200 · Reddedildi · ürün 1 · "İşlem reddedildi" · UYGUN |
+| OE5 | Yönetici B (bayat ekran) aynı isteği ONAYLAR | ret; "KAYDEDİLMEDİ … UYGULANMADI"; başarı iletisi yok; ürün SİLİNMEZ; defter / inceleme boş | sürüm koşulu çakışması · Reddedildi kalır · ürün 1 · defter `{kayit:false, inceleme:false}` · UYGUN |
+| OE6 | B başka isteği onaylar (reddedilen sonraki yazmayla gitmez) | gövdede istek 1 VAR, istek 2 YOK | gövde ist1 true / ist2 false · Onaylandı + ürün silindi · istek 2 Reddedildi · UYGUN |
+| OE7 | A üçüncü isteği reddeder | Reddedildi; ürün durur | UYGUN |
+| ÇE1 | muhasebe kaydetmeli personel ön yüz görseli ekler | 2xx; sunucuda ön yüz | 201 · UYGUN (M15 `surum` sütunuyla; sütunsuz koşuda 42703 BULGU idi) |
+| ÇE2 | iptal edilmiş çeke (bayat ekran) görsel | 4xx; "KAYDEDİLMEDİ"; satır yok | 403 · ret iletisi · satır yok · UYGUN |
+| ÇE3 | geçerli çeke arka yüz (reddedilen sonraki yazmayla gitmez) | gövdede cek-on-1 VAR, cek-on-2 YOK | 200 · gövde 1 true / 2 false · UYGUN |
+| ÇE4 | muhasebe yalnız görüntüleme: okur, ekleyemez | okuma 1 satır; yazma gittiyse 4xx + ret iletisi; sunucu aynı | okuma 200 1 · düğme 0 · zorlanan yazma 403 + "KAYDEDİLMEDİ" · sunucu aynı · UYGUN |
+| ÇE5 | muhasebe yetkisi olmayan oturum görsel kimliğiyle okur | 0 satır | 200 0 · UYGUN |
+
+Önceki koşu (971, M15 `surum` sütunu yokken): OE1–OE7 UYGUN, ÇE1–ÇE3 BULGU (42703), ÇE4 BULGU (okunacak görsel yok), ÇE5 UYGUN — sütun eklenince
+yukarıdaki son koşu. 970 istemcisiyle OE5 / OE6 BULGU idi (bayat ret yerelde kalıp sonraki kararla gönderiliyordu) → 971 düzeltmesi.
+
+### 16.3 `eski_gorevler` / `eski_modeller` hakları → M17 (`stok-v2/model2/M17-eski-tablo-haklari.sql` + geri-al)
+
+Tablo SİLİNMEZ. Önkoşullar (her biri DUR, 55000, hiçbir şey değişmez): iki tablo da 0 satır; görünüm / dış anahtar / işlev metni / yayın bağımlılığı
+yok. Önceki anon / authenticated hakları `m17_eski_tablo_hak` kayıt tablosuna yazılır (RLS açık, herkesten alınmış), sonra `revoke all`. Geri alma
+yalnız KAYDEDİLEN hakları verir ve kayıt tablosunu kaldırır (pilotta REFERENCES / TRIGGER okunmadı — ölçülmedi; sabit liste yerine kayıt bu yüzden).
+Ölçüm (`k1-eski-tablo-m17.js`, gerçek PostgREST): dolu tablo ve bağımlı görünüm → DUR, değişiklik yok; kurulumdan sonra bütün haklar `-`, 14 kayıt
+satırı, Yönetici GET / POST / DELETE 403, anon 401, tablolar duruyor; geri alma tabana döner, ikinci geri alma etkisiz, yeniden kurulum aynı —
+**15 UYGUN · 0 FARKLI**. Pilot okuması (§15.1, kullanıcının çalıştırdığı): iki tablo 0 satır, bağımlılık 0, authenticated SIUDT.
+
+### 16.4 Bekleyen kararlar — tek tablo (kapanan maddeler yeniden AÇILMADI)
+
+"Bugün" = yerel son aday (M12–M17 + 971). Öneriler SEÇİM'dir; karar kullanıcının.
+
+| No | Konu | Bugün (yerel) | Karar seçenekleri | Öneri (seçim) |
+|---|---|---|---|---|
+| S-1 | Fişler görüntüleme → cari telefon / vergi no / adres + ek{vergiDairesi, tckn, il, ilçe, eposta, e-fatura} (fatura / irsaliye basımı) | M13'te uygulandı (Claude seçimi); kullanıcı onayı yok | onay / alanları daralt / Cari görüntülemeye bağla | onay (yasal fatura alanları) |
+| S-2 | Stok görüntüleme → cari adres + ek.subeler (sevk / irsaliye teslim adresi) | M13'te uygulandı (seçim) | onay / değişiklik | onay |
+| S-3 | Üretim veya Sipariş görüntüleme → cari resim (personel fotoğrafı, firma logosu) | M13'te uygulandı (seçim) | onay / Cari görüntülemeye bağla | onay |
+| S-4 | herkes → siparisler defter_tercihi, kayit_para_birimi, kayit_kurlari (teslim / sevk / fiş yükü) | M13 seçim asgarisinde | onay / ilgili modüle bağla | onay (kişisel değil) |
+| S-5 | Sipariş, Üretim, Stok veya Fişler → siparis_kalemleri (fiyat M7b2 ile ayrıca gizli) | M13'te uygulandı (seçim) | onay / modül listesini daralt | onay |
+| S-6 | Cari / Muhasebe / Fişler; üretim satırında + Üretim; sipariş satırında + Sipariş / Stok → car_hareket (tutar maskesi aynen) | M13'te uygulandı (seçim) | onay / değişiklik | onay |
+| S-7 | stk_fis: para ailesi Cari / Muhasebe / Fişler (+ Sipariş / Üretim bağlılarda); stok ailesi herhangi bir modül görüntüleme | M13'te uygulandı (seçim) | onay / değişiklik | onay |
+| S-8 | Cari / Muhasebe / Fişler görmeyen → fis_listesi_oku'da hareket yalnız {id, cari_id, fis_id, iptal, siparis_no, uretim_id}, kasa {id, iptal} | M13'te uygulandı (seçim) | onay / değişiklik | onay |
+| K-249-1 | cariler.ek.resmiUnvan seçim asgarisinde (şahıs carisinde kişinin tam adı olabilir — çıkarım) | asgaride | kalsın / Cari görüntülemeye alınsın (seçicide resmi unvan araması eşleşmez) | kararı kullanıcıya bırakıyorum (öneri yok) |
+| K-249-4 | Hızlı cari ekleme: cari yetkisi olmayan, stok kaydetme yetkili kullanıcı unvan + tip ile cari ekleyebiliyor (pilotta gözlendi) | DEĞİŞMEDİ — açık yetki bulgusu; "geçti" sayılmaz | (a) Cari ekleme yetkisi istesin / (b) dar ekleme sürsün, kayıt "onay bekliyor" açılsın / (c) bilinçli kabul | (a) — en dar; depo akışı Cari yetkili birine bağlanır (b'nin onay sistemi pilotta kapalı) |
+| K-249-8 (yeni no) | stk_hareket okuma: politika `stk_okuma` = true, 22 sütunun 21'i (aciklama, cari_id, ek — sentetik satırda cariAd / birimFiyat okundu) herkese açık | tablo 0 satır (k26_k1; pilotta sayılmadı — ölçülmedi); yazma M2003 ile kapalı | (a) şimdi M13 kalıbıyla Stok / Üretim / Sipariş görüntülemeye bağla + `ek`'i süz / (b) eski veri TAŞINMADAN hemen önce (a) / (c) kabul | (b) — boş tabloda açık veri yok; taşıma kararıyla birlikte |
+| K-249-9 (yeni no) | stk2_hareket (yeni model) okuma her girişli kullanıcıya açık (`m1_okuma true`); fiyat / cari sütunu yok, stok miktarı ve konum görünür | seçim olarak duruyor | kabul / Stok görüntülemeye bağla | kabul (fiyat / kişi bilgisi yok) |
+
+Kapanan (yeniden AÇILMADI): K-249-5 park küçültme B (yerelde uygulandı, 963), K-249-6 reddedilen liste değişikliği (964), K-249-7 çöp için dar
+sunucu işlevi (kullanıcı kararı → M14). Bu tablonun dışında kalan açık maddeler (bu turun konusu değil): K-249-2 sahipsiz eski park kayıtları,
+K-249-3 park şifreleme, §13.5 diğer dört tablonun DELETE / TRUNCATE hakları.
+
+### 16.5 Son paket — SQL sırası, istemci, hak envanteri, geri dönüş (SABİTLENDİ; pilota UYGULANMADI)
+
+**Kurulum sırası** (pilotun bugünkü hâli = 959 + P-3a; P-3a M12'den ÖNCE kalır, sonra yeniden koşulmaz — §6): **M12 → M13 → M14 → M15 → M16 → M17**
+(`stok-v2/model2/`). Her dosya önkoşulunu denetler, ilk hatada durur; ikinci kez koşmak aynı envanteri verir (ölçüldü). Bağımlılık: M14 bakım engeli
+kaldırması M14 ister; M15 / M16 / M17 M14'ten bağımsız (bakım engeli açıkken M16 DURUR).
+
+SQL dosyaları (sha256; model2 dalı commit `f4f51c897845feb8bdda3948e5a5875cfabc8bb8` — `git show f4f51c89:<dosya> | sha256sum` ile aynı; ölçüldü):
+
+| Dosya | sha256 |
+|---|---|
+| `stok-v2/model2/M12-mali-fis-yetkisi-geri-al.sql` | `d1c8f2aca97a54f6fc85f8a5b0a0048842f091c59b6302bfef6bbab71c35887c` |
+| `stok-v2/model2/M12-mali-fis-yetkisi.sql` | `416a3a5e3bbcf6c766e4731df7af8a7dba7abddd6bd275df6c55d9e55309eb6c` |
+| `stok-v2/model2/M13-okuma-yetkisi-geri-al.sql` | `eaf9d621e6fabbc04aaa39e5073779b9b34bd6bfa9e56352460ab8d696825cef` |
+| `stok-v2/model2/M13-okuma-yetkisi.sql` | `cff8522a00dd3c84e33b581f70f627aed2c2a718de2e76fbc2ecf577118390b6` |
+| `stok-v2/model2/M14-bakim-yazma-engeli-kaldir.sql` | `0f0ef79812c6cf3b4448c1e9d05685dcd62f9802d152fe49dd37d26f01a78044` |
+| `stok-v2/model2/M14-bakim-yazma-engeli.sql` | `0213d2ff450d452ebd220b0a53686459db23424fbb712e4c3a1b1c0ead54c114` |
+| `stok-v2/model2/M14-cop-yazma-geri-al.sql` | `63f64a909e40833eabc983a74be4336620e746615f716773993493343c8baee0` |
+| `stok-v2/model2/M14-cop-yazma.sql` | `1e3f5ced6f614296a1fbc90555bcf603f27e3a678ffd00b7360c705bd9b57f46` |
+| `stok-v2/model2/M15-onay-cek-erisim-geri-al.sql` | `eb418db3d882f0b6d0afa8ffecbe892262ec363a905a94f084a92e1a094badda` |
+| `stok-v2/model2/M15-onay-cek-erisim.sql` | `067551d3f854292c6e2db1baa89006dc5f4624a86dd6d5c5f7d52ca18425c2e1` |
+| `stok-v2/model2/M16-tanim-silme-hakki-geri-al.sql` | `46d87207fa173b8b471da4846bad05dfeee80d4b5228606ed0951e9aa8257a2a` |
+| `stok-v2/model2/M16-tanim-silme-hakki.sql` | `936b5255c833093c565ee7e7a35004bac1e9ef6062fcffc0aa145e8223f04621` |
+| `stok-v2/model2/M17-eski-tablo-haklari-geri-al.sql` | `a53ae1ae7d6ffede68e79ad88d77d98ddc179b2ee289be99e38aa9646f5a3008` |
+| `stok-v2/model2/M17-eski-tablo-haklari.sql` | `8bf82dc7ede40f5a1894808cbecaa31cefb2effbce6be7565058cefab23cb4d2` |
+
+**İstemci:** `stok-v2/pilot/istemci/atolye-erp-v1.744.971.html`, sha256 `cd7d22bcd95d5a9f50c5c98d07305378801e7f326ffa0adf3b79e32de927aa1b`
+(yayın ve `surum.json` DEĞİŞMEDİ; istemci yalnız pilota bağlanır). M14'süz sunucudaki istemci davranışı 969'da ölçüldü; 970 / 971 o yola
+dokunmadı (kod okuması — 971 ile M14'süz ayrıca ölçülmedi).
+
+**Hak envanteri** (P-2 dosyası `p2-hak-envanteri-salt-okur.sql`, k26_k1 kopyasında üretildi; pg17 dosyasında tek fark `bakim` satırı):
+
+| Durum | Dosya | sha256 |
+|---|---|---|
+| Kurulum sonrası (M12–M17) | `stok-v2/pilot/p2-hak-beklenen-1.744.971-m12-m17-pg17.txt` (PG 16 eşi `…-m12-m17.txt`) | `d209d192…` (`f1551b2c…`) |
+| M17 → M16 → M15 geri alındı | `…-geri-m15-m17-pg17.txt` | `ffc115ee…` |
+| Tam geri alma (engel açık) | `…-geri-tam-engelli-pg17.txt` | `567c82ba…` |
+
+Doğrulama (ölçüldü, PG 16): taban (k26_k1) = 959 beklenen, **0 fark**; M12–M17 iki kez = aynı; tam geri alma (engelsiz) tabana göre **tek fark**
+`cop` authenticated `-IUDTRG` → `-------` (M14 geri alma eski güvensiz çöp haklarını bilerek vermez); geri alma + yeniden kurulum = ilk kurulum
+(**0 fark**). 961 (M12 + M13) beklenenine göre 49 fark satırı (`diff` `<` / `>`): M14 (çöp işlevleri, kayıt tabloları, iptal kapıları), M15 (onay / çek politikaları,
+TRUNCATE), M16 (tanimlar `-IU----`), M17 (eski iki tablo `-------`, kayıt tablosu). `cek_gorselleri.surum` sütunu bu envanterde görünmez
+(sütun hakkı yok) — kurulum sonrası ayrıca okunur: `select column_name from information_schema.columns where table_schema = 'public' and
+table_name = 'cek_gorselleri' order by 1;` → `arka_yuz, id, on_yuz, surum`.
+
+**Geri dönüş planı:**
+0. **Tercih: geri alma yok — ileri düzeltme** (yeni revizyon); sunucu korumaları yerinde kalır.
+1. **Bağımsız paketler (engelsiz, tek tek):** `M17-…-geri-al` → `M16-…-geri-al` → `M15-…-geri-al` (yalnız gereken; ters sırayla). Her biri sonrası
+   P-2 okuması. Not: M16 geri alması Yönetici'nin tanım satırını silebilmesini, M15 geri alması onay / çek açıklarını, M17 geri alması eski
+   tabloların haklarını GERİ AÇAR (ölçülmüş taban hâli).
+2. **M14 (ve onu gerektirenler M13 / M12):** §15.4 aynen — kullanıcılar dışarıdayken `M14-bakim-yazma-engeli.sql` → bekleyen niyet sayısı (0 değilse
+   arşiv kararı) → `M14-cop-yazma-geri-al.sql` → gerekiyorsa `M13-…-geri-al` → `M12-…-geri-al` → P-2 okuması (`…-geri-tam-engelli-pg17.txt`).
+   Engel bu durumda AÇIK kalır: M14'süz sunucuda yazma / iptal yolları kapalıdır. Engeli M14'süz kaldırmak (eski güvensiz hâle dönmek) AYRI
+   karardır; dosyası yok (bilerek).
+3. **Yeniden kurulum:** M12 → M13 → M14 → `M14-bakim-yazma-engeli-kaldir.sql` → M15 → M16 → M17 → P-2 okuması (`…-m12-m17-pg17.txt` ile 0 fark —
+   yerelde ölçüldü).
+4. **İstemci:** 971 açık kalır; M14'süz / doğrulanamayan aralıkta denenen silmeler incelemede kalır, yeniden kurulumdan sonra kendiliğinden gitmez
+   (969); reddedilen onay kararı bırakılır, gönderilmez (971). 971'den eski istemciler bakım öncesi kapatılır (engel onları da durdurur).
+5. Her adımda: sabit commit, ilk hatada dur, farkı kendiliğinden kabul etme; parola komuta / dosyaya yazılmaz.
+
+### 16.6 Son aday tam regresyonu (`./test/kosu.sh`, KOSU_IS=6; istemci 1.744.971, kaynak = model2 commit `f4f51c89`)
+
+| Koşu | Sonuç |
+|---|---|
+| 1. koşu | **rc=1** — 284 senaryo AYNI, 1 FARKLI (`tanim-birlestir`, tek başına da FARKLI); 5 birim dosyası ATLANDI (`kosu.sh` listesinde yok) |
+| Neden 1 | `tanim-birlestir` farkı **1.744.968'den beri** (commit'lere tek tek bakıldı: 967 AYNI, 968 / 969 / 971 FARKLI). Bu cihazda silinen Gri tanım ÇIKARMA KAPISINA takılır: sahte sunucuda `cop_yaz` yok → kapı "bilinmiyor" → `CP-BILINMIYOR-KAYNAK`, tanımlar yazması incelemede ("Yeniden dene" şeridi; bekleyen defterde ölçüldü). Tanımlar tek belge olduğundan aynı belgedeki 1002 kombinasyonu da bekler; yerelde ikisi de duruyor. 968 / 969 KARARIDIR ("M14 yokken veya durumu belirsizken tanım çıkarma gönderilmesin") → altın güncellendi, senaryo başlığına neden yazıldı. 968 / 969 turlarında tam regresyon koşulmadığı için şimdi çıktı. |
+| Neden 2 | 963–969 turlarında eklenen 5 birim dosyası (`birim-park-fark`, `birim-ret-ayrimi`, `birim-taban-sizinti`, `birim-cop-niyet`, `birim-tanim-cop-kapi`) listeye girmemişti; tek tek koşuldu, beşi de geçti; listeye eklendi (denetim susturulmadı). |
+| 2. koşu (aynı istemci; yalnız altın + liste değişti) | **rc=0** — 285 senaryo AYNI, 0 FARKLI / HATALI / ATLANDI, "tarayıcı testleri temiz"; birim takımları (eklenen 5 dahil) geçti |
+
+Hedefli takımlar (kosu dışında, bu turda son SQL dosyalarıyla): `k1-tanim-silme` 49 UYGUN, `k1-eski-tablo-m17` 15 UYGUN, `k1-onay-cek-m15` 40
+UYGUN, `k1-cop-m14` 113 UYGUN, `k1-ekran-onay` 12 UYGUN (§16.2). `./yap.sh` temiz. Tümü YEREL; pilota hiçbir şey uygulanmadı. Bu sonuçlar
+canlıya / pilota hazırlık iddiası değildir; pilot uygulaması ayrı onayla, DENE → UYGULA adımlarıyla yapılır.
