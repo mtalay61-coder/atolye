@@ -351,6 +351,14 @@ alındı. Gerçek PostgREST 31 UYGUN; birim 965 13 ✓ / 964 11 ✗; park / firm
 **Kurulacak farkta:** sunucu sırası M12 → M13 → **M14** (`stok-v2/model2/M14-cop-yazma.sql`; geri alma `M14-cop-yazma-geri-al.sql`), istemci 964
 yerine `stok-v2/pilot/istemci/atolye-erp-v1.744.965.html` (`550e16a1…`). Uygulamadan önce pilotta `cop` hak envanteri okunmalı (ölçülmedi).
 
+### 2.13 M14 2. tur + istemci 1.744.966 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI)
+
+Ayrıntı 249 §12. `cop` üzerinde anon/authenticated yazma/silme/TRUNCATE hakkı kalmaz; silme `cop_sil` ile (yönetici > 30 gün, herkes > 90 gün,
+geri yükleme `kaydetme` ile; sahibe yalnız bekleyen niyet iptali). Yokluk kanıt değil (24 saat + oturum eşleşmesi). Gerçek PostgREST 67 UYGUN.
+Geri alma bekleyen niyette durur. **Kurmadan önce (salt okur):** `stok-v2/pilot/m14-hak-okuma-salt-okur.sql` → çıktı
+`m14-hak-beklenen-oncesi.txt` ile `diff` (PG 17'de yalnız ilk satır `on|surum=17` farklı beklenir); fark = DUR. Kurulacak farkta M12 → M13 →
+M14, istemci `stok-v2/pilot/istemci/atolye-erp-v1.744.966.html` (`cdffcbba…`), ardından aynı dosyanın çıktısı `-sonrasi.txt` ile.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |

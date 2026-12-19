@@ -332,3 +332,69 @@ anon'a INSERT/UPDATE geri VERİLMEZ (bilerek). İki kez kurma aynı envanter.
 Pilota hiçbir şey uygulanmadı. Kurulacak farkta sunucu sırası M12 → M13 → M14; istemci `stok-v2/pilot/istemci/atolye-erp-v1.744.965.html`
 (`550e16a1…`, uygulama dalı `40156521`). Pilot hak envanteri M14 öncesi ölçülmeli (anon hakları öntanımlıdan farklı olabilir — ölçülmedi).
 
+
+## 12. M14 2. tur — çöp silme daraltma, kanıt, ölçüm, geri alma güvenliği (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI)
+
+Kullanıcı: "M14'ü pilota uygulamadan önce: 1. Çöp silme yetkisini daralt … 6. Geri alma güvenliğini tamamla … henüz kurulum yapma."
+Dosyalar uygulama dalında: `stok-v2/model2/M14-cop-yazma.sql` (2. revizyon), `M14-cop-yazma-geri-al.sql`, istemci 1.744.966.
+
+### 12.1 Çöp silme koşulları (`cop_sil`, seçim)
+
+| Kim | Bekleyen niyet (çöp satırı yok) | Yayınlanmış çöp satırı |
+|---|---|---|
+| Kayıt sahibi | kendi niyetini iptal eder (`iptal`) | ek hak YOK — aşağıdaki genel koşullar |
+| Başka ERP kullanıcısı | CS002 ret | kaynak yeniden duruyor + tür modüllerinde `kaydetme` → geri yükleme; `olusturma` > 90 gün → budama; aksi CS001 |
+| Yönetici | (başkasınınki) CS002 | yukarıdakiler + `olusturma` > 30 gün → kalıcı silme; 30 günden yeni → CS001 |
+| anon | 401 / hak yok | hak yok |
+
+Doğrudan `DELETE`/`TRUNCATE`/`INSERT`/`UPDATE` cop: anon ve authenticated'dan alındı (REFERENCES, TRIGGER da). Önceden `cop` RLS'siz ve
+authenticated `awdDxt` idi → her kullanıcı herkesin çöp satırını silebiliyor/temizleyebiliyordu (ölçüldü). Silinen çöp satırının niyeti
+`icerik='{}'`, `cop_silindi` ile kalır; aynı `cop_yaz` tekrarı `zaten` + `copSilindi` döner, satırı geri açmaz.
+
+### 12.2 Kanıt kuralı ("kayıt yok" kanıt değil)
+
+| Kaynak | Kanıt |
+|---|---|
+| urunler, cariler, siparisler, uretim | satır yok VE son `silinen_arsiv` DELETE izinde silen = oturum uid VE ≤ 24 saat |
+| lst_kayit (koli, teklif, model, gorev), stk_hareket, car_hareket, kas_cek | satır duruyor, `iptal`, `iptal_eden` ∈ {oturum e-postası, uid}, `iptal_zamani` ≤ 24 saat |
+| tanimlar (tekil) | sonradan kanıt YOK → CP003; yalnız aynı işlemde `m14_cop_tanim_yayinla` tetiği yayınlar |
+| stk2_hareket (D1 stok) | `iptal_eden` yok → CP003 |
+
+Kaynak duruyorsa niyet `bekliyor`; kaynak silinince/iptal edilince tetik aynı işlemde yayınlar; yayın hatası CP005 → kaynak işlemi geri alınır.
+
+### 12.3 Tür → modül (seçim)
+
+| Tür | Modül (`silme`) | Kaynak |
+|---|---|---|
+| urun | stok | urunler |
+| cari | cari | cariler |
+| siparis | siparis | siparisler |
+| uretim | uretim | uretim |
+| koli | stok, siparis | lst koliler |
+| teklif | siparis, cari | lst teklifler |
+| model | uretim, stok | lst modeller |
+| gorev | tanimlar, stok, uretim, siparis, cari, fisler, muhasebe | lst gorevler |
+| tanim | tanimlar, stok | tanimlar |
+| stokHareketi | stok | stk_hareket |
+| cariHareketi | cari, muhasebe | car_hareket |
+| cek | muhasebe, cari | kas_cek (1. turda eksikti — düzeltildi) |
+
+### 12.4 Ölçüm
+
+Gerçek PostgREST 12.2.3 + yerel HS256 JWT (GoTrue değil): **67 UYGUN · 0 FARKLI**; M14 öncesi ters 4 UYGUN. Üretim silme yetkili/yetkisiz/
+tekrar/çöp hatasında geri alma; tanım; fiş iptali ve çek iptali aynı işlemde + geri alma; `cop_sil` koşulları; geri alma ve yeniden kurma.
+Birim (istemci 966) 21 ✓ / 0 ✗. Bulgular: fiş defteri kurulu yolda hareket/çek silmesi tam fiş iptali → çöp kaydı üretilmez (çıkarım);
+`stk_yaz`/`car_yaz` iptali `kaydetme`, `cop_yaz` `silme` ister (önceden var; düzeltilmedi).
+
+### 12.5 Geri alma
+
+Bekleyen niyet varsa 55000 ile durur, hiçbir şey değişmez. Açık koruma yolu: aynı oturumda
+`select set_config('m14.bekleyen_niyet','arsivle',false);` → bekleyenler `m14_cop_niyet_arsiv`e (RLS açık, istemci hakkı yok, silinmez).
+Sonra `cop` authenticated'a INSERT/UPDATE/DELETE geri; TRUNCATE/REFERENCES/TRIGGER geri verilmez (seçim). 965/966 M14'süz: işlev 404 →
+eski yol; çöp yazması 42501 → kalıcı ret/inceleme (M14 öncesi davranış); çöpten silme eski DELETE ile çalışır.
+
+### 12.6 Pilot (kurulum yok)
+
+Salt okur `stok-v2/pilot/m14-hak-okuma-salt-okur.sql`; beklenen `m14-hak-beklenen-oncesi.txt` (şimdi), `-sonrasi.txt` (M14 sonrası),
+`-geri-al.txt`. Kalan, M14 dışı: `cek_gorselleri`, `eski_gorevler`, `eski_modeller`, `onaylar` RLS'siz, authenticated'da DELETE + TRUNCATE
+(ayrı karar). İstemci `stok-v2/pilot/istemci/atolye-erp-v1.744.966.html` (`cdffcbba…`).
