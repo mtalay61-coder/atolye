@@ -315,6 +315,19 @@ ekranında PDF / WhatsApp müşteri iletişim bilgisi artık Cari görüntüleme
 geri gelir). Beklenen hak farkı: cariler / siparisler tablo SELECT → sütun hakkı, yeni işlevler, altı `m13_okuma` politikası; P-3 beklenen dosyası
 M12 + M13 sonrası için yenilenir. Yayın / surum.json / main değişmez.
 
+### 2.9 S-1 … S-8 tablosu, park küçültme tasarımı, stk_hareket, hak envanteri, istemci 1.744.962 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI)
+
+Ayrıntı: `stok-v2/tasarim/249-OKUMA-SECIMLERI-PARK-ASGARI.md`. Özet: seçim asgarisi ve S-1 … S-8 modül × alan × işlem tablosu (Claude seçimi,
+onaya); park kaydı için "yalnız bekleyen kimlik + değişen alan + beklenen sürüm + önceki değer" tasarımı (KOD YOK; Jut, sahiplik, beklenen sürüm
+koruması aynen; eski park kayıtları sessizce silinmez / dönüştürülmez); stk_hareket kapsam dışı gerekçesi ve yetkisiz okunabilen 21 sütun (ölçüldü);
+hızlı cari ekleme ayrı karar maddesi K-249-4; M12 + M13 sonrası hak beklenen dosyaları (`p2-hak-beklenen-1.744.961-m12-m13.txt` `76f3bfaf…`,
+`-pg17.txt` `3aad7f15…`; iki yoldan 0 fark, 959'a göre yalnız amaçlanan 51 satır). **P-3a** pilotta uygulandı (§2.5); K2 koruması M12 + M13'ten
+sonra DUR der — yeniden koşulmaz, doğrulama P-3 ile yeni pg17 dosyasına göre. İstemci **1.744.962**: kalan üç erken başarı iletisi (koli silme,
+kategori, teklif kopyalama) sunucu sonucuna bağlandı; hedefli birim sınaması temiz, ters denetim 9 ✗.
+
+**Kurulacak farkta istemci değişti:** §2.8'deki 961 kopyası yerine `stok-v2/pilot/istemci/atolye-erp-v1.744.962.html` (`cd5802e4…`). Sunucu sırası
+aynı: M12 → M13. Hak doğrulaması: `p2-hak-beklenen-1.744.961-m12-m13-pg17.txt`.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
