@@ -179,5 +179,56 @@ tarayıcı senaryosu yok (grep); tam regresyon kullanıcı isteğiyle TEKRARLANM
 | K-249-2 | Sahibi dönmeyen eski biçim park kayıtları | yalnız Yönetici görünürlüğü (öneri) / açık onaylı dışa aktar + sil / dokunma |
 | K-249-3 | Park şifreleme (seçenek C) | şimdi değil (öneri) / ayrı paket |
 | K-249-4 | Hızlı cari ekleme | (a) Cari ekleme yetkisi / (b) onay bekleyen kayıt / (c) bilinçli kabul |
-| K-249-5 | Park küçültme (seçenek B) uygulansın mı | uygula (yerel, ölçümlü) / bekle |
+| K-249-5 | Park küçültme (seçenek B) uygulansın mı | **yerelde uygulandı (1.744.963, §9)** — pilota geçiş ayrı onay |
+| K-249-6 | Reddedilen liste değişikliği (koli / teklif) aynı listedeki sonraki kabul edilen yazmayla birlikte gidiyor (§9.5, ölçüldü) | düzelt (ayrı tur) / bilinçli kabul |
 | — | S-1 … S-8 | onay / değişiklik |
+
+## 9. Park B uygulaması — 1.744.963 (19 Aralık; YALNIZ YEREL, pilota UYGULANMADI)
+
+Kullanıcı: "Park B'yi yalnız yerelde uygula ve hedefli testlerle ölç … Alan farkını, değiştirilmeden önceki güvenilir sunucu kopyasına göre hesapla.
+Bu kopya yoksa tahminle alan çıkarma; kaydı koruyup incelemeye al … Eski park kayıtlarına dokunma. Yönetici ekranı ve şifreleme bu turun dışında
+kalsın … Pilota hiçbir şey uygulama." Yönetici ekranı (K-249-2) ve şifreleme (K-249-3) YAPILMADI.
+
+### 9.1 Güvenilir sunucu tabanı (025, 040, 032)
+- Yazma düştüğü anda (040 `_yazmaOnKaydi`, `_yazmaDustu`) defterdeki her "yaz" kimliği için `bekleyen:taban[tablo][id]`:
+  `{b, s}` = beklenen sürüm + değiştirilmeden önceki sunucu satırı (bellek yedeği `_sonHal`; sürüm `surumleriYukle`'nin sunucudan okuduğu).
+  Satır tabanda yok ve sürüm haritasında yok → `{yeni:1}`; ikisinden biri eksik → `{bilinmiyor:1}`. **Tahmin yok.**
+- Aynı kimlik sonraki düşen yazmalarda: aynı `b` ile var olan `{b,s}` korunur (ilk değişiklikten önceki taban kaybolmaz).
+- Defterden düşen kimliğin tabanı budanır; anahtar firmaya özel (032).
+
+### 9.2 Park biçimi (049)
+- Defter ayrıntılıysa (090 `yereliBulutlaBirlestir` ile AYNI koşul) tablo içeriği yerine `{__parkFark:1, tablo, kayitlar}`; her kimlik:
+  `sil` · `yok` (yerelde satır yok) · `yeni` (tam satır — sunucuda hiç yok) · `fark` (`b`, değişen alanlar, açıkça silinen alanlar, önceki değerler)
+  · `tam` (taban bilinmiyor → satır korunur). Ayrıntısız defter / tanımlar → bugünkü tam kopya.
+- Park kaydı `surum:3` + `fark: [anahtarlar]`; fark yoksa `surum:2` (bugünkü). Sunucu tabanı park EDİLMEZ, parkta silinir (önceki kullanıcının
+  tam sunucu satırları cihazda başka oturuma kalmaz; farkın ihtiyacı olan önceki değerler parkta).
+- Ürünler: görsel alanları farka hiç girmez (yerel kopya `gorselleriAyir` ile görselsiz; aksi hâlde geri koymada sunucu görseli "" olurdu).
+
+### 9.3 Geri koyma (049, 090)
+- Sahibin oturumunda: fark içeriği `bekleyen:parkFark`a birleşir (var olan girdi ezilmez; yalnız `yok` gerçek girdiyle değişir). Defter ve yazım
+  kaydı bugünkü gibi geri konur (aynı yazım kimliği → yanıtı kaybolan istek kendi yazmamız olarak tanınır).
+- Açılışta bulut okunduktan sonra (`yerelKazansin`) her girdi GÜNCEL sunucu satırına uygulanır:
+  - `fark`: sunucu sürümü = `b` → taban güvenilir `{b, s: sunucu}`; farklı → `{bilinmiyor}` ve 040'ın olağan yolu (kendi yazma tanıma ya da gerçek
+    çakışma → inceleme `SURUM`; ezme yok). Sunucuda satır yok → inceleme `PARK_SATIR_YOK` (fark korunur).
+  - `tam` → satır korunur + inceleme `PARK_TABAN_YOK` (gönderilmez; kullanıcı karar verir). `yeni` → satır geri.
+- Eski park kayıtları (`surum` 1 / 2) dokunulmadan bugünkü yoldan geri konur (birim testinde bit bit karşılaştırıldı).
+
+### 9.4 Ölçüm (yerel)
+- `test/birim-park-fark.js` — 33 ✓ / 0 ✗: birden fazla düzenleme (yanıt kaybı → adres → yenileme → ünvan), açıkça boşaltılan alan ve silinen alan,
+  yeni kayıt, silme, tabanı olmayan eski kayıt (inceleme, istek yok), kullanıcı değişimi A → B → A (B A'nın kaydını okumaz / göndermez),
+  başka cihazın değişikliği ezilmedi (inceleme), eski park bit bit aynı, ürün görseli korunur (düzeltmesiz kodda 2 ✗ — ters denetim).
+- c1'e üçüncü koşullu PATCH: 040 `tabloYaz` kalıcı ret yolunun (v1.744.0 F2) aynı tabloyu yeniden göndermesi; içerik aynı — mevcut davranış.
+- İlgili birimler (değişmedi, 0 ✗): bekleyen-sahip 55, bekleyen-kayit 17, yazim-kimligi 29, depo-sahiplik 3, stk2-sahip 8, erken-basari 69,
+  m13-okuma 20, yetki-reddi-kalici 17. `./yap.sh` temiz. Tam regresyon koşulmadı (kullanıcı isteği). Park B ekran (B4-park) yeniden ölçülmedi.
+
+### 9.5 Üç ileti — tarayıcı (gerçek-pg-köprü, k26_k1 + M12 + M13 kopyası, Yönetici)
+`K1E_YALNIZ=ILETI node test/temiz-kurulum/k1-ekran.js` → `cikti/k1-ekran-ileti.txt`: **7 UYGUN · 0 BULGU**. Koli silme, kategori, teklif kopyalama:
+kabul (yazma 1,5 sn geciktirildi → başarı iletisi yanıttan SONRA; DB değişti) ve ret (ölçüm kopyasına geçici KR990 tetikleyicisi — gerçek kural
+değil, sonra kaldırıldı): "SUNUCUYA KAYDEDİLMEDİ — sunucu reddetti", başarı iletisi yok, DB aynı.
+**Gözlem (K-249-6, düzeltilmedi):** ret önce koşulduğunda, reddedilen liste değişikliği (koli silme / teklif kopyası) aynı listedeki sonraki kabul
+edilen yazmayla birlikte sunucuya gitti (DB: iki koli birden silindi; TKL-1001 ve TKL-1002 birlikte yazıldı) — liste farkının tabanı ret sonrası
+ilerlemiyor. "Kendiliğinden yeniden gönderilmeyecek" iletisiyle çelişir. Ayrıca Yönetici'nin çöp kaydı yazması (`cop`) 403 aldı (ölçüldü, incelenmedi).
+
+### 9.6 Pilot
+Pilota hiçbir şey uygulanmadı. Kurulacak farkta istemci kopyası `stok-v2/pilot/istemci/atolye-erp-v1.744.963.html` (`90e4fbd0…`, uygulama dalı);
+sunucu sırası aynı (M12 → M13; Park B sunucu değişikliği istemez).

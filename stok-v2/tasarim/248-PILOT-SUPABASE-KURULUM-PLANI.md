@@ -328,6 +328,13 @@ kategori, teklif kopyalama) sunucu sonucuna bağlandı; hedefli birim sınaması
 **Kurulacak farkta istemci değişti:** §2.8'deki 961 kopyası yerine `stok-v2/pilot/istemci/atolye-erp-v1.744.962.html` (`cd5802e4…`). Sunucu sırası
 aynı: M12 → M13. Hak doğrulaması: `p2-hak-beklenen-1.744.961-m12-m13-pg17.txt`.
 
+### 2.10 Park B uygulaması + istemci 1.744.963 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI)
+
+Ayrıntı 249 §9. Gönderilmemiş kayıt parkı defter ayrıntılıysa tam satır yerine alan farkı + beklenen sürüm + önceki değerler; güvenilir sunucu tabanı
+yoksa tahmin yok, satır korunur ve incelemeye alınır; eski parklar dokunulmadan. Birim 33 ✓ + ilgili sekiz birim 0 ✗; üç ileti tarayıcıda 7 UYGUN.
+Yeni karar maddesi K-249-6 (reddedilen liste değişikliği sonraki kabulle gidiyor — ölçüldü, düzeltilmedi).
+**Kurulacak farkta istemci değişti:** 962 yerine `stok-v2/pilot/istemci/atolye-erp-v1.744.963.html` (`90e4fbd0…`). Sunucu sırası aynı: M12 → M13.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
