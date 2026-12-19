@@ -3494,6 +3494,11 @@ function AtolyeUygulamasi() {
     setGocDurumu,
   });
 
+  // HIZLI CARİ YETKİSİ (1.744.975, M19): yeni cari kartı Cari kaydetme ister (kullanıcı, 19 Aralık: "hızlı cari eklemede Cari kaydetme
+  // yetkisi istensin"). Sunucu (M19 m19_cari_ekleme_koru) yetkisiz yeni kartı KR040 ile reddeder; burada da açılmaz — reddedilecek kartı
+  // ekranda "eklendi" gösterip bekleyen yazmaya koymamak için. Düğme ("+ Yeni tedarikçi tanımla…") yetkisizde hiç gösterilmez (aşağıda
+  // onHizliCariEkle verilmez); bu denetim ikinci kapıdır. Aynı unvanlı MEVCUT cariyi seçmek yeni kart değildir, yetki istemez.
+  const cariKaydetYetkili = kullaniciYetkisiVar("cari", "kaydetme");
   const hizliCariEkle = useCallback((unvan, tip) => {
     const ad = String(unvan || "").trim();
     if (!ad) return null;
@@ -3503,6 +3508,7 @@ function AtolyeUygulamasi() {
       (c) => c.unvan.toLocaleLowerCase("tr-TR").trim() === ad.toLocaleLowerCase("tr-TR")
     );
     if (mevcut) { showToast(`"${ad}" zaten kayıtlı — mevcut cari seçildi`); return mevcut.id; }
+    if (!cariKaydetYetkili) { showToast("Yeni cari kartı için Cari kaydetme yetkisi gerekir — kart açılmadı"); return null; }
 
     // Kullanıcı kaydı (v1.744.87, 013): unvan oluşturma anında düzelir. Çağıranlar dönen KİMLİĞİ kullanır, adı değil.
     const cari = kullaniciKaydi({
@@ -3514,7 +3520,7 @@ function AtolyeUygulamasi() {
     saveCariler([cari, ...cariler]);
     showToast(`"${cari.unvan}" ${(tip || "Tedarikçi").toLowerCase()} olarak eklendi`);
     return cari.id;
-  }, [cariler, showToast, saveCariler]);
+  }, [cariler, showToast, saveCariler, cariKaydetYetkili]);
 
   // YEDEKLEME AYRI DOSYADA (19 Eylül, 2. madde): `093-yedekleme.jsx`. Bütün veriyi okuyup bütün
   // state'i yeniden yazan işler orada; App yalnız sonucu kullanıyor.
@@ -6558,7 +6564,7 @@ function AtolyeUygulamasi() {
               onGoToUretim={(uretimId) => { setUretimHedefId(uretimId || null); setTab("uretim"); }}
               onYeniRenkKaydet={yeniRenkKaydet}
               onBarkodTamamla={urunBarkodunuTamamla}
-              onHizliCariEkle={hizliCariEkle}
+              onHizliCariEkle={cariKaydetYetkili ? hizliCariEkle : null}
               onRenkleriTipeBagla={renkleriTipeBagla}
               onYeniMalzemeTipiKaydet={yeniMalzemeTipiKaydet}
               onYeniOlcuKaydet={yeniOlcuKaydet}

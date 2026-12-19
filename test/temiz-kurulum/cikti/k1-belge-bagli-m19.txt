@@ -1,0 +1,111 @@
+# M19 belge bağlı okuma — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban k26_k1 + M12 … M18 + M19
+── B yon (pilot kaydı: Yönetici)
+  UYGUN  B c-fis — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-sat0 — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-sip — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-sevk — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-fat — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-ilgisiz — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resmiUnvan] · görülen: HTTP 200 · [adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resmiUnvan]
+── B carigor {"cari":{"goruntuleme":true}}
+  UYGUN  B c-fis — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-sat0 — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-sip — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-sevk — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-fat — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B c-ilgisiz — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resim, resmiUnvan]
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resmiUnvan] · görülen: HTTP 200 · [adres, tckn, eposta, vergiDairesi, whatsapp, subeAdres, resmiUnvan]
+── B fisgor {"fisler":{"goruntuleme":true}}
+  UYGUN  B c-fis — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan]
+  UYGUN  B c-sat0 — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan]
+  UYGUN  B c-sip — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan]
+  UYGUN  B c-sevk — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-fat — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-ilgisiz — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [] · görülen: HTTP 200 · []
+── B fisfat {"fisler":{"goruntuleme":true},"fatura":{"satis":true}}
+  UYGUN  B c-fis — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan]
+  UYGUN  B c-sat0 — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan]
+  UYGUN  B c-sip — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan]
+  UYGUN  B c-sevk — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-fat — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan]
+  UYGUN  B c-ilgisiz — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [] · görülen: HTTP 200 · []
+── B fissip {"fisler":{"goruntuleme":true},"siparis":{"goruntuleme":true}}
+  UYGUN  B c-fis — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan, resim] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resim, resmiUnvan]
+  UYGUN  B c-sat0 — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan, resim] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resim, resmiUnvan]
+  UYGUN  B c-sip — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan, resim] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resim, resmiUnvan]
+  UYGUN  B c-sevk — beklenen: [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resmiUnvan, resim] · görülen: HTTP 200 · [telefon, vergiNo, adres, tckn, eposta, vergiDairesi, resim, resmiUnvan]
+  UYGUN  B c-fat — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-ilgisiz — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [] · görülen: HTTP 200 · []
+── B depogor {"stok":{"goruntuleme":true}}
+  UYGUN  B c-fis — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-sat0 — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-sip — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-sevk — beklenen: [adres, subeAdres] · görülen: HTTP 200 · [adres, subeAdres]
+  UYGUN  B c-fat — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-ilgisiz — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [] · görülen: HTTP 200 · []
+── B sipgor {"siparis":{"goruntuleme":true}}
+  UYGUN  B c-fis — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-sat0 — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-sip — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-sevk — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-fat — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-ilgisiz — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [] · görülen: HTTP 200 · []
+── B uretgor {"uretim":{"goruntuleme":true}}
+  UYGUN  B c-fis — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-sat0 — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-sip — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-sevk — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-fat — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B c-ilgisiz — beklenen: [resim] · görülen: HTTP 200 · [resim]
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [] · görülen: HTTP 200 · []
+── B tanimci {"tanimlar":{"goruntuleme":true}}
+  UYGUN  B c-fis — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-sat0 — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-sip — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-sevk — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-fat — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B c-ilgisiz — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B ilgisiz cari, sevk ekranı sütunları (id, unvan, adres, ek) — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  B doğrudan cariler?select=adres (ilgisiz, depogor) — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  B liste fisgor: resmiUnvan taşıyan cariler — beklenen: ["c-fis","c-sat0","c-sip"] · görülen: ["c-fis","c-sat0","c-sip"]
+  UYGUN  B liste sipgor: resmiUnvan taşıyan cariler — beklenen: [] · görülen: [] · 6 cari (kısa unvan + kod)
+── W yazma koruması (M1301, belge bağı)
+  UYGUN  W1 bağlı cari (c-fis) telefon değişikliği — beklenen: 200; telefon değişir (Fişler + belge bağı → görünür alan) · görülen: HTTP 200 · [{"id":"c-fis"}]
+  UYGUN  W2 ilgisiz cari telefon değişikliği — beklenen: 42501 M1301, satır aynı · görülen: HTTP 403 42501 · M1301: Cari kartının görme yetkiniz olmayan bilgisi (iletişim / kimlik / adres) değiştirilemez; kayıt yazılmadı.
+  UYGUN  W3 ilgisiz cari ek.resmiUnvan değişikliği — beklenen: 42501 M1301, satır aynı · görülen: HTTP 403 42501 · M1301: Cari kartının görme yetkiniz olmayan bilgisi (iletişim / kimlik / adres) değiştirilemez; kayıt yazılmadı.
+── S7 stk_fis başlığı (Satış fişi siparişe bağlı değilse Sipariş görüntüleyene kapalı)
+  UYGUN  S7 yon — beklenen: ["F-S0","F-S1","F-TH"] · görülen: HTTP 200 · ["F-S0","F-S1","F-TH"]
+  UYGUN  S7 carigor — beklenen: ["F-S0","F-S1","F-TH"] · görülen: HTTP 200 · ["F-S0","F-S1","F-TH"]
+  UYGUN  S7 fisgor — beklenen: ["F-S0","F-S1","F-TH"] · görülen: HTTP 200 · ["F-S0","F-S1","F-TH"]
+  UYGUN  S7 sipgor — beklenen: ["F-S1"] · görülen: HTTP 200 · ["F-S1"]
+  UYGUN  S7 depogor — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  S7 uretgor — beklenen: [] · görülen: HTTP 200 · []
+  UYGUN  S7 tanimci — beklenen: [] · görülen: HTTP 200 · []
+── HC yeni cari kartı (Cari kaydetme)
+  UYGUN  HC1 stokkay (Stok kaydetme) yalnız unvan + tip — beklenen: KR040 (gereken: cari: kaydetme), satır yok · görülen: HTTP 400 KR040 · Bu değişiklik için yetkiniz yok: yeni cari kartı (M19 Hizli Tedarikci) (gereken: cari: kaydetme). Hiçbir şey kaydedilmedi.
+  UYGUN  HC2 sipkay (Sipariş kaydetme) yalnız unvan + tip — beklenen: KR040, satır yok · görülen: HTTP 400 KR040 · Bu değişiklik için yetkiniz yok: yeni cari kartı (M19 Hizli Musteri) (gereken: cari: kaydetme). Hiçbir şey kaydedilmedi.
+  UYGUN  HC3 carikay (Cari kaydetme) — beklenen: 201, satır var · görülen: HTTP 201 · 
+  UYGUN  HC4 stokkay mevcut satıra aynı değerlerle upsert (040 yolu) — beklenen: M19 reddi YOK (yeni kart değil) · görülen: HTTP 200  · 
+── EH eski stok hareketi (okuma yok; hata yok, boş liste)
+  UYGUN  EH yon stk_hareket (078 yolu) + stok_hareketleri (045) + varyantlar — beklenen: 200 0 satır + 200 0 satır + 200 · görülen: HTTP 200/200/200 · 0 + 0 satır
+  UYGUN  EH depogor stk_hareket (078 yolu) + stok_hareketleri (045) + varyantlar — beklenen: 200 0 satır + 200 0 satır + 200 · görülen: HTTP 200/200/200 · 0 + 0 satır
+  UYGUN  EH fisgor stk_hareket (078 yolu) + stok_hareketleri (045) + varyantlar — beklenen: 200 0 satır + 200 0 satır + 200 · görülen: HTTP 200/200/200 · 0 + 0 satır
+  UYGUN  EH stk2_eski_bakiye_v (kullanılmayan sahip-çalışır görünüm) — beklenen: 42501 · görülen: HTTP 403 42501
+── YH stk2 hareketi (Stok ya da ilgili Üretim / Sipariş görüntüleme)
+  UYGUN  YH yon — beklenen: görünüm ["F-ST","F-SV","F-UR"] · tablo ["F-ST","F-SV","F-UR"] · fiş listesi 3 başlık, sayı/depo dolu ["F-ST","F-SV","F-UR"] · kullanım 1 · görülen: HTTP 200/200/200/200 · ["F-ST","F-SV","F-UR"] · ["F-ST","F-SV","F-UR"] · 3 başlık, dolu ["F-ST","F-SV","F-UR"] · kullanım 1
+  UYGUN  YH depogor — beklenen: görünüm ["F-ST","F-SV","F-UR"] · tablo ["F-ST","F-SV","F-UR"] · fiş listesi 3 başlık, sayı/depo dolu ["F-ST","F-SV","F-UR"] · kullanım 1 · görülen: HTTP 200/200/200/200 · ["F-ST","F-SV","F-UR"] · ["F-ST","F-SV","F-UR"] · 3 başlık, dolu ["F-ST","F-SV","F-UR"] · kullanım 1
+  UYGUN  YH uretgor — beklenen: görünüm ["F-UR"] · tablo ["F-UR"] · fiş listesi 3 başlık, sayı/depo dolu ["F-UR"] · kullanım 0 · görülen: HTTP 200/200/200/200 · ["F-UR"] · ["F-UR"] · 3 başlık, dolu ["F-UR"] · kullanım 0
+  UYGUN  YH sipgor — beklenen: görünüm ["F-SV"] · tablo ["F-SV"] · fiş listesi 3 başlık, sayı/depo dolu ["F-SV"] · kullanım 0 · görülen: HTTP 200/200/200/200 · ["F-SV"] · ["F-SV"] · 3 başlık, dolu ["F-SV"] · kullanım 0
+  UYGUN  YH fissip — beklenen: görünüm ["F-SV"] · tablo ["F-SV"] · fiş listesi 3 başlık, sayı/depo dolu ["F-SV"] · kullanım 0 · görülen: HTTP 200/200/200/200 · ["F-SV"] · ["F-SV"] · 3 başlık, dolu ["F-SV"] · kullanım 0
+  UYGUN  YH fisgor — beklenen: görünüm [] · tablo [] · fiş listesi 3 başlık, sayı/depo dolu [] · kullanım 0 · görülen: HTTP 200/200/200/200 · [] · [] · 3 başlık, dolu [] · kullanım 0
+  UYGUN  YH tanimci — beklenen: görünüm [] · tablo [] · fiş listesi 3 başlık, sayı/depo dolu [] · kullanım 0 · görülen: HTTP 200/200/200/200 · [] · [] · 3 başlık, dolu [] · kullanım 0
+  UYGUN  YH carigor — beklenen: görünüm [] · tablo [] · fiş listesi 3 başlık, sayı/depo dolu [] · kullanım 0 · görülen: HTTP 200/200/200/200 · [] · [] · 3 başlık, dolu [] · kullanım 0
+── G kurulum koruması
+  UYGUN  G1 stk_hareket 1 satır → M19 — beklenen: DUR (55000), nesne yok (true/0) · görülen: psql:M19-belge-bagli-okuma.sql:88: ERROR: M19 DUR: stk_hareket 1 satır (0 bekleniyordu). Eski stok hareketi okuması kapatılmadı; ayrı karar gerekir. Hiçbir şey  · true/0
+M19 BELGE BAĞLI OKUMA: 93/93 uygun — TEMİZ
+# ÖLÇÜLMEDİ: gerçek GoTrue jetonu; gerçek iş akışıyla oluşmuş belge (fikstür replica kipinde en küçük satır); Supabase pg_graphql; Realtime.

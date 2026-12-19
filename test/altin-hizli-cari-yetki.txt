@@ -1,0 +1,28 @@
+{
+ "cariKaydetmeVar": {
+  "cariKaydet": true,
+  "hatalar": [],
+  "secenekler": [
+   "Seçilmedi",
+   "Tedarikçi A",
+   "+ Yeni tedarikçi tanımla…"
+  ],
+  "seciliTedarikci": "Hızlı Tedarikçi M19",
+  "sorular": [
+   "Yeni tedarikçi unvanı:"
+  ],
+  "yeniCari": [
+   {
+    "tip": "Tedarikçi"
+   }
+  ]
+ },
+ "cariKaydetmeYok": {
+  "cariKaydet": false,
+  "hatalar": [],
+  "secenekler": [
+   "Seçilmedi",
+   "Tedarikçi A"
+  ]
+ }
+}
