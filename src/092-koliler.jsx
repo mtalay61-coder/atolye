@@ -75,8 +75,11 @@ const koliSil = useCallback((koliId) => {
     ozet: `${(koli.kalemler || []).reduce((t, x) => t + (x.adet || 0), 0)} çift · ${(koli.kalemler || []).length} kalem`,
     geriAlinabilirMi: false,
   });
-  saveKoliler((koliler || []).filter((k) => k.id !== koliId));
-  showToast(`Koli silindi: ${koli.kod}`);
+  // İLETİ SUNUCU SONUCUNA GÖRE (1.744.962): koliEkle ile aynı kural — reddedilen / henüz gönderilemeyen silme "Koli silindi"
+  // diye gösterilmez (koli sunucuda duruyor olabilir; çöp kaydı yerelde, geri alınamaz işaretli). Ret → "SUNUCUYA KAYDEDİLMEDİ" + inceleme.
+  saveKoliler((koliler || []).filter((k) => k.id !== koliId))
+    .then((r) => showToast(yazimSonucIletisi(r, `Koli silindi: ${koli.kod}`, `Koli ${koli.kod} silme`)),
+      () => showToast(`Koli ${koli.kod} silme SUNUCUYA KAYDEDİLMEDİ`));
 }, [koliler, saveKoliler, showToast, copaAt]);
 
   return { saveKoliler, koliEkle, koliEkleCoklu, koliSil };

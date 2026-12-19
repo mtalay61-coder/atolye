@@ -222,6 +222,41 @@ async function iletiSina(ad, kur, basari) {
     await iletiSina("390 model (resimden)", (s, t) => kur(s, t, true), `M-7 · ${ad} oluşturuldu`);
     await iletiSina("390 model (yeni)", (s, t) => kur(s, t, false), "M-7 açıldı");
   }
+  // KALAN ÜÇ İLETİ (1.744.962): 092 koliSil, 152 updateKategori, 326 kopyala — aynı kural.
+  {
+    const kod = kes("092-koliler.jsx", "const koliSil = useCallback(", "\n\n  return { saveKoliler");
+    const kur = (sonuc, toast) => {
+      let soz;
+      const { koliSil } = kos(kod, { koliler: [{ id: "k1", kod: "K-1", durum: "Hazır", kalemler: [] }], copaAt: () => {},
+        saveKoliler: () => (soz = Promise.resolve(sonuc)), showToast: toast }, ["koliSil"]);
+      koliSil("k1");
+      return soz;
+    };
+    await iletiSina("092 koliSil", kur, "Koli silindi: K-1");
+  }
+  {
+    const kod = kes("152-stok.jsx", "  function updateKategori(", "\n  function updateKapakResmi");
+    const kur = (sonuc, toast) => {
+      let soz;
+      const { updateKategori } = kos(kod, { items: [{ id: "p1", kategori: "Hammadde" }], onSave: () => (soz = Promise.resolve(sonuc)), showToast: toast }, ["updateKategori"]);
+      updateKategori("p1", "Mamul");
+      return soz;
+    };
+    await iletiSina("152 updateKategori", kur, "Kategori güncellendi");
+  }
+  {
+    const kod = kes("326-teklif.jsx", "  function kopyala(", "\n  function durumDegistir(");
+    const kur = (sonuc, toast) => {
+      let soz; const acik = [];
+      const { kopyala } = kos(kod, { teklifMaskeliMi: () => false, TEKLIF_MASKELI_ISLEM_YOK: "x", uid: (p) => `${p}-1`, sonrakiTeklifNo: () => "TKL-2", teklifler: [], cop: [],
+        bugun: "2026-12-19", teklifGecerlilikVarsayilani: () => "2027-01-18", aktifKullanici: { ad: "a" }, onSave: () => (soz = Promise.resolve(sonuc)),
+        setDurumFiltre: () => {}, setAcikId: (i) => acik.push(i), showToast: toast, Date }, ["kopyala"]);
+      kopyala({ id: "t1", teklifNo: "TKL-1", kalemler: [{ id: "k" }] });
+      if (sonuc === SONUC.kabul) bekle("  326 kopya hemen açılır (değişiklik ekranda)", acik, ["tkl-1"]);
+      return soz;
+    };
+    await iletiSina("326 teklif kopyala", kur, "TKL-1 → TKL-2 olarak kopyalandı");
+  }
   // 078 planlaHammaddeSatinAlma
   {
     const kod = kes("078-planlama.jsx", "const planlaHammaddeSatinAlma = useCallback(", "\n  return { planlaUretim");

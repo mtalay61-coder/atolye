@@ -1056,8 +1056,10 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
         ? { ...p, kategori, olcuTipi: kategori === "Mamul" ? "Beden" : (p.olcuTipi || "Beden") }
         : p
     );
-    onSave(next);
-    showToast("Kategori güncellendi");
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.962): urunGuncelle ile aynı kural; onSave (saveStok) yazım sonucunu döndürür.
+    const yazim = Promise.resolve(onSave(next));
+    yazim.then((r) => showToast(yazimSonucIletisi(r, "Kategori güncellendi", "Kategori değişikliği")), () => showToast("Kategori değişikliği SUNUCUYA KAYDEDİLMEDİ"));
+    return yazim;
   }
 
   function updateKapakResmi(productId, url) {

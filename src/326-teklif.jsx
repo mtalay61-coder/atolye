@@ -217,8 +217,10 @@ function TeklifModule({ teklifler, onSave, siparisler, cariler, stok, firmaBilgi
       kalemler: (t.kalemler || []).map((k) => ({ ...k, id: uid("kalem"), karsilanan: 0, planlama: undefined })),
       olusturuldu: new Date().toISOString(), olusturan: (aktifKullanici && aktifKullanici.ad) || undefined,
     };
-    onSave([yeni, ...(teklifler || [])]);
-    showToast(`${t.teklifNo} → ${yeni.teklifNo} olarak kopyalandı`);
+    // İLETİ SUNUCU SONUCUNA GÖRE (1.744.962): formdanKaydet ile aynı kural; kopya ekranda açılır ama "kopyalandı" sunucu kabul edince.
+    Promise.resolve(onSave([yeni, ...(teklifler || [])]))
+      .then((r) => showToast(yazimSonucIletisi(r, `${t.teklifNo} → ${yeni.teklifNo} olarak kopyalandı`, `Teklif kopyası ${yeni.teklifNo}`)),
+        () => showToast(`Teklif kopyası ${yeni.teklifNo} SUNUCUYA KAYDEDİLMEDİ`));
     setDurumFiltre("Açık"); setAcikId(yeni.id);
   }
   function durumDegistir(t, durum, ek = {}) {
