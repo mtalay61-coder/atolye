@@ -1,0 +1,10 @@
+# Pilot pebqvacukggzgbdpnpab — KULLANICININ KABUL ETTİĞİ fark (19 Aralık 2026; wplan 249 §16.12). YALNIZ bu pilot için.
+# Kapsam: postgres rolünün KENDİ varsayılan hak kayıtları (public şeması). Haklar DEĞİŞTİRİLMEDİ. §16.4 seçimlerini ve UYGULA'yı KAPSAMAZ.
+# Genel beklenen (p2-hak-beklenen-*-pg17.txt) içindeki şu İKİ satır:
+- varsayilan|public|S|authenticated=SELECT,authenticated=UPDATE,authenticated=USAGE
+- varsayilan|public|r|authenticated=DELETE,authenticated=INSERT,authenticated=REFERENCES,authenticated=SELECT,authenticated=TRIGGER,authenticated=TRUNCATE,authenticated=UPDATE
+# pilotta yerine şu ÜÇ satırdır (aynı sırada):
++ varsayilan|public|S|authenticated=SELECT,authenticated=UPDATE,authenticated=USAGE,postgres=SELECT,postgres=UPDATE,postgres=USAGE
++ varsayilan|public|f|postgres=EXECUTE
++ varsayilan|public|r|authenticated=DELETE,authenticated=INSERT,authenticated=REFERENCES,authenticated=SELECT,authenticated=TRIGGER,authenticated=TRUNCATE,authenticated=UPDATE,postgres=DELETE,postgres=INSERT,postgres=MAINTAIN,postgres=REFERENCES,postgres=SELECT,postgres=TRIGGER,postgres=TRUNCATE,postgres=UPDATE
+# Pilota özel beklenen dosyalar (bu klasörde) = genel beklenen + yalnız bu değişiklik; başka satır değişmez. Süzgeç yok: dosyalar doğrudan diff'lenir.

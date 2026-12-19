@@ -1227,7 +1227,7 @@ modül izni olmadan açık olması "geçti" sayılmaz.
 | Ölçülmeyenler | KS3c "gönderilmedi"; iki cihaz gerçek GoTrue + PostgREST + tarayıcı ile; 974'ün M18'siz sunucuda davranışı; cari silme tarayıcıda; ret tablosundaki modül / çek geri alma yolları; pilotta fişsiz hareket sayısı | ölçülmedi |
 | Pilot kapıları | önkoşul çıktısı → karşılaştırma → DENE (ayrı onay; tek bağlantı / tek işlem / rollback) → beş diff → UYGULA (ayrı onay; dosyası yok) | önkoşul çıktısı **gelmedi** |
 
-### 16.12 PİLOT P-7 — önkoşul (salt okur) 13/13 ve DENE (tek işlem, rollback) — 19 Aralık; açıklanmış fark karar bekliyor; pilotta KALICI DEĞİŞİKLİK YOK
+### 16.12 PİLOT P-7 — önkoşul (salt okur) 13/13 ve DENE (tek işlem, rollback) — 19 Aralık; yalnız kabul edilen üç satırlık fark (bu pilot); pilotta KALICI DEĞİŞİKLİK YOK
 
 Kullanıcı (19 Aralık): "DENE'yi belirtilen kapsamla onaylıyorum. Komutları adım adım ver. İlk hata veya beklenmeyen farkta dur; hiçbir farkı
 otomatik kabul etme. … Pilotta kalıcı kurulum yapma." UYGULA onayı YOK, UYGULA dosyası YOK.
@@ -1301,7 +1301,31 @@ Fark M12–M18'den gelmiyor: 1. dosyada (işlem açılmadan önce) de var ve dö
 açıklanmış farkı içermiyordu ve yönerge bunu önceden söylemedi. Kullanıcı farkı görünce diğer karşılaştırmaları da (salt okur, yerel dosyalar) çalıştırdı;
 pilota ek bir şey gitmedi.
 
-**Durum:** açıklanmış fark **KABUL EDİLMEDİ** (otomatik kabul yok). DENE'nin "0 fark" ile geçtiği SÖYLENEMEZ; doğru ifade: "M12–M18 kurulum / geri alma
-izleri beklenenle aynı, tek fark önceden bilinen açıklanmış fark; rollback birebir". Bu farkın (a) bu pilot için kabul edilmesi ya da (b) kaldırılması
-kararı kullanıcıda; ikisi de pilota yazma DEĞİL bu turda. UYGULA YOK; UYGULA dosyası yok. Pilotta kalıcı değişiklik YOK (rollback birebir + önkoşul fark=0).
-§16.4 seçimleri bu sonuçtan AYRI.
+**Kullanıcı kararı (19 Aralık, sonra):** "Bu üç satırlık postgres varsayılan hak farkını yalnız pebqvacukggzgbdpnpab pilotu için kabul ediyorum.
+Hakları değiştirme. Üç satırın tam içeriğini pilotun beklenen karşılaştırmasına açıkça dahil et; genel bir fark süzgeci kullanma. Mevcut dosyaları yeniden
+karşılaştır, pilota bağlanıp DENE'yi tekrar çalıştırma. … Çıkış kodunu ölçülmedi bırak; sonraki echo $? eski komutun kodunu kanıtlamaz. Bu kabul, §16.4 yetki
+seçimlerini veya UYGULA'yı kapsamaz."
+
+**Pilota özel beklenen dosyalar** (bu dalda `stok-v2/pilot-pebqvacukggzgbdpnpab/`; uygulama dalı ve sabit paket `c7b4e451` / manifest 26 dosya DEĞİŞMEDİ):
+`kabul-fark-postgres-varsayilan.txt` üç satırı ve yerine geçtikleri iki satırı AYNEN yazar. Dört dosya = genel pg17 beklenen + yalnız o değişiklik
+(betik her iki eski satırın tam bir kez geçtiğini ve `public|f` satırının önceden olmadığını doğruladı); genel dosyayla diff her birinde tam 5 satır
+(2 `<`, 3 `>`), başka satır yok. Süzgeç yok — pilot çıktısı bu dosyalarla doğrudan diff'lenir.
+
+| Pilota özel beklenen (LF) | sha256 | Satır |
+|---|---|---|
+| `p2-hak-beklenen-1.744.959-pg17-pebqvacukggzgbdpnpab.txt` | `0bf9236a194a086eb75e57b79d13601006cd4d078a5bca681a8c3aa6380e94f3` | 1313 |
+| `p2-hak-beklenen-1.744.974-m12-m18-pg17-pebqvacukggzgbdpnpab.txt` | `340b1f0f5320e2f6af6f244330a32706f32f5037d23866e39560e8e9ad0efe67` | 1410 |
+| `p2-hak-beklenen-1.744.971-geri-m15-m17-pg17-pebqvacukggzgbdpnpab.txt` | `a813e625daed4ffe40330c15fb4b0da5fecdc1c14b646240976d716a6454b718` | 1375 |
+| `p2-hak-beklenen-1.744.971-geri-tam-engelli-pg17-pebqvacukggzgbdpnpab.txt` | `502bf328097ef3ae1f109cedc576594614cfa3958f2b8d5078165412db1ce04e` | 1314 |
+| `kabul-fark-postgres-varsayilan.txt` | `50d5e35616ba15406fc982b04a3572d4411e2969aab132d1e93326b4f4e9f255` | — |
+
+(959 pilota özel dosyası, P-3a sonrası yerel öykünme `cikti/p3-daralt-p2-sonra-pg17.txt` ile bayt aynı — sha256 `0bf9236a…` ikisinde de.)
+
+**Yeniden karşılaştırma (pilota bağlanılmadı, DENE tekrarlanmadı):** mevcut pilot dosyalarının kullanıcının bildirdiği sha256'ları (CRLF) ile pilota özel
+beklenenlerin CRLF hâli karşılaştırıldı: 1 `4fc8a2d1` = `4fc8a2d1`, 2 `465602e7` = `465602e7`, 3 `36833c98` = `36833c98`, 4 `b0e7815c` = `b0e7815c` —
+dördü BAYT AYNI (ölçüldü; satır sonu dışında fark yok). 5: `p7-dene-5` = `p7-dene-1` (`cmp` 0, sha256 aynı).
+
+**SONUÇ (pilot P-7 DENE, `c7b4e451`):** yalnız kabul edilen üç satırlık fark var; diğer satırlar eşleşiyor, rollback öncesiyle birebir. Rollback sonrası
+önkoşul 13/13 UYGUN, fark=0. **Çıkış kodu: ölçülmedi** (`echo rc` satırı görülmedi; sonraki bir `echo $?` eski komutun kodunu kanıtlamaz).
+Haklar DEĞİŞTİRİLMEDİ; pilotta kalıcı değişiklik YOK. Kabul YALNIZ bu pilot (pebqvacukggzgbdpnpab) için; başka proje / yeniden kurulumda geçerli değil.
+Bu kabul §16.4 yetki seçimlerini (S-1…S-8, K-249-1/4/8/9) ve UYGULA'yı KAPSAMAZ; UYGULA ayrı onay, UYGULA dosyası yok.
