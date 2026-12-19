@@ -1,0 +1,188 @@
+// BİRİM TESTİ — ÇÖP KAYDI DAR SUNUCU İŞLEVİYLE (1.744.965, M14; plan 249 §11). YALNIZ YEREL.
+// Kullanıcı (19 Aralık): "Yalnız çöp yazmasına özel dar bir sunucu işlevi hazırla … Asıl silme başarılı, çöp kaydı başarısız kalabiliyor mu
+// incele. Gerekliyse ikisini aynı işlemde tamamla; ayrı istemci istekleriyle başarı varsayma." İstemci tarafı doğrulananlar (sahte sunucu
+// M14'ün kararlarını taklit eder; sunucunun kendisi test/temiz-kurulum/k1-cop-m14.js ile gerçek PostgREST'te ölçülür):
+//   U1 niyet önce: çöp yazması kaynak silmeden SONRA başlasa da silme isteği çöp niyetini bekler → istek sırası cop_yaz, DELETE; sunucu çöpü
+//      silme işleminde yayınlar; silmeden sonra istemci yeniden sorar (`zaten`) ve bekleyen kayıt defteri kapanır. `POST cop` hiç gitmez.
+//   U2 silme önce: cop_yaz `yayinlandi`.
+//   U3 yetkisiz kayıt (CP001) aynı yazmadaki öteki kayıtla: o kayıt incelemede, öteki yayınlandı; sonuç başarı DEĞİL; sonraki yazma reddedileni
+//      yeniden göndermez.
+//   U4 yanıt kaybı (sunucu işledi, yanıt koptu): başarı denmez, bekleyen; yeniden gönderim aynı kimlik + aynı içerikle → tek çöp kaydı.
+//   U5 kaynak silme reddedildi: çöp yayınlanmaz, kayıt defterde bekler (sahte "silindi" yok).
+//   U6 güncellenen çöp kaydı gönderilmez.
+//   U7 (ayrı süreç) M14 kurulu değilse eski yol (POST cop) — bugünkü davranış.
+// Eski kod (1.744.964) bu testte BAŞARISIZ olmalı (ters denetim).
+const M14_YOK = process.argv.includes("--m14yok");
+const bellek = {};
+const depo = {};
+global.window = { __supabaseYenidenDenemeMs: [0, 0, 0] };
+const ls = {
+  getItem: (k) => (k in bellek ? bellek[k] : null), setItem: (k, v) => { bellek[k] = String(v); }, removeItem: (k) => { delete bellek[k]; },
+  key: (i) => Object.keys(bellek)[i], get length() { return Object.keys(bellek).length; },
+};
+global.window.localStorage = new Proxy(ls, { ownKeys: () => Object.keys(bellek),
+  getOwnPropertyDescriptor: (t, k) => (k in bellek ? { enumerable: true, configurable: true, value: bellek[k] } : Object.getOwnPropertyDescriptor(t, k)) });
+global.window.storage = {
+  get: async (k) => (k in depo ? { key: k, value: depo[k] } : null), set: async (k, v) => { depo[k] = v; return { key: k, value: v }; },
+  delete: async (k) => { delete depo[k]; return { key: k, deleted: true }; }, list: async (on = "") => ({ keys: Object.keys(depo).filter((k) => k.startsWith(on)) }),
+};
+global.localStorage = global.window.localStorage;
+
+// ── Sahte sunucu (M14 kararları) ────────────────────────────────────────────────────────────────────────────
+const urun = new Map();          // id → { surum }
+const silinen = new Set();       // bu oturumun sildiği ürünler (silinen_arsiv.silen = oturum)
+const niyet = new Map();         // çöp kimliği → { ozet, kaynak, yayin }
+const cop = new Map();           // yayınlanmış çöp kaydı
+const yetkiYok = new Set();      // CP001 verilecek çöp kimlikleri
+const istekler = [];
+let silmeReddi = null;           // (id) => true → DELETE 400 KR990
+let agKes = null;                // (istek) => "sonra" (işlenir, yanıt kopar)
+const yanit = (j, st = 200) => ({ ok: st < 300, status: st, headers: { get: () => null }, json: async () => j, text: async () => JSON.stringify(j) });
+const yayinla = (id) => { const n = niyet.get(id); if (n && !n.yayin) { n.yayin = true; cop.set(id, n.icerik); } };
+global.fetch = async (url, sec = {}) => {
+  const yol = decodeURIComponent(String(url).replace(/^.*\/rest\/v1\//, ""));
+  const yontem = sec.method || "GET";
+  const govde = sec.body ? JSON.parse(sec.body) : null;
+  const ist = { yontem, yol, govde };
+  if (yontem !== "GET") istekler.push(ist);
+  if (yol.startsWith("rpc/korumali_yaz")) return yanit({ code: "PGRST202" }, 404);
+  if (yol.startsWith("rpc/cop_yaz")) {
+    if (M14_YOK) return yanit({ code: "PGRST202", message: "Could not find the function public.cop_yaz" }, 404);
+    const sonuc = (govde.p.kayitlar || []).map((k) => {
+      const id = String(k.id); const ozet = JSON.stringify(k); const kaynak = k.veri && k.veri.id;
+      if (yetkiYok.has(id)) return { id, durum: "ret", kod: "CP001", sebep: "CP001: bu kaydı silme yetkiniz yok (urun); çöp kaydı yazılmadı" };
+      const n = niyet.get(id);
+      if (n && n.ozet !== ozet) return { id, durum: "ret", kod: "CP004", sebep: "CP004: aynı kimlikle farklı içerik" };
+      if (n && n.yayin) return { id, durum: "zaten" };
+      if (urun.has(kaynak)) { if (!n) niyet.set(id, { ozet, kaynak, icerik: k, yayin: false }); return { id, durum: "bekliyor" }; }
+      if (!silinen.has(kaynak)) return { id, durum: "ret", kod: "CP003", sebep: "CP003: kaynak kayıt bu oturumda silinmedi" };
+      if (!n) niyet.set(id, { ozet, kaynak, icerik: k, yayin: false });
+      yayinla(id); return { id, durum: "yayinlandi" };
+    });
+    if (agKes && agKes(ist) === "sonra") throw new TypeError("Failed to fetch");
+    return yanit(sonuc);
+  }
+  if (/^cop\b/.test(yol) && yontem === "POST") return yanit({ code: "42501", message: "permission denied for table cop" }, 403);
+  if (/^urunler\b/.test(yol)) {
+    if (yontem === "DELETE") {
+      const ids = ((yol.match(/id=in\.\(([^)]*)\)/) || [])[1] || "").split(",").map((x) => x.replace(/^"|"$/g, "")).filter(Boolean);
+      if (silmeReddi && ids.some(silmeReddi)) return yanit({ code: "KR990", message: "Ölçüm: silme reddi" }, 400);
+      ids.forEach((id) => { if (urun.delete(id)) silinen.add(id); });
+      // AYNI İŞLEM: bu oturumun bekleyen niyetleri yayınlanır (M14 silme tetiği).
+      niyet.forEach((n, cid) => { if (ids.includes(n.kaynak)) yayinla(cid); });
+      return yanit([]);
+    }
+    return yanit([]);
+  }
+  return yanit([]);
+};
+
+const E = require("./erp.cjs");
+console.error = () => {};
+E.yazmaOturumuAyarla("acik");
+E.oturumYaz({ erisim: "x", yenileme: "y", sonaErme: Date.now() + 3600e3, email: "yonetici@atolye.local" });
+
+let hata = 0;
+const bekle = (ad, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); console.log(`  ${ok ? "✓" : "✗"} ${ad}`); if (!ok) { hata = 1; console.log("    beklenen:", JSON.stringify(b), "· çıkan:", JSON.stringify(a)); } };
+const derin = (x) => JSON.parse(JSON.stringify(x));
+const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
+const U = (id) => ({ id, ad: `Ürün ${id}`, kategori: "Hammadde", birim: "Adet", olcuTipi: "Tek", variants: [], hareketler: [] });
+const K = (id, kaynak) => ({ id, tur: "urun", baslik: `Ürün ${kaynak}`, ozet: "", veri: U(kaynak), ustKayit: null, yanEtkiliMi: false,
+  geriAlinabilirMi: true, silinmeTarihi: "2026-12-19T10:00:00.000Z", kullaniciAd: "Yönetici", kullaniciId: "u-yon" });
+const yollar = (bas) => istekler.slice(bas).filter((x) => !/^gunluk\b/.test(x.yol)).map((x) => (x.yol.startsWith("rpc/cop_yaz") ? `cop_yaz[${x.govde.p.kayitlar.map((k) => k.id).join(",")}]`
+  : `${x.yontem} ${x.yol.replace(/\?.*$/, "")}`));
+const copDefter = () => Object.keys(((E.bekleyenKayitlariOku().cop || {}).ana) || {}).sort();
+const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
+
+(async () => {
+  ["u1", "u2", "u3", "u4", "u5", "u6", "u7"].forEach((id) => urun.set(id, { surum: 1 }));
+  let stok = ["u1", "u2", "u3", "u4", "u5", "u6", "u7"].map(U);
+  E.tabloBaslangicTam("urunler", derin(stok));
+  E.surumleriYukle("urunler", [...urun.keys()].map((id) => ({ id, surum: 1 })));
+  E.tabloBaslangicTam("cop", []);
+  let copListe = [];
+  const copaAt = (k) => { copListe = [k, ...copListe]; return E.tabloYaz("cop:data", "cop", derin(copListe)); };
+
+  if (M14_YOK) {
+    console.log("U7 — M14 kurulu değil: eski yol");
+    const bas = istekler.length;
+    const r = await copaAt(K("c7", "u7"));
+    bekle("cop_yaz 404 → POST cop (eski yol; sunucu 42501 → kalıcı ret, başarı yok)", [yollar(bas), r.ok], [["cop_yaz[c7]", "POST cop"], false]);
+    process.exit(hata);
+  }
+
+  console.log("U1 — niyet önce: çöp yazması silmeden sonra başlasa da silme bekler; aynı işlemde yayın");
+  let bas = istekler.length;
+  const bitir = typeof E.copNiyetIsaretle === "function" ? E.copNiyetIsaretle() : () => {};   // 077 copaAt eşzamanlı işaret
+  stok = stok.filter((u) => u.id !== "u1");
+  const silme = E.tabloYaz("stok:items", "urunler", derin(stok));
+  await uyu(30);
+  const c1 = copaAt(K("c1", "u1")).then((r) => { bitir(); return r; });
+  const [rs, rc] = await Promise.all([silme, c1]);
+  await uyu(30);   // silme sonrası tazeleme
+  bekle("istek sırası: cop_yaz → DELETE urunler → cop_yaz (tazeleme); POST cop YOK", yollar(bas), ["cop_yaz[c1]", "DELETE urunler", "cop_yaz[c1]"]);
+  bekle("silme + çöp sonucu başarı; sunucuda çöp kaydı c1 (silme işleminde yayınlandı)", [rs.ok, rc.ok, cop.has("c1"), urun.has("u1")], [true, true, true, false]);
+  bekle("çöp bekleyen kayıt defteri kapandı", copDefter(), []);
+
+  console.log("U2 — silme önce, çöp sonra");
+  bas = istekler.length;
+  stok = stok.filter((u) => u.id !== "u2");
+  await E.tabloYaz("stok:items", "urunler", derin(stok));
+  const r2 = await copaAt(K("c2", "u2"));
+  bekle("cop_yaz yayinlandi; tek istek; defter boş", [yollar(bas), r2.ok, cop.has("c2"), copDefter()], [["DELETE urunler", "cop_yaz[c2]"], true, true, []]);
+
+  console.log("U3 — yetkisiz kayıt (CP001) + aynı yazmadaki öteki kayıt");
+  stok = stok.filter((u) => u.id !== "u3" && u.id !== "u4");
+  await E.tabloYaz("stok:items", "urunler", derin(stok));
+  yetkiYok.add("c3");
+  copListe = [K("c3", "u3"), K("c4", "u4"), ...copListe];
+  bas = istekler.length;
+  const r3 = await E.tabloYaz("cop:data", "cop", derin(copListe));
+  bekle("sonuç başarı DEĞİL (kalıcı ret); c3 incelemede; c4 yayınlandı, c3 yok", [r3.ok, !!r3.kaliciRet, ince(), cop.has("c4"), cop.has("c3")], [false, true, ["c3"], true, false]);
+  bas = istekler.length;
+  const r3b = await copaAt(K("c5", "u5"));
+  const gonderilen = istekler.slice(bas).filter((x) => x.yol.startsWith("rpc/cop_yaz")).flatMap((x) => x.govde.p.kayitlar.map((k) => k.id));
+  bekle("sonraki çöp yazması c3'ü yeniden GÖNDERMEZ", [gonderilen.includes("c3"), gonderilen.includes("c5")], [false, true]);
+  bekle("c5: kaynak duruyor → bekliyor; çöp yok; defterde", [r3b.ok, cop.has("c5"), copDefter().includes("c5")], [true, false, true]);
+
+  console.log("U4 — yanıt kaybı: sunucu işledi, yanıt koptu");
+  stok = stok.filter((u) => u.id !== "u6");
+  await E.tabloYaz("stok:items", "urunler", derin(stok));
+  agKes = (x) => (x.yol.startsWith("rpc/cop_yaz") && x.govde.p.kayitlar.some((k) => k.id === "c6") ? "sonra" : null);
+  const r4 = await copaAt(K("c6", "u6"));
+  agKes = null;
+  bekle("başarı denmez; sunucuda yayınlandı; defterde bekliyor", [r4.ok, cop.has("c6"), copDefter().includes("c6")], [false, true, true]);
+  bas = istekler.length;
+  const r4b = await E.tabloYaz("cop:data", "cop", derin(copListe));
+  const c6Istek = istekler.slice(bas).filter((x) => x.yol.startsWith("rpc/cop_yaz")).flatMap((x) => x.govde.p.kayitlar.filter((k) => k.id === "c6"));
+  bekle("yeniden gönderim aynı kimlik + aynı içerik → zaten; tek çöp kaydı; defterden çıktı",
+    [r4b.ok, c6Istek.length, JSON.stringify(c6Istek[0]) === JSON.stringify(K("c6", "u6")), [...cop.keys()].filter((x) => x === "c6").length, copDefter().includes("c6")], [true, 1, true, 1, false]);
+
+  console.log("U5 — kaynak silme reddedildi");
+  bas = istekler.length;
+  const bitir5 = typeof E.copNiyetIsaretle === "function" ? E.copNiyetIsaretle() : () => {};
+  const c7 = copaAt(K("c7", "u7")).then((r) => { bitir5(); return r; });
+  silmeReddi = (id) => id === "u7";
+  stok = stok.filter((u) => u.id !== "u7");
+  const [r5c, r5s] = await Promise.all([c7, E.tabloYaz("stok:items", "urunler", derin(stok))]);
+  silmeReddi = null;
+  bekle("silme reddi: ürün duruyor, çöp YAYINLANMADI, çöp kaydı defterde (gönderilmedi sayılır)", [r5s.ok, urun.has("u7"), cop.has("c7"), copDefter().includes("c7")], [false, true, false, true]);
+  const y5 = yollar(bas);
+  bekle("çöp niyeti (c7; bekleyen c5 de aynı pakette) silmeden önce gitti", [/^cop_yaz\[.*c7/.test(y5[0] || ""), y5[1]], [true, "DELETE urunler"]);
+
+  console.log("U6 — güncellenen çöp kaydı gönderilmez");
+  bas = istekler.length;
+  copListe = copListe.map((k) => (k.id === "c2" ? { ...k, kullaniciAd: "Sunucudan gelen ad" } : k));
+  await E.tabloYaz("cop:data", "cop", derin(copListe));
+  const c2Gitti = istekler.slice(bas).some((x) => (x.yol.startsWith("rpc/cop_yaz") && x.govde.p.kayitlar.some((k) => k.id === "c2")) || /^cop\b/.test(x.yol));
+  bekle("c2 için istek yok", c2Gitti, false);
+
+  // U7 ayrı süreçte (oturum bayrağı sıfırdan).
+  const { execFileSync } = require("child_process");
+  let alt = "";
+  try { alt = execFileSync(process.execPath, [__filename, "--m14yok"], { cwd: __dirname }).toString(); } catch (e) { alt = String(e.stdout || ""); hata = 1; }
+  process.stdout.write(alt);
+  if (/✗/.test(alt)) hata = 1;
+  console.log(hata ? "\nSONUÇ: HATA VAR" : "\nSONUÇ: hepsi geçti");
+  process.exit(hata);
+})().catch((e) => { console.log("ÇÖKTÜ:", e && e.stack); process.exit(2); });

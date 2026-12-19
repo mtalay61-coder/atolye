@@ -347,8 +347,115 @@ function satirIcerikAyni(gonderilen, sunucu) {
 }
 
 // Ana kayıtlar (ekle / sürüm kilitli güncelle). Çakışmada bellek geri alınır ve { __cakisma } döner — alt kayıtlara geçilmez.
+// ÇÖP KAYDI DAR SUNUCU İŞLEVİYLE (1.744.965, M14 — kullanıcı: "Yalnız çöp yazmasına özel dar bir sunucu işlevi hazırla. Genel tablo yazma
+// yetkisi veya gizli sütunlara SELECT açma … Asıl silme başarılı, çöp kaydı başarısız kalabiliyor mu incele. Gerekliyse ikisini aynı işlemde
+// tamamla; ayrı istemci istekleriyle başarı varsayma.").
+// SORUN (ölçüldü, 249 §10.4): çöp kaydı `POST cop` + merge-duplicates ile gidiyordu → sunucu DO UPDATE için gizli sütunları okumak istiyordu
+// → her kullanıcıda 42501; kaynak silmesi AYRI istekle gidip başarılı oluyordu → asıl silme var, çöp kaydı yok.
+// ÇÖZÜM: yeni çöp kaydı yalnız `rpc/cop_yaz` ile gider (sunucu M14). Sunucu kaydı bir NİYET olarak saklar; kaynak silindiğini KANITLAYINCA
+// yayınlar — kaynağı bu oturum silmişse hemen (`yayinlandi`), kaynak henüz duruyorsa (`bekliyor`) silme isteğinin İÇİNDE, aynı veritabanı
+// işleminde (silme tetiği). Kimlik / zaman alanlarını sunucu oturumdan yazar. Sonuç kayıt kayıt:
+//   yayinlandi / zaten → gitti (aynı kimlikle tekrar ikinci kayıt açmaz — yanıt kaybında güvenli yeniden deneme);
+//   bekliyor → GİTMEDİ sayılır: fark belleği o kayıt için geri alınır, bekleyen kayıt defterinde kalır ve kaynak silme yazması bitince
+//              hemen yeniden sorulur (`copNiyetTazele`); kaynak silinemezse çöp kaydı hiç görünmez (sahte "silindi" yok);
+//   ret        → kalıcı ret (CP001 yetki, CP002 başkasının kaydı, CP003 kaynak bu oturumda silinmedi, CP004 farklı içerik, CP005 yayın hatası,
+//              KR167 mali görme): kayıt incelemeye (K-249-6 yolu), kalanlar gönderilir.
+// Güncellenen çöp kaydı gönderilmez (çöp kaydı değişmez; sunucudaki hâl esastır — M14 UPDATE hakkını kaldırır). Silme (kalıcı sil /
+// boşalt / geri yükleme sonrası çıkarma) bugünkü DELETE yolundan. İşlev sunucuda yoksa (M14 kurulmamış) oturum boyunca eski yol.
+let _copIslevVar = null;
+const _copBekleyenler = new Set();     // sunucunun `bekliyor` dediği çöp kimlikleri (kaynak silmesini bekliyor)
+const _copBekleyenIcerik = new Map();  // o kimliklerin gönderilen içeriği (tazeleme aynı içeriği yollar — sunucu tekrarı tanır)
+async function _copNiyetleriYaz(y) {
+  const { fark } = y;
+  const yeniler = fark.eklenen || [];
+  y.sayim = { eklenen: 0, guncellenen: 0, silinen: fark.silinen.length };
+  if (!yeniler.length) return null;
+  let r;
+  try {
+    r = await supabaseIstek("rpc/cop_yaz", { method: "POST", body: JSON.stringify({ p: { kayitlar: yeniler } }) });
+    _copIslevVar = true;
+  } catch (e) {
+    if (_copIslevVar !== true && korumaliYazIslevYokMu(e)) { _copIslevVar = false; return "ESKI_YOL"; }
+    throw e;   // ağ / sunucu hatası: belirsiz — bekleyen deftere düşer, aynı kimlikle yeniden denenir (sunucu tekrarı tanır)
+  }
+  const durum = new Map((Array.isArray(r) ? r : []).map((x) => [String(x && x.id), x || {}]));
+  const geriAl = (k) => {
+    const yedek = y.bellekYedegi && y.bellekYedegi.cop;
+    if (!_sonHal.cop) _sonHal.cop = new Map();
+    if (yedek && yedek.has(k.id)) _sonHal.cop.set(k.id, yedek.get(k.id)); else _sonHal.cop.delete(k.id);
+  };
+  const ret = [];
+  let gitti = 0;
+  yeniler.forEach((k) => {
+    const d = durum.get(String(k.id));
+    if (!d) { const e = new Error(`Çöp kaydı yanıtı eksik (${k.id}) — sonuç bilinmiyor, yeniden denenecek`); throw e; }
+    if (d.durum === "yayinlandi" || d.durum === "zaten") { gitti++; _copBekleyenler.delete(String(k.id)); _copBekleyenIcerik.delete(String(k.id)); return; }
+    geriAl(k);
+    if (d.durum === "bekliyor") { _copBekleyenler.add(String(k.id)); _copBekleyenIcerik.set(String(k.id), k); return; }
+    _copBekleyenler.delete(String(k.id)); _copBekleyenIcerik.delete(String(k.id));
+    ret.push({ id: String(k.id), kod: d.kod || "CP", sebep: d.sebep || "çöp kaydı reddedildi" });
+  });
+  y.sayim.eklenen = gitti;
+  y.copBekleyen = new Set(yeniler.map((k) => String(k.id)).filter((id) => _copBekleyenler.has(id)));
+  if (ret.length) {
+    const e = new Error(ret.length === 1 ? ret[0].sebep : `${ret[0].sebep} (+${ret.length - 1} çöp kaydı)`);
+    e.kaliciRet = true; e.kod = ret[0].kod; e.farkSatirlari = { cop: ret.map((x) => x.id) };
+    throw e;
+  }
+  return null;
+}
+// Çöp niyeti kaynak silmesinden ÖNCE gitsin (silme tetiği aynı işlemde yayınlasın). `copaAt` (077) eşzamanlı işaret açar; çöp yazması bitince
+// kapanır. Kaynak silen yazmalar (bu dosyada `_tabloEsitleUygula` / `_zarfUygula`, 030 liste yazması, 078 `uretim_sil`) ağa çıkmadan açık
+// işaretleri bekler — en çok COP_NIYET_BEKLE_MS (takılı işaret silmeyi durdurmasın; o zaman sıra kaçar, sunucu kanıtla yine doğru karar verir).
+const COP_NIYET_BEKLE_MS = 5000;
+const _copNiyetIsaretleri = new Set();
+function copNiyetIsaretle() {
+  let coz;
+  const p = new Promise((r) => { coz = r; });
+  _copNiyetIsaretleri.add(p);
+  const bitir = () => { if (_copNiyetIsaretleri.delete(p)) coz(); };
+  setTimeout(bitir, COP_NIYET_BEKLE_MS);
+  return bitir;
+}
+async function copNiyetleriBekle() {
+  if (!_copNiyetIsaretleri.size) return;
+  await Promise.race([Promise.allSettled([..._copNiyetIsaretleri]), new Promise((r) => setTimeout(r, COP_NIYET_BEKLE_MS))]);
+}
+// Kaynak silme yazması bitti: `bekliyor` çöp kayıtları hemen yeniden sorulur (sunucu silme işleminde yayınladıysa `zaten` döner). Tablo
+// yazması (tabloYaz) KULLANILMAZ: elde güncel çöp listesi yok, eski listeyle fark başka cihazın çöp kaydını silinmiş sayardı. Yalnız bekleyen
+// kimlikler, saklanan içerikleriyle; gidenin fark belleği ve defter girdisi kapanır. Kalıcı ret / hata burada incelemeye alınmaz — sonraki
+// olağan çöp yazmasında (aynı kimlik, aynı içerik) aynı karar yeniden verilir.
+async function copNiyetTazele() {
+  if (!_copBekleyenler.size || !_copIslevVar || !supabaseAcikMi()) return null;
+  const kayitlar = [..._copBekleyenler].map((id) => _copBekleyenIcerik.get(id)).filter(Boolean);
+  if (!kayitlar.length) return null;
+  let r;
+  try { r = await supabaseIstek("rpc/cop_yaz", { method: "POST", body: JSON.stringify({ p: { kayitlar } }) }); } catch (e) { return null; }
+  const giden = [];
+  (Array.isArray(r) ? r : []).forEach((d) => {
+    if (!d || (d.durum !== "yayinlandi" && d.durum !== "zaten")) return;
+    const k = _copBekleyenIcerik.get(String(d.id));
+    if (!k) return;
+    if (!_sonHal.cop) _sonHal.cop = new Map();
+    _sonHal.cop.set(k.id, JSON.stringify(k));
+    _copBekleyenler.delete(String(d.id)); _copBekleyenIcerik.delete(String(d.id));
+    giden.push(String(d.id));
+  });
+  if (giden.length) {
+    const d = bekleyenKayitlariOku();
+    const ana = ((d.cop || {}).ana) || {};
+    const kalan = new Set(Object.keys(ana).filter((id) => !giden.includes(String(id))));
+    bekleyenKayitTemizle("cop", kalan.size ? kalan : null);
+  }
+  return giden;
+}
+
 async function _anaKayitlariYaz(y) {
   const { tablo, sema, fark, bellegiGeriAl } = y;
+  if (tablo === "cop" && _copIslevVar !== false) {
+    const sonuc = await _copNiyetleriYaz(y);
+    if (sonuc !== "ESKI_YOL") return null;
+  }
   if (!_surumler[tablo]) _surumler[tablo] = new Map();
   const surumMap = _surumler[tablo];
   const degisen = [...fark.eklenen, ...fark.guncellenen];
@@ -697,7 +804,7 @@ function _yazmaDustu(y, e) {
   // işaretliyordu; fark belleği geri alındığı için reddedilen satır, sonraki (başka satırın) yazmasında yeniden fark olup gidiyordu.
   // Bu yazmanın gönderdiği ana kayıtlar (alt kayıtlarda ana kaydı) hataya iliştirilir; tabloYaz onları incelemeye alır. Başka tablonun
   // reddi (zarf, `e.tablo`) bu tabloya yüklenmez.
-  if (e && typeof e === "object" && e.kaliciRet && !e.satirId && !(e.tablo && e.tablo !== y.tablo)) {
+  if (e && typeof e === "object" && e.kaliciRet && !e.satirId && !(e.tablo && e.tablo !== y.tablo) && !(e.farkSatirlari && e.farkSatirlari[y.tablo])) {
     const ids = new Set();
     const ekle = (k) => { if (k && k.id !== undefined && k.id !== null) ids.add(String(k.id)); };
     [...(y.fark.eklenen || []), ...(y.fark.guncellenen || [])].forEach(ekle);
@@ -725,8 +832,12 @@ function _yazmaDustu(y, e) {
 // Hepsi gitti: defterdeki önceki bekleyenler de bu yazmayla gönderildi (tabanda yoklardı); yazma sonrası doğrulama.
 async function _yazmaBitti(y) {
   // K-249-6 (1.744.964): incelemedeki satırların defter girdisi kalır (bkz. 025 `bekleyenKayitTemizle`).
-  bekleyenKayitTemizle(y.tablo, typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar(y.tablo) : null);
+  const tut = new Set(typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar(y.tablo) : []);
+  (y.copBekleyen || []).forEach((id) => tut.add(id));   // 1.744.965: kaynağın silinmesini bekleyen çöp kaydı defterde kalır
+  bekleyenKayitTemizle(y.tablo, tut.size ? tut : null);
   ucustaIsaretle(y.tablo, false);
+  // Kaynak silen yazma bitti → bekleyen çöp kayıtları hemen yeniden sorulur (1.744.965).
+  if (y.tablo !== "cop" && y.fark && y.fark.silinen && y.fark.silinen.length) copNiyetTazele();
   // Yazım kayıtları zarfın SONUNDA temizlenir (v1.744.172, D1) — tablo kuyruğu sıralı, defterle aynı kapsam.
   yazimKayitlariniTemizle(y.tablo);
   await yazmayiDogrula(y.tablo, y.sema, y.sayim, y.cocukFarklari);
@@ -742,6 +853,7 @@ async function _altKayitlariYaz(y) {
 
 async function _tabloEsitleUygula(tablo, kayitlar, secenek = {}) {
   if (!TABLO_SEMA[tablo]) return;
+  if (tablo !== "cop") await copNiyetleriBekle();   // 1.744.965: çöp niyeti kaynak silmesinden önce (yukarıda)
   const y = _yazmaHazirla(tablo, kayitlar, secenek);
   try {
     // Sunucu ayarı (v2 bayrakları) okunamadıysa ağa çıkılmaz (v1.730.1, 045 `v2AyarYazmaEngeli`): eski yola gitse alt satırlar
@@ -785,6 +897,7 @@ function cokluKuyrugaAl(tablolar, is) {
 
 async function _zarfUygula(isler) {
   const hazir = [];
+  if (!isler.some((i) => i.tablo === "cop")) await copNiyetleriBekle();   // 1.744.965 (çöp yazan zarf kendini beklemesin)
   // KASA & BANKA (v1.729.0, 030 `tekilYaz`): tek parça belge, fark belleği yok — farkı taban ile yeni hâlden 038 hesaplar
   // (toplu iptal kilidi dahil: tutarsa zarfın HİÇBİR tablosu yazılmaz). Düşerse belleği geri alınacak bir şey yok: taban
   // ilerlemez, 030 bekleyen deftere yazar.

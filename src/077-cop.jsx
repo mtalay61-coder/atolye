@@ -128,9 +128,12 @@ const copaAt = useCallback((tur, baslik, veri, secenekler) => {
     kullaniciAd: (aktifKullanici && aktifKullanici.ad) || "—",
     kullaniciId: (aktifKullanici && aktifKullanici.id) || null,
   };
+  // ÇÖP NİYETİ ÖNCE (1.744.965, M14): kaynak silme yazması ağa çıkmadan bu çöp yazmasını bekler (040 `copNiyetleriBekle`) — sunucu çöp
+  // kaydını kaynağın silindiği işlemde yayınlasın. İşaret burada, eşzamanlı açılır (güncelleyici React çiziminde sonra da koşabilir).
+  const niyetBitti = typeof copNiyetIsaretle === "function" ? copNiyetIsaretle() : () => {};
   setCop((prev) => {
     const next = copuBuda([kayit, ...prev]);
-    yazimiIzle(tabloYaz("cop:data", "cop", next), "Çöp kutusu", next);
+    Promise.resolve(yazimiIzle(tabloYaz("cop:data", "cop", next), "Çöp kutusu", next)).then(niyetBitti, niyetBitti);
     return next;
   });
   // Toplu silme alarmı (oturum içi sayaç).

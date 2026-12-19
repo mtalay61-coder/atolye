@@ -690,11 +690,15 @@ function listeV2YukHazirla(tablo, yeni, secenek) { return listeV2Hazirla(tablo, 
 async function listeV2Gonder(tablo, yuk, enFazlaBayt = STOK_V2_PARCA_BAYT, enFazlaSatir = STOK_V2_PARCA_SATIR) {
   const parcalar = cariV2Parcala({ satirlar: yuk.kayitlar, iptal: yuk.iptal }, enFazlaBayt, enFazlaSatir);
   let sonuc = null;
+  // 1.744.965 (M14): iptal (liste kaydı silme) varsa çöp niyeti önce gitsin — sunucu çöp kaydını iptalle aynı işlemde yayınlar (040).
+  const iptalVar = (yuk.iptal || []).length > 0;
+  if (iptalVar && typeof copNiyetleriBekle === "function") await copNiyetleriBekle();
   for (const p of parcalar) {
     sonuc = await supabaseIstek("rpc/lst_yaz", { method: "POST", body: JSON.stringify({ p: { tablo, kayitlar: p.satirlar, iptal: p.iptal } }) });
     // 7b-3: sunucu yazılan tekliflerin yeni imzalarını döner (M7b3 `lst_yaz`); bir sonraki dönüşüm kendi yazmamızı "bayat" saymasın.
     if (tablo === "teklifler" && sonuc && sonuc.imzalar && typeof teklifImzalariniBirlestir === "function") teklifImzalariniBirlestir(sonuc.imzalar);
   }
+  if (iptalVar && typeof copNiyetTazele === "function") copNiyetTazele();
   return sonuc;
 }
 

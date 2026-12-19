@@ -1,0 +1,33 @@
+U1 — niyet önce: çöp yazması silmeden sonra başlasa da silme bekler; aynı işlemde yayın
+  ✗ istek sırası: cop_yaz → DELETE urunler → cop_yaz (tazeleme); POST cop YOK
+    beklenen: ["cop_yaz[c1]","DELETE urunler","cop_yaz[c1]"] · çıkan: ["DELETE urunler","POST cop"]
+  ✗ silme + çöp sonucu başarı; sunucuda çöp kaydı c1 (silme işleminde yayınlandı)
+    beklenen: [true,true,true,false] · çıkan: [true,false,false,false]
+  ✗ çöp bekleyen kayıt defteri kapandı
+    beklenen: [] · çıkan: ["c1"]
+U2 — silme önce, çöp sonra
+  ✗ cop_yaz yayinlandi; tek istek; defter boş
+    beklenen: [["DELETE urunler","cop_yaz[c2]"],true,true,[]] · çıkan: [["DELETE urunler","POST cop"],false,false,["c1","c2"]]
+U3 — yetkisiz kayıt (CP001) + aynı yazmadaki öteki kayıt
+  ✗ sonuç başarı DEĞİL (kalıcı ret); c3 incelemede; c4 yayınlandı, c3 yok
+    beklenen: [false,true,["c3"],true,false] · çıkan: [false,true,["c1","c2","c3","c4"],false,false]
+  ✗ sonraki çöp yazması c3'ü yeniden GÖNDERMEZ
+    beklenen: [false,true] · çıkan: [false,false]
+  ✗ c5: kaynak duruyor → bekliyor; çöp yok; defterde
+    beklenen: [true,false,true] · çıkan: [false,false,true]
+U4 — yanıt kaybı: sunucu işledi, yanıt koptu
+  ✗ başarı denmez; sunucuda yayınlandı; defterde bekliyor
+    beklenen: [false,true,true] · çıkan: [false,false,true]
+  ✗ yeniden gönderim aynı kimlik + aynı içerik → zaten; tek çöp kaydı; defterden çıktı
+    beklenen: [true,1,true,1,false] · çıkan: [true,0,false,0,true]
+U5 — kaynak silme reddedildi
+  ✓ silme reddi: ürün duruyor, çöp YAYINLANMADI, çöp kaydı defterde (gönderilmedi sayılır)
+  ✗ çöp niyeti (c7; bekleyen c5 de aynı pakette) silmeden önce gitti
+    beklenen: [true,"DELETE urunler"] · çıkan: [false,"DELETE urunler"]
+U6 — güncellenen çöp kaydı gönderilmez
+  ✓ c2 için istek yok
+U7 — M14 kurulu değil: eski yol
+  ✗ cop_yaz 404 → POST cop (eski yol; sunucu 42501 → kalıcı ret, başarı yok)
+    beklenen: [["cop_yaz[c7]","POST cop"],false] · çıkan: [["POST cop"],false]
+
+SONUÇ: HATA VAR

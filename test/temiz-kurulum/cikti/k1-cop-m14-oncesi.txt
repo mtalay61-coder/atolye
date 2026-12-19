@@ -1,0 +1,14 @@
+# M14 çöp yazma — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban k26_k1 + M12 + M13 (M14 YOK — ters kontrol)
+── Hak envanteri (kurulu hâl)
+   cop postgres=arwdDxt/postgres,authenticated=awdDxt/postgres
+   cop.id authenticated=r/postgres
+   cop.tur authenticated=r/postgres
+   cop.baslik authenticated=r/postgres
+   cop.surum authenticated=r/postgres
+   cop.olusturma authenticated=r/postgres
+── E. Eski yol (istemci ≤ 964): doğrudan tablo yazması
+  UYGUN  E1 POST cop merge-duplicates (Yönetici) — beklenen: 42501 (M14 öncesi de 42501 — 249 §10.4) · görülen: HTTP 403 42501
+  UYGUN  E2 düz POST cop (genel tablo yazması) — beklenen: 201 (M14 öncesi açık) · görülen: HTTP 201 
+  UYGUN  E3 rpc/cop_yaz — beklenen: yok (404 / PGRST202) · görülen: HTTP 404 PGRST202
+  UYGUN  E4 depo PATCH başkasının çöp kaydı — beklenen: M14 öncesi: değişir (bulgu) · görülen: HTTP 204 · başlık DEPO DEĞİŞTİRDİ
+# SONUÇ: 4 UYGUN · 0 FARKLI

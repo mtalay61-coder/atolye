@@ -26,6 +26,9 @@ const M12_KURULU = process.env.K1E_M12 !== "0";
 // M13 (19 Aralık; okuma yetkisi: cari kişisel alanları / tam sipariş / fiş-kasa okuması görüntüleme yetkisine bağlı): öntanımlı KURULU —
 // ölçülen hedef "pilot + kurulacak fark (M12 + M13 + 961)". K1E_M13=0 eski durum (M13 yokken aynı ölçüm, karşılaştırma için).
 const M13_KURULU = M12_KURULU && process.env.K1E_M13 !== "0";
+// M14 (19 Aralık; çöp yazması sunucu işlevi + silmeyle aynı işlemde yayın): öntanımlı KURULU DEĞİL (önceki kabul koşuları M14'süz);
+// K1E_M14=1 M13'ten sonra kurar (965 istemcisiyle ölçüm).
+const M14_KURULU = M13_KURULU && process.env.K1E_M14 === "1";
 const CIKTI = process.env.TK_CIKTI || path.join(__dirname, "cikti/k1-ekran.txt");
 const GORUNTU = process.env.K1E_GORUNTU || path.join(process.env.TMPDIR || "/tmp", "k1e");
 const PG = ["-U", "postgres", "-h", "localhost", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"];
@@ -75,6 +78,8 @@ async function kur() {
     path.join(__dirname, "../../stok-v2/model2/M12-mali-fis-yetkisi.sql")], { stdio: ["ignore", "pipe", "pipe"] });
   if (M13_KURULU) execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f",
     path.join(__dirname, "../../stok-v2/model2/M13-okuma-yetkisi.sql")], { stdio: ["ignore", "pipe", "pipe"] });
+  if (M14_KURULU) execFileSync("psql", ["-U", "postgres", "-h", "localhost", "-X", "-q", "-v", "ON_ERROR_STOP=1", "-d", DB, "-f",
+    path.join(__dirname, "../../stok-v2/model2/M14-cop-yazma.sql")], { stdio: ["ignore", "pipe", "pipe"] });
   c = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
   await c.connect();
   const hz = [];
@@ -111,7 +116,7 @@ async function kur() {
 module.exports = { kur };
 if (require.main === module) (async () => {
   fs.mkdirSync(GORUNTU, { recursive: true });
-  yaz(`# K-1 ekran ölçümü — uygulama ${SURUM}; taban ${KAYNAK} kopyası (${DB})${M12_KURULU ? " + M12" : " (M12 YOK)"}${M13_KURULU ? " + M13" : " (M13 YOK)"}`);
+  yaz(`# K-1 ekran ölçümü — uygulama ${SURUM}; taban ${KAYNAK} kopyası (${DB})${M12_KURULU ? " + M12" : " (M12 YOK)"}${M13_KURULU ? " + M13" : " (M13 YOK)"}${M14_KURULU ? " + M14" : ""}`);
   const tamam = await kur();
   if (!tamam) { yaz("DUR — hazırlık tamamlanmadı"); process.exit(2); }
   if (process.env.K1E_YALNIZ_KUR) { await c.end(); return; }

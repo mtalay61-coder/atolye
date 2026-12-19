@@ -99,6 +99,8 @@ async function calistir(X) {
   if (process.env.K1E_YALNIZ === "ILETI") return require("./k1-ekran-ileti.js").ileti({ ...X, KALICI, goruntu });
   // K1E_YALNIZ=RETAYRIM: K-249-6 ret → kabul ayrımı, yenileme ve kullanıcı değişimi (k1-ekran-ret-ayrimi.js; 964 turu).
   if (process.env.K1E_YALNIZ === "RETAYRIM") return require("./k1-ekran-ret-ayrimi.js").retAyrimi({ ...X, KALICI, goruntu, izle, istekler, cikisGiris });
+  // K1E_YALNIZ=PARKFIRMA: 964 firma engeli (inceleme defteri) + park / firma değişimi (k1-ekran-park-firma.js; 965 turu, 964 paketiyle).
+  if (process.env.K1E_YALNIZ === "PARKFIRMA") return require("./k1-ekran-park-firma.js").parkFirma({ ...X, KALICI, goruntu, izle, istekler, cikisGiris });
   if (process.env.K1E_YALNIZ === "M13") return require("./k1-ekran-m13.js").m13({ ...X, KALICI, izle, istekler, bekleyenOzet, cikisGiris, cariAc, toast, metin, goruntu, yerelDepo });
   let Y = {};
   {
