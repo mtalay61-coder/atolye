@@ -1061,3 +1061,46 @@ rollback sonrası yeni `xact_start`. Kesinti: adım 6 başında psql SIGKILL →
 backend'de kalır. Ham çıktılar alt ajanın geçici klasöründeydi, saklanmadı; tekrar: aynı komutlar.
 
 **Bekleyen yetki kararları (§16.4) kurulum onayı sayılmaz.**
+
+### 16.9 KS1b kalıcı düzeltme — onaylı işlem kaydı sunucu doğrulamasına kadar korunur (istemci 1.744.973; 19 Aralık; YALNIZ YEREL)
+
+Kullanıcı (a) seçeneğini kalıcı çözüm olarak kabul etmedi: "Kalıcı işlem kaydı, asıl işlemin sunucuda tamamlandığı doğrulanmadan kaldırılmasın …
+Yeni onay istemesin, mükerrer işlem üretmesin." Commit model2 `93312192` (istemci + test + çıktı; SQL dosyaları DEĞİŞMEDİ).
+
+**Tasarım (seçim, en küçük değişiklik — mevcut kayıt + çöp kimliği):** onaylanan kararın kaydı (`onay:karar-belirsiz@…`, 972) silinmez,
+`asama: "uygulama"`ya geçer (işlemden ÖNCE yazılır). Ürün/cari silmede zincirin ürettiği çöp kaydı (kimlik + içerik) aynı eşzamanlı blokta
+kayda konur. Kayıt yalnız sunucu okuması kaynak satırın yokluğunu gösterince silinir (`urunler?id=eq.…&select=id`, `cariler?id=eq.…&select=id`);
+"uygulandı (bir kez)" iletisi ancak o zaman. Satır duruyorsa onay panelinde "Tamamla / Yeniden dene": yeni onay istemez, AYNI çöp kaydını
+yeniden kullanır (M14 `cop_yaz` aynı kimlik + içerikte eşgüçlü → tek niyet, tek çöp satırı). Yerelde kaynak zaten yoksa yeniden silmez
+(silme bekleyen kayıtlardadır). Doğrulayıcısız türler yeniden ÇALIŞTIRILMAZ; kayıt kalır, "Kontrol ettim — kaydı kapat" (günlüğe).
+
+**Aynı çözümleyiciyi kullanan türler (075 `onayUygula`):**
+
+| Tür | Sunucu doğrulaması | Tamamla | Ölçüm |
+|---|---|---|---|
+| urunSil | var (`urunler` id) | var (aynı çöp kaydı) | KS1, KS1b, KS1b-T, KS1c, KS2 **UYGUN** |
+| cariSil | var (`cariler` id) — ürünle aynı kod | var | **ölçülmedi** |
+| siparisSil | yok (İptal siparişte `siparisKapat` SİLER — tekrar güvenli değil) | yok | ölçülmedi (KS3 ile aynı doğrulayıcısız kod yolu) |
+| uretimSil | yok | yok | ölçülmedi |
+| **muhasebeHareketSil / HesapSil / CekSil / HareketGuncelle (mali)** | yok | yok | KS3: **güvence YOK** (aşağıda) |
+
+**Ölçüm** (`k1-ekran-onay-kesinti.js`, `K1E_YALNIZ=ONAYKS K1E_M14=1`, çıktı `cikti/k1-ekran-onay-kesinti.txt`; 972 çıktısı `-972.txt`):
+
+| No | Sonuç |
+|---|---|
+| KS1 (DELETE işlendi, yanıt gelmeden yeniden yükleme) | **UYGUN** — kesinti anında kayıt VAR (uygulama + çöp kaydı); yeniden açılışta işlem yeniden BAŞLATILMADI, sunucu soruldu → kayıt silindi, tek "uygulandı (bir kez)"; ürün 0, çöp 1, niyet 1/0 |
+| KS1c (yapay ikinci çalışma) | **UYGUN** — yazma yok, sunucu aynı |
+| **KS1b** (ilk yazma gitmeden yeniden yükleme) | **UYGUN** — kayıt korundu; panel "eksik" + "Tamamla / Yeniden dene"; "uygulandı" YOK; ürün 1, niyet 1/1 |
+| **KS1b-T** (Tamamla) | **UYGUN** — DELETE 204; ürün 0, çöp 1 (sunucudaki çöp kimliği kayıttakiyle aynı), niyet 1/0, onay satırı 1→1 (yeni istek yok), kayıt silindi, tek "uygulandı (bir kez)", yerel "silindi" iletisi yok |
+| KS2 (aynı tarayıcı, iki sekme) | **UYGUN** — B kilit ekranında 0 istek; DELETE toplam 1, çöp 1 |
+| KS3a (mali, Muhasebe ekranı kapalıyken onay) | **UYGUN** — kayıt kapanmadı, "uygulandı" denmedi, panel "doğrulanamıyor (bu cihazda çalıştığı görülmedi)" |
+| **KS3a-İ** | **BULGU (açık)** — sayfa yenilenip Muhasebe açıldıktan sonra da işlem ÇALIŞMADI (kasa sunucuda 1 → 1). Görev App belleğinde; yalnız MuhasebeModule açıkken çalışır, yenilemede kaybolur. 973'te kayıt panelde görünür kalır; 972'de kayıt silinirdi (çıkarım, 972'de ölçülmedi) |
+| KS3b (mali, onay + Muhasebe açılır) | **UYGUN** — işlem çalıştı (kasa 0); kayıt `maliYerelBitti` ile KALDI ("doğrulanamıyor"), "uygulandı (bir kez)" yok |
+
+**İki ayrı cihaz: ÖLÇÜLMEDİ.** §16.8'deki "(iki cihaz) … OE5 ölçüldü" satırı yalnız ikinci KARARIN sunucuda reddini gösterir; aynı belirsiz
+İŞLEMİN iki cihazda çözülmesini göstermez — ölçülmüş sayılmaz.
+
+Diğer: ONAYYK 6/6, ONAY 12/12 (ileti beklentisi "onaylandı ve uygulandı" → "doğrulandı — uygulandı (bir kez)"); senaryolar fazla-onay,
+onay-duzenleme, sil-onayi, recete-sil-onay AYNI; birim 163/163; tam regresyon koşulmadı. Pilot istemci `stok-v2/pilot/istemci/atolye-erp-v1.744.973.html`
+(sha256 `7f0d000e6a67d0be093a6ef13b4727d12dc3ffaa3b29fb8d7be50d6162551561`). Açık: mali türlerin (KS3a-İ) kalıcı yolu, cari silmenin tarayıcı ölçümü,
+sipariş/üretim doğrulayıcısı. Pilot önkoşul çıktısı bu turda da gelmedi; DENE ayrı onayla, UYGULA yok. Bekleyen yetki kararları (§16.4) kurulum onayı sayılmaz.
