@@ -1166,3 +1166,63 @@ Pilot istemcisi `stok-v2/pilot/istemci/atolye-erp-v1.744.974.html` (yayın ve `s
 sunucuda 974: yeni mali kararda `rpc/onay_karar_uygula` 404 → "M18 kurulmamış — işlem YAPILMADI, karar yazılmadı" (kod okuması; tarayıcıda
 ölçülmedi). Pilot önkoşul çıktısı bu turda da gelmedi; DENE ayrı onayla, UYGULA yok. Bekleyen yetki kararları (§16.4) ve paket sabitlemesi
 kurulum onayı sayılmaz.
+
+### 16.11 Sabit aday `c7b4e451` — M12–M18 işlem denetimi, pilot önkoşulu, ret tablosu, son aday kapsamı (19 Aralık; YALNIZ YEREL)
+
+Esas: uygulama dalı commit'i **`c7b4e451`** + `stok-v2/pilot/p7-paket-manifest-1.744.974.txt`. Manifestteki 26 dosya commit'ten (`git show
+c7b4e451:<dosya>`) ayrı bir klasöre çıkarıldı; `sha256sum -c` **26/26 OK**. Denetim bu çıkarılmış kopyalarda yapıldı (çalışma ağacında değil).
+
+**İşlem / bağlantı denetimi (M18 dahil, BAŞTAN; §16.8'deki M12–M17 denetimi kullanılmadı).** Yöntem: SQL ayrıştırıcı betik — yorumlar, dizeler ve
+`$etiket$` gövdeleri ayrılır; üst düzey her deyimin başı `begin / commit / rollback / end / abort / savepoint / release / start transaction /
+prepare transaction / set [session] transaction / set session authorization / set role / vacuum / create index concurrently / alter system /
+create|drop database / discard / copy` için; gövde ve dizelerin içi (plpgsql, DO, `EXECUTE` metinleri) `commit / rollback / savepoint / dblink /
+pg_terminate_backend / pg_cancel_backend / set role / session authorization / copy` için; satır başı `\` meta komutları ayrıca listelenir.
+Betiğin yakaladığı yapay bir dosyayla sınandı (üst düzey begin/commit/savepoint, DO içinde commit, EXECUTE içinde dblink, `\c`, `\connect`,
+`\!` — hepsi yakalandı). Düz metin çapraz taraması (`grep`) aynı sonucu verdi.
+
+| Dosya grubu | Üst düzey işlem deyimi | Gövde / dinamik metin | psql meta | Bağlantı değiştirme |
+|---|---|---|---|---|
+| M12–M18 kurulum (7) + geri alma (7) + M14 bakım engeli / kaldır (2) | 0 | 0 | yalnız `M12-…-geri-al.sql`: `\ir ../guvenlik/186-…` | 0 |
+| `186-b2-fis-tur-yetkisi-uygula.sql` | 0 | 0 | 0 | 0 |
+| `p2-hak-envanteri-salt-okur.sql` | 0 | 0 | 0 | 0 |
+| `p7-onkosul-salt-okur.sql` | `begin transaction read only` … `rollback` (kendi salt okur işlemi) | 0 | `\set \if \echo` | 0 |
+| `p7-son-paket-dene.sql` | tek `begin` (satır 60) … tek `rollback` (satır 118) | 0 | `\ir \o \if \echo \set` | 0 |
+
+Sonuç: DENE'nin tek işlemini bölen ya da commit eden deyim **yok**; hiçbir dosya bağlantı açmıyor / değiştirmiyor (`\c`, `\connect`, `dblink` 0).
+Önkoşul DENE'de yalnız işlem DIŞINDA çağrılır (satır 52: `begin`'den önce; satır 126: `rollback`'ten sonra). M13 geri almasındaki `SET search_path`
+satırları işlev tanımlarının özniteliğidir (oturum ayarı değil). Hata olursa `ON_ERROR_STOP` psql'i durdurur, açık işlem sunucuda geri alınır.
+Not: M18 dosyalarında `c7b4e451` öncesi üst düzey `begin;`/`commit;` VARDI (§16.10'da kaldırıldı) — eski denetim M18'i kapsasaydı bunu kaçırırdı.
+
+**Pilot önkoşulu (13 satır, salt okur).** Beklenen: satır 01–13 `UYGUN`, `onk|SONUC|fark=0`; satır 02 PG 17, 03 `649|7c26f4b1f160d026a42181b4c8f5e391`,
+04 `140|78`, 13 `M18_nesneleri=yok`. Bilgi satırları (onaylar / cek_gorselleri sayısı, başka oturum) karşılaştırılmaz. Çıktı gelmeden DENE YOK.
+
+**Onaylı mali işlemde M18'in reddettikleri — kullanıcı için:**
+
+| Ne yapılamaz | Neden | Mevcut güvenli yol | Kanıt / durum |
+|---|---|---|---|
+| Kasa / banka / cari hareketini onayla **düzeltmek** (tutar, tarih, açıklama) — M1813 | Fiş kuralı hareketin içeriğini değiştirmeye izin vermez ("Hareket değiştirilemez — fişi iptal edip yeniden kesin") | Hareketi **sil** (saf mali fişse onaylı silme M18'de çalışır; fiş iptal edilir, iz kalır) ve **doğrusunu yeni kayıt olarak gir**. Muhasebe ekranı fişli harekette zaten bunu söylüyor (`205-muhasebe` "fişi düzenlenmez — silin … yeniden girin") | M1813 ölçüldü (T9/T10); silme yolu ölçüldü (T2/T3, KS3) |
+| **Fişsiz** (eski yoldan yazılmış) hareketi onayla silmek — M1820 | Fiş kuralı fişsiz satırın iptaline izin vermez; onaysız doğrudan silme de sunucuda düşer (KR009) | Onaylı ya da doğrudan **yol yok**. Tek seçenek karşı kayıt: yeni, fişli ters hareket (normal giriş) — **çıkarım, ölçülmedi** | M1820 ölçüldü (T1). Pilotta fişsiz hareket olup olmadığı **ölçülmedi** |
+| **Karışık fiş**in (stok / sipariş / üretim / fatura / hakediş / ayırma / maaş bağı olan) hareketini onayla silmek — M1808 | Onaylı silme yalnız saf mali fişi iptal eder; karışık fişin stok / rezerv yükünü sunucuda yeniden hesaplamak yeni kural olurdu (istenmedi) | İlgili modülün **kendi iptal / geri alma yolu** (fatura iptali, üretim fişi iptali, sevk geri alma …) ya da yetkili kullanıcının fiş iptali (`fis_iptal`, sunucu kurallarıyla) | M1808 ölçüldü (T4); modül yolları bu turda **ölçülmedi** |
+| Fişin çek izinde **olmayan** çek bağı (eski tahsil / ciro) — M1810 | Kullanıcı koşulu: onaylı silme reddedilir | Çek kartında **"Son işlemi geri al"** (yetkili kullanıcı) | M1810 ölçüldü (T5); bu yolun pilot fiş kuralı altında çalışması **ölçülmedi** |
+| Fişsiz cari harekete bağlı çeki onayla silmek — M1819 | Fişsiz satır iptal edilemez | Aynı çek geri alma yolu; fişsiz satırda sunucu kuralına takılabilir — **ölçülmedi** | M1819 ölçüldü (T17) |
+
+**§16.4 bekleyen yetki seçimleri — DENE sonucundan AYRI.** S-1…S-8 (M13 okuma seçimleri), K-249-1 (resmiUnvan), K-249-4 (hızlı cari ekleme — açık
+yetki bulgusu), K-249-8 (stk_hareket okuma), K-249-9 (stk2_hareket okuma) kullanıcı onayı ALMADI. DENE'nin 0 fark vermesi yalnız dosyaların beklenen
+hakları kurup geri alındığını gösterir; bu seçimleri onaylamaz. **Dikkat:** S-1…S-8 M13'ün içinde; UYGULA M13'ü kurarsa bu seçimler pilota girer —
+UYGULA onayından önce §16.4 kararı ayrıca verilmeli ya da "seçim olarak kalsın" diye açıkça kabul edilmeli. K-249-4 ve sipariş/cari okumasının
+modül izni olmadan açık olması "geçti" sayılmaz.
+
+**Pilota geçmeden son aday doğrulamasının kapsamı (mevcut kanıtlarla):**
+
+| Alan | Kanıt | Durum |
+|---|---|---|
+| Sabit içerik | `c7b4e451`, manifest 26/26 | ölçüldü (bu bölüm) |
+| İşlem / bağlantı güvenliği | denetim tablosu yukarıda | ölçüldü (bu bölüm) |
+| Kurulum / geri alma (PG 16 yerel, pilot durumu kopyası) | yerel DENE rc=0; öncesi / kurulum / geri-1 / geri-tam 0 fark, rollback birebir; durma yolları rc=3 | ölçüldü (§16.10) — **PG 17 pilotta ölçülmedi** |
+| İki kez kurulum, geri alma + yeniden kurulum | M12–M17 (§16.5), M18 (§16.10) | ölçüldü |
+| Sunucu davranışı | M18 36/36 (gerçek PostgREST); M14 113, M15 40, M16 49, M17 15 (§16.6; dosyalar `f4f51c89` ile bayt aynı) | ölçüldü |
+| İstemci 974 tarayıcı | ONAYKS 12/12 (iki ayrı bağlam dahil), ONAY 12/12, ONAYYK 6/6 — köprü üstünde | ölçüldü |
+| İstemci birim / senaryo | birim 163/163; 4 onay senaryosu AYNI; `./yap.sh` temiz | ölçüldü |
+| Tam regresyon | son: 971 (`f4f51c89`) 2. koşu rc=0. 972 / 973 / 974 istemci değişiklikleri tam regresyondan **geçmedi** | **açık** (kullanıcı bu turda istemedi) |
+| Ölçülmeyenler | KS3c "gönderilmedi"; iki cihaz gerçek GoTrue + PostgREST + tarayıcı ile; 974'ün M18'siz sunucuda davranışı; cari silme tarayıcıda; ret tablosundaki modül / çek geri alma yolları; pilotta fişsiz hareket sayısı | ölçülmedi |
+| Pilot kapıları | önkoşul çıktısı → karşılaştırma → DENE (ayrı onay; tek bağlantı / tek işlem / rollback) → beş diff → UYGULA (ayrı onay; dosyası yok) | önkoşul çıktısı **gelmedi** |
