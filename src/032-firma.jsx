@@ -84,8 +84,12 @@ async function firmaBaglantisiniDene(f) {
   return true;
 }
 // Değişimi engelleyen bir şey var mı? Metin = sebep, null = serbest.
-function firmaDegisimEngeli(bekleyenYazma = bekleyenYazmalariOku(), bekleyenKayit = bekleyenKayitlariOku()) {
-  const sayi = Object.keys(bekleyenYazma || {}).length + Object.keys(bekleyenKayit || {}).length;
+// İNCELEMEDEKİ KAYIT DA ENGELDİR (1.744.964, K-249-6): liste v2'de kalıcı reddedilen kayıt artık yalnız `bekleyen:inceleme`de durur (tablo
+// düzeyinde bekleyen yazma işareti bırakmaz, 030); eskiden o işaret firma değişimini engelliyordu. İnceleme kaydı kullanıcının gönderilmemiş
+// değişikliğidir ve bu anahtar firma saklama kutusunda değildir (049 "bilinen sınır") — engel gevşemesin diye burada sayılır.
+function firmaDegisimEngeli(bekleyenYazma = bekleyenYazmalariOku(), bekleyenKayit = bekleyenKayitlariOku(),
+  inceleme = (typeof incelemeOku === "function" ? incelemeOku() : {})) {
+  const sayi = Object.keys(bekleyenYazma || {}).length + Object.keys(bekleyenKayit || {}).length + Object.keys(inceleme || {}).length;
   if (!sayi) return null;
   return `Bu cihazda buluta gönderilmemiş ${sayi} kayıt grubu var. Önce bu firmada giriş yapın — kayıtlar internet varken kendiliğinden gönderilir. Gönderilmemiş kayıt varken firma değiştirilemez (kayıt öteki firmanın bulutuna gidebilirdi).`;
 }

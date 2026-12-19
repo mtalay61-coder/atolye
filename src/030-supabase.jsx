@@ -717,6 +717,10 @@ function bekleyenYazmaEkle(anahtar, tablo, hata, ek) {
     if (window.__bekleyenYazmaDegisti) window.__bekleyenYazmaDegisti(d);
   } catch (e) { /* depo yoksa defter de yok */ }
 }
+// SON KAYIT DÜZEYİ RET (1.744.964, K-249-6): liste v2'de kalıcı ret tablo düzeyinde bekleyen işaret bırakmaz (030 tekilYaz catch); 040
+// `tekilYazimSonucu` yanlış başarı demesin diye yazmanın sonucu anahtar başına burada tutulur (yalnız bellekte; başarıda silinir).
+const _tekilKayitRetleri = {};
+function tekilKayitReddi(anahtar) { return _tekilKayitRetleri[anahtar] || null; }
 function bekleyenYazmaSil(anahtar) {
   try {
     const d = bekleyenYazmalariOku();
@@ -1248,16 +1252,20 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
   // TEK PARÇA LİSTELER v2 (v1.730.0, 038 `listeV2Yuku`): teklif, fatura, koli, görev, model, fiş defteri, mesaj — Kasa ile aynı
   // ilke: geçiş yapılmış listede dizi YAZILMAZ, bu cihazın farkı `lst_yaz`a gider; kuyrukta, taban üstünden, kilitli.
   const listeV2 = !kasaV2 && typeof listeV2Aktif === "function" && listeV2Aktif(tablo);
+  // K-249-6 (1.744.964, 038 `listeV2Hazirla`): incelemedeki kayıtlar yükten çıkar; başarıda yeni taban onlarda sunucu hâlini korur. Ret
+  // gelirse yük hataya iliştirilir: catch reddedilen kayıtları kayıt kayıt incelemeye alır (taban ilerlemez, sonraki yazma göndermez).
+  let listeTabani = gonderilen;
   const listeIsi = () => {
-    const yuk = listeV2YukHazirla(tablo, gonderilen, secenek);   // toplu iptal kilidi burada (038)
-    return yuk ? listeV2Gonder(tablo, yuk) : Promise.resolve();
+    const h = listeV2Hazirla(tablo, gonderilen, secenek);   // toplu iptal kilidi burada (038)
+    listeTabani = h.taban;
+    return h.yuk ? listeV2Gonder(tablo, h.yuk).catch((e) => { if (e && typeof e === "object") e.listeYuku = h.yuk; throw e; }) : Promise.resolve();
   };
   // Sunucu ayarı okunamadıysa (045) muhasebe ve listeler bekletilir: hangi yoldan yazılacağı bilinmiyor.
   const ayarEngeli = typeof v2AyarYazmaEngeli === "function" ? v2AyarYazmaEngeli(tablo) : null;
   const gidecek = ayarEngeli
     ? Promise.reject(ayarEngeli)
     : listeV2
-    ? tabloKuyrugunaAl(tablo, listeIsi).then(() => { tekilTabanAyarla(tablo, gonderilen); })
+    ? tabloKuyrugunaAl(tablo, listeIsi).then(() => { tekilTabanAyarla(tablo, listeTabani); })
     : kasaV2
     ? ((secenek.zarf && secenek.zarf.kabul(tablo)) ? secenek.zarf.ekle(tablo, gonderilen, secenek) : tabloKuyrugunaAl(tablo, kasaIsi))
       .then((r) => {
@@ -1269,7 +1277,7 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
   gidecek.then(() => bulutYazmaBitti(tablo), () => bulutYazmaBitti(tablo));
   return Promise.all([
     yerel,
-    gidecek.then(() => { bekleyenYazmaSil(anahtar); if (tablo === "tanimlar" && typeof incelemeSil === "function" && incelemeOku().tanimlar) incelemeSil("tanimlar", "tekil"); if (typeof window !== "undefined" && window.__supabaseBasariBildir) window.__supabaseBasariBildir(tablo); }).catch((e) => {
+    gidecek.then(() => { delete _tekilKayitRetleri[anahtar]; bekleyenYazmaSil(anahtar); if (tablo === "tanimlar" && typeof incelemeSil === "function" && incelemeOku().tanimlar) incelemeSil("tanimlar", "tekil"); if (typeof window !== "undefined" && window.__supabaseBasariBildir) window.__supabaseBasariBildir(tablo); }).catch((e) => {
       console.error("Supabase yazma hatası:", tablo, e);
       // Toplu silme engeli (Kasa & Banka / liste v2, 038) bekleyen yazma DEĞİLDİR — 040 tabloYaz ile aynı kural.
       // Kalıcı ret (v1.744.0, KRnnn): tek parça belgede satır ayrılamaz — kayıt "inceleme" işaretlenir, kendiliğinden denenmez.
@@ -1283,7 +1291,16 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
       if (tablo === "tanimlar" && e && e.kod === "TABAN_DOGRULANAMADI" && typeof incelemeEkle === "function") {
         incelemeEkle("tanimlar", "tekil", { kod: "TABAN_DOGRULANAMADI", sebep: e.message, anahtar, tetikleyen });
       }
-      if (!(e && e.topluSilmeEngeli) || bekleyenYazmalariOku()[anahtar]) bekleyenYazmaEkle(anahtar, tablo, e && e.message, e && e.kaliciRet ? { inceleme: true, kod: e.kod } : undefined);
+      // K-249-6 (1.744.964): liste v2'de kalıcı ret KAYIT düzeyinde incelemeye alınır — reddedilen yükün her kaydı (değişen / yeni →
+      // yerel hâli, iptal → silme). Tablo düzeyinde bekleyen işaret KONMAZ: o işaret 090'da "yerel esas" birleşimini açar ve sonraki
+      // yazmada farkı yeniden kurdururdu; incelemedeki kayıtlar hazırlıkta (038) zaten ayrılır, gösterim `listeIncelemeUygula` ile.
+      // Bu yazmadan önce kalmış bekleyen işaret (ör. ağ hatası) yerinde kalır. Sonucu belirsiz hata (kaliciRet yok) eskisi gibi bekleyen.
+      if (e && e.kaliciRet && e.listeYuku && typeof incelemeEkle === "function") {
+        const ek = { kod: e.kod, sebep: e.message, anahtar };
+        e.listeYuku.kayitlar.forEach((k) => incelemeEkle(tablo, String(k.id), { ...ek, liste: { veri: k.veri } }));
+        e.listeYuku.iptal.forEach((id) => incelemeEkle(tablo, String(id), { ...ek, liste: { sil: true } }));
+        _tekilKayitRetleri[anahtar] = { hata: e.message, kod: e.kod };
+      } else if (!(e && e.topluSilmeEngeli) || bekleyenYazmalariOku()[anahtar]) bekleyenYazmaEkle(anahtar, tablo, e && e.message, e && e.kaliciRet ? { inceleme: true, kod: e.kod } : undefined);
       if (typeof window !== "undefined" && window.__supabaseHataBildir) {
         window.__supabaseHataBildir(tablo, String(e && e.message || e));
       }

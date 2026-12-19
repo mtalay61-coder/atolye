@@ -604,11 +604,76 @@ function listeV2Yuku(taban, yeni, simdi = Date.now()) {
 }
 function listeV2YukBosMu(yuk) { return !yuk || (!yuk.kayitlar.length && !yuk.iptal.length); }
 
-// 030 tekilYaz'ın hazırlığı: taban → fark → toplu iptal kilidi. Boş farkta null; kilit tutarsa `topluSilmeEngeli` hatası.
-function listeV2YukHazirla(tablo, yeni, secenek) {
+// KALICI RET KAYIT DÜZEYİNDE (1.744.964, K-249-6 — kullanıcı, 19 Aralık: "Kalıcı reddedilen değişiklik, aynı listedeki başka bir kayıt
+// başarılı olduğunda gönderilmesin. Kullanıcının değişikliği kaybolmadan incelemede kalsın; yeniden deneme açık kullanıcı işlemine bağlı
+// olsun."). Ölçüm (k1-ekran-ileti, 963): koli A silmesi KR ile reddedildi, taban ilerlemedi; ardından B silinince fark tabana göre
+// hesaplandığı için A'nın silmesi B'ninkiyle BİRLİKTE gitti ve sunucu ikisini de sildi (teklif kopyasında da aynı). Düzeltme:
+//   · Reddedilen yükün kayıtları 030 tekilYaz catch'inde kayıt kayıt incelemeye alınır (`liste`: {veri} değişen / yeni, {sil:true} iptal).
+//   · Hazırlıkta incelemedeki kimlikler yükten ÇIKARILIR (değişiklik de iptal de); toplu iptal kilidi süzülmüş yüke bakar.
+//   · Başarılı yazmanın yeni tabanı incelemedeki kimliklerde ESKİ taban kaydını korur (`listeV2IncelemeliTaban`): sunucu hâli odur.
+//   · Ekran / açılış (090, 100 yoklama) bulut hâlini `listeIncelemeUygula` ile incelemedeki yerel değişiklikle örter: kullanıcı kendi
+//     (gönderilmemiş) hâlini görür, sunucu kaydı sanılmaz — şerit (100) "incelemede" der.
+//   · Gönderim YALNIZ şeritteki "Yeniden dene" ile (inceleme kaydı silinir → sonraki hazırlık kaydı yeniden fark olarak görür).
+// Sonucu belirsiz ağ hatası bu yola girmez: kaliciRet taşımaz → bekleyen yazma (taban ilerlemez, sonraki yazma farkı yeniden taşır).
+function listeV2IncelemeliTaban(taban, yeni, haric) {
+  if (!haric || !haric.size) return yeni;
+  const t = listeV2Ac(taban);
+  const y = listeV2Ac(yeni);
+  const sonuc = [];
+  y.forEach((x, id) => {
+    if (!haric.has(id)) { sonuc.push(x.veri); return; }
+    const e = t.get(id);
+    if (e) sonuc.push(e.veri);   // sunucudaki (değişmemiş) hâl
+  });
+  t.forEach((e, id) => { if (haric.has(id) && !y.has(id)) sonuc.push(e.veri); });   // reddedilen silme: sunucuda duruyor
+  return sonuc;
+}
+// İncelemedeki liste kayıtlarını (yerel, gönderilmemiş hâl) bir dizinin üstüne koyar. Saf değil (incelemeOku); dizi değişmezse aynısını döner.
+function listeIncelemeUygula(tablo, liste) {
+  if (!Array.isArray(liste) || typeof incelemeOku !== "function") return liste;
+  const ince = incelemeOku()[tablo];
+  if (!ince) return liste;
+  const kayitlar = Object.entries(ince).filter(([, v]) => v && v.liste);
+  if (!kayitlar.length) return liste;
+  let sonuc = liste.slice();
+  const konum = (id) => { const h = Array.from(listeV2Ac(sonuc).entries()); const i = h.findIndex(([k]) => k === id); return i < 0 ? -1 : h[i][1].konum; };
+  kayitlar.forEach(([id, v]) => {
+    const i = konum(id);
+    if (v.liste.sil) { if (i >= 0) sonuc.splice(i, 1); return; }
+    if (v.liste.veri === undefined) return;
+    if (i >= 0) sonuc[i] = v.liste.veri; else sonuc.unshift(v.liste.veri);
+  });
+  return sonuc;
+}
+// 090 açılışının tek parça okuması: bekleyen yazma varsa eskisi gibi yerel esas + buluttakiler (`derinBirlestir`), yoksa bulut; liste v2
+// tablosunda ardından incelemedeki kayıtların yerel hâli üstüne konur (yukarıdaki not).
+function tekilAcilisBirlestir(tablo, yerel, bulut, bekleyenVar) {
+  const v = bekleyenVar && yerel != null ? derinBirlestir(yerel, bulut) : bulut;
+  return listeV2Aktif(tablo) ? listeIncelemeUygula(tablo, v) : v;
+}
+
+// 030 tekilYaz'ın hazırlığı: taban → fark (incelemedeki kayıtlar hariç) → toplu iptal kilidi. Döner { yuk (boşsa null), taban (başarıda
+// kurulacak yeni taban) }; kilit tutarsa `topluSilmeEngeli` hatası.
+function listeV2Hazirla(tablo, yeni, secenek) {
   const taban = tekilTabanOku(tablo);
   if (!Array.isArray(taban)) throw v2TabanYokHatasi(tablo);   // bkz. kasaV2YukHazirla (v1.730.1)
-  const yuk = listeV2Yuku(taban, yeni);
+  const haric = typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar(tablo) : new Set();
+  const tam = listeV2Yuku(taban, yeni);
+  const yuk = haric.size
+    ? { kayitlar: tam.kayitlar.filter((k) => !haric.has(String(k.id))), iptal: tam.iptal.filter((id) => !haric.has(String(id))), tabanBoyu: tam.tabanBoyu }
+    : tam;
+  // İncelemedeki kaydı kullanıcı bu arada yeniden düzenlediyse gösterilen yerel hâl de güncellenir (yine gönderilmez).
+  if (haric.size) {
+    const y = listeV2Ac(yeni);
+    const t = listeV2Ac(taban);
+    const ince = incelemeOku()[tablo] || {};
+    haric.forEach((id) => {
+      const v = ince[id];
+      if (!v || !v.liste) return;
+      const simdi = y.has(id) ? { veri: y.get(id).veri } : (t.has(id) ? { sil: true } : null);
+      if (simdi && kararliJson(simdi) !== kararliJson(v.liste)) incelemeEkle(tablo, id, { liste: simdi });
+    });
+  }
   if (!(secenek && secenek.topluSilmeIzni) && topluSilmeEngeliMi(yuk.iptal.length, yuk.tabanBoyu)) {
     gunlukYaz(`TOPLU SİLME ENGELLENDİ: ${tablo} — ${yuk.iptal.length} kayıt kaldırılacaktı (eski hâlde ${yuk.tabanBoyu})`, "guvenlik",
       { tablo, silinen: yuk.iptal.length, onceki: yuk.tabanBoyu });
@@ -617,8 +682,9 @@ function listeV2YukHazirla(tablo, yeni, secenek) {
     e.topluSilmeEngeli = true;
     throw e;
   }
-  return listeV2YukBosMu(yuk) ? null : yuk;
+  return { yuk: listeV2YukBosMu(yuk) ? null : yuk, taban: listeV2IncelemeliTaban(taban, yeni, haric) };
 }
+function listeV2YukHazirla(tablo, yeni, secenek) { return listeV2Hazirla(tablo, yeni, secenek).yuk; }
 
 // Gönderici: büyük yük (model görselleri, uzun fiş defteri) parça parça; iptaller son parçada. Her parça tekrara dayanıklı.
 async function listeV2Gonder(tablo, yuk, enFazlaBayt = STOK_V2_PARCA_BAYT, enFazlaSatir = STOK_V2_PARCA_SATIR) {

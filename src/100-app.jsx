@@ -1303,7 +1303,9 @@ function AtolyeUygulamasi() {
       const sat = await supabaseTumSatirlar(tablo);
       if (sat[0] && sat[0].veri != null) {
         // Ekran bulut hâline geçiyor → taban da (v1.725.0, 030): sonraki yazma bu hâlden üç yönlü birleşir.
-        if (!ayni(tekilAlan[tablo], sat[0].veri)) setX(tablo === "fis_defteri" ? (onceki) => defterSunucuFisleriyleBirlestir(sat[0].veri, (onceki || []).filter((f) => f && f.sunucu)) : sat[0].veri);
+        // K-249-6 (1.744.964, 038): incelemedeki liste kayıtları ekranda yerel (gönderilmemiş) hâliyle kalır; taban yine bulut.
+        const gosterilen = listeV2Aktif(tablo) ? listeIncelemeUygula(tablo, sat[0].veri) : sat[0].veri;
+        if (!ayni(tekilAlan[tablo], gosterilen)) setX(tablo === "fis_defteri" ? (onceki) => defterSunucuFisleriyleBirlestir(gosterilen, (onceki || []).filter((f) => f && f.sunucu)) : gosterilen);
         tekilTabanAyarla(tablo, sat[0].veri);
       }
     }

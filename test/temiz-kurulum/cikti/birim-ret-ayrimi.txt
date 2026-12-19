@@ -1,0 +1,35 @@
+# birim-ret-ayrimi — 1.744.964
+L1 — koli: A silmesi reddedilir, B silmesi kabul edilir
+  ✓ A silmesi: kalıcı ret, sunucuda A duruyor
+  ✓ B silmesi kabul; sunucuda YALNIZ B silindi (A duruyor); istekte A yok
+  ✓ A incelemede (kayıt düzeyinde), cihazda silinmiş görünüyor
+L2 — teklif kopyalama: K1 kopyası reddedilir, K2 kopyası kabul edilir
+  ✓ K1: kalıcı ret, sunucuda yok
+  ✓ K2 kabul; sunucuda t1 + k2 (K1 YOK); istekte yalnız K2
+  ✓ K1 incelemede, cihazda duruyor
+L3 — sayfa yenileme + sonraki ilgisiz yazma
+  ✓ yenileme sonrası cihazda A silinmiş görünür (kullanıcının değişikliği kaybolmadı)
+  ✓ yenileme sonrası K1 cihazda (incelemede) duruyor
+  ✓ yeni koli C ve t1 durumu gitti; A silmesi ve K1 GÖNDERİLMEDİ
+L4 — kullanıcı değişimi (A → B → A)
+  ✓ B oturumu: inceleme parkta, B'de yok
+  ✓ B açılışı: sunucu hâli (A var, K1 yok) — A'nın değişikliği B'ye taşınmadı
+  ✓ B'nin yazması yalnız kendi değişikliği (kC); A silmesi / K1 yok
+  ✓ A döndü: inceleme geri
+  ✓ A açılışı: A silinmiş, K1 duruyor (cihazda)
+  ✓ A'nın sonraki yazması: A silmesi yine GİTMEDİ
+L5 — açık kullanıcı işlemi: 'Yeniden dene' (100 şeridindeki adımlar)
+  ✓ yeniden dene → A silmesi şimdi gitti
+L6 — belirsiz ağ hatası (liste): inceleme değil, sonraki yazmada yeniden gönderilir
+  ✓ ağ hatası: ok:false, kalıcı DEĞİL, incelemede değil, bekliyor
+  ✓ sonraki yazma bekleyen silmeyi götürdü
+R1 — kategori (urunler, gerçek tabloYaz): u1 reddedilir, u2 kabul edilir
+  ✓ u1: kalıcı ret (ok:false), sunucuda Hammadde
+  ✓ u2 kabul; u1 için istek YOK; sunucu u1 Hammadde, u2 Hizmet
+  ✓ u1 incelemede; bekleyen kayıt defterinde 'yaz' (yenilemede yerel kazanır); tablo bekleyen işareti inceleme
+  ✓ yenileme sonrası u1 cihazda 'Yarı Mamul' (değişiklik kaybolmadı)
+  ✓ yenileme sonrası ilgisiz yazma: yalnız u3; u1 gönderilmedi
+R2 — belirsiz ağ hatası (satır): aynı yazım kimliğiyle yeniden gönderim
+  ✓ u3: sunucuda işlendi, yanıt koptu → kalıcı DEĞİL, incelemede değil, yazım kimliği saklı
+  ✓ u3 yeniden: beklenen sürümle ve AYNI yazım kimliğiyle; sunucu kendi yazmamızı tanıdı (ek sürüm yok, inceleme yok); u1 yine yok
+tamam

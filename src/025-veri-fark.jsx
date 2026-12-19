@@ -297,9 +297,23 @@ function ucustaIsaretle(tablo, var_) {
     window.localStorage.setItem(UCUS_ANAHTAR, JSON.stringify(d));
   } catch (e) { /* depo yoksa işaret yok */ }
 }
-function bekleyenKayitTemizle(tablo) {
+// `tut` (1.744.964, K-249-6): incelemedeki (kalıcı reddedilmiş, gönderilmemiş) ana kayıt kimlikleri — başarılı yazma tablonun defterini
+// silerken bunlar (ve alt kayıtları) kalır: kullanıcının değişikliği açılışta yerel kazanır (090), sunucu hâli onu ezmez.
+function bekleyenKayitTemizle(tablo, tut) {
   const d = bekleyenKayitlariOku();
   if (!d[tablo]) { bekleyenTabanBuda(d); return; }
+  if (tut && tut.size) {
+    const t = d[tablo];
+    const ana = {};
+    Object.entries(t.ana || {}).forEach(([id, v]) => { if (tut.has(String(id))) ana[id] = v; });
+    const cocuk = {};
+    Object.entries(t.cocuk || {}).forEach(([ct, c]) => {
+      const kalan = {};
+      Object.entries(c || {}).forEach(([id, v]) => { if (tut.has(String(id)) || (v && v.p != null && tut.has(String(v.p)))) kalan[id] = v; });
+      if (Object.keys(kalan).length) cocuk[ct] = kalan;
+    });
+    if (Object.keys(ana).length || Object.keys(cocuk).length) { d[tablo] = { ana, cocuk }; bekleyenKayitlariYaz(d); return; }
+  }
   delete d[tablo];
   bekleyenKayitlariYaz(d);
 }

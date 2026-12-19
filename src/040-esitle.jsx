@@ -692,6 +692,24 @@ function _yazmaDustu(y, e) {
   // eski yol yazmaları köprüye varmadan buraya düşüyor. Yalnız test açar; hesap saf (v2KopruYuku).
   if (typeof window !== "undefined" && Array.isArray(window.__eskiYolKaydi)) { try { eskiYolKaydinaYaz([v2KopruYuku(y)].filter(Boolean), true); } catch (e) { /* */ } }
   y.bellegiGeriAl();
+  // SATIRI BELİRTİLMEYEN KALICI RET (1.744.964, K-249-6 — kullanıcı: "Kalıcı reddedilen değişiklik, aynı listedeki başka bir kayıt başarılı
+  // olduğunda gönderilmesin"). KR iletisi satır kimliği taşımıyorsa (ör. kategori kuralı) 040 `tabloYaz` eskiden yalnız TABLOYU inceleme
+  // işaretliyordu; fark belleği geri alındığı için reddedilen satır, sonraki (başka satırın) yazmasında yeniden fark olup gidiyordu.
+  // Bu yazmanın gönderdiği ana kayıtlar (alt kayıtlarda ana kaydı) hataya iliştirilir; tabloYaz onları incelemeye alır. Başka tablonun
+  // reddi (zarf, `e.tablo`) bu tabloya yüklenmez.
+  if (e && typeof e === "object" && e.kaliciRet && !e.satirId && !(e.tablo && e.tablo !== y.tablo)) {
+    const ids = new Set();
+    const ekle = (k) => { if (k && k.id !== undefined && k.id !== null) ids.add(String(k.id)); };
+    [...(y.fark.eklenen || []), ...(y.fark.guncellenen || [])].forEach(ekle);
+    (y.fark.silinen || []).forEach((id) => ids.add(String(id)));
+    const ebeveynAlan = { urunler: "urun_id", cariler: "cari_id", siparisler: "siparis_id", uretim: "uretim_id" }[y.tablo];
+    (y.cocukFarklari || []).forEach(({ cFark }) => {
+      [...(cFark.eklenen || []), ...(cFark.guncellenen || []), ...(cFark.silinenKayitlar || [])].forEach((k) => {
+        if (k && ebeveynAlan && k[ebeveynAlan] != null) ids.add(String(k[ebeveynAlan]));
+      });
+    });
+    e.farkSatirlari = { ...(e.farkSatirlari || {}), [y.tablo]: Array.from(ids) };
+  }
   bekleyenKayitEkle(y.tablo, y.fark, y.cocukFarklari);
   bekleyenTabanKaydet(y.tablo, y.fark, y.bellekYedegi ? y.bellekYedegi[y.tablo] : null);   // 1.744.963 (ön kayıt yapılmadan düşen yazma da)
   // Yazma SONUÇLANDI (düştü): uçuş işareti kalkar — açılışta "yerel kazanır" kararını artık tablo düzeyindeki bekleyen yazma defteri (030,
@@ -706,7 +724,8 @@ function _yazmaDustu(y, e) {
 }
 // Hepsi gitti: defterdeki önceki bekleyenler de bu yazmayla gönderildi (tabanda yoklardı); yazma sonrası doğrulama.
 async function _yazmaBitti(y) {
-  bekleyenKayitTemizle(y.tablo);
+  // K-249-6 (1.744.964): incelemedeki satırların defter girdisi kalır (bkz. 025 `bekleyenKayitTemizle`).
+  bekleyenKayitTemizle(y.tablo, typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar(y.tablo) : null);
   ucustaIsaretle(y.tablo, false);
   // Yazım kayıtları zarfın SONUNDA temizlenir (v1.744.172, D1) — tablo kuyruğu sıralı, defterle aynı kapsam.
   yazimKayitlariniTemizle(y.tablo);
@@ -1075,6 +1094,8 @@ function tekilYazimSonucu(anahtar, soz) {
     if (bastaKilitli || kilitli()) return { ok: false, bulut: false, hata: "veriler eksik yüklendi — kaydetme kapalı" };
     if (!supabaseAcikMi()) return { ok: true, bulut: false };
     const kalan = (typeof bekleyenYazmalariOku === "function" ? bekleyenYazmalariOku() : {})[anahtar];
+    const kayitReddi = typeof tekilKayitReddi === "function" ? tekilKayitReddi(anahtar) : null;   // K-249-6 (030): liste kaydı incelemede
+    if (!kalan && kayitReddi) return { ok: false, bulut: true, hata: kayitReddi.hata || "", kaliciRet: true };
     return kalan ? { ok: false, bulut: true, hata: kalan.hata || "", kaliciRet: !!kalan.inceleme } : { ok: true, bulut: true };
   });
 }
@@ -1110,7 +1131,16 @@ function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
         if (sayim && sayim.__cakisma) {
           return { ok: false, bulut: true, cakisma: true, hata: "sürüm çakışması — buluta yazılmadı" };
         }
-        bekleyenYazmaSil(anahtar);   // gitti — defterdeyse çık
+        // gitti — defterdeyse çık. İNCELEMEDEKİ SATIR KALDIYSA (K-249-6, 1.744.964) tablo inceleme işaretiyle defterde kalır: açılışta
+        // (090) defterdeki o satırlar yerel kazanır (kullanıcının değişikliği kaybolmaz), dakikalık deneme onu atlar (100); gönderim
+        // yalnız şeritteki "Yeniden dene" ile.
+        const kalanInceleme = typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar(tablo) : new Set();
+        const defterAna = ((bekleyenKayitlariOku()[tablo] || {}).ana) || {};
+        const defterdeki = Object.keys(defterAna).filter((id) => kalanInceleme.has(String(id)));
+        if (defterdeki.length) {
+          const ilk = (incelemeOku()[tablo] || {})[defterdeki[0]] || {};   // sunucunun ret nedeni ve kodu korunur (şerit / ileti)
+          bekleyenYazmaEkle(anahtar, tablo, ilk.sebep || `inceleme bekleyen satır: ${defterdeki.slice(0, 5).join(", ")}`, { inceleme: true, kod: ilk.kod || "INCELEME" });
+        } else bekleyenYazmaSil(anahtar);
         if (typeof window !== "undefined" && window.__supabaseBasariBildir) window.__supabaseBasariBildir(tablo);
         // OTOMATİK TABAN: her veri değişikliği, kimse çağırmayı unutmasa da unutsa da günlüğe
         // düşer. Değişiklik yoksa yazılmaz — yoksa günlük gürültüden okunmaz hâle gelir.
@@ -1150,11 +1180,14 @@ function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
         }
         if (e && e.kaliciRet) {
           const tur = (secenek && secenek.__incelemeTuru) || 0;
-          const zatenHaric = e.satirId && typeof incelemedekiSatirlar === "function" && incelemedekiSatirlar(tablo).has(String(e.satirId));
-          if (e.satirId && !zatenHaric && tur < 5) {
-            incelemeEkle(tablo, String(e.satirId), { kod: e.kod || null, sebep: mesaj.slice(0, 300), anahtar });
-            gunlukYaz(`Sunucu kuralı reddetti (${e.kod}): ${tablo} ${e.satirId} — inceleme gerekiyor, öteki değişiklikler gönderiliyor`, "guvenlik",
-              { tablo, satir: e.satirId, kod: e.kod, hata: mesaj.slice(0, 300) });
+          // Satır biliniyorsa o; bilinmiyorsa bu yazmanın gönderdiği satırlar (K-249-6, 1.744.964 — `_yazmaDustu` iliştirir). Zaten
+          // incelemedekiler sayılmaz (tur sınırı + sonsuz döngü koruması).
+          const haricOnce = typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar(tablo) : new Set();
+          const adaylar = (e.satirId ? [String(e.satirId)] : ((e.farkSatirlari && e.farkSatirlari[tablo]) || [])).filter((id) => !haricOnce.has(id));
+          if (adaylar.length && tur < 5) {
+            adaylar.forEach((id) => incelemeEkle(tablo, id, { kod: e.kod || null, sebep: mesaj.slice(0, 300), anahtar }));
+            gunlukYaz(`Sunucu kuralı reddetti (${e.kod}): ${tablo} ${adaylar.slice(0, 5).join(", ")}${adaylar.length > 5 ? ` (+${adaylar.length - 5})` : ""} — inceleme gerekiyor, öteki değişiklikler gönderiliyor`, "guvenlik",
+              { tablo, satir: adaylar.join(","), kod: e.kod, hata: mesaj.slice(0, 300) });
             const { zarf: _z, ...kalan } = secenek || {};
             // EKSİK SATIRLA BAŞARI YOK (v1.744.165, bağımsız inceleme "ters yön" — kullanıcı: "eksik satır varken başarı gösterilmesin").
             // Öteki değişiklikler gönderilir ama sonuç { ok: true } DEĞİLDİR: bir satır sunucuya gitmedi, inceleme bekliyor. Çağıranlar
@@ -1162,7 +1195,7 @@ function tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, secenek) {
             return tabloYaz(anahtar, tablo, kayitlar, yerelKayitlar, { ...kalan, __incelemeTuru: tur + 1 }).then((r) => {
               if (!r || r.ok === false) return r;
               return { ...r, ok: false, kismi: true, kaliciRet: true, kod: e.kod || null, hata: mesaj,
-                incelemeSatirlari: [String(e.satirId), ...((r && r.incelemeSatirlari) || [])] };
+                incelemeSatirlari: [...adaylar, ...((r && r.incelemeSatirlari) || [])] };
             });
           }
           bekleyenYazmaEkle(anahtar, tablo, mesaj, { inceleme: true, kod: e.kod });

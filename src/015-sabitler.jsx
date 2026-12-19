@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.963";
+const SURUM = "1.744.964";
 const SURUM_TARIHI = "2026-12-19";
-const SURUM_NOTU = "YALNIZ YEREL (963): kullanıcı değişiminde gönderilmemiş kayıtlar tam satır yerine yalnız değişen alanlarıyla saklanıyor; geri dönüşte güncel sunucu kaydına uygulanıyor, temel bilinmiyorsa kayıt incelemeye alınıyor.";
+const SURUM_NOTU = "YALNIZ YEREL (964): sunucunun kalıcı olarak reddettiği değişiklik (koli silme, teklif kopyası, kategori…) artık aynı listedeki başka bir kaydın başarılı yazmasıyla birlikte gönderilmiyor; kayıt incelemede kalıyor, yalnız \"Yeniden dene\" ile gönderiliyor.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.964", tarih: "19.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL (K-249-6): sunucunun kalıcı olarak reddettiği değişiklik, aynı listede / tabloda başka bir kayıt başarıyla kaydedilince onunla birlikte sunucuya gidiyordu (ör. reddedilen koli silmesi, sonraki koli silinirken uygulanıyordu). Artık reddedilen kayıt incelemede kalır, ekranda değişiklik korunur; sayfa yenilense ya da kullanıcı değişse de kendiliğinden gönderilmez — yalnız inceleme şeridindeki \"Yeniden dene\" ile. İncelemede kayıt varken firma değiştirilemez. Bağlantı hatası (sonucu belirsiz) eskisi gibi bekler ve aynı yazım kimliğiyle yeniden gönderilir."] },
   { surum: "1.744.963", tarih: "19.12.2026", eklenen: [], degisen: ["YALNIZ YEREL (Park B): oturum kapanırken gönderilmemiş cari / sipariş / ürün vb. kayıtlar bu cihazda TAM SATIR yerine yalnız değişen alanlar (+ çakışma için önceki değerler ve beklenen sürüm) olarak saklanıyor; sunucu temeli bilinmeyen kayıt tahminle bölünmüyor, korunup incelemeye alınıyor. Eski park kayıtlarına dokunulmuyor."], duzeltilen: [] },
   { surum: "1.744.962", tarih: "19.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL: kalan üç erken başarı iletisi (koli silindi, kategori güncellendi, teklif kopyalandı) sunucu sonucuna bağlandı; ret → \"SUNUCUYA KAYDEDİLMEDİ\" + inceleme, gönderilemeyen → \"kaydedilmiş SAYILMAZ\". Değişiklik ekranda korunur."] },
   { surum: "1.744.961", tarih: "19.12.2026", eklenen: ["Okuma yetkisi (sunucu M13 ile): cari listesi herkese yalnız kimlik / unvan / kod / tür (ve fiyat grubu, para birimi) olarak gelir; telefon, vergi no, adres, e-posta, TC kimlik no, WhatsApp gibi kişisel bilgiler Cari görüntüleme ister (Fişler görüntüleme fatura alıcı bilgisini, Stok görüntüleme sevk adresini / şubeleri görür). Siparişin müşteri kodu, notu ve ek bilgileri Sipariş görüntüleme ister. Fiş, cari hareketi ve kasa bilgisi ilgili görüntüleme yetkisine bağlı; tutar gizliliği aynen."], degisen: ["Cari ve sipariş tam satırı `cariler_oku` / `siparisler_oku` işlevinden okunur (doğrudan okuma reddedilince); sevk ekranının cari adresi ve yazım sonucu sorgusu da aynı yoldan.", "Görme yetkisi olmayan kullanıcının kaydında gizli alan sunucuya gönderilmez (boş diye yazılıp sunucudaki değeri silmez); sunucu ayrıca böyle bir değişikliği reddeder (M1301 / M1302)."], duzeltilen: ["Koli ekleme / düzenleme, teklif ve modelhane kayıtları, model rengi ve asorti tanımı, asorti barkodu, üretim kaydı, hammadde alış siparişi ve fiyat listesi birim eşitleme iletileri sunucu sonucunu beklemeden \"oluşturuldu / güncellendi\" diyordu; artık ret ya da bekleyen durumda \"sunucuya kaydedilmedi\" yazıyor."] },

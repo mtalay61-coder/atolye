@@ -17,6 +17,8 @@ bekle("ref", E.firmaRefi("https://abcdefghij12.supabase.co"), "abcdefghij12");
 
 bekle("engel: bekleyen yok → serbest", E.firmaDegisimEngeli({}, {}), null);
 bekle("engel: bekleyen yazma var → sebep", /gönderilmemiş 1 kayıt/.test(E.firmaDegisimEngeli({ "stok:items": {} }, {}) || ""), true);
+bekle("engel: bekleyen yok, inceleme yok → serbest (1.744.964)", E.firmaDegisimEngeli({}, {}, {}), null);
+bekle("engel: yalnız inceleme kaydı (liste kalıcı reddi) → sebep (1.744.964, K-249-6)", /gönderilmemiş 1 kayıt/.test(E.firmaDegisimEngeli({}, {}, { koliler: { kA: { liste: { sil: true } } } }) || ""), true);
 
 // Sahte depo: değişim firmaya özel anahtarları saklar, seçimi yazar; geri dönüşte geri koyar.
 const depo = (() => { const m = new Map(); return { m, getItem: (a) => (m.has(a) ? m.get(a) : null), setItem: (a, d) => m.set(a, String(d)), removeItem: (a) => m.delete(a) }; })();

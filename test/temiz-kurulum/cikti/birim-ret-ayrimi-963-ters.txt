@@ -1,0 +1,52 @@
+# birim-ret-ayrimi — ESKİ KOD (1.744.963, src geri alınmış) ters denetimi; 19 Aralık
+L1 — koli: A silmesi reddedilir, B silmesi kabul edilir
+  ✓ A silmesi: kalıcı ret, sunucuda A duruyor
+  ✗ B silmesi kabul; sunucuda YALNIZ B silindi (A duruyor); istekte A yok
+    beklenen: [true,["kA"],["-kB"]] · çıkan: [true,[],["-kA","-kB"]]
+  ✗ A incelemede (kayıt düzeyinde), cihazda silinmiş görünüyor
+    beklenen: [["kA"],[]] · çıkan: [[],[]]
+L2 — teklif kopyalama: K1 kopyası reddedilir, K2 kopyası kabul edilir
+  ✓ K1: kalıcı ret, sunucuda yok
+  ✗ K2 kabul; sunucuda t1 + k2 (K1 YOK); istekte yalnız K2
+    beklenen: [true,["k2","t1"],["+k2"]] · çıkan: [true,["k1","k2","t1"],["+k2","+k1"]]
+  ✗ K1 incelemede, cihazda duruyor
+    beklenen: [["k1"],["k1","k2","t1"]] · çıkan: [[],["k1","k2","t1"]]
+L3 — sayfa yenileme + sonraki ilgisiz yazma
+  ✓ yenileme sonrası cihazda A silinmiş görünür (kullanıcının değişikliği kaybolmadı)
+  ✓ yenileme sonrası K1 cihazda (incelemede) duruyor
+  ✗ yeni koli C ve t1 durumu gitti; A silmesi ve K1 GÖNDERİLMEDİ
+    beklenen: [true,true,["+kC","+t1"],["kA","kC"],["k2","t1"]] · çıkan: [true,true,["+kC","+t1"],["kC"],["k1","k2","t1"]]
+L4 — kullanıcı değişimi (A → B → A)
+  ✗ B oturumu: inceleme parkta, B'de yok
+    beklenen: [true,null,null] · çıkan: [false,null,null]
+  ✗ B açılışı: sunucu hâli (A var, K1 yok) — A'nın değişikliği B'ye taşınmadı
+    beklenen: [["kA","kC"],["k2","t1"]] · çıkan: [["kC"],["k1","k2","t1"]]
+  ✗ B'nin yazması yalnız kendi değişikliği (kC); A silmesi / K1 yok
+    beklenen: [true,["+kC"],["kA","kC"]] · çıkan: [true,["+kC"],["kC"]]
+  ✗ A döndü: inceleme geri
+    beklenen: [true,["kA"],["k1"]] · çıkan: [false,[],[]]
+  ✓ A açılışı: A silinmiş, K1 duruyor (cihazda)
+  ✗ A'nın sonraki yazması: A silmesi yine GİTMEDİ
+    beklenen: [true,["+kC"],["kA","kC"]] · çıkan: [true,["+kC"],["kC"]]
+L5 — açık kullanıcı işlemi: 'Yeniden dene' (100 şeridindeki adımlar)
+  ✗ yeniden dene → A silmesi şimdi gitti
+    beklenen: [true,["-kA"],["kC"]] · çıkan: [true,[],["kC"]]
+L6 — belirsiz ağ hatası (liste): inceleme değil, sonraki yazmada yeniden gönderilir
+  ✓ ağ hatası: ok:false, kalıcı DEĞİL, incelemede değil, bekliyor
+  ✓ sonraki yazma bekleyen silmeyi götürdü
+R1 — kategori (urunler, gerçek tabloYaz): u1 reddedilir, u2 kabul edilir
+  ✓ u1: kalıcı ret (ok:false), sunucuda Hammadde
+  ✗ u2 kabul; u1 için istek YOK; sunucu u1 Hammadde, u2 Hizmet
+    beklenen: [true,["u2"],"Hammadde","Hizmet"] · çıkan: [true,["u1","u2"],"Yarı Mamul","Hizmet"]
+  ✗ u1 incelemede; bekleyen kayıt defterinde 'yaz' (yenilemede yerel kazanır); tablo bekleyen işareti inceleme
+    beklenen: [["u1"],"yaz",true] · çıkan: [[],null,false]
+  ✓ yenileme sonrası u1 cihazda 'Yarı Mamul' (değişiklik kaybolmadı)
+  ✗ yenileme sonrası ilgisiz yazma: yalnız u3; u1 gönderilmedi
+    beklenen: [true,["u3"],"Hammadde"] · çıkan: [true,["u3"],"Yarı Mamul"]
+R2 — belirsiz ağ hatası (satır): aynı yazım kimliğiyle yeniden gönderim
+  ✗ u3: sunucuda işlendi, yanıt koptu → kalıcı DEĞİL, incelemede değil, yazım kimliği saklı
+    beklenen: [false,false,["u1"],4,true] · çıkan: [false,false,[],4,true]
+  ✗ u3 yeniden: beklenen sürümle ve AYNI yazım kimliğiyle; sunucu kendi yazmamızı tanıdı (ek sürüm yok, inceleme yok); u1 yine yok
+    beklenen: [true,true,true,4,["u1"],false] · çıkan: [true,true,true,4,[],false]
+BAŞARISIZ
+# rc=1

@@ -198,11 +198,9 @@ useEffect(() => {
             if (bulutVeri != null) tekilTabanAyarla(tablo, bulutVeri);
             if (bulutVeri != null && tablo === "tanimlar") tanimSunucudaGoruldu();   // 1.744.931 (030): satır sunucuda görüldü
             if (bulutVeri == null) return yerelVeri;
-            if (bekleyenler[anahtar] && yerelVeri != null) {
-              console.warn(`Bekleyen yazma: ${anahtar} — yerel kopya esas, buluttakiyle birleştirildi`);
-              return derinBirlestir(yerelVeri, bulutVeri);
-            }
-            return bulutVeri;
+            if (bekleyenler[anahtar] && yerelVeri != null) console.warn(`Bekleyen yazma: ${anahtar} — yerel kopya esas, buluttakiyle birleştirildi`);
+            // K-249-6 (1.744.964, 038 `tekilAcilisBirlestir`): aynı kural + liste v2'de incelemedeki kayıtların yerel (gönderilmemiş) hâli.
+            return tekilAcilisBirlestir(tablo, yerelVeri, bulutVeri, !!bekleyenler[anahtar]);
           };
           await yerelKazansin("stok:items", "stok");
           await yerelKazansin("siparis:data", "siparisler");
