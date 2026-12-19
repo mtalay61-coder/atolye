@@ -950,3 +950,80 @@ table_name = 'cek_gorselleri' order by 1;` → `arka_yuz, id, on_yuz, surum`.
 Hedefli takımlar (kosu dışında, bu turda son SQL dosyalarıyla): `k1-tanim-silme` 49 UYGUN, `k1-eski-tablo-m17` 15 UYGUN, `k1-onay-cek-m15` 40
 UYGUN, `k1-cop-m14` 113 UYGUN, `k1-ekran-onay` 12 UYGUN (§16.2). `./yap.sh` temiz. Tümü YEREL; pilota hiçbir şey uygulanmadı. Bu sonuçlar
 canlıya / pilota hazırlık iddiası değildir; pilot uygulaması ayrı onayla, DENE → UYGULA adımlarıyla yapılır.
+
+### 16.7 Onay kararı yanıt kaybı (BULGU → istemci 1.744.972) + P-7 önkoşul / DENE (19 Aralık; YALNIZ YEREL — pilotta ÇALIŞTIRILMADI)
+
+Kullanıcı: "… karar sunucuda kaydedilmiş ama işlem uygulanmamışsa bunun nasıl fark edilip güvenle tamamlandığını hedefli kanıtla. …
+DENE'nin hangi dosyaları kapsadığını ve hepsinin sonunda geri alındığını açıkça göster. Herhangi bir farkta dur; UYGULA çalıştırma."
+Uygulama dalı commit'i **`b640d191`** (`claude/model2-yerel`). SQL paketi (M12–M17 + geri alma + 186 + P-2 dosyası + beklenenler) `f4f51c89`
+ile **bayt bayt aynı** (`git diff` boş; §16.5 sha256 tablosu geçerli).
+
+**Yanıt kaybı — BULGU (971, ölçüldü):** PATCH sunucuya ulaşır, yanıt kaybolur VE hemen ardından gelen satır okuması da düşerse (çevrimdışı)
+971 "Karar sunucuya KAYDEDİLMEDİ" der, kararı bırakır; sunucuda istek **Onaylandı**, işlem hiçbir zaman uygulanmaz (yeniden açılışta da).
+**1.744.972** (`src/075-onay.jsx`): göndermeden önce sahipli kalıcı kayıt `onay:karar-belirsiz@<firma>/<kullanıcı>` (stk2 belirsiz deseni;
+`STK2_BELIRSIZ_TABANLAR`'da). Kesin sonuçta silinir. Satır okunamazsa: kayıt kalır, "Karar sonucu BİLİNMİYOR", işlem UYGULANMAZ, istek
+panelde kararlara kapanır ("Sunucuya sor"). Çözücü (açılış, çevrim içi olayı, sekme görünür olunca, kayıt varken 60 sn'de) satırı okur:
+durum + karar tarihi BİZİM kararımızsa kaydı siler ve işlemi aynı eşzamanlı blokta **bir kez** uygular; değilse kaydı siler, işlemi
+uygulamaz, istek yeniden karar verilebilir. Karar kendiliğinden yeniden GÖNDERİLMEZ (seçim).
+
+| Ölçüm (`test/temiz-kurulum/k1-ekran-onay-yanit.js`, `K1E_YALNIZ=ONAYYK`, gerçek-pg-köprü) | 971 | 972 |
+|---|---|---|
+| YK1 yanıt kayıp, satır okunuyor | UYGUN | UYGUN (bir kez uygulandı) |
+| YK2a yanıt kayıp + çevrimdışı | **BULGU** (KAYDEDİLMEDİ; sunucu Onaylandı; kayıt yok; düğmeler açık) | UYGUN (BİLİNMİYOR, ürün duruyor, kayıt var, düğmeler kapalı) |
+| YK2b bağlantı + yeniden açılış | **BULGU** (hiç uygulanmadı) | UYGUN ("sunucuda bulundu — işlem şimdi uygulandı (bir kez)"; ürün 0, çöp 1, kayıt silindi) |
+| YK2c ikinci açılış | UYGUN | UYGUN (yazma yok, çöp 1→1) |
+| YK3 yazma sunucuya hiç ulaşmadı + çevrimdışı → bağlantı | **BULGU** | UYGUN (Bekliyor, uygulanmadı, kayıt silindi, yeniden karar verilebilir) |
+| YK3b yeniden karar | UYGUN | UYGUN |
+| Toplam | 3 UYGUN · 3 BULGU | **6 UYGUN · 0 BULGU** |
+
+Ayrıca 972: ONAY 12 UYGUN; `fazla-onay`, `onay-duzenleme` AYNI; `./yap.sh` temiz. Yeni tam regresyon koşulmadı (kullanıcı). Sınır: gerçek
+GoTrue / PostgREST değil (köprü); iki cihazın aynı anda karar verdiği durum ölçülmedi (sunucu tetiği ilk kararı korur — M15, ölçüldü 16.2).
+Pilot istemcisi **`stok-v2/pilot/istemci/atolye-erp-v1.744.972.html`** sha256 `fc091c2bc8da6dfb8d38988d58c70263f9e179a9fe93173bdc60cbd96c76442d`
+(971 kopyası depoda duruyor; pilotta 972 kullanılır).
+
+**P-7 önkoşul** — `stok-v2/pilot/p7-onkosul-salt-okur.sql` (sha256 `b377cde5…`; salt okur işlem, `-v proje=pebqvacukggzgbdpnpab` koruması):
+
+| # | Denetim | Beklenen (pilot bugün = 959 + P-3a) |
+|---|---|---|
+| 01 | rol | postgres |
+| 02 | sunucu | PG 17 |
+| 03 | public işlev sayısı + tanım izi | 649 \| `7c26f4b1f160d026a42181b4c8f5e391` (P-3a K2 ile aynı yöntem) |
+| 04 | public tablo / görünüm | 140 / 78 |
+| 05 | M12–M15 işlevleri (m12_mali_fis_karar, m13__gorur, cop_yaz, cop_sil, m15_onay_koru) | yok |
+| 06 | m14_bakim_engeli, m17_eski_tablo_hak, cop_niyet | yok |
+| 07–08 | onaylar / cek_gorselleri RLS + politika | rls kapalı, 0 politika |
+| **09** | **cek_gorselleri sütunları (M15 `surum` ekler)** | **arka_yuz,id,on_yuz** — sütun zaten varsa FARK (tür / varsayılan incelenmeden DENE yok) |
+| 10 | tanimlar authenticated DELETE / TRUNCATE | D=evet, T=hayir (959 envanteri `-IUD-RG`) |
+| 11–12 | eski_gorevler / eski_modeller satır ve bağımlılık (M17 önkoşulu) | 0 / 0 |
+| bilgi | onaylar / cek_gorselleri satır; başka istemci oturumu | karşılaştırılmaz |
+
+**P-7 DENE** — `stok-v2/pilot/p7-son-paket-dene.sql` (sha256 `2651e7e4…`). Yalnız `-v onay=DENE`; dosyada **commit deyimi yok**, UYGULA yolu yok.
+
+| Adım | Kapsanan dosya | İşlem | Çıktı → beklenen |
+|---|---|---|---|
+| 0 | p7-onkosul-salt-okur.sql | dışı (salt okur) | fark=0, değilse DUR |
+| 1 | p2-hak-envanteri-salt-okur.sql | dışı | `p7-dene-1-oncesi.txt` → `p2-hak-beklenen-1.744.959-pg17.txt` |
+| 2–3 | begin; M12-mali-fis-yetkisi, M13-okuma-yetkisi, M14-cop-yazma, M15-onay-cek-erisim, M16-tanim-silme-hakki, M17-eski-tablo-haklari | İÇİ | — |
+| 4 | işlem içi denetim | İÇİ | cek_gorselleri = arka_yuz,id,on_yuz,surum; 5/5 işlev; 2/2 tablo — değilse DUR |
+| 5 | P-2 | İÇİ | `p7-dene-2-kurulum-sonrasi.txt` → `…-971-m12-m17-pg17.txt` |
+| 6 | M17-…-geri-al, M16-…-geri-al, M15-…-geri-al + P-2 | İÇİ | `p7-dene-3-geri-m15-m17.txt` → `…-971-geri-m15-m17-pg17.txt` |
+| 7 | M14-bakim-yazma-engeli, bekleyen niyet (0 değilse DUR), M14-cop-yazma-geri-al, M13-…-geri-al, M12-…-geri-al (→ ../guvenlik/186-b2-fis-tur-yetkisi-uygula.sql) + P-2 | İÇİ | `p7-dene-4-geri-tam-engelli.txt` → `…-971-geri-tam-engelli-pg17.txt` |
+| 8 | **rollback** | — | 2–7'nin TÜMÜ geri alınır |
+| 9 | P-2 | dışı | `p7-dene-5-rollback-sonrasi.txt` → `p7-dene-1-oncesi.txt` ile birebir |
+| 10 | p7-onkosul-salt-okur.sql yeniden | dışı | fark=0 (işlev izi, sayılar, M12–M17 nesneleri yok, surum yok — rollback kanıtı) |
+
+İçeride `\ir` edilen dosyaların hiçbirinde begin / commit / psql meta komutu yok (denetlendi; yalnız plpgsql `end;`; M12-geri-al'ın tek
+`\ir`'ı 186, o da işlem denetimi içermez) → dış işlemi bölemezler. Hata → ON_ERROR_STOP psql'i kapatır, açık işlem sunucuda geri alınır.
+`lock_timeout` 5 sn (seçim). Kilit tutar: kullanıcılar dışarıdayken koşulur.
+
+**Yerel sınama** (k26_k1 kopyası, PG 16; `test/temiz-kurulum/cikti/p7-dene-yerel.txt`): rc=0; 1–4 beklenenlerle 0 fark (`bakim` satırı
+hariç — PG 16); 5 = 1 birebir; önkoşul yeniden fark=0. Durma yolları: onay yok → rc=3, dosya yazılmadı; `surum` önceden var → onk|09 FARK,
+begin'e gelinmedi; başka oturum `cop`'u kilitliyken → M14'te lock timeout, rc=3, ardından önkoşul fark=0 (çalışmış M12 + M13 de geri alındı).
+Pilotta ölçülmedi: Supabase `postgres` süper kullanıcı değil — DENE bunu da sınar (hata = DUR, değişiklik kalmaz).
+
+**Sıra (adım adım, her biri ayrı):** (1) depo `b640d191` + `agac-dogrula.pl` → birebir; (2) önkoşul okuması → fark=0; (3) DENE (ayrı onay) →
+beş diff boş; (4) UYGULA dosyası + ayrı onay (henüz YAZILMADI). Herhangi bir farkta DUR, fark kendiliğinden kabul edilmez.
+
+**§16.4 açık kararları bu sabitlemeyle ONAYLANMIŞ SAYILMAZ:** S-1…S-8 (M13'te Claude seçimi olarak uygulandı, kullanıcı onayı yok),
+K-249-1 (resmi unvan; öneri yok), K-249-4 hızlı cari ekleme (açık yetki bulgusu; öneri a), K-249-8 `stk_hareket` okuma (öneri b),
+K-249-9 `stk2_hareket` okuma (öneri kabul). Tablo dışı açıklar: K-249-2, K-249-3, §13.5.

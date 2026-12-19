@@ -423,6 +423,15 @@ reddedilen onay kararı yerelde kalmaz, sonraki yazmayla gönderilmez, işlem uy
 Kurulum sırası **M12 → M13 → M14 → M15 → M16 → M17**; hak envanteri ve geri dönüş sırası 249 §16.5'te sabit. Pilot istemci kopyası
 `stok-v2/pilot/istemci/atolye-erp-v1.744.971.html` (sha256 `cd7d22bc…`). Kaynak: model2 commit `f4f51c89`. Tam regresyon (249 §16.6): 2. koşu rc=0, 285 AYNI. Pilota uygulama ayrı onayla.
 
+### 2.18 Onay yanıt kaybı (istemci 1.744.972) + P-7 önkoşul / DENE (19 Aralık; YALNIZ YEREL — pilotta ÇALIŞTIRILMADI)
+
+Ayrıntı 249 §16.7. 971'de onay kararı yanıtı kaybolup ardından satır okunamazsa sunucu Onaylandı iken işlem hiç uygulanmıyordu (ölçüldü,
+3 BULGU); **1.744.972** kararı sahipli "belirsiz" kaydıyla tutar, sonucu sunucudan okuyup karar bizimse işlemi bir kez uygular (6 UYGUN).
+Pilot istemcisi artık `stok-v2/pilot/istemci/atolye-erp-v1.744.972.html` (sha256 `fc091c2b…`). Kaynak commit **`b640d191`**; SQL paketi
+`f4f51c89` ile aynı. Yeni dosyalar: `p7-onkosul-salt-okur.sql` (salt okur; `cek_gorselleri.surum` YOK denetimi dahil) ve
+`p7-son-paket-dene.sql` (yalnız `-v onay=DENE`; M12–M17 kurulum + iki geri alma provası tek işlemde, sonunda rollback; commit yok).
+Yerelde dört beklenenle 0 fark, rollback sonrası = öncesi. Sıra: ağaç doğrulama → önkoşul → DENE (ayrı onay) → UYGULA (dosyası yok; ayrı onay).
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
