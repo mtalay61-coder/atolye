@@ -105,6 +105,8 @@ async function calistir(X) {
   if (process.env.K1E_YALNIZ === "COP") return require("./k1-ekran-cop.js").copEkran({ ...X, KALICI, goruntu, izle, istekler });
   // K1E_YALNIZ=ONAY: M15 onay istekleri + çek görselleri tarayıcı yolu (k1-ekran-onay.js; 5. tur, istemci 1.744.970; M15 fazın içinde kurulur).
   // K1E_YALNIZ=ONAYYK: onay kararının yanıt kaybı (k1-ekran-onay-yanit.js; 19 Aralık, son paket sonrası).
+  // K1E_YALNIZ=ONAYKS: onay çözümleyicisinin iki kesinti noktası (k1-ekran-onay-kesinti.js; 19 Aralık, DENE öncesi).
+  if (process.env.K1E_YALNIZ === "ONAYKS") return require("./k1-ekran-onay-kesinti.js").onayKesinti({ ...X, KALICI, goruntu, izle, istekler });
   if (process.env.K1E_YALNIZ === "ONAYYK") return require("./k1-ekran-onay-yanit.js").onayYanitKaybi({ ...X, KALICI, goruntu, izle, istekler });
   if (process.env.K1E_YALNIZ === "ONAY") return require("./k1-ekran-onay.js").onayEkran({ ...X, KALICI, goruntu, izle, istekler });
   if (process.env.K1E_YALNIZ === "M13") return require("./k1-ekran-m13.js").m13({ ...X, KALICI, izle, istekler, bekleyenOzet, cikisGiris, cariAc, toast, metin, goruntu, yerelDepo });
