@@ -31,11 +31,19 @@ const cekGorselKaydet = useCallback(async (cekId, gorseller) => {
   setCekGorselleri(sonraki);
   cekGorselYaz(cekId, temiz).catch((e) => console.error("Çek görseli yerele yazılamadı:", e));
   try {
-    await tabloYaz("cekgorsel:data", "cek_gorselleri", sonraki, []);
+    // SUNUCU REDDİ SESSİZ KALMAZ (1.744.970, M15: çek görseli yetkisi bağlı çek kaydından — çek iptal / yok, muhasebe yetkisi yok → 42501).
+    // tabloYaz reddi atmaz, { ok: false } döner; önceden ekranda yalnız şerit vardı, görsel kaydedilmiş gibi duruyordu. Satır K-249-6 yolundan
+    // incelemeye alınır: sonraki görsel yazmasıyla GİTMEZ, yalnız şeritteki "Yeniden dene" ile.
+    const r = await tabloYaz("cekgorsel:data", "cek_gorselleri", sonraki, []);
+    if (r && r.ok === false) {
+      showToast(r.kaliciRet
+        ? `Çek görseli sunucuda reddedildi — KAYDEDİLMEDİ (${String(r.hata || "").slice(0, 120)})`
+        : `Çek görseli sunucuya yazılamadı — bekleyen kayıtlarda (${String(r.hata || "").slice(0, 80)})`);
+    }
   } catch (e) {
     kaydetmeHatasiBildir(e, "Çek görseli", sonraki);
   }
-}, [cekGorselleri, kaydetmeHatasiBildir]);
+}, [cekGorselleri, kaydetmeHatasiBildir, showToast]);
 
 // ÇEK EKLEME — CARİYE DE İŞLENİYOR.
 //

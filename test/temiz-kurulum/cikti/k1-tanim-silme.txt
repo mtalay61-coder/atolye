@@ -1,0 +1,62 @@
+# tanimlar silme yolları — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban k26_k1 + M12 + M13 + M14
+── Hak envanteri (taban + M12–M14)
+   anon: tablo=- sutun=-
+   authenticated: tablo=DGIRU sutun=id:IRSU surum:IRSU veri:IRU
+── A. M16 YOK — bugünkü taban (normal kullanım)
+  UYGUN  A1 tansil koşulsuz DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 Tanımları yalnız Yönetici silebilir
+  UYGUN  A2 tansil koşullu DELETE ?id=eq.tekil — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 Tanımları yalnız Yönetici silebilir
+  UYGUN  A3 tansil koşullu DELETE ?surum=gte.0 — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 Tanımları yalnız Yönetici silebilir
+  UYGUN  A4 stoktam koşullu DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 Tanımları yalnız Yönetici silebilir
+  UYGUN  A5 dis koşulsuz DELETE (ERP listesinde yok) — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 Bu işlem için yetkiniz yok: hesap ERP kullanıcı listesinde değil ya da
+  UYGUN  A6 anon anon koşulsuz DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 401 42501 permission denied for table tanimlar
+  UYGUN  A7 anon anon koşullu DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 401 42501 permission denied for table tanimlar
+  UYGUN  A8 tansil TRUNCATE (SQL, JWT iddialı rol — HTTP ucu yok) — beklenen: 42501 hak yok · görülen: hata 42501 permission denied for table tanimlar
+  UYGUN  A9 Yönetici koşullu DELETE ?id=eq.tekil — beklenen: BULGU beklenir: 204, tek tanım satırı (kullanıcı listesi dahil) silinir · görülen: HTTP 204 · satır 0
+  UYGUN  A10 Yönetici koşulsuz DELETE — beklenen: BULGU beklenir: 204, satır silinir · görülen: HTTP 204 · satır 0
+  UYGUN  A11 Yönetici TRUNCATE (SQL, JWT iddialı rol) — beklenen: 42501 hak yok · görülen: hata 42501
+  UYGUN  A12 tanimlar satırını silen / boşaltan sunucu işlevi — beklenen: 0 · görülen: 0
+── B. M16 YOK + M14 bakım engeli (5. tur: tanimlar DELETE kapsamda)
+  UYGUN  B1 tansil koşulsuz DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  B2 tansil koşullu DELETE ?id=eq.tekil — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  B3 tansil koşullu DELETE ?surum=gte.0 — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  B4 stoktam koşullu DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  B5 dis koşulsuz DELETE (ERP listesinde yok) — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  B6 anon anon koşulsuz DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 401 42501 permission denied for table tanimlar
+  UYGUN  B7 anon anon koşullu DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 401 42501 permission denied for table tanimlar
+  UYGUN  B8 yon Yönetici koşulsuz DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  B9 yon Yönetici koşullu DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  B10 tansil TRUNCATE (SQL, JWT iddialı rol — HTTP ucu yok) — beklenen: 42501 hak yok · görülen: hata 42501 permission denied for table tanimlar
+  UYGUN  B11 yon TRUNCATE (SQL, JWT iddialı rol — HTTP ucu yok) — beklenen: 42501 hak yok · görülen: hata 42501 permission denied for table tanimlar
+  UYGUN  B12 engel kaydı tanimlar hakları — beklenen: public.tanimlar DELETE, public.tanimlar UPDATE · görülen: public.tanimlar DELETE, public.tanimlar UPDATE
+  UYGUN  B13 engel kaldırıldı → envanter tabanla aynı — beklenen: aynı · görülen: anon: tablo=- sutun=- | authenticated: tablo=DGIRU sutun=id:IRSU surum:IRSU veri:IRU
+── C. M16 (iki kez kuruldu — idempotent)
+   anon: tablo=- sutun=-
+   authenticated: tablo=IU sutun=id:ISU surum:ISU veri:IU
+  UYGUN  C1 tansil koşulsuz DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  C2 tansil koşullu DELETE ?id=eq.tekil — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  C3 tansil koşullu DELETE ?surum=gte.0 — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  C4 stoktam koşullu DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  C5 dis koşulsuz DELETE (ERP listesinde yok) — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  C6 anon anon koşulsuz DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 401 42501 permission denied for table tanimlar
+  UYGUN  C7 anon anon koşullu DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 401 42501 permission denied for table tanimlar
+  UYGUN  C8 yon Yönetici koşulsuz DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  C9 yon Yönetici koşullu DELETE — beklenen: 401/403 42501; satır aynı · görülen: HTTP 403 42501 permission denied for table tanimlar
+  UYGUN  C10 tansil TRUNCATE (SQL, JWT iddialı rol — HTTP ucu yok) — beklenen: 42501 hak yok · görülen: hata 42501 permission denied for table tanimlar
+  UYGUN  C11 yon TRUNCATE (SQL, JWT iddialı rol — HTTP ucu yok) — beklenen: 42501 hak yok · görülen: hata 42501 permission denied for table tanimlar
+  UYGUN  C12 Yönetici tanım güncellemesi (istemci PATCH yolu) — beklenen: 200; renk eklendi · görülen: HTTP 200 [{"id":"tekil","surum":10}]
+  UYGUN  C13 Tanımlar tam yetkili personel renk ekler (PATCH) — beklenen: 200; renk eklendi · görülen: HTTP 200 [{"id":"tekil","surum":11}]
+  UYGUN  C14 tanım satırı yoklaması (100 `select=id`) — beklenen: 200 · görülen: HTTP 200
+── D. M16 + M14 bakım engeli
+  UYGUN  D1 Yönetici koşullu DELETE — beklenen: 42501; satır aynı · görülen: HTTP 403 42501
+  UYGUN  D2 engel kaydı tanimlar hakları — beklenen: yalnız UPDATE (DELETE M16 ile zaten yok) · görülen: public.tanimlar UPDATE
+  UYGUN  D3 engel kaldırıldı → DELETE geri VERİLMEDİ (M16 hâli) — beklenen: M16 envanteriyle aynı · görülen: anon: tablo=- sutun=- | authenticated: tablo=IU sutun=id:ISU surum:ISU veri:IU
+── E. M16 geri al / yeniden kur
+  UYGUN  E1 geri alma → envanter tabanla aynı — beklenen: aynı · görülen: anon: tablo=- sutun=- | authenticated: tablo=DGIRU sutun=id:IRSU surum:IRSU veri:IRU
+  UYGUN  E2 yeniden kurulum → M16 envanteri — beklenen: aynı · görülen: anon: tablo=- sutun=- | authenticated: tablo=IU sutun=id:ISU surum:ISU veri:IU
+  UYGUN  E3 Yönetici koşulsuz DELETE — beklenen: 42501 · görülen: HTTP 403 42501
+── F. Bakım engeli açıkken M16 kurma / geri alma DURUR (sabitleme turu: engel varken geri alma DELETE'i geri veriyordu)
+  UYGUN  F1 engel + M16 kurulu: M16 geri alma — beklenen: DUR; envanter değişmez (DELETE kapalı kalır) · görülen: DUR · anon: tablo=- sutun=- | authenticated: tablo=I sutun=id:IS surum:IS veri:I
+  UYGUN  F2 engel sırasında Yönetici koşulsuz DELETE — beklenen: 42501 · görülen: HTTP 403 42501
+  UYGUN  F3 engel M16'sız kuruldu: M16 kurma — beklenen: DUR; engel kaydı aynı (DELETE + UPDATE) · görülen: DUR · public.tanimlar DELETE, public.tanimlar UPDATE → public.tanimlar DELETE, public.tanimlar UPDATE
+  UYGUN  F4 engel kaldırıldıktan sonra M16 → M16 envanteri — beklenen: aynı · görülen: anon: tablo=- sutun=- | authenticated: tablo=IU sutun=id:ISU surum:ISU veri:IU
+== 49 UYGUN · 0 FARKLI

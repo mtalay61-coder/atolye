@@ -68,6 +68,13 @@ node birim-recete-renk-kimlik.js || HATA=1
 node birim-a3r2.js || HATA=1
 node birim-recete-damga.js || HATA=1
 node birim-eksikle-kapandi.js || HATA=1
+# 963–969 turlarında (yalnız yerel dal) eklenen birim dosyaları listeye girmemişti; ATLANDI denetimi 971 tam regresyonunda rc=1 verdi
+# (denetim susturulmadı, dosyalar eklendi): Park B alan farkı, K-249-6 kalıcı ret ayrımı, taban sızıntısı, M14 çöp niyeti, tanım çıkarma kapısı.
+node birim-park-fark.js || HATA=1
+node birim-ret-ayrimi.js || HATA=1
+node birim-taban-sizinti.js || HATA=1
+node birim-cop-niyet.js || HATA=1
+node birim-tanim-cop-kapi.js || HATA=1
 node birim-recete-kullanilmaz.js || HATA=1
 node birim-kart-kutu.js || HATA=1
 node birim-uretim-adim-kimlik.js || HATA=1

@@ -13,11 +13,10 @@
   "bulutaGidenRenkler": [
     "Siyah",
     "Taba",
+    "Gri",
     "Lacivert"
   ],
-  "bulutaGidenKombi": [
-    "1002"
-  ],
+  "bulutaGidenKombi": [],
   "ekranda": [
     "Siyah",
     "Taba",

@@ -40,6 +40,10 @@
 --        «Yeniden dene»siyle (o anda kapı yeniden yoklar). Tanımlarda incelemedeki çıkarma başka bir tanım değişikliğiyle de gitmez.
 --        968 bunu sağlamıyordu (oturumun ilk "var" cevabını saklıyordu; yoklama ağda düşerse silme bekleyen deftere girip kendiliğinden
 --        yeniden gidiyordu) — 969'dan eski istemci bakım öncesi kapatılmalı (1. adımdaki sunucu engeli bunu da kapsar).
+-- SON PAKET (19 Aralık, 971 turu; sıra M12 → M13 → M14 → M15 → M16 → M17, tam geri dönüş sırası 249 §16.5): M15 / M16 / M17 bu dosyadan
+--   ÖNCE ve engel konmadan, ters sırayla geri alınır (yalnız gereken). M16 ve M16-geri-al engel (m14_bakim_engeli) varken DURUR (55000) —
+--   engelin kapattığı tanimlar DELETE yolu bakım sırasında açılmasın. Engel tanimlar UPDATE + DELETE haklarını da kaydedip alır.
+--   M15'in eklediği cek_gorselleri.surum sütunu M15-geri-al'da düşürülmez.
 
 do $$
 declare b int := 0; kip text := coalesce(current_setting('m14.bekleyen_niyet', true), '');

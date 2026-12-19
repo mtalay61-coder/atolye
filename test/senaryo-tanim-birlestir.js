@@ -6,6 +6,11 @@
 //   2. Geri kur → kombinasyon 1002 KODUYLA tanımlarda, uyarı kalkar.
 //   3. Bu yazımda bulut (başka cihaz) "Lacivert" rengini eklemiş → korunur (ekranda ve buluta giden veride);
 //      bu cihazda silinen "Gri" geri gelmez.
+// 1.744.968 / 969'DAN BERİ (altın 19 Aralık'ta, 971 tam regresyonunda güncellendi): Gri çıkarması tanım ÇIKARMA KAPISINA takılır — sahte
+//   sunucuda `cop_yaz` yok, kapı "bilinmiyor" → kalıcı ret CP-BILINMIYOR-KAYNAK, tanımlar yazması incelemede ("Yeniden dene" şeridi).
+//   Tanımlar tek belge olduğundan aynı belgedeki 1002 kombinasyonu da çıkarmayla birlikte bekler (bulutaGidenKombi boş, bulutaGidenRenkler
+//   Gri'li = bulutun ilk hâli); yerelde ikisi de duruyor. Bu, 968 / 969 kararıdır ("M14 yokken veya durumu belirsizken tanım çıkarma
+//   gönderilmesin"; "diğer yazmalar aynı kodla incelemede kalır") — eski altın M14 öncesi davranıştı. Kapının kendisi birim-tanim-cop-kapi.js'te.
 const { uygulamaAc, depoOku, modulAc, sagTikAc, sagTikSec } = require("./ortak.js");
 const { TOHUM } = require("./tohum.js");
 

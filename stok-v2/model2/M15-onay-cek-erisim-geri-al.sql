@@ -1,4 +1,5 @@
 -- M15 GERİ ALMA (19 Aralık 2026) — onaylar / cek_gorselleri RLS'i, politikaları, onay tetiği ve yardımcı işlevler kaldırılır. İdempotent.
+-- NOT (sabitleme turu): M15'in eklediği cek_gorselleri.surum sütunu bu dosyada DÜŞÜRÜLMEZ (bilerek — M15 başlığı, ŞEMA EKSİĞİ).
 -- Satırlar kalır.
 -- DİKKAT: bu dosya M15 öncesi AÇIĞI geri getirir — her oturum açmış kullanıcı herkesin onay isteğini okuyup değiştirebilir (kendi isteğini
 -- "Onaylandı" yapabilir), herhangi bir çek görselini kimliğiyle okuyup silebilir. TRUNCATE hakkı da authenticated'a geri verilir (M15 öncesi

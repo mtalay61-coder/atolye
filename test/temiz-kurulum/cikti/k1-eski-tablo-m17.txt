@@ -1,0 +1,23 @@
+# M17 eski iki tablo istemci hakları — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban k26_k1
+── Taban envanteri: eski_gorevler anon=- | eski_gorevler authenticated=SIUDTRG | eski_modeller anon=- | eski_modeller authenticated=SIUDTRG
+── A. M17 YOK (bugünkü taban — açık hak)
+  UYGUN  A1 Yönetici okuma eski_gorevler — beklenen: 200 (hak açık) · görülen: HTTP 200
+  UYGUN  A2 anon okuma eski_modeller — beklenen: 401 (anon hakkı yok) · görülen: HTTP 401 42501
+── B. Önkoşul durdurmaları (ayrı kopyalar; hiçbir hak değişmemeli)
+  UYGUN  B1 dolu tablo — beklenen: 55000 'boş değil' ile DUR; envanter ve kayıt tablosu yok · görülen: ERROR: M17: public.eski_gorevler boş değil (1 satır) — hak alınmadı, DUR (karar kullanıcıda)
+  UYGUN  B2 bağımlı görünüm — beklenen: 55000 'bağımlı nesne' ile DUR; envanter aynı · görülen: ERROR: M17: public.eski_modeller için bağımlı nesne var (görünüm / dış anahtar / işlev / yayın) — DUR
+── C. M17 (iki kez kuruldu — idempotent)
+   envanter: eski_gorevler anon=- | eski_gorevler authenticated=- | eski_modeller anon=- | eski_modeller authenticated=-
+  UYGUN  C1 envanter — beklenen: anon/authenticated dört satırın hepsi '-' · görülen: eski_gorevler anon=- | eski_gorevler authenticated=- | eski_modeller anon=- | eski_modeller authenticated=-
+  UYGUN  C2 kayıt tablosu — beklenen: 14 satır (2 tablo × authenticated × 7 hak); yalnız authenticated · görülen: 14 satır; authenticated
+  UYGUN  C3 Yönetici okuma eski_gorevler — beklenen: 403 42501 · görülen: HTTP 403 42501
+  UYGUN  C4 Yönetici ekleme eski_modeller — beklenen: 403 42501; satır yok · görülen: HTTP 403 42501
+  UYGUN  C5 Yönetici koşulsuz silme eski_gorevler — beklenen: 403 42501 · görülen: HTTP 403 42501
+  UYGUN  C6 anon okuma — beklenen: 401 42501 · görülen: HTTP 401 42501
+  UYGUN  C7 tablolar yerinde (silinmedi) — beklenen: 2 · görülen: 2
+── D. Geri alma / yeniden kurulum
+  UYGUN  D1 geri alma → envanter tabanla aynı; kayıt tablosu yok — beklenen: aynı · görülen: eski_gorevler anon=- | eski_gorevler authenticated=SIUDTRG | eski_modeller anon=- | eski_modeller authenticated=SIUDTRG
+  UYGUN  D2 Yönetici okuma (geri alındı) — beklenen: 200 · görülen: HTTP 200
+  UYGUN  D3 ikinci geri alma (kayıt yok) — beklenen: hiçbir şey yapmaz; envanter aynı · görülen: eski_gorevler anon=- | eski_gorevler authenticated=SIUDTRG | eski_modeller anon=- | eski_modeller authenticated=SIUDTRG
+  UYGUN  D4 yeniden kurulum — beklenen: M17 envanteri · görülen: eski_gorevler anon=- | eski_gorevler authenticated=- | eski_modeller anon=- | eski_modeller authenticated=-
+== 15 UYGUN · 0 FARKLI

@@ -1575,7 +1575,7 @@ function AtolyeUygulamasi() {
   const {
     onaySave, onayIste, onayUygula, onayaKarar, onayliIslem, setOnayliIslem,
     muhasebeOnayliIslem, setMuhasebeOnayliIslem,
-  } = useOnaySistemi({ onaylar, setOnaylar, aktifKullanici, showToast, siparisler, setSiparisler, islerRef: onayIsleriRef, tanimlar });
+  } = useOnaySistemi({ onaylar, setOnaylar, aktifKullanici, showToast, siparisler, setSiparisler, islerRef: onayIsleriRef, tanimlar, bulutYenile: bulutDegisikligiUygula });
 
   const kaydetmeHatasiBildir = useCallback((hata, etiket, veri) => {
     const mesaj = String((hata && hata.message) || "");

@@ -166,6 +166,13 @@ begin
   return false;
 end $$;
 
+-- ŞEMA EKSİĞİ — `surum` SÜTUNU (sabitleme turu, 19 Aralık — M15 tarayıcı ölçümünde bulundu, ÇE1: istemci 1.744.971 POST 400 42703
+-- `column "surum" of relation "cek_gorselleri" does not exist`). İstemci (040) sürüm desteği açıkken her tabloya yeni satırı `surum: 1`
+-- ile yazar; temiz kurulumdaki tablo (test/ekran/sema-tamamla.sql: id, on_yuz, arka_yuz) bu sütunu taşımıyor → çek görseli HİÇ buluta
+-- yazılamıyordu (M15'ten bağımsız, önceden var olan bulgu; pilot aynı kurulum betiğiyle kuruldu — pilotta sütun okunmadı: çıkarım).
+-- Öteki istemci tablolarındaki gibi `integer default 1` (SEÇİM). Geri almada DÜŞÜRÜLMEZ (SEÇİM): sütun hak / politika taşımaz; düşürmek
+-- çek görseli yazmasını yeniden bozardı.
+alter table public.cek_gorselleri add column if not exists surum integer default 1;
 alter table public.cek_gorselleri enable row level security;
 drop policy if exists m15_cek_gorsel_oku on public.cek_gorselleri;
 drop policy if exists m15_cek_gorsel_ekle on public.cek_gorselleri;

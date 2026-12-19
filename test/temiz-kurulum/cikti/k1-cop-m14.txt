@@ -54,8 +54,8 @@
   UYGUN  E2 düz POST cop (genel tablo yazması) — beklenen: 42501 (INSERT hakkı kaldırıldı) · görülen: HTTP 403 42501
 ── A. Yetkili kullanıcı (stok silme), niyet silmeden ÖNCE
   UYGUN  A1 cop_yaz (kaynak duruyor) — beklenen: bekliyor; çöp kaydı YOK · görülen: HTTP 200 · bekliyor · cop 0
-  UYGUN  A2 DELETE urunler (aynı işlemde yayın; kimlik oturumdan) — beklenen: silindi; cop 1 satır, silen + kullaniciAd + kullaniciId oturumdan, SAHTE değerler yok · görülen: HTTP 204 · cop 1 · silen K1C Stok Silen · kullaniciAd K1C Stok Silen · kullaniciId u-k1c-stoksil · zaman 2026-12-19T13:50:02.811Z
-  UYGUN  A3 aynı istek tekrarı (yanıt kaybı sonrası) — beklenen: zaten; tek satır, içerik değişmedi · görülen: zaten · cop 1 · md5 aynı · kayit {"kullaniciAd":"K1C Stok Silen","kullaniciId":"u-k1c-stoksil","silinmeTarihi":"2026-12-19T13:50:02.811Z"}
+  UYGUN  A2 DELETE urunler (aynı işlemde yayın; kimlik oturumdan) — beklenen: silindi; cop 1 satır, silen + kullaniciAd + kullaniciId oturumdan, SAHTE değerler yok · görülen: HTTP 204 · cop 1 · silen K1C Stok Silen · kullaniciAd K1C Stok Silen · kullaniciId u-k1c-stoksil · zaman 2026-12-19T13:59:03.814Z
+  UYGUN  A3 aynı istek tekrarı (yanıt kaybı sonrası) — beklenen: zaten; tek satır, içerik değişmedi · görülen: zaten · cop 1 · md5 aynı · kayit {"kullaniciAd":"K1C Stok Silen","kullaniciId":"u-k1c-stoksil","silinmeTarihi":"2026-12-19T13:59:03.814Z"}
 ── B. Yetkili kullanıcı (cari silme), silme ÖNCE
   UYGUN  B1 DELETE cariler sonra cop_yaz — beklenen: yayinlandi; cop 1, silen oturumdan · görülen: HTTP 204/200 · yayinlandi · silen K1C Cari Silen
   UYGUN  B2 tekrar — beklenen: zaten; tek satır · görülen: zaten · cop 1
@@ -181,7 +181,7 @@
   UYGUN  R2 açık arşiv yoluyla geri alma — beklenen: bekleyenler m14_cop_niyet_arsiv'de (istemci hakkı yok); cop: istemci rolüne yazma / silme hakkı GERİ VERİLMEZ; işlev / tetik / cop_niyet / m14_cop_geri yok; yayınlanmış satırlar duruyor · görülen: arşiv 3/3 · arşiv hakkı postgres=arwdDxt/postgres · cop postgres=arwdDxt/postgres · işlev 0 · tetik 0
   UYGUN  R2b geri alma sonrası liste kapısı da YOK (bakım sırası kanıtı) — beklenen: stok KAYDETMELİ kullanıcı koli iptali 200 (M14 öncesi davranış — bu yüzden geri almadan önce istemci 968 ve silme durur) · görülen: lst_yaz 200 · iptal true
   UYGUN  R2c M14'süz + BAKIM ENGELİ (iki kez kuruldu): doğrudan API — koli iptali, ürün DELETE, tanım PATCH, stk_yaz — beklenen: hepsi 42501; koli iptal değil, ürün duruyor (sürüm başlığından bağımsız — yetki veritabanında) · görülen: lst_yaz 403 42501 · iptal false · DELETE 403 42501 · ürün 1 · tanım PATCH 403 42501 · stk_yaz 403 42501
-  UYGUN  R2d engeli M14 yokken kaldırma denemesi — beklenen: DURUR (55000); haklar engel anındakiyle aynı (kapsamdaki hiçbir hak geri gelmedi) · görülen:  M14 kurulu değil (cop_yaz / cop_sil yok) — engel KALDIRILMADI. Önce M14-cop-yazma.sql. CO · haklar cariler:UPDATE,siparisler:UPDATE,tanimlar:DELETE,uretim:UPDATE · engel
+  UYGUN  R2d engeli M14 yokken kaldırma denemesi — beklenen: DURUR (55000); haklar engel anındakiyle aynı (kapsamdaki hiçbir hak geri gelmedi) · görülen:  M14 kurulu değil (cop_yaz / cop_sil yok) — engel KALDIRILMADI. Önce M14-cop-yazma.sql. CO · haklar cariler:UPDATE,siparisler:UPDATE,uretim:UPDATE · engel öncesi car_yaz(
   UYGUN  R3 M14'süz sunucuda eski istemcinin (≤ 966) gördüğü — beklenen: cop_yaz / cop_sil 404 · eski upsert, DELETE, PATCH 42501 (güvenli duruş); çöp satırı duruyor · görülen: cop_yaz 404 · cop_sil 404 · upsert 403 42501 · DELETE 403 42501 · PATCH 403 42501 · cop 1
   UYGUN  R4 yeniden kurma (iki kez) — beklenen: envanter ilk kurulumla aynı · görülen: aynı
   UYGUN  R5 M14 yeniden kurulduktan sonra engel kaldırıldı — beklenen: haklar engel öncesiyle aynı; kayıt tablosu yok; yetkili (stok silme) koli iptali 200 + M14 kapısı · görülen: haklar aynı · tablo null · lst_yaz 200 · iptal true
