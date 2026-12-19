@@ -1027,3 +1027,37 @@ beş diff boş; (4) UYGULA dosyası + ayrı onay (henüz YAZILMADI). Herhangi bi
 **§16.4 açık kararları bu sabitlemeyle ONAYLANMIŞ SAYILMAZ:** S-1…S-8 (M13'te Claude seçimi olarak uygulandı, kullanıcı onayı yok),
 K-249-1 (resmi unvan; öneri yok), K-249-4 hızlı cari ekleme (açık yetki bulgusu; öneri a), K-249-8 `stk_hareket` okuma (öneri b),
 K-249-9 `stk2_hareket` okuma (öneri kabul). Tablo dışı açıklar: K-249-2, K-249-3, §13.5.
+
+### 16.8 Onay çözümleyicisi iki kesinti noktası + DENE işlem bütünlüğü (19 Aralık; YALNIZ YEREL, yeni mekanizma YOK)
+
+Commit `45bcd5b9` (yalnız test + çıktı + not; `stok-v2/` ve `src/` `b640d191` ile aynı — pilot dosyaları değişmedi). Pilot önkoşul çıktısı
+bu turda GELMEDİ; karşılaştırılmadı.
+
+**Kod sırası (075 `onayBelirsizCoz`):** sunucuda "bizim karar" bulununca belirsiz kayıt SİLİNİR, işlem AYNI eşzamanlı blokta BAŞLATILIR; asıl
+işlemin sunucu yazmaları ondan sonra gider. "Sunucu tamam + kayıt duruyor" penceresi bu sırayla oluşmaz (yerel depo yazılamazsa kayıt yalnız
+bellekte — sayfayla birlikte gider). Ölçüm `test/temiz-kurulum/k1-ekran-onay-kesinti.js` (`K1E_YALNIZ=ONAYKS K1E_M14=1`, gerçek-pg-köprü):
+
+| No | Kesinti | Sonuç |
+|---|---|---|
+| KS1 | DELETE urunler sunucuda işlendi, yanıt gelmeden yeniden yükleme | **UYGUN** — kesinti anında kayıt yok; çözümleyici yeniden çalışmadı; bekleyen defter yarım yazmayı (cop_yaz + DELETE) bir kez yeniden gönderdi, sunucu değişmedi: ürün 0, çöp 1, niyet 1 (yayınlı) |
+| KS1c | YAPAY: tamamlanmış kararın kaydı geri kondu → işlem ikinci kez başlatıldı | **UYGUN** — hiç yazma yok, sunucu aynı (yerelde ürün yok → işlem boş geçer). İleti yine "uygulandı (bir kez)" diyor (ifade kusuru) |
+| KS2 | Aynı tarayıcıda iki sekme | **UYGUN** — ikinci sekme tek sekme kapısında (099, Web Locks): 0 REST isteği, çözümleyici çalışmaz; A kapanınca B açıldı, kayıt yok, yazma yok; DELETE toplam 1, çöp 1 |
+| (iki cihaz) | ayrı yerel depo | kayıt cihaza özel; ikinci cihazın kararı sunucuda reddedilir (M15, OE5 ölçüldü) → eşleşen kayıt oluşamaz |
+| **KS1b** | kayıt silindi, işlemin ilk yazması gitmeden yeniden yükleme | **BULGU** — çöp niyeti sonradan gitti, ürün silmesi gitmedi: istek Onaylandı, ürün duruyor, Çöp Kutusu "⏳ Silme bekliyor — kaynak kayıt henüz silinmedi"; kendiliğinden tamamlanmıyor |
+
+Sınırlar: kilit servisi olmayan tarayıcıda (099 kapısı açık) iki sekmenin aynı anda çözmesi ölçülmedi — çıkarım: ikisi de ürünü yerelde
+görüyorsa iki ayrı niyet kimliğiyle çift çöp kaydı olabilir. KS1b'nin penceresi onaysız silmede de vardır (çıkarım, bu turda ölçülmedi).
+**KS1b kararı bekliyor (kod değiştirilmedi):** (a) kabul — görünür, Yönetici ürünü yeniden siler; (b) açılışta yayınsız niyeti tamamlama
+(yeni mekanizma); (c) kaydı işlem bitince silmek (KS1c ürün silmede ikinci çalışmanın boş geçtiğini gösteriyor; cari / sipariş / üretim /
+muhasebe türleri ölçülmedi). Öneri (seçim): (a), DENE'yi engellemez (istemci konusu; SQL değişmedi).
+
+**DENE işlem bütünlüğü** (yerel PG 16; mekanik koşu Sonnet alt ajanı, değerlendirme Opus): statik tarama 17 dosya (özyinelemeli `\ir`):
+üst düzey işlem denetimi yalnız DENE'nin `begin;` / `rollback;` çifti ve önkoşulun kendi salt okur işlemi (adım 0 ve 10, dış işlemin DIŞINDA);
+işlem içinde çalışamayan komut (VACUUM, CONCURRENTLY, DATABASE / TABLESPACE, ALTER SYSTEM, ADD VALUE …) 0; `\c` / `\connect` / `\!` 0; dblink /
+fdw 0; CALL / prosedür 0; tek `set` = `set local lock_timeout`. Dinamik `execute` metinleri elle okundu: select / insert / grant / drop-create
+trigger — hepsi işlem içi. İzli koşu: tek backend pid; `begin` sonrasından `rollback` öncesine 25 iz satırında `xact_start` ve txid sabit;
+rollback sonrası yeni `xact_start`. Kesinti: adım 6 başında psql SIGKILL → önkoşul fark=0, işlev 649, geride oturum yok (sunucu geri aldı);
+önceki turda lock timeout (M14'te) → fark=0. Pilot notu: oturum havuzu **5432 (session)** kullanılır — bağlantı ve işlem baştan sona tek
+backend'de kalır. Ham çıktılar alt ajanın geçici klasöründeydi, saklanmadı; tekrar: aynı komutlar.
+
+**Bekleyen yetki kararları (§16.4) kurulum onayı sayılmaz.**
