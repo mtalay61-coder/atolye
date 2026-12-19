@@ -1410,3 +1410,139 @@ yazıldı); UYGULA için de doğru yerde durur. **Ölçülmedi:** UYGULA'nın PG
 (3) kullanıcıda: klonda manifest 26 / 26 OK + plan dalından üç dosyanın kopyalanıp sha256 doğrulanması; (4) pilotta başka bağlantı yok. Pilot
 istemci 974'ün dağıtımı (HTML) bu dosyanın kapsamında değil — ayrı adım; mevcut yayın ve surum.json değişmez. Edge Function / gün sonu / site
 bildirimi kapalı kalır.
+
+### 16.14 M19 belge bağlı okuma + hızlı cari Cari kaydetme + istemci 1.744.975 + P-8 paketi M12–M19 (19 Aralık; YALNIZ YEREL — pilota bağlanılmadı, UYGULA YAPILMADI)
+
+Kullanıcı: "Dokuz seçimi topluca onaylamıyorum. Yukarıdaki dar kapsamları mevcut M13 davranışıyla karşılaştır. Zaten bu şekilde sınırlı olanları
+kanıtıyla kapat; yalnız gerçekten geniş kalan yerleri değiştir. S-7'nin kesin modül–fiş türü tablosunu göster. Ayrıca hızlı cari eklemede Cari
+kaydetme yetkisi istensin. Eski stok tablosu için veri taşıma beklemeyelim; veri taşımayacağız. Kullanılmadığı doğrulanan yolun gereksiz okuma hakkını
+kapat. Yeni stok hareketlerinin miktar ve konumu da ticari bilgidir; Stok veya ilgili Üretim/Sipariş görüntüleme gereksin. Değişen yolları hedefli sına,
+yeni sabit paket ve envanteri hazırla. Önceki kanıtları koru. Paket değiştiği için gerekli pilot provasını planla; henüz UYGULA yapma."
+Ara sorulara yanıtlar (kullanıcı): stk_hareket **satır kuralıyla kapat** (pilotta satır 0 önkoşul; değilse ayrı karar); **resmi unvan** Cari görüntüleme
+yetkilisine; Fişler yetkilisine yalnız erişebildiği belgenin carisi için (fatura / irsaliye); genel erişim yok, diğerleri kısa unvan + kodla arar;
+**S-1 ve S-2 daraltılsın** — ilişki kullanıcının sunucuda erişmeye yetkili olduğu fiş / fatura / irsaliye / sevk veya siparişe dayansın, siparişlerin
+bugün herkese okunabilmesi adres yetkisi sayılmasın, ilgisiz cari kimliğiyle kişisel bilgi alınamadığı hedefli testle doğrulansın; **S-3** Üretim /
+Sipariş görüntülemede kalsın.
+
+**Sabit commit (uygulama dalı `claude/model2-yerel`): `cbec5bb344d23f0bdd0a9609b406f9a272b7e06d`** (önceki sabit `c7b4e451` ve P-7 dosyaları kanıt olarak
+DEĞİŞMEDEN durur). Manifest `stok-v2/pilot/p8-paket-manifest-1.744.975.txt` — 29 dosya, `sha256sum -c` 29/29 OK; P-7 manifestiyle ortak dosyaların
+özetleri aynı (M12–M18, 186, P-2 sorgusu, 959 / 974 / 971 beklenenleri).
+
+**1. M13 ile karşılaştırma — dar kapsam zaten var mı?** (Kanıt: M13 `test/temiz-kurulum/cikti/k1-okuma-m13.txt` 195/195; M19
+`k1-belge-bagli-m19.txt` 93/93; M19'suz ters koşu `k1-belge-bagli-m19-ters.txt` 37/92 — 55 FARKLI, yani sınama M13'teki genişliği yakalıyor.)
+
+| Madde | M13 (974) davranışı | Dar kapsam karşılanıyor mu? | Bu turda |
+|---|---|---|---|
+| S-1 fatura alanları (telefon, vergi no / dairesi, TCKN, adres, il / ilçe, e-posta, e-fatura) | Fişler / fatura yetkilisi BÜTÜN carilerde görür | HAYIR — ilgisiz cari de açık (ters: fisgor c-ilgisiz FARKLI) | M19: yalnız okunabilen fiş / fatura / sevk / siparişin carisi |
+| S-2 adres + şube adresleri | Stok / sevk yetkilisi bütün carilerde | HAYIR | M19: yalnız okunabilen sevk / siparişin carisi |
+| S-3 resim | Üretim / Sipariş görüntüleme | EVET (kullanıcı: aynen) | değişmedi |
+| S-4 sipariş defter / para birimi / kur sütunları | M13'te sütun kısıtı | EVET | değişmedi |
+| S-5 sipariş kalemleri (fiyat ayrı gizli) | Sipariş / Üretim / Stok / Fişler | EVET | değişmedi |
+| S-6 cari hareketleri | Cari / Muhasebe / Fişler; bağlı satırda Üretim / Sipariş / Stok | EVET | değişmedi |
+| S-7 fiş başlıkları | para fişinde Sipariş: `tur='Satış'` VEYA siparişe bağlı | HAYIR — siparişe bağsız satış fişi açık (ters: sipgor F-S0 FARKLI) | M19: yalnız `siparis_id` dolu |
+| S-8 fiş hareket kısaltması | kimlik alanları, tutar / açıklama yok | EVET | değişmedi |
+| Resmi unvan (K-249-1) | giriş yapan herkes | HAYIR | M19: Cari görüntüleme; Fişler / fatura yalnız belge bağlı caride |
+| Hızlı cari (K-249-4) | Stok / Sipariş kaydetme ile unvan + tip yeni kart (ters: HC1 201) | HAYIR | M19 tetiği (KR040 "cari: kaydetme") + istemci 975 |
+| Eski stok hareketi `stk_hareket` (K-249-8) | herkes okur | HAYIR | M19: kısıtlayıcı okuma yok (satır 0 önkoşulu) |
+| Yeni stok hareketi `stk2_hareket` (K-249-9) | herkes okur (tablo + 3 görünüm) | HAYIR | M19: Stok ya da ilgili Üretim / Sipariş |
+
+**2. S-7 kesin modül–fiş türü tablosu (M19 sonrası).** Para fiş türleri: Tahsilat, Ödeme, Alış, Satış, Mesai, Maaş, İşçilik, Virman, Gider, Gelir,
+Çek cirosu, Çek iadesi, Çek tahsili, Cari virmanı.
+
+| Görüntüleme yetkisi | Para fişleri — M13 (974) | Para fişleri — M19 (975) | Stok ailesi fişleri |
+|---|---|---|---|
+| Cari / Muhasebe / Fişler | bütün türler | bütün türler | görür |
+| Sipariş | `Satış` türü VEYA siparişe bağlı | yalnız siparişe bağlı (her tür) | görür |
+| Üretim | yalnız üretime bağlı | yalnız üretime bağlı (değişmedi) | görür |
+| Stok | yok | yok | görür |
+| diğer (ör. Tanımlar) | yok | yok | yok |
+
+Stok ailesi satırı değişmedi: o ailede yazma M2003 ile kapalı ve pilotta satır 0 (P-8 önkoşul satır 16) — erişilemeyen yol. Ölçüm: S7 sipgor
+`["F-S1"]` (F-S0 bağsız satış görünmez), yon / carigor / fisgor üçü, depogor / uretgor / tanimci boş.
+
+**3. Belge bağı (`m19__belge_carileri`).** Kullanıcının okuyabildiği: `stk_fis` (M13 fiş kuralıyla aynı ifade), `stk2_fatura` (`stk2_m8_okur(tur)`),
+`stk2_sevk` (`stk2_a5_okur()`), `siparisler` (YALNIZ Sipariş görüntüleme — herkese açık okuma yetki kanıtı sayılmaz). Sayılmayan (seçim, daha dar):
+eski `faturalar` json, `stk2_kabul` (görünümü herkese açık), `stk2_mali_fis`, `car_hareket`. Ölçüm: fisgor c-fis / c-sat0 / c-sip görür, c-sevk /
+c-fat / c-ilgisiz boş; fisfat c-fat de görür; depogor yalnız c-sevk'in adresi; ilgisiz cari kimliği sevk ekranı sütunlarıyla (`id, unvan, adres, ek`)
+istendiğinde boş; doğrudan `cariler?select=adres` 42501; yazma koruması da aynı bağa (W1 bağlı 200, W2 / W3 ilgisiz M1301).
+Resmi unvan listesi: fisgor yalnız 3 bağlı caride, sipgor hiçbirinde (6 cari kısa unvan + kodla).
+
+**4. Hızlı cari.** Sunucu: `m19_cari_ekleme_koru` (BEFORE INSERT, b3a2'den sonra): serbest yollar (`b3a2_serbest`), mevcut satıra upsert ve Cari kaydetme
+dışında yeni kart KR040 ile reddedilir. Ölçüm HC1 stokkay KR040, HC2 sipkay KR040, HC3 carikay 201, HC4 mevcut satıra upsert reddedilmez.
+İstemci 975 (`src/100-app.jsx`): seçenek ve işlev yalnız Cari kaydetme ile; senaryo `test/senaryo-hizli-cari-yetki.js` — yetkisiz kullanıcıda
+"+ Yeni tedarikçi tanımla…" YOK; yetkilide var, unvan sorulur, yeni cari Tedarikçi tipiyle seçilir. Ters kontrol: 974'ün 100-app'i ile yetkisiz
+kullanıcıda seçenek görünüyor (senaryo çıktısı farklı). İki koşu bayt aynı → altın dosya, `kosu.sh` listesine eklendi.
+**Sınır:** site onayı (`22-site-onay-atomik.sql`, pilotta kurulu değil) cari eklerken de Cari kaydetme isteyecek — kurulursa ayrı inceleme.
+
+**5. Stok hareketleri.** `stk_hareket`: kısıtlayıcı `using (false)` okuma politikası; istemci yolları (078, 045) hatasız boş liste (EH ölçümü).
+M19 kurulumu satır varsa DURUR (G1; P-8 önkoşul satır 15). `stk2_eski_bakiye_v` (sahip-çalışır, eski tabloyu okur, istemcide kullanılmıyor) okuma hakkı
+kaldırıldı (42501). `stk2_hareket`: kısıtlayıcı politika Stok görüntüleme VEYA `m19__stk2_fis_gorur(fis_id)` (üretim işlem fişi / usta hareketi →
+Üretim; sevk / sevk satırı → Sipariş); sahip-çalışır üç görünüm (`stk2_hareket_v`, `stk2_fis_v` sayı / depo, `stk2_fis_kullanim_v`) aynı kuralla.
+Ölçüm YH: depogor 3 fiş, uretgor yalnız F-UR, sipgor / fissip yalnız F-SV, fisgor / carigor / tanimci boş.
+
+**6. Bilinen sınırlar — DEĞİŞTİRİLMEDİ, karar sizde:** stok bakiyeleri (`stk_bakiye`, `stk2_bakiye_v`), `stk2_usta_hareket` (159 iş ver / teslim miktarı),
+`stk2_uretim_fire`, `stk_tahsis` ve yolda / tahsis tabloları, `stk2_fis` başlığının kaynak / hedef deposu (sütun hakkı), `stk2_ihtiyac_v`. Muhasebe
+339 banka-excel cari eşlemesi resmi unvanla yapılıyor; yetkisiz kullanıcıda resmi unvan gelmediği için eşleşme zayıflar (çıkarım — ölçülmedi).
+Denetim görünümleri (`stk2_denetim_v`, `stk2_a2_denetim_v`, `stk2_a5_denetim_v`) yalnız kod / açıklama / sayı taşır, değişmedi.
+
+**7. Ölçümler (yerel).**
+
+| Ölçüm | Sonuç |
+|---|---|
+| M19 PostgREST (gerçek PostgREST 12.2.3, yerel JWT; k26_k1 + M12…M19) | 93/93 UYGUN, rc=0 |
+| Aynı sınama M19'suz (ters) | 37/92, 55 FARKLI, rc=1 (beklenen) |
+| M19 iki kez kurulum / geri-al sonrası | rc=0 / envanter kurulum öncesiyle aynı, dört M13 işlevinin md5'i ve üç görünüm geri |
+| Senaryo hizli-cari-yetki | iki koşu aynı; 974 ile ters kontrol farklı |
+| Tam regresyon (`KOSU_IS=6 ./test/kosu.sh`, 975 kaynağı; yeni senaryo eklenmeden önce) | 285 senaryo AYNI, 0 FARKLI / HATALI / ATLANDI, "tarayıcı testleri temiz". Çıkış kodu dosyaya yazılmadı — "temiz" satırı `HATA=0` koşuluyla basılır (rc=0 çıkarım) |
+| P-8 önkoşul yerel (k26_k1, `yerel_beklenen=evet`) | 16/16 UYGUN, fark=0, rc=0; stk_hareket'e 1 satır eklenmiş kopyada satır 15 FARK, rc≠0 |
+| P-8 DENE yerel (k26_k1 kopyası) | rc=0; nesne denetimi 9/9, 3/3, tetik 1/1, politika 2/2, görünüm 3/3, eski bakiye görünümü okuma yok; d1 = 959, d2 = 975, d3 = 974, d4 = 971 geri-m15-m17, d5 = 971 tam-engelli (1. satır hariç), d6 = d1 bayt aynı |
+| P-8 UYGULA yerel U1–U10 | aşağıda |
+
+Ölçülmedi: gerçek GoTrue jetonu; gerçek iş akışıyla oluşmuş belge (fikstür en küçük satırlarla); Supabase pg_graphql; Realtime; PG 17 / pilot.
+
+**8. P-8 UYGULA dosyası (plan dalı, pilota özel klasör) — ÇALIŞTIRILMADI.** `p7-son-paket-uygula.sql` ile aynı akış; farklar: önkoşul p8 (16 satır),
+kurulum M12 → … → M18 → **M19**, nesne denetimi DENE'ninkiyle aynı, kurulum sonrası beklenen pilota özel 975 (1415 satır). P-7 UYGULA dosyası değişmedi
+(kullanılmaz, kanıt). Yerel sınama (çalışma ağacı paketi + k26_k1 kopyaları, PG 16):
+
+| # | Durum | Sonuç |
+|---|---|---|
+| U1 | `onay` yok | rc=3, hiçbir dosya yazılmadı, önkoşul fark=0 |
+| U2 | `onay=DENE` | rc=3, DUR |
+| U3 | öncesi beklenende 1 satır farklı | rc=3, `once|fark_satir= 1`, işlem açılmadı |
+| U4 | kurulum sonrası beklenende 1 satır farklı | rc=3, nesne denetimi geçti, COMMIT YOK; sonra envanter = öncesi |
+| U5 | kurulum sonrası beklenende son satır eksik | rc=3, `(yok)` satırı, COMMIT YOK |
+| U6 | mutlu yol, CRLF beklenenler | rc=0; 0 / 0 / 0 fark; `uygula|SONUC|kuruldu|commit_sonrasi_fark=0`; işlem içi = commit sonrası; kalan geçici tablo 0 |
+| U7 | ikinci çalıştırma | rc=3, önkoşul 05 / 06 / 13 / 14 FARK, envanter değişmedi |
+| U8 | U6 sonrası M19 → M12 geri-al | envanter = 971 tam-engelli beklenen (1. satır hariç) |
+| U9 | stk_hareket'te 1 satır | rc=3, önkoşul satır 15 FARK, M12 / M19 işlevi 0 |
+| U10 | `yerel_beklenen=evet` + supabase_admin rolü (geçici) | rc=3, "yerel kip Supabase sunucusunda — DUR" |
+
+| Dosya | sha256 |
+|---|---|
+| `stok-v2/model2/M19-belge-bagli-okuma.sql` | `e85b12b8bfa91561421eff231b1b47d176d85b05e53509c40de3c86e69fd6148` |
+| `stok-v2/model2/M19-belge-bagli-okuma-geri-al.sql` | `d02066eb71dcf15ddf74b02d23e15942e421795096eb910a006426365a0514b9` |
+| `stok-v2/pilot/p8-onkosul-salt-okur.sql` | `f10adb38fa9a1f5cd52c40d0b17358f365bf957b6a9633c7885e31434e284440` |
+| `stok-v2/pilot/p8-son-paket-dene.sql` | `662ff99f788e476d9396e5af49c77d95e9b88121175f7c446d32454a74081a44` |
+| `stok-v2/pilot/p8-paket-manifest-1.744.975.txt` | `09a1d64d376d3b3bf0e8db861c7962ede74955d55260896f0004cb5156c3a01a` |
+| `stok-v2/pilot/istemci/atolye-erp-v1.744.975.html` | `209289a55b5f983ebdd6f5e80e098141864784b92cc2495c240c022c23854759` |
+| plan: `pilot-pebqvacukggzgbdpnpab/p8-son-paket-uygula.sql` (166 satır) | `45681ceaba17f8ac06582f3cfa1a6bab161f5726baa613a9b6b093fa39e7d697` |
+| plan: `…/p2-hak-beklenen-1.744.975-m12-m19-pg17-pebqvacukggzgbdpnpab.txt` (1415 satır) | `d9c59f93d362489b4401fddcba7d5ee2f6b36f10f39ea3b6accef29e4677e855` |
+
+Pilota özel 975 beklenen = genel 975 pg17 + yalnız kabul edilen üç satırlık değişiklik (974 pilota özel dosyasıyla aynı dönüşüm); 974 pilota özel
+dosyasıyla farkı yalnız M19 satırları: `stk2_eski_bakiye_v` authenticated `S` → `-`; üç m19 işlevi; işlev izi `a70ffaad…` ve sayı 700; iki `m19_okuma`
+politikası; `stk_fis m13_okuma` md5'i değişti.
+
+**9. Pilot provası planı (P-8) — her adım ayrı; ilk hata / beklenmeyen farkta DUR; hiçbir fark otomatik kabul edilmez.**
+1. **Klon:** `claude/model2-yerel` tek dal, `--depth 1`, `-c core.autocrlf=false`; `git rev-parse HEAD` = `cbec5bb3…`;
+   `sha256sum -c stok-v2/pilot/p8-paket-manifest-1.744.975.txt` → 29/29 OK. Plan dalından pilota özel beklenenler (959, 975, 974, 971 × 2) `stok-v2/pilot/`
+   klasörüne; sha256'ları bu bölümdeki / §16.12'deki değerlerle doğrulanır.
+2. **Önkoşul (salt okur):** `p8-onkosul-salt-okur.sql` → 16/16 UYGUN, `fark=0` beklenir (01–13 P-7 ile aynı; 14 M19 nesneleri yok; 15 `stk_hareket` satır 0;
+   16 `stk_fis` stok ailesi satır 0). 15 / 16 FARK ise DUR → ayrı karar (M19 kurulamaz).
+3. **DENE (ayrı onay):** `p8-son-paket-dene.sql -v onay=DENE` — tek işlem, sonunda rollback. Altı karşılaştırma (`diff --strip-trailing-cr`):
+   d1 `p8-dene-1-oncesi` ↔ 959 pilota özel; d2 `p8-dene-2-kurulum-sonrasi` ↔ **975 pilota özel**; d3 `p8-dene-3-geri-m19` ↔ 974 pilota özel;
+   d4 `p8-dene-4-geri-m15-m17` ↔ 971 geri-m15-m17 pilota özel; d5 `p8-dene-5-geri-tam-engelli` ↔ 971 geri-tam-engelli pilota özel;
+   d6 `p8-dene-6-rollback-sonrasi` ↔ d1 (birebir). Rollback sonrası önkoşul yeniden `fark=0`.
+4. **UYGULA (ayrı onay; bu turda YOK):** `p8-son-paket-uygula.sql -v onay=UYGULA` — §16.13'teki kapılar geçerli; ayrıca bu turda karara bağlanan maddeler
+   dışındaki §16.4 seçimleri (S-3 / S-4 / S-5 / S-6 / S-8 — M13'te zaten dar, değişmedi) ve §6 sınırları için kullanıcı kararı.
+Pilot istemci 975 dağıtımı (HTML) ayrı adım; mevcut yayın ve surum.json değişmez. Edge Function / gün sonu / site bildirimi kapalı kalır.
+Bu bölüm genel stok denetiminin tamamlandığını, mali gizliliğin sağlandığını ya da canlıya hazırlığı İDDİA ETMEZ.
