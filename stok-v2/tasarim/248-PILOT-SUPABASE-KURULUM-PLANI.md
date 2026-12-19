@@ -343,6 +343,14 @@ yalnız açık kullanıcı işlemiyle. Eski kod: birim 16 ✗, tarayıcı 8 BULG
 beklenir (çıkarım; pilotta ölçülmedi). Karar K-249-7.
 **Kurulacak farkta istemci değişti:** 963 yerine `stok-v2/pilot/istemci/atolye-erp-v1.744.964.html` (`56f8ae8c…`). Sunucu sırası aynı: M12 → M13.
 
+### 2.12 M14 çöp yazması + istemci 1.744.965 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI)
+
+Ayrıntı 249 §11 (K-249-7 kararı: yalnız çöp için dar sunucu işlevi). Eski yolda silme başarılı, çöp kaydı hep kayıp (ölçüldü). M14: `cop_yaz`
+(oturumdan kimlik, silme yetkisi, sahiplik, tekrar = tek satır) + silmeyle aynı işlemde yayın tetiği; `cop` üzerinde authenticated INSERT/UPDATE
+alındı. Gerçek PostgREST 31 UYGUN; birim 965 13 ✓ / 964 11 ✗; park / firma tarayıcı 964 ve 965+M14 ile 10 UYGUN.
+**Kurulacak farkta:** sunucu sırası M12 → M13 → **M14** (`stok-v2/model2/M14-cop-yazma.sql`; geri alma `M14-cop-yazma-geri-al.sql`), istemci 964
+yerine `stok-v2/pilot/istemci/atolye-erp-v1.744.965.html` (`550e16a1…`). Uygulamadan önce pilotta `cop` hak envanteri okunmalı (ölçülmedi).
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |

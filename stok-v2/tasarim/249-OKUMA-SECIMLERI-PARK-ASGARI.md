@@ -181,7 +181,7 @@ tarayıcı senaryosu yok (grep); tam regresyon kullanıcı isteğiyle TEKRARLANM
 | K-249-4 | Hızlı cari ekleme | (a) Cari ekleme yetkisi / (b) onay bekleyen kayıt / (c) bilinçli kabul |
 | K-249-5 | Park küçültme (seçenek B) uygulansın mı | **yerelde uygulandı (1.744.963, §9)** — pilota geçiş ayrı onay |
 | K-249-6 | Reddedilen liste değişikliği (koli / teklif) aynı listedeki sonraki kabul edilen yazmayla birlikte gidiyor (§9.5, ölçüldü) | **yerelde düzeltildi (1.744.964, §10)** — pilota geçiş ayrı onay |
-| K-249-7 | Çöp kaydı yazması 403 (`cop` upsert, §10.4; nedeni ölçüldü) | düz INSERT + ayrı koşullu güncelleme / yalnız çöp için dar yazma işlevi / bilinçli kabul — geniş hak açılmaz |
+| K-249-7 | Çöp kaydı yazması 403 (`cop` upsert, §10.4; nedeni ölçüldü) | **KARAR (kullanıcı, 19 Aralık): yalnız çöp için dar sunucu işlevi** → M14 + 1.744.965, §11 (yalnız yerel; pilota uygulanmadı) |
 | — | S-1 … S-8 | onay / değişiklik |
 
 ## 9. Park B uygulaması — 1.744.963 (19 Aralık; YALNIZ YEREL, pilota UYGULANMADI)
@@ -279,3 +279,56 @@ reddediliyor. Rol bazlı → Yönetici'ye özgü değil (çıkarım; yalnız Yö
 ### 10.6 Pilot
 Pilota hiçbir şey uygulanmadı. Kurulacak farkta istemci kopyası `stok-v2/pilot/istemci/atolye-erp-v1.744.964.html` (`56f8ae8c…`, uygulama dalı);
 sunucu sırası aynı (M12 → M13).
+
+## 11. M14 çöp yazması sunucu işlevi + 1.744.965 (19 Aralık; YALNIZ YEREL, pilota UYGULANMADI) — K-249-7
+
+Kullanıcı: "Yalnız çöp yazmasına özel dar bir sunucu işlevi hazırla. Genel tablo yazma yetkisi veya gizli sütunlara SELECT açma. Kullanıcı ve
+silen bilgisi sunucudaki oturumdan alınsın. Kaynak kaydı silme yetkisi doğrulansın; başka kullanıcının çöp kaydı değiştirilemesin. Aynı isteğin
+tekrarı ikinci çöp kaydı oluşturmasın. Asıl silme başarılı, çöp kaydı başarısız kalabiliyor mu incele …" Dosyalar uygulama dalında
+(`claude/model2-yerel`): `stok-v2/model2/M14-cop-yazma.sql`, `M14-cop-yazma-geri-al.sql`. Ayrıntılı kayıt: DEVAM-NOTU devamı 77.
+
+### 11.1 İnceleme: asıl silme başarılı, çöp kaydı başarısız kalabiliyor mu? — EVET (ölçüldü)
+964'e kadar kaynak silmesi (satır DELETE / liste v2 iptali / `uretim_sil`) ve çöp yazması (`POST cop`, merge-duplicates) AYRI istemci istekleri.
+Çöp yazması her kullanıcıda 42501 (§10.4) → silme başarılı, çöp kaydı hep kayıp (birim 964 ters: DELETE 204, POST cop 403, çöp 0). Ayrıca M14
+öncesi her `authenticated` başkasının çöp satırını PATCH edebiliyordu (gerçek PostgREST ters koşusu E4: 204).
+
+### 11.2 Tasarım
+- `cop_niyet` (RLS açık, politika yok; public/anon/authenticated hakkı yok): sahip (auth.uid), kaynak (tablo, kimlik), içerik, md5, yayın, son hata.
+- `cop_yaz(p)` SECURITY DEFINER. Oturum / ERP kullanıcısı yoksa 42501. Kayıt başına alt işlem: CP000 bozuk / 2 MB üstü · CP001 kaynak türünün
+  modülünde `silme` yok (tür→modül eşlemesi SEÇİM) · CP002 başkasının niyeti ya da var olan çöp kimliği · CP004 aynı kimlik farklı içerik ·
+  CP003 kaynağı bu oturumun sildiği kanıtlanamadı (satır tablosu: `silinen_arsiv.silen = auth.uid()`; liste: `iptal_eden` = oturum e-postası;
+  tanım / hareket: yalnız yokluk — ZAYIF) · CP005 yayın hatası (başarı değil). Kaynak duruyorsa `bekliyor`.
+- Tetik `m14_cop_yayinla`: AFTER DELETE (urunler, cariler, siparisler, uretim), AFTER UPDATE OF iptal (lst_kayit) — silen oturumun bekleyen niyeti
+  silmeyle AYNI İŞLEMDE `cop`a yazılır; kullanıcı adı / kimliği `iz_kisi()`den, silinme zamanı sunucu saatinden (istemci değerleri ezilir); yayın
+  hatası silmeyi durdurmaz, `son_hata` + sonraki çağrıda CP005 / onarım. Aynı kimlik + md5 tekrarı → `zaten` (ikinci satır yok).
+- İstemci 965: yalnız yeni çöp kayıtları `rpc/cop_yaz`; kaynak silmesi niyetin ulaşmasını ≤5 sn bekler, sonra saklı içerikle yeniden sorar; işlev
+  yoksa (PGRST202) eski yol.
+
+### 11.3 Hak envanteri farkı (ölçüldü, k1 kopyası, `cikti/k1-cop-m14.txt`)
+| nesne | M14 öncesi | M14 sonrası |
+|---|---|---|
+| `cop` (tablo) | authenticated `awdDxt` (+ anon öntanımlı) | authenticated `dDxt`; anon'dan INSERT/UPDATE alındı |
+| `cop` sütun SELECT | id, tur, baslik, surum, olusturma | aynı (veri / silen kapalı kaldı) |
+| `cop_niyet` | — | yalnız postgres |
+| `cop_yaz` | — | EXECUTE authenticated (+ service_role öntanımlı) |
+| `m14__tur/kaynak/kanit/yayinla`, `m14_cop_yayinla` | — | yalnız postgres + service_role |
+| tetikler | — | `m14_cop_yayinla` × 5 tablo |
+Geri alma: `awdDxt` geri, işlev / tetik / `cop_niyet` yok, yayınlanmış çöp satırları DURUR, bekleyen niyetler kaybolur (sayım sorgusu dosyada);
+anon'a INSERT/UPDATE geri VERİLMEZ (bilerek). İki kez kurma aynı envanter.
+
+### 11.4 Ölçüm (yerel)
+- Gerçek PostgREST 12.2.3 + yerel HS256 JWT (GoTrue değil): **31 UYGUN · 0 FARKLI**; M14 öncesi ters **4 UYGUN** (E4 bulgu). Gerçek tarayıcı–Auth–JWT
+  sınamasının yerine geçmez.
+- Birim `test/birim-cop-niyet.js`: 965 **13 ✓**, 964 kodu **11 ✗ / 2 ✓**. İlgili 19 birim 0 ✗; `yap.sh` temiz.
+- Park / firma tarayıcı kontrolü (`k1-ekran-park-firma.js`): **964 paketiyle 10 UYGUN · 0 BULGU** — inceleme tek dayanakken engel, öteki projeye
+  geçiş reddi, park sonrası serbest geçişte gönderim yok, dönüşte inceleme geri; **965 + M14 aynı 10 UYGUN**. Gözlem: 964'te koli silmesinin
+  çöp yazması 403 → `bekleyen:yazma` (firma engelini kendisi tetikler); 965 + M14'te çöp sunucuda, bekleyen 0.
+
+### 11.5 Sınırlar
+`cop` DELETE authenticated'a açık (önceden var) · tanım / hareket kanıtı zayıf · TRUNCATE / REFERENCES / TRIGGER öntanımlı ACL (dokunulmadı) ·
+`bekliyor` kaydı kaynak silmesi reddedilirse yerel çöp ekranında görünür kalır · üretim silme tetik yolu ve zarf / hareket yolu ÖLÇÜLMEDİ.
+
+### 11.6 Pilot
+Pilota hiçbir şey uygulanmadı. Kurulacak farkta sunucu sırası M12 → M13 → M14; istemci `stok-v2/pilot/istemci/atolye-erp-v1.744.965.html`
+(`550e16a1…`, uygulama dalı `40156521`). Pilot hak envanteri M14 öncesi ölçülmeli (anon hakları öntanımlıdan farklı olabilir — ölçülmedi).
+
