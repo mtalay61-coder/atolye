@@ -1,0 +1,22 @@
+M14 YOK / BELİRSİZ
+T1 — ilk yükleme (taban yok), çöp işlevi yoklaması ağda düşer
+  ✗ çıkaran PATCH yok; sunucuda r2 duruyor; defterde, inceleme DEĞİL (geçici)
+    beklenen: [0,["r1","r2"],true,false] · çıkan: [1,["r1"],false,false]
+  ✗ yoklama yapıldı: yalnız BOŞ cop_yaz (ağ hatasında olağan yeniden deneme kuralıyla birkaç kez)
+    beklenen: [true,true] · çıkan: [false,true]
+T2 — ilk yükleme, M14 yok (yoklama 404)
+  ✗ çıkaran PATCH yok; r2 duruyor; kalıcı ret CP-YOK-KAYNAK (inceleme)
+    beklenen: [0,["r1","r2"],true,"CP-YOK-KAYNAK"] · çıkan: [1,["r1"],false,null]
+T3 — yenileme: bellekte taban yok, cihazda saklı bekleyen taban var
+  ✗ çıkaran PATCH yok; yoklama tekrarlanmadı (işlev yok biliniyor); kalıcı ret
+    beklenen: [0,0,true] · çıkan: [0,1,true]
+T4 — çıkarmasız değişiklik M14 yokken gider
+  ✗ PATCH gitti; r3 eklendi; r1 r2 duruyor; defter boş
+    beklenen: [1,["r1","r2","r3"],null] · çıkan: [1,["r1","r3"],null]
+M14 VAR
+T6 — ağ hatası sonra bağlantı: ilk deneme gitmez, ikinci gider
+  ✓ ağ hatası: çıkaran PATCH yok; defterde (geçici)
+T5 — M14 var: aynı çıkarma (yenileme tabanıyla) gider
+  ✓ yoklama 200 → PATCH gitti; r2 çıktı; defter boş
+
+SONUÇ: HATA VAR

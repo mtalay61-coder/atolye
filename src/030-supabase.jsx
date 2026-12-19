@@ -1175,6 +1175,15 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
         console.info(`Tanımlar: yeni öğenin kodu sunucudakiyle çakıştı, sıradaki koda geçti: ${ka.degisenler.map((d) => `${d.ad} ${d.alan} ${d.eski}→${d.yeni}`).join(", ")}`);
         if (typeof window !== "undefined" && window.__tanimKodlariAyrildi) window.__tanimKodlariAyrildi(ka.degisenler);
       }
+      // TANIM ÇIKARMA KAPISI (1.744.968 düzeltmesi — kullanıcı, M14 4. tur sonrası: "968'in tanım silme kapısını kapat: güvenilir başlangıç
+      // kopyası yoksa öğe silinmediğini varsayma. M14 yokken veya durumu belirsizken tanım çıkarma gönderilmesin."). İlk 968 kapısı bu cihazın
+      // TABANINA bakıyordu (`tanimdanDusenler(tekilTabanOku(...), veri)`): taban yoksa (ilk yükleme, yeni cihaz, yenilemeden sonra bellekte
+      // taban yok) "çıkarma yok" sayıp yazıyordu. Doğru karşılaştırma, sunucunun GÜNCEL satırı (az önce okundu, sürüm koşullu yazılacak) ile
+      // gerçekten gönderilecek hâl `v`: sunucuda olup `v`de olmayan her liste öğesi bu PATCH'le silinir. Çıkarma varsa sunucuda çöp işlevinin
+      // varlığı (040 `copKaynakSilmeKapisi`) bilinmeli — yoksa kalıcı ret (inceleme), bilinmiyorsa geçici hata (bekleyen; gönderilmez).
+      // Çıkarmasız tanım değişiklikleri (ekleme / düzenleme) etkilenmez. Satırsız ilk oluşturmada çıkarılacak öğe yoktur.
+      if (satir && typeof copKaynakSilmeKapisi === "function" && typeof tanimdanDusenler === "function"
+          && tanimdanDusenler(bulut, v).length) await copKaynakSilmeKapisi("tanimlar", ["tekil"]);
       if (satir && Number.isFinite(surum)) {
         const yazilan = await supabaseIstek(`tanimlar?id=eq.tekil&surum=eq.${surum}&select=id,surum`, {   // 948: dönüş yalnız id / surum (veri sütunu okunmaz)
           method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ veri: v }),
@@ -1218,11 +1227,7 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
   // niyetini BEKLEMİYORDU (sıra kaçınca tanım çöpü reddedilirdi). Kaynak silen öbür yazmalar gibi açık çöp işaretlerini bekler (040), yazma
   // bitince `bekliyor` çöp kayıtları yeniden sorulur.
   const tanimNiyetBekle = (f) => (tablo === "tanimlar" && typeof copNiyetleriBekle === "function"
-    ? () => copNiyetleriBekle()
-      // 1.744.968 (040 `copKaynakSilmeKapisi`): öğe çıkaran tanım yazması M14 yokken gitmez (kalıcı ret, tanım incelemede).
-      .then(() => (typeof copKaynakSilmeKapisi === "function" && typeof tanimdanDusenler === "function"
-        && tanimdanDusenler(tekilTabanOku("tanimlar"), veri).length ? copKaynakSilmeKapisi("tanimlar", ["tekil"]) : null))
-      .then(f).then((v) => { if (typeof copNiyetTazele === "function") copNiyetTazele(); return v; })
+    ? () => copNiyetleriBekle().then(f).then((v) => { if (typeof copNiyetTazele === "function") copNiyetTazele(); return v; })
     : f);
   const isi = () => (birlestir
     ? tanimNiyetBekle(tanimSurumlu)()
