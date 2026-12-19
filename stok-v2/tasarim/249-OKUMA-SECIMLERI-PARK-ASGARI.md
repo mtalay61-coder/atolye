@@ -1104,3 +1104,65 @@ Diğer: ONAYYK 6/6, ONAY 12/12 (ileti beklentisi "onaylandı ve uygulandı" → 
 onay-duzenleme, sil-onayi, recete-sil-onay AYNI; birim 163/163; tam regresyon koşulmadı. Pilot istemci `stok-v2/pilot/istemci/atolye-erp-v1.744.973.html`
 (sha256 `7f0d000e6a67d0be093a6ef13b4727d12dc3ffaa3b29fb8d7be50d6162551561`). Açık: mali türlerin (KS3a-İ) kalıcı yolu, cari silmenin tarayıcı ölçümü,
 sipariş/üretim doğrulayıcısı. Pilot önkoşul çıktısı bu turda da gelmedi; DENE ayrı onayla, UYGULA yok. Bekleyen yetki kararları (§16.4) kurulum onayı sayılmaz.
+
+### 16.10 M18 — onaylı mali işlemler sunucuda (`onay_karar_uygula`) + istemci 1.744.974 + P-7 paketi M12–M18 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI)
+
+Kullanıcı onayı (koşullarla): eski çek tahsiline bağlı hareketin onaylı silinmesi reddedilir (mevcut çek geri alma yolu kullanılır); değişmiş
+hedefte eski onay uygulanmaz, ileti "istek açıldıktan sonra kayıt değişti", yeni istek gerekir; ürün/cari 973 yolunda kalır; M18 M12–M17 ile
+aynı son pakete girer. Uygulama dalı commit'i **`c7b4e451`** (`claude/model2-yerel`).
+
+**Güvenceler (istenen altı madde → uygulama):**
+
+| # | İstenen | Uygulama | Kanıt |
+|---|---|---|---|
+| 1 | Yalnız saat değil, onaya bağlı kalıcı istek kimliği; karar zamanı ayrı | `istek_id = 'ou:' \|\| onay_id` (başka değer M1802); `karar_tarihi` ayrı sütun | Y1 (saat biçimli kimlik 400 M1802) |
+| 2 | İstek + hedef + bağlı kayıtlar kilitli, sabit sıra | onay advisory → `onaylar` FOR UPDATE → `onay_uygulama` FOR UPDATE → `tanimlar` tekil FOR SHARE → çek advisory (sıralı) → kasa hesabı advisory (sıralı) → satırlar; ardından `fis_iptal`'in kendi sırası | K1 (kilit beklerken bağlantı kesildi → değişiklik yok), İ1, İ2 |
+| 3 | Görüntü yalnız ana satır değil | hareket + hesap + fiş (kas / car satırları = cari karşılığı ve virman) + çek bağları + fiş kuralı + dönem; md5 karşılaştırması | T7, T8a, T13 (M1806) |
+| 4 | Tutar / kur / cari karşılığı sunucudan; yeni kural yok | M18 hiçbir tutar HESAPLAMAZ; fişli silme mevcut `fis_iptal` ile kayıtlı satırları iptal eder | T2 (virman iki satır), T3 |
+| 5 | `onay_uygulama` istemciden değiştirilemez; okuma yetkili oturuma | tablo hakkı yok (Yönetici dahil INSERT/UPDATE/DELETE 403); 7 sütun SELECT + RLS (isteyen + Yönetici); `hedef` sütunu kapalı | Y1, Y2 |
+| 6 | Eski "Onaylandı fakat uygulanmadı" sessizce tamamlanmış sayılmaz | sunucu `inceleme / eski-onay`; istemci panelde "İNCELEME", kapatma "uygulanmış SAYILMADI" | E2, KS3e |
+
+**Mevcut sunucu kuralıyla sınır (bulgu; kod değişmedi):** pilotta fiş kuralı açık (`fis_kural_aktif()`; `fis_satir_koru`) → hareket içeriği
+değiştirilemez, fişsiz satır iptal edilemez. Sonuç: **onaylı hareket DÜZELTME hiç uygulanamaz (M1813)** — 973 yolu da sunucuda KR009 ile
+düşüyordu; **fişsiz hareketin onaylı silinmesi M1820**. **Mevcut istemciden farklar (bilerek):** M1810 çek bağı fişin çek izinde değilse
+ret (kullanıcı koşulu); M1808 yalnız saf mali fiş iptal edilir (istemci karışık fişi yerel alt yükle iptal edebiliyordu); M1819 fişsiz cari
+harekete bağlı çek (istemci `fisGeriAl` ile siliyordu); çöp kaydı sunucuda kurulur (özette para sembolü yok). Sipariş/üretim silme onayı bugünkü
+istemcide üretilmiyor; gelirse `inceleme / tur-desteklenmiyor`.
+
+**Ölçüm:**
+
+| Takım | Düzenek | Sonuç |
+|---|---|---|
+| `k1-onay-uygula-m18.js` | gerçek PostgREST 12.2.3, yerel JWT, `m18_taban` + M18 | **36 UYGUN · 0 BULGU** (altı tür olumlu / olumsuz; H1/H2 son adımda zorla hata → karar, mali hareket, çöp, niyet dahil hiçbir tablo değişmedi; K1 kilit beklerken bağlantı kesildi; YK1 istemci vazgeçti, sunucu tamamladı, ikinci çağrı `zaten`; İ1 iki bağlantı aynı onay → uygulandi + zaten; İ2 iki onay aynı hareket → biri M1806). M18 dosyalarından begin/commit kaldırıldıktan sonra yeniden koşuldu: aynı |
+| `k1-ekran-onay-kesinti.js` (`K1E_YALNIZ=ONAYKS K1E_M12=0 K1E_M18=1 K1E_KAYNAK=m18_taban`) | Chromium + gerçek-pg-köprü | **12 UYGUN · 0 BULGU**: KS1/KS1b/KS2 (ürün, 973 yolu); KS3a Muhasebe ekranı açılmadan onay → sunucuda bir kez (973 KS3a-İ bulgusu kapandı); KS3f tek yanıt kaybı → istemcinin yeniden denemesi `zaten`; KS3b tüm yanıtlar kayıp → "BİLİNMİYOR", panel belirsiz → yenilemede `zaten`; KS3g istek hiç ulaşmadan yenileme → kayıt korundu, sonra bir kez; KS3d ret → ileti + istek Bekliyor + sunucu değişmedi; KS3e eski kayıt → inceleme; **KS4 iki ayrı tarayıcı bağlamı (ayrı yerel depo) aynı anda → biri uygulandı, öteki zaten, çöp 1** |
+| ONAY / ONAYYK | aynı taban | 12/12, 6/6 |
+| birim, senaryolar | — | 163/163; fazla-onay, onay-duzenleme, sil-onayi, recete-sil-onay AYNI |
+
+Ölçülmeyenler: **KS3c "gönderilmedi" (yazma kapısı) tarayıcıda ölçülmedi** — bulut bağlıyken gerçek bir yoldan kurulamadı (dal kodda); iki
+cihaz yalnız iki tarayıcı bağlamıyla ve köprü üstünden ölçüldü (gerçek GoTrue / PostgREST ile tarayıcıda değil; sunucu tarafı gerçek PostgREST
+ile İ1/İ2). Tam regresyon koşulmadı (kullanıcı).
+
+**P-7 paketi (M12–M18):** kurulum M12 → … → M17 → **M18**; geri alma provası 1 **M18** → M17 → M16 → M15 (M18 M15'e bağlı). M18 dosyalarındaki üst
+düzey `begin;`/`commit;` kaldırıldı — DENE'nin tek işlemini bölüp commit edebilirdi (öteki paket dosyaları gibi; tek başına `psql -1`). Önkoşula
+**satır 13** (M18 nesneleri yok: `onay_karar_uygula`, `onay_uygulama`, `m18_onay_uygulama_arsiv`); 01–12 aynı. Yeni beklenen
+`p2-hak-beklenen-1.744.974-m12-m18(-pg17).txt`: 971'e göre `onay_uygulama` (rls açık, tablo hakkı yok) + 7 sütun SELECT (authenticated) + 1 politika
++ 12 işlev (authenticated'a yalnız `onay_karar_uygula` ve RLS'in kullandığı `m18__onay_gorur`; `service_role=x` satırları yerel Supabase varsayılan
+hak taklidinden, M14 / M15 yardımcılarıyla aynı — M18 service_role'e hak VERMEZ). Geri alma beklenenleri 971 dosyalarıyla aynı kaldı.
+Yerel DENE (k26_k1 kopyası, PG 16): rc=0; öncesi / kurulum / geri-1 / geri-tam **0 fark**, rollback sonrası **birebir**; onaysız → rc=3; arşiv
+tablosu önceden varsa önkoşul satır 13 FARK → rc=3, begin'e gelinmedi. Manifest `stok-v2/pilot/p7-paket-manifest-1.744.974.txt` (sha256 `c82f9082…`; 26 dosya,
+`sha256sum -c` OK; M12–M17 + 186 `f4f51c89` ile bayt bayt aynı). Yeni / değişen dosyalar:
+
+| Dosya | sha256 |
+|---|---|
+| `stok-v2/model2/M18-onay-uygula.sql` | `597a5a6f8d4a0a79620578a1d5440c56cf284053f75f6c5549d4880c9c41dedf` |
+| `stok-v2/model2/M18-onay-uygula-geri-al.sql` | `c782fb08208086ef7d25866a0b6ed67d3b8576807cc524bcc460f128398e49b4` |
+| `stok-v2/pilot/p7-onkosul-salt-okur.sql` | `7992651a1c926714b468825a9b60d83ecd11d6bdadb9849561ef68ebb6e8d104` |
+| `stok-v2/pilot/p7-son-paket-dene.sql` | `2c6fc42a9ec60408dd2b852a50f3c130213dca76d6947d76a176a8e5d27ed25d` |
+| `stok-v2/pilot/p2-hak-beklenen-1.744.974-m12-m18-pg17.txt` | `63bfde72bf00dc9d93095441b3b917dc7cefc65fee44408bad34af88f239c418` |
+| `stok-v2/pilot/p2-hak-beklenen-1.744.974-m12-m18.txt` | `18e1d49c7358b9dc2b60fd3ef8816d41d8b7732907dc1758be03d156374145a1` |
+| `stok-v2/pilot/istemci/atolye-erp-v1.744.974.html` | `e67ae282d717ce945019be1b5d3fa43c3163a05aeb400ce2e869a20b0b600a1f` |
+
+Pilot istemcisi `stok-v2/pilot/istemci/atolye-erp-v1.744.974.html` (yayın ve `surum.json` DEĞİŞMEDİ; istemci yalnız pilota bağlanır). M18'siz
+sunucuda 974: yeni mali kararda `rpc/onay_karar_uygula` 404 → "M18 kurulmamış — işlem YAPILMADI, karar yazılmadı" (kod okuması; tarayıcıda
+ölçülmedi). Pilot önkoşul çıktısı bu turda da gelmedi; DENE ayrı onayla, UYGULA yok. Bekleyen yetki kararları (§16.4) ve paket sabitlemesi
+kurulum onayı sayılmaz.
