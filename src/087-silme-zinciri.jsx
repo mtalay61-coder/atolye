@@ -20,9 +20,10 @@ function useSilmeZincirleri(d) {
 const sonVeriRef = useRef(null);
 sonVeriRef.current = { stok, cariler, siparisler, uretim, koliler, stokRezervasyonlari };
 
-const cariSilCascade = useCallback((cariId) => {
+// Dönüş / `secenek.copKayit`: urunSilCascade ile aynı (1.744.973, onay KS1b).
+const cariSilCascade = useCallback((cariId, secenek) => {
   const cari = cariler.find((c) => c.id === cariId);
-  if (!cari) return;
+  if (!cari) return { durum: "yok" };
 
   const engeller = [];
   const hareketSayisi = (cari.hareketler || []).length;
@@ -38,19 +39,22 @@ const cariSilCascade = useCallback((cariId) => {
 
   if (engeller.length > 0) {
     showToast(`"${cari.unvan}" silinemez — ${engeller.join(", ")} var. Geçmişi olan cari onayla da silinemez.`);
-    return;
+    return { durum: "engel" };
   }
 
-  copaAt("cari", cari.unvan, cari, {
+  const copKayit = copaAt("cari", cari.unvan, cari, {
     ozet: `${cari.tip || "Cari"} — hareketsiz`,
     yanEtkiliMi: false,
+    hazirKayit: secenek && secenek.copKayit,
   });
   setCariler((prev) => {
     const next = prev.filter((c) => c.id !== cariId);
     yazimiIzle(tabloYaz("cari:data", "cariler", next), "Cari kartları", next);
     return next;
   });
-  showToast(`"${cari.unvan}" silindi — Tanımlar > Çöp Kutusu'ndan geri alınabilir`);
+  // 973: onay yolunda (`secenek.sessiz`) "silindi" denmez — sonuç sunucuda doğrulanınca 075 söyler.
+  if (!(secenek && secenek.sessiz)) showToast(`"${cari.unvan}" silindi — Tanımlar > Çöp Kutusu'ndan geri alınabilir`);
+  return { durum: "basladi", copKayit: copKayit || null };
 }, [cariler, siparisler, stok, showToast, copaAt]);
 
 // Bir ürünü, ona bağlı TÜM kayıtlarla birlikte siler: bu ürünü kullanan üretim siparişlerini
@@ -67,9 +71,11 @@ const cariSilCascade = useCallback((cariId) => {
 // yönetici onayından geçen istekler buraya düşüyor, ama onay bile bağlantılı bir ürünü sildiremez.
 // Aksi halde yetkisiz kullanıcı, doğrudan yapamadığı silmeyi onay üzerinden yaptırarak politikayı
 // dolanabilirdi — kuralın en zayıf halkası, kuralın kendisi olur.
-const urunSilCascade = useCallback((urunId) => {
+// DÖNÜŞ (1.744.973, onay KS1b): { durum: "yok" | "engel" | "basladi", copKayit } — onay katmanı çöp kaydını kalıcı işlem kaydına koyar
+// ("Tamamla" aynı çöp kaydıyla yeniden dener; bkz. 075). `secenek.copKayit` verilirse yeni çöp kaydı ÜRETİLMEZ, o kullanılır.
+const urunSilCascade = useCallback((urunId, secenek) => {
   const urun = stok.find((p) => p.id === urunId);
-  if (!urun) return;
+  if (!urun) return { durum: "yok" };
 
   const engeller = [];
   const hareketSayisi = (urun.hareketler || []).length;
@@ -83,19 +89,22 @@ const urunSilCascade = useCallback((urunId) => {
 
   if (engeller.length > 0) {
     showToast(`"${urun.ad}" silinemez — ${engeller.join(", ")} var. Geçmişi olan ürün onayla da silinemez.`);
-    return;
+    return { durum: "engel" };
   }
 
-  copaAt("urun", urun.ad, urun, {
+  const copKayit = copaAt("urun", urun.ad, urun, {
     ozet: `${urun.kategori || "Ürün"}${urun.kod ? " · " + urun.kod : ""} — bağlantısız`,
     yanEtkiliMi: false,
+    hazirKayit: secenek && secenek.copKayit,
   });
   setStok((prev) => {
     const next = prev.filter((p) => p.id !== urunId);
     yazimiIzle(tabloYaz("stok:items", "urunler", next), "Stok kartları", next);
     return next;
   });
-  showToast(`"${urun.ad}" silindi — Tanımlar > Çöp Kutusu'ndan geri alınabilir`);
+  // 973: onay yolunda (`secenek.sessiz`) "silindi" denmez — sonuç sunucuda doğrulanınca 075 söyler.
+  if (!(secenek && secenek.sessiz)) showToast(`"${urun.ad}" silindi — Tanımlar > Çöp Kutusu'ndan geri alınabilir`);
+  return { durum: "basladi", copKayit: copKayit || null };
 }, [stok, uretim, siparisler, showToast, copaAt]);
 
 

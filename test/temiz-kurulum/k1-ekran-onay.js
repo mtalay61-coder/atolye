@@ -135,10 +135,10 @@ async function onayEkran(X) {
     // Firma ekli anahtar biçimi (032) de yakalansın diye "bekleyen:" ile başlayan BÜTÜN yerel anahtarlarda aranır.
     const defter = await B.sayfa.evaluate((id) => { const ara = (re) => Object.keys(localStorage).filter((k) => re.test(k) && String(localStorage.getItem(k)).includes(id));
       return { kayit: ara(/^bekleyen:(kayitlar|yazma)/).join(",") || false, inceleme: ara(/^bekleyen:inceleme/).join(",") || false }; }, istekId[2]);
-    olc("OE5 Yönetici B (bayat ekran) aynı isteği onaylar", "B ekranında istek görünüyordu; ret (sürüm çakışması ya da M1507); 'KAYDEDİLMEDİ … UYGULANMADI' iletisi, 'onaylandı ve uygulandı' YOK; ürün SİLİNMEDİ; sunucu Reddedildi; karar defterde/incelemede YOK",
+    olc("OE5 Yönetici B (bayat ekran) aynı isteği onaylar", "B ekranında istek görünüyordu; ret (sürüm çakışması ya da M1507); 'KAYDEDİLMEDİ … UYGULANMADI' iletisi, 'doğrulandı — uygulandı (bir kez)' (973: sunucu doğrulamasından sonra) YOK; ürün SİLİNMEDİ; sunucu Reddedildi; karar defterde/incelemede YOK",
       `görünüyordu ${bGoruyor} · tık ${tik} · ${istekler.slice(i0).filter((x) => /onaylar/.test(x.yol)).map((x) => `${x.q.method()} ${x.yol}:${x.kod}`).join(",")} · ${db[0] && db[0].durum} · ürün ${await urunVar("u-onay-2")} · defter ${JSON.stringify(defter)} · ${kisa(yeni.join(" ‖ "), 220)}`,
       bGoruyor && tik && db[0].durum === "Reddedildi" && (await urunVar("u-onay-2")) === 1 && !defter.kayit && !defter.inceleme
-        && yeni.some((m) => /KAYDEDİLMEDİ/.test(m) && /UYGULANMADI/.test(m) && /(sürüm çakışması|M1507)/.test(m)) && !yeni.some((m) => /onaylandı ve uygulandı/.test(m)));
+        && yeni.some((m) => /KAYDEDİLMEDİ/.test(m) && /UYGULANMADI/.test(m) && /(sürüm çakışması|M1507)/.test(m)) && !yeni.some((m) => /doğrulandı — uygulandı \(bir kez\)/.test(m)));
     await goruntu(B.sayfa, "oe5-bayat-onay"); }
   { const i0 = istekler.length; const t0 = B.toastlar.length; const tik = await karar(B.sayfa, "Onay Urun 1", "Onayla");
     await bekleSunucu(B.sayfa, async () => ((await onayDb("u-onay-1"))[0] || {}).durum === "Onaylandı"); await bekle(B.sayfa, 4000);
@@ -148,7 +148,7 @@ async function onayEkran(X) {
     olc("OE6 Yönetici B başka isteği onaylar (reddedilen sonraki yazmayla gitmez)", "onaylar yazması 2xx; gövdede istek 1 VAR, istek 2 YOK; istek 1 Onaylandı + ürün 1 silindi; istek 2 Reddedildi kalır",
       `tık ${tik} · ${yazma.map((x) => `${x.yol}:${x.kod}`).join(",")} · gövde ist1 ${govde.includes(istekId[1])} ist2 ${govde.includes(istekId[2])} · ${db1[0] && db1[0].durum}/${db2[0] && db2[0].durum} · ürün1 ${await urunVar("u-onay-1")} · ${kisa(yeni.join(" ‖ "), 120)}`,
       tik && yazma.length > 0 && yazma.every((x) => x.kod < 300) && govde.includes(istekId[1]) && !govde.includes(istekId[2])
-        && db1[0].durum === "Onaylandı" && db2[0].durum === "Reddedildi" && (await urunVar("u-onay-1")) === 0 && yeni.some((m) => /onaylandı ve uygulandı/.test(m))); }
+        && db1[0].durum === "Onaylandı" && db2[0].durum === "Reddedildi" && (await urunVar("u-onay-1")) === 0 && yeni.some((m) => /doğrulandı — uygulandı \(bir kez\)/.test(m))); }
   { const tik = await karar(A.sayfa, "Onay Urun 3", "Reddet"); await bekleSunucu(A.sayfa, async () => ((await onayDb("u-onay-3"))[0] || {}).durum === "Reddedildi");
     const db = await onayDb("u-onay-3"); olc("OE7 Yönetici A üçüncü isteği reddeder (olumlu)", "Reddedildi; ürün 3 durur", `tık ${tik} · ${db[0] && db[0].durum} · ürün ${await urunVar("u-onay-3")}`, tik && db[0] && db[0].durum === "Reddedildi" && (await urunVar("u-onay-3")) === 1); }
   await A.tarayici.close(); await B.tarayici.close();

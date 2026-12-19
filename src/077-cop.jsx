@@ -115,7 +115,10 @@ const copaAt = useCallback((tur, baslik, veri, secenekler) => {
   // sanar. Bildirilen davranış tam olarak buydu.
   if (VERI_KILIDI.aktif) return;
   const s = secenekler || {};
-  const kayit = {
+  // HAZIR KAYIT (1.744.973, KS1b): onaylı işlemin "Tamamla / Yeniden dene"si ilk denemenin çöp kaydını AYNI kimlik ve AYNI içerikle
+  // yeniden kullanır. Sunucuda `cop_yaz` aynı kimlik + aynı içerikte yeni niyet açmaz (M14 eşgüçlülük) → kaynak silinince tek niyet
+  // yayınlanır, çöpte ikinci satır oluşmaz. Yeni kimlik üretseydik tekrar deneme mükerrer çöp kaydı demekti.
+  const kayit = s.hazirKayit && s.hazirKayit.id ? s.hazirKayit : {
     id: uid("cop"),
     tur,                                   // "urun" | "cari" | "siparis" | "uretim" | "hareket" | ...
     baslik,                                // listede görünen ad
@@ -132,7 +135,7 @@ const copaAt = useCallback((tur, baslik, veri, secenekler) => {
   // kaydını kaynağın silindiği işlemde yayınlasın. İşaret burada, eşzamanlı açılır (güncelleyici React çiziminde sonra da koşabilir).
   const niyetBitti = typeof copNiyetIsaretle === "function" ? copNiyetIsaretle() : () => {};
   setCop((prev) => {
-    const next = copuBuda([kayit, ...prev]);
+    const next = copuBuda([kayit, ...prev.filter((x) => x.id !== kayit.id)]);
     Promise.resolve(yazimiIzle(tabloYaz("cop:data", "cop", next), "Çöp kutusu", next)).then(niyetBitti, niyetBitti);
     return next;
   });
@@ -144,6 +147,7 @@ const copaAt = useCallback((tur, baslik, veri, secenekler) => {
     _silmeZamanlari.sonUyari = simdi;
     if (topluSilmeBildirRef && topluSilmeBildirRef.current) topluSilmeBildirRef.current(durum.sayi);
   }
+  return kayit;
 }, [aktifKullanici]);
 
 // Çöpten çıkarma — İZİN KONTROLÜ YOK; yalnız iç kullanım (geri yükleme sonrası). Dışarıya `coptanKaliciSil` açılır.

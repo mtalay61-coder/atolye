@@ -1575,6 +1575,7 @@ function AtolyeUygulamasi() {
   const {
     onaySave, onayIste, onayUygula, onayaKarar, onayliIslem, setOnayliIslem,
     muhasebeOnayliIslem, setMuhasebeOnayliIslem, onayBelirsizIdler, onayBelirsizCoz,
+    onayUygulamaKayitlari, onayUygulamaTamamla, onayUygulamaKapat, onayMaliYerelBitti,
   } = useOnaySistemi({ onaylar, setOnaylar, aktifKullanici, showToast, siparisler, setSiparisler, islerRef: onayIsleriRef, tanimlar, bulutYenile: bulutDegisikligiUygula,
     hazir: !loading && !!aktifKullanici });   // 972: sonucu bilinmeyen kararlar veriler yüklenince sorulur
 
@@ -5850,9 +5851,10 @@ function AtolyeUygulamasi() {
               )}
               {aktifKullanici && aktifKullanici.rol === "Yönetici" && (
                 <button type="button" aria-label="Onay Bekleyenler" title="Onay Bekleyenler" onClick={() => setOnayPaneliAcik(true)}
-                  style={{ ...ikonDugme, color: bekleyenOnaylar.length > 0 ? "var(--erp-wait)" : "var(--erp-text-2)" }}>
+                  style={{ ...ikonDugme, color: bekleyenOnaylar.length + onayUygulamaKayitlari.length > 0 ? "var(--erp-wait)" : "var(--erp-text-2)" }}>
                   <AlertTriangle size={18} />
-                  {bekleyenOnaylar.length > 0 && <span className="mono" style={{ ...rozetStili, background: "var(--erp-wait)" }}>{bekleyenOnaylar.length}</span>}
+                  {/* 973: sunucuda doğrulanmamış onaylı işlemler de sayılır (istek "Onaylandı" — bekleyenlerde yok). */}
+                  {bekleyenOnaylar.length + onayUygulamaKayitlari.length > 0 && <span className="mono" style={{ ...rozetStili, background: "var(--erp-wait)" }}>{bekleyenOnaylar.length + onayUygulamaKayitlari.length}</span>}
                 </button>
               )}
               {/* SİTE BİLDİRİMİ (v1.658.0, 266 useSiteBildirimleri): bekleyen siteden sipariş + kayıt talebi. */}
@@ -7049,7 +7051,7 @@ function AtolyeUygulamasi() {
               kullaniciYetkisiVar={kullaniciYetkisiVar}
               onayIste={onayIste}
               onayliIslem={muhasebeOnayliIslem}
-              onOnayliIslemBitti={() => setMuhasebeOnayliIslem(null)}
+              onOnayliIslemBitti={() => { onayMaliYerelBitti(muhasebeOnayliIslem); setMuhasebeOnayliIslem(null); }}
               showToast={showToast}
               cariler={cariler}
               onCarilerGuncelle={saveCariler}
@@ -7672,6 +7674,33 @@ function AtolyeUygulamasi() {
               <button className="btn-ghost" onClick={() => setOnayPaneliAcik(false)}><X size={14} /></button>
             </div>
 
+            {/* 973 UYGULAMA AŞAMASI (075): onaylanmış ama sonucu sunucuda henüz doğrulanmamış işlemler. Kayıt doğrulanınca kendiliğinden kapanır. */}
+            {onayUygulamaKayitlari.length > 0 && (
+              <div style={{ display: "grid", gap: 10, marginBottom: 16 }}>
+                {onayUygulamaKayitlari.map((u) => (
+                  <div key={u.id} data-onay-uygulama={u.id} data-onay-uygulama-durum={u.durum}
+                    style={{ background: "var(--erp-orange-bg)", border: "1px solid var(--erp-line-soft)", borderRadius: "var(--erp-r-md)", padding: 12, fontSize: 12 }}>
+                    <div style={{ fontWeight: 700, marginBottom: 4 }}>Onaylanan işlem — sonuç sunucuda doğrulanmadı: {u.istek.islemTipi}</div>
+                    <div style={{ marginBottom: 8 }}>{u.istek.aciklama}</div>
+                    <div style={{ color: "var(--erp-warn)", marginBottom: 8 }}>
+                      {u.durum === "dogrulaniyor" ? "Sunucu soruluyor…"
+                        : u.durum === "eksik" ? `İşlem sunucuda TAMAMLANMAMIŞ görünüyor (deneme ${u.deneme}). Yeni onay gerekmez: "Tamamla" aynı işlemi aynı çöp kaydıyla yeniden dener.`
+                        : u.durum === "okunamadi" ? "Sunucu okunamadı — sonuç bilinmiyor; bağlantı gelince yeniden sorulur."
+                        : `Bu işlem türünün sonucu sunucuda otomatik doğrulanamıyor${u.maliYerelBitti ? " (bu cihazda Muhasebe ekranında çalıştı)" : " (bu cihazda çalıştığı görülmedi)"}. Kontrol edip kaydı kapatın.`}
+                    </div>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      <button className="btn-ghost" style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayBelirsizCoz()}>Sunucuya sor</button>
+                      {u.durum === "eksik" && (
+                        <button className="btn-primary" data-onay-tamamla={u.id} style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayUygulamaTamamla(u.id)}>Tamamla / Yeniden dene</button>
+                      )}
+                      {(u.durum === "dogrulanamaz" || u.durum === "eksik") && (
+                        <button className="btn-ghost" data-onay-kapat={u.id} style={{ padding: "5px 12px", fontSize: 12 }} onClick={() => onayUygulamaKapat(u.id)}>Kontrol ettim — kaydı kapat</button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             {bekleyenOnaylar.length === 0 ? (
               <EmptyState text="Bekleyen onay isteği yok." />
             ) : (

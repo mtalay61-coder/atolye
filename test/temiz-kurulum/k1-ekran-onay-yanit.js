@@ -101,9 +101,9 @@ async function onayYanitKaybi(X) {
     const tik = await karar(A.sayfa, "YK Urun 1", "Onayla");
     await bekleSunucu(A.sayfa, async () => (await urunVar("u-yk-1")) === 0, 15000); await bekle(A.sayfa, 2500);
     const db = await onayDb("u-yk-1"); const m = yeniIleti(A, t0);
-    olc("YK1 yanıt kaybı, takip okuması çalışıyor", "yazma sunucuda işlendi (1); sunucu Onaylandı; ürün silindi (1 kez); 'onaylandı ve uygulandı'; 'KAYDEDİLMEDİ' yok; belirsiz kayıt yok",
+    olc("YK1 yanıt kaybı, takip okuması çalışıyor", "yazma sunucuda işlendi (1); sunucu Onaylandı; ürün silindi (1 kez); 'doğrulandı — uygulandı (bir kez)' (973: sunucu doğrulamasından sonra); 'KAYDEDİLMEDİ' yok; belirsiz kayıt yok",
       `tık ${tik} · işlenen ${ag.kayipIslenen} · ${db[0] && db[0].durum} · ürün ${await urunVar("u-yk-1")} · çöp ${await copSay("u-yk-1")} · ürün yazmaları ${urunYazma(i0).join(",") || "-"} · kayıt '${kisa(await belirsizKayit(A.sayfa), 60)}' · ${kisa(m.join(" ‖ "), 200)}`,
-      tik && ag.kayipIslenen === 1 && db[0] && db[0].durum === "Onaylandı" && (await urunVar("u-yk-1")) === 0 && m.some((x) => /onaylandı ve uygulandı/.test(x))
+      tik && ag.kayipIslenen === 1 && db[0] && db[0].durum === "Onaylandı" && (await urunVar("u-yk-1")) === 0 && m.some((x) => /doğrulandı — uygulandı \(bir kez\)/.test(x))
         && !m.some((x) => /KAYDEDİLMEDİ/.test(x)) && !(await belirsizKayit(A.sayfa))); }
 
   // ═══════ YK2a ═══════
@@ -125,7 +125,7 @@ async function onayYanitKaybi(X) {
     const m = yeniIleti(A, t0); const kayit = await belirsizKayit(A.sayfa);
     olc("YK2b bağlantı geri geldi, uygulama yeniden açıldı", "belirsiz karar sunucuda bulunur (bu kararın tarihi); ürün silinir; belirsiz kayıt silinir; ileti",
       `ürün ${await urunVar("u-yk-2")} · çöp ${await copSay("u-yk-2")} · ürün yazmaları ${urunYazma(i0).join(",") || "-"} · kayıt '${kisa(kayit, 60)}' · ${kisa(m.join(" ‖ "), 220)}`,
-      (await urunVar("u-yk-2")) === 0 && !kayit && m.some((x) => /sunucuda bulundu/.test(x) && /uygulandı/.test(x))); }
+      (await urunVar("u-yk-2")) === 0 && !kayit && m.some((x) => /sunucuda bulundu/.test(x)) && m.some((x) => /doğrulandı — uygulandı \(bir kez\)/.test(x))); }
   { const t0 = A.toastlar.length; const i0 = istekler.length; const cop0 = await copSay("u-yk-2");
     await yenidenAc(A.sayfa); await bekle(A.sayfa, 5000);
     const m = yeniIleti(A, t0); const yz = urunYazma(i0);
@@ -146,11 +146,13 @@ async function onayYanitKaybi(X) {
       tik && dbAra[0] && dbAra[0].durum === "Bekliyor" && !!ara && db[0] && db[0].durum === "Bekliyor" && (await urunVar("u-yk-3")) === 1 && !kayit && acik
         && m.some((x) => /kaydedilmemiş/i.test(x)));
     const t1 = A.toastlar.length; const tik2 = await karar(A.sayfa, "YK Urun 3", "Onayla");
-    await bekleSunucu(A.sayfa, async () => (await urunVar("u-yk-3")) === 0, 15000); await bekle(A.sayfa, 2000);
+    await bekleSunucu(A.sayfa, async () => (await urunVar("u-yk-3")) === 0, 15000);
+    // 973: "uygulandı" iletisi sunucu doğrulamasından sonra (2,5 / 6 / 15 sn sonra sorulur) — ileti beklenir (en çok 20 sn).
+    await bekleSunucu(A.sayfa, async () => yeniIleti(A, t1).some((x) => /doğrulandı — uygulandı/.test(x)), 20000); await bekle(A.sayfa, 500);
     const db2 = await onayDb("u-yk-3");
-    olc("YK3b aynı isteğe yeniden karar", "Onaylandı; ürün silinir; 'onaylandı ve uygulandı'",
+    olc("YK3b aynı isteğe yeniden karar", "Onaylandı; ürün silinir; 'doğrulandı — uygulandı (bir kez)' (973: sunucu doğrulamasından sonra)",
       `tık ${tik2} · ${db2[0] && db2[0].durum} · ürün ${await urunVar("u-yk-3")} · ${kisa(yeniIleti(A, t1).join(" ‖ "), 120)}`,
-      tik2 && db2[0] && db2[0].durum === "Onaylandı" && (await urunVar("u-yk-3")) === 0 && yeniIleti(A, t1).some((x) => /onaylandı ve uygulandı/.test(x))); }
+      tik2 && db2[0] && db2[0].durum === "Onaylandı" && (await urunVar("u-yk-3")) === 0 && yeniIleti(A, t1).some((x) => /doğrulandı — uygulandı \(bir kez\)/.test(x))); }
   await A.tarayici.close();
 }
 module.exports = { onayYanitKaybi };

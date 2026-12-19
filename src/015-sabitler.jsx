@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.972";
+const SURUM = "1.744.973";
 const SURUM_TARIHI = "2026-12-19";
-const SURUM_NOTU = "YALNIZ YEREL (972): yönetici kararının yanıtı alınamazsa (bağlantı koptu) karar artık «kaydedilmedi» sayılmaz — sonucu bilinmiyor olarak tutulur, istek karara kapanır; bağlantı gelince sunucu sorulur: karar oradaysa onaylanan işlem bir kez uygulanır, değilse istek yeniden karara açılır.";
+const SURUM_NOTU = "YALNIZ YEREL (973): onaylanan işlemin kaydı artık işlem sunucuda tamamlandığı doğrulanmadan silinmez; ürün/cari silmede sonuç sunucuya sorulur, tamamlanmamışsa onay panelinde «Tamamla / Yeniden dene» çıkar (aynı çöp kaydıyla, yeni onay istemeden). «Uygulandı» iletisi yalnız sunucu doğrulayınca çıkar.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.973", tarih: "19.12.2026", eklenen: [], degisen: ["Onay panelinde «Onaylanan işlem — sonuç sunucuda doğrulanmadı» bölümü: sonucu henüz doğrulanmayan onaylı işlemler burada görünür; rozet bunları da sayar."], duzeltilen: ["YALNIZ YEREL: onaylanan ürün silme yarıda kalırsa (çöp kaydı gönderildi, silme gitmeden sayfa kapandı) istek «Onaylandı» görünüp ürün duruyordu ve hiçbir şey işlemi tamamlamıyordu. Artık işlem kaydı sunucu sonucu doğrulanana kadar korunur; ürün/cari silmede sunucu sorulur, eksikse «Tamamla / Yeniden dene» aynı çöp kaydıyla yeniden dener (mükerrer çöp kaydı olmaz). Sipariş/üretim silme ve muhasebe işlemlerinin sonucu otomatik doğrulanamıyor: kayıt kalır, kontrol edip kapatılır."] },
   { surum: "1.744.972", tarih: "19.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL: yönetici kararı sunucuya yazılıp yanıtı kaybolduğunda (bağlantı koptu) istemci «Karar sunucuya KAYDEDİLMEDİ» diyordu; sunucuda ise karar kayıtlıydı ve bağlantı gelince onaylanan işlem (ör. ürün silme) hiç uygulanmıyordu, istekte düğme de kalmıyordu. Artık karar gönderilmeden önce bu cihaza not edilir; sonuç okunamazsa ileti «sonuç bilinmiyor» der, işlem uygulanmaz ve istek karara kapanır («Sunucuya sor» düğmesi). Bağlantı gelince, uygulama açılınca ya da sekme öne gelince sunucu sorulur: karar oradaysa işlem bir kez uygulanır; karar ulaşmamışsa istek yeniden karara açılır. Karar kendiliğinden yeniden gönderilmez."] },
   { surum: "1.744.971", tarih: "19.12.2026", eklenen: [], degisen: [], duzeltilen: ["YALNIZ YEREL: bayat ekranda verilen ve sunucunun reddettiği onay kararı yerel listede kalıyor, aynı yöneticinin sonraki kararıyla birlikte yeniden gönderiliyordu; o yazma da başarısız sayılınca sunucuda onaylanmış isteğin işlemi hiç uygulanmıyordu. Artık reddedilen karar bu cihazda geri alınır, bekleyen kayıtlardan düşer ve gönderilmez; ileti sunucudaki durumu söyler. Yazma başarısız görünse de karar sunucuda bu tıklamayla kaydedilmişse işlem uygulanır."] },
   { surum: "1.744.970", tarih: "19.12.2026", eklenen: [], degisen: ["YALNIZ YEREL: onay isteği açıldığında «yönetici onayı istendi» iletisi sunucu kaydı kabul ettikten sonra çıkar; ret olursa nedeniyle söylenir."], duzeltilen: ["YALNIZ YEREL: yönetici kararı önce sunucuya yazılır; onaylanan işlem (ürün / cari / sipariş / üretim / muhasebe silme) yalnız karar kabul edilince uygulanır — önceden karar reddedilse de işlem yapılmış oluyordu. Karara bağlanmış istek yeniden karara bağlanmaz.", "YALNIZ YEREL: sunucunun reddettiği çek görseli için açık ileti (önceden yalnız şerit vardı, görsel kaydedilmiş gibi duruyordu)."] },

@@ -22,8 +22,8 @@
 //   · kesin sonuçta silinir (yazma başarılı; ya da sunucu satırı okundu → bu karar var / yok);
 //   · sonuç okunamadıysa KALIR: ileti "sonuç BİLİNMİYOR", işlem uygulanmaz, istek panelde karara KAPALI (iki karar / çift işlem olmasın);
 //   · çözüm `onayBelirsizCoz`: veriler yüklenince, bağlantı gelince, sekme öne gelince ve kayıt varken dakikada bir sunucu satırı sorulur.
-//     Satır BU kararı (aynı durum + aynı `kararTarihi`) taşıyorsa: kayıt silinir ve AYNI eşzamanlı blokta işlem bir kez uygulanır (arada
-//     bekleme yok — sayfa ikisinin arasında kapanamaz); ikinci açılışta kayıt olmadığı için yeniden uygulanmaz. Satır "Bekliyor" ise karar
+//     Satır BU kararı (aynı durum + aynı `kararTarihi`) taşıyorsa: (973) kayıt "uygulama" aşamasına geçer ve işlem başlatılır; kayıt
+//     ancak sunucu işlemin tamamlandığını gösterince silinir (bkz. UYGULAMA AŞAMASI — 972'de burada silinirdi: KS1b). Satır "Bekliyor" ise karar
 //     sunucuya ulaşmamıştır: kayıt silinir, istek yeniden karara açılır ("kaydedilmemiş — yeniden karar verin"). Başka karar / başka tarih:
 //     kayıt silinir, işlem bu cihazda uygulanmaz (o kararı veren cihaz uygular). Karar kendiliğinden YENİDEN GÖNDERİLMEZ.
 // SINIR: işlemin kendi yazmaları (ürün silme + çöp kaydı) olağan yazma katmanından geçer (bekleyen defter, çöp kapısı); onların ayrı
@@ -45,6 +45,35 @@ function onayBelirsizYaz(x) {
 }
 function onayBelirsizKoy(id, kayit) { const x = { ...onayBelirsizOku() }; x[id] = kayit; onayBelirsizYaz(x); }
 function onayBelirsizSil(id) { const x = { ...onayBelirsizOku() }; delete x[id]; onayBelirsizYaz(x); }
+
+// UYGULAMA AŞAMASI (1.744.973 — kullanıcı: "Kalıcı işlem kaydı, asıl işlemin sunucuda tamamlandığı doğrulanmadan kaldırılmasın … Belirsiz
+// durumda kayıt korunsun; sunucuya sorularak tamamlandığı anlaşılsın veya kullanıcıya açık 'Tamamla/Yeniden dene' işlemi sunulsun. Yeni onay
+// istemesin, mükerrer işlem üretmesin."). ÖLÇÜLDÜ (k1-ekran-onay-kesinti KS1b, 972): kayıt işlem başlarken siliniyordu; çöp niyeti gönderilip
+// kaynak silme yazması ağa çıkmadan sayfa kapanınca istek "Onaylandı", ürün duruyor, niyet yayınlanmamış kalıyordu ve hiçbir şey onu
+// tamamlamıyordu. Şimdi karar sunucuda doğrulanınca kayıt SİLİNMEZ, `asama: "uygulama"`ya geçer (işlemden ÖNCE yazılır) ve:
+//   · işlemin ürettiği çöp kaydı (kimlik + içerik) AYNI eşzamanlı blokta kayda konur → "Tamamla" yeni çöp kaydı üretmez, sunucu `cop_yaz`
+//     aynı kimlik + içerikte eşgüçlüdür (M14) — mükerrer çöp / niyet olmaz;
+//   · kayıt yalnız sunucu okuması işlemin TAMAMLANDIĞINI gösterince silinir (`ONAY_DOGRULAYICI`: kaynak satır sunucuda yok). "Uygulandı"
+//     iletisi ancak o zaman çıkar;
+//   · satır sunucuda hâlâ varsa kayıt kalır, panelde "Tamamla / Yeniden dene" (aynı çöp kaydıyla, yeni onay istemeden; yerelde kaynak
+//     zaten yoksa yeniden silmez — yazma bekleyen kayıtlardadır);
+//   · DOĞRULAYICISI OLMAYAN türler (sipariş/üretim silme, muhasebe işlemleri) kendiliğinden "uygulandı" sayılmaz: kayıt kalır, panelde
+//     "sunucuda doğrulanamıyor" görünür; yalnız kullanıcı kontrol edip kapatabilir (günlüğe yazılır). Bunlar yeniden ÇALIŞTIRILMAZ —
+//     yeniden çalıştırmanın tekrar üretmediği kanıtlanmadı (ör. İptal siparişte `siparisKapat` siler).
+// SINIR (ölçülmedi): iki ayrı cihazın aynı belirsiz işlemi birlikte çözmesi; kayıt cihaz + kullanıcıya bağlı (158 sahip kovası).
+const ONAY_DOGRULAYICI = {
+  urunSil: (p) => `urunler?id=eq.${encodeURIComponent(p.productId)}&select=id`,
+  cariSil: (p) => `cariler?id=eq.${encodeURIComponent(p.cariId)}&select=id`,
+};
+// "Başlatıldı" iletisi türe göre: doğrulayıcısı olmayan türde "doğrulanınca bildirilecek" denmez (hiç doğrulanmayacak). Muhasebe türleri
+// yalnız Muhasebe ekranı açıkken çalışır (205) — ölçüldü KS3a: ekran kapalıyken onaylanıp sayfa yenilenirse HİÇ çalışmıyor (açık bulgu).
+function onayBaslatildiIletisi(istek, bas) {
+  const tip = istek && istek.uygulaTipi;
+  if (ONAY_DOGRULAYICI[tip]) return `${bas} — işlem başlatıldı; sunucuda doğrulanınca bildirilecek.`;
+  if (/^muhasebe/.test(tip || "")) return `${bas} — işlem Muhasebe (Kasa & Banka) ekranında uygulanır; ekran açık değilse açın. Sonuç sunucuda otomatik doğrulanamıyor: onay panelinden kontrol edip kaydı kapatın.`;
+  return `${bas} — işlem başlatıldı. Bu türün sonucu sunucuda otomatik doğrulanamıyor: onay panelinden kontrol edip kaydı kapatın.`;
+}
+
 
 function useOnaySistemi(d) {
   const { onaylar, setOnaylar, aktifKullanici, showToast, siparisler, setSiparisler, islerRef, tanimlar, bulutYenile, hazir } = d;
@@ -96,12 +125,15 @@ const [muhasebeOnayliIslem, setMuhasebeOnayliIslem] = useState(null);
 
 // Onaylanan bir isteğin GERÇEK işlemini çalıştırır. Yeni bir onay-gerektiren işlem türü eklendikçe
 // buraya yeni bir "case" eklenir.
-function onayUygula(istek) {
+// Dönüş (1.744.973): ürün/cari silmede { durum, copKayit } (087); öteki türlerde undefined. `secenek.copKayit`: "Tamamla" ilk denemenin
+// çöp kaydını yeniden kullanır. `secenek.onayId`: muhasebe görevi bitince kayda işaret konur (yalnız yerel çalışma — sunucu doğrulaması değil).
+function onayUygula(istek, secenek) {
   const { uygulaTipi: tip, uygulaParametreleri: p } = istek;
+  const sec = secenek || {};
   if (tip === "urunSil") {
-    islerRef.current.urunSilCascade(p.productId);
+    return islerRef.current.urunSilCascade(p.productId, { copKayit: sec.copKayit, sessiz: !!sec.onayId });
   } else if (tip === "cariSil") {
-    islerRef.current.cariSilCascade(p.cariId);
+    return islerRef.current.cariSilCascade(p.cariId, { copKayit: sec.copKayit, sessiz: !!sec.onayId });
   } else if (tip === "siparisSil") {
     // ONAY YOLU DA KARTLA AYNI KAPIDAN GEÇER (v1.509.0 / v1.512.0): `siparisKapat` işlem görmüş siparişi
     // İPTAL eder (fişler bağımsız kalır, ayrılan serbest kalır), boş siparişi siler; çöp kaydını da o alır.
@@ -111,8 +143,85 @@ function onayUygula(istek) {
   } else if (tip === "muhasebeHareketSil" || tip === "muhasebeHesapSil" || tip === "muhasebeCekSil" || tip === "muhasebeHareketGuncelle") {
     // nonce: aynı işlem iki kez onaylanırsa (ya da aynı parametrelerle tekrar gelirse) useEffect'in
     // bunu YENİ bir görev olarak görmesi için. Referans eşitliği yeterli olmazdı.
-    setMuhasebeOnayliIslem({ tip, ...p, nonce: Date.now() });
+    setMuhasebeOnayliIslem({ tip, ...p, nonce: Date.now(), onayId: sec.onayId || null });
   }
+  return undefined;
+}
+
+// İşlemi başlatır; kaydı silmez (bkz. UYGULAMA AŞAMASI). Kayıt işlemden ÖNCE "uygulama" aşamasına yazılır; çöp kaydı aynı eşzamanlı blokta
+// eklenir (yazmalar ağa sonra çıkar — sayfa bu ikisinin arasında kapanamaz).
+const [onayUygulamaDurum, setOnayUygulamaDurum] = useState({});
+function onayUygulamaBaslat(id, k, neden) {
+  const once = onayBelirsizOku()[id] || k;
+  const kayit = { ...once, asama: "uygulama", deneme: (once.deneme || 0) + 1, uygulamaZamani: new Date().toISOString() };
+  onayBelirsizKoy(id, kayit);
+  const sonuc = onayUygula(kayit.istek, { copKayit: kayit.copKayit, onayId: id });
+  if (sonuc && sonuc.copKayit && !kayit.copKayit) onayBelirsizKoy(id, { ...kayit, copKayit: sonuc.copKayit });
+  gunlukYaz(`Onaylı işlem başlatıldı (${neden}, deneme ${kayit.deneme}): ${id} ${kayit.istek.uygulaTipi}${sonuc ? ` — ${sonuc.durum}` : ""}`, "guvenlik", { onayId: id, deneme: kayit.deneme, sonuc: sonuc && sonuc.durum });
+  setOnayUygulamaDurum((d) => ({ ...d, [id]: ONAY_DOGRULAYICI[kayit.istek.uygulaTipi] ? "dogrulaniyor" : "dogrulanamaz" }));
+  [2500, 6000, 15000].forEach((ms) => setTimeout(() => { dogrulaRef.current(id).catch(() => {}); }, ms));
+  return sonuc;
+}
+
+// Sunucu okumasıyla işlemin tamamlanıp tamamlanmadığını sorar. Yalnız "tamam"da kayıt silinir ve "uygulandı" denir.
+const dogrulaniyorRef = useRef({});
+async function onayUygulamaDogrula(id) {
+  const k = onayBelirsizOku()[id];
+  if (!k || k.asama !== "uygulama" || dogrulaniyorRef.current[id]) return null;
+  const yol = ONAY_DOGRULAYICI[k.istek.uygulaTipi];
+  if (!yol) { setOnayUygulamaDurum((d) => ({ ...d, [id]: "dogrulanamaz" })); return "dogrulanamaz"; }
+  if (!supabaseAcikMi()) return null;
+  dogrulaniyorRef.current[id] = true;
+  try {
+    let s;
+    try { s = await supabaseIstek(yol(k.istek.uygulaParametreleri || {})); } catch (e) { s = null; }
+    if (!Array.isArray(s)) { setOnayUygulamaDurum((d) => ({ ...d, [id]: "okunamadi" })); return "okunamadi"; }
+    if (!onayBelirsizOku()[id]) return null;   // bu arada başka yol kapattı
+    if (s.length === 0) {
+      onayBelirsizSil(id);
+      setOnayUygulamaDurum((d) => { const x = { ...d }; delete x[id]; return x; });
+      gunlukYaz(`Onaylı işlem sunucuda doğrulandı (kaynak satır yok): ${id} ${k.istek.uygulaTipi} — deneme ${k.deneme || 1}`, "guvenlik", { onayId: id, deneme: k.deneme });
+      showToast("Onaylanan işlem sunucuda doğrulandı — uygulandı (bir kez).");
+      return "tamam";
+    }
+    setOnayUygulamaDurum((d) => ({ ...d, [id]: "eksik" }));
+    return "eksik";
+  } finally { delete dogrulaniyorRef.current[id]; }
+}
+const dogrulaRef = useRef(onayUygulamaDogrula);
+dogrulaRef.current = onayUygulamaDogrula;
+
+// "Tamamla / Yeniden dene": yeni onay istemez; ilk denemenin çöp kaydıyla aynı işlemi yeniden başlatır. Önce sunucu sorulur — tamamlanmışsa
+// yeniden çalıştırılmaz. Yerelde kaynak zaten yoksa silme yazması bekleyen kayıtlardadır; yeniden silinmez.
+async function onayUygulamaTamamla(id) {
+  const k = onayBelirsizOku()[id];
+  if (!k || k.asama !== "uygulama") return;
+  if (!ONAY_DOGRULAYICI[k.istek.uygulaTipi]) { showToast("Bu işlem türü için sonuç sunucuda doğrulanamıyor — yeniden çalıştırılmaz. Kontrol edip kaydı kapatın."); return; }
+  const d = await onayUygulamaDogrula(id);
+  if (d === "tamam" || d === null) return;
+  if (d === "okunamadi") { showToast("Sunucu okunamadı — işlem yeniden denenmedi; bağlantı gelince yeniden sorulur."); return; }
+  const sonuc = onayUygulamaBaslat(id, k, "Tamamla");
+  if (sonuc && sonuc.durum === "yok") showToast("Kayıt bu cihazda zaten silinmiş; silme yazması gönderilmeyi bekliyor (bekleyen kayıtlar). Sunucu yeniden sorulacak.");
+  else if (sonuc && sonuc.durum === "engel") showToast("İşlem şu an uygulanamıyor (bağlantılı kayıt var) — kayıt korunuyor.");
+}
+
+// Kullanıcı kontrol edip kaydı kapatır (doğrulayıcısı olmayan türler ya da artık uygulanamayan işlem). İşlem yapılmaz; günlüğe yazılır.
+function onayUygulamaKapat(id) {
+  const k = onayBelirsizOku()[id];
+  if (!k) return;
+  const ok = typeof window.confirm !== "function" || window.confirm("Bu onaylı işlemin sonucunu kontrol ettiniz mi? Kayıt kapatılır, işlem YENİDEN ÇALIŞTIRILMAZ.");
+  if (!ok) return;
+  onayBelirsizSil(id);
+  setOnayUygulamaDurum((d) => { const x = { ...d }; delete x[id]; return x; });
+  gunlukYaz(`Onaylı işlem kaydı kullanıcı tarafından kapatıldı (sunucu doğrulaması olmadan): ${id} ${k.istek.uygulaTipi}`, "guvenlik", { onayId: id, deneme: k.deneme, maliYerelBitti: !!k.maliYerelBitti });
+  showToast("Kayıt kapatıldı — işlem sonucu sunucuda doğrulanmadı (günlüğe yazıldı).");
+}
+
+// Muhasebe modülü görevi bitirince: yalnız "bu cihazda çalıştı" işareti. Sunucu doğrulaması DEĞİL — kayıt kalır.
+function onayMaliYerelBitti(gorev) {
+  const id = gorev && gorev.onayId;
+  const k = id && onayBelirsizOku()[id];
+  if (k) onayBelirsizKoy(id, { ...k, maliYerelBitti: new Date().toISOString() });
 }
 
 // KARAR ÖNCE KAYDEDİLİR, İŞLEM SONRA UYGULANIR (1.744.970, M15). Önceden işlem (ürün / cari / sipariş silme…) karar yazılmadan
@@ -141,9 +250,15 @@ function onayaKarar(onayId, kararVer) {
   // 972: gönderimden ÖNCE kayıt (yanıt kaybında kararın izi kalsın).
   onayBelirsizKoy(onayId, { kararVer, kararTarihi, istek, zaman: kararTarihi });
   const basarili = () => {
+    // 973: bulut açıkken onay işlemi kaydı silmez — sunucu doğrulaması bekler (bkz. UYGULAMA AŞAMASI). Bulut kapalıyken sunucu yok: eski yol.
+    if (kararVer === "Onaylandı" && supabaseAcikMi()) {
+      onayUygulamaBaslat(onayId, { kararVer, kararTarihi, istek, zaman: kararTarihi }, "karar");
+      showToast(onayBaslatildiIletisi(istek, "Karar kaydedildi"));
+      return;
+    }
     onayBelirsizSil(onayId);
     if (kararVer === "Onaylandı") onayUygula(istek);
-    showToast(kararVer === "Onaylandı" ? "İşlem onaylandı ve uygulandı" : "İşlem reddedildi");
+    showToast(kararVer === "Onaylandı" ? "İşlem onaylandı ve bu cihazda uygulandı (bulut kapalı — sunucu yok)" : "İşlem reddedildi");
   };
   onaySave(onaylar.map((o) => (o.id === onayId ? { ...o, durum: kararVer, kararTarihi } : o))).then(async (r) => {
     if (r && r.ok !== false) { basarili(); return; }
@@ -180,7 +295,7 @@ function onayaKarar(onayId, kararVer) {
     const neden = r && r.cakisma ? "istek başka bir cihazda değişmiş (sürüm çakışması)" : String((r && r.hata) || "").replace(/^[^:]*?(M15\d\d:)/, "$1").slice(0, 160);
     if (belirsiz) {
       showToast(`Karar sonucu BİLİNMİYOR — sunucudan yanıt alınamadı (${neden.slice(0, 80)}). Karar sunucuya ulaşmış olabilir; işlem henüz UYGULANMADI. `
-        + "Bağlantı gelince sunucu sorulacak: karar oradaysa işlem bir kez uygulanır, değilse istek yeniden karara açılır.");
+        + "Bağlantı gelince sunucu sorulacak: karar oradaysa işlem başlatılır (sonucu sunucuda doğrulanır), değilse istek yeniden karara açılır.");
       return;
     }
     showToast(`Karar sunucuya KAYDEDİLMEDİ — ${neden}${sunucu ? ` · sunucuda bu istek: ${sunucu.durum}` : ""} — işlem UYGULANMADI; karar bu cihazda geri alındı, gönderilmeyecek.`);
@@ -199,17 +314,19 @@ const onayBelirsizCoz = useCallback(async () => {
   try {
     for (const id of idler) {
       const k = kayitlar[id];
+      if (k.asama === "uygulama") { await onayUygulamaDogrula(id); continue; }   // 973: karar zaten doğrulandı; yalnız işlem sonucu sorulur
       let satir;
       try { const s = await supabaseIstek(`onaylar?id=eq.${encodeURIComponent(id)}&select=durum,veri`); if (!Array.isArray(s)) continue; satir = s[0] || null; }
       catch (e) { continue; }   // hâlâ okunamıyor — kayıt kalır
       const bizim = satir && satir.durum === k.kararVer && satir.veri && satir.veri.kararTarihi === k.kararTarihi;
       if (bizim) {
-        // Kayıt silme + işlem AYNI eşzamanlı blokta: ikisinin arasında bekleme yok (çift uygulama / kayıp uygulama olmasın).
-        onayBelirsizSil(id);
-        if (k.kararVer === "Onaylandı") onayUygula(k.istek);
-        gunlukYaz(`Sonucu bilinmeyen onay kararı sunucuda bulundu: ${id} ${k.kararVer}${k.kararVer === "Onaylandı" ? " — işlem uygulandı" : ""}`, "guvenlik", { onayId: id, kararVer: k.kararVer });
+        // 973: onayda kayıt SİLİNMEZ — "uygulama" aşamasına geçer (işlemden önce yazılır); sunucu işlemin tamamlandığını gösterince silinir.
+        // Sayfa işlemin ortasında kapanırsa sonraki açılışta karar yeniden uygulanmaz, yalnız sonuç sorulur (ya da "Tamamla").
+        if (k.kararVer === "Onaylandı") onayUygulamaBaslat(id, k, "çözümleyici");
+        else onayBelirsizSil(id);
+        gunlukYaz(`Sonucu bilinmeyen onay kararı sunucuda bulundu: ${id} ${k.kararVer}${k.kararVer === "Onaylandı" ? " — işlem başlatıldı (doğrulama bekliyor)" : ""}`, "guvenlik", { onayId: id, kararVer: k.kararVer });
         showToast(k.kararVer === "Onaylandı"
-          ? "Sonucu bilinmeyen onay kararı sunucuda bulundu — işlem şimdi uygulandı (bir kez)."
+          ? onayBaslatildiIletisi(k.istek, "Sonucu bilinmeyen onay kararı sunucuda bulundu")
           : "Sonucu bilinmeyen ret kararı sunucuda bulundu — istek reddedildi olarak kayıtlı.");
       } else {
         onayBelirsizSil(id);
@@ -223,7 +340,7 @@ const onayBelirsizCoz = useCallback(async () => {
     setOnayBelirsizIdler(Object.keys(onayBelirsizOku()));
     if (bulutYenile) bulutYenile(["onaylar"]).catch(() => {});
   }
-}, [hazir, onayUygula, showToast, bulutYenile]);
+}, [hazir, onayUygula, onayUygulamaDogrula, onayUygulamaBaslat, showToast, bulutYenile]);
 useEffect(() => {
   const yenile = () => setOnayBelirsizIdler(Object.keys(onayBelirsizOku()));
   window.addEventListener("onay-belirsiz-degisti", yenile);
@@ -249,8 +366,13 @@ useEffect(() => {
 
 
 
+  // Panel için uygulama aşamasındaki kayıtlar (istek sunucuda "Onaylandı" — bekleyen listede görünmez).
+  const onayUygulamaKayitlari = onayBelirsizIdler
+    .map((id) => { const k = onayBelirsizOku()[id]; return k && k.asama === "uygulama" ? { id, istek: k.istek, deneme: k.deneme || 1, maliYerelBitti: k.maliYerelBitti || null, durum: onayUygulamaDurum[id] || (ONAY_DOGRULAYICI[k.istek.uygulaTipi] ? "dogrulaniyor" : "dogrulanamaz") } : null; })
+    .filter(Boolean);
   return {
     onaySave, onayIste, onayUygula, onayaKarar, onayliIslem, setOnayliIslem,
     muhasebeOnayliIslem, setMuhasebeOnayliIslem, onayBelirsizIdler, onayBelirsizCoz,
+    onayUygulamaKayitlari, onayUygulamaTamamla, onayUygulamaKapat, onayMaliYerelBitti,
   };
 }
