@@ -19,8 +19,16 @@
 //   U9b (967) reddedilen silmeden sonra kayıt listeye geri konur (077): sunucuya istek gitmez, inceleme ve "reddedildi" durumu kalır.
 //   U10 bekleyen (kaynağı silinmemiş) çöp kaydı yerelden çıkarılınca niyet de iptal edilir (`cop_sil` → iptal).
 //   U11 kaynak silmesi reddedilen çöp kaydı "silme-reddedildi" gösterir; bekleyen "bekliyor"; tamamlanmış silme durum göstermez.
+// 1.744.968 (M14 4. tur — kullanıcı: "M14 kaldırıldığında çöp niyeti başarısızsa istemci kaynak silmesini göndermesin"):
+//   U12 (U7 süreci, işlev yok biliniyor) ürün silmesi: DELETE urunler GİTMEZ; kalıcı ret, ürün sunucuda duruyor, ürün incelemede;
+//       liste iptali (koli): lst_yaz GİTMEZ; üretim silme: uretim_sil GİTMEZ.
+//   U13 (ayrı süreç, oturumda hiç çöp yazması yok) ilk iş silme: işlev bir kez yoklanır (boş cop_yaz), DELETE gitmez; yoklama ağda
+//       düşerse silme geçici hatayla bekler (gitmez). M14 varken (U1–U11) yoklama yok, istek sırası değişmedi.
+// 967 kodu U12/U13'te BAŞARISIZ olmalı (kaynak silme gidiyordu).
 // Eski kod (1.744.964 / 965) bu testte BAŞARISIZ olmalı (ters denetim).
-const M14_YOK = process.argv.includes("--m14yok");
+const M14_YOK = process.argv.includes("--m14yok") || process.argv.includes("--m14yok-ilk");
+const M14_YOK_ILK = process.argv.includes("--m14yok-ilk");
+let yoklamaAgHatasi = false;     // U13: cop_yaz yoklaması ağda düşer
 const bellek = {};
 const depo = {};
 global.window = { __supabaseYenidenDenemeMs: [0, 0, 0] };
@@ -56,6 +64,7 @@ global.fetch = async (url, sec = {}) => {
   if (yontem !== "GET") istekler.push(ist);
   if (yol.startsWith("rpc/korumali_yaz")) return yanit({ code: "PGRST202" }, 404);
   if (yol.startsWith("rpc/cop_yaz")) {
+    if (yoklamaAgHatasi) throw new TypeError("Failed to fetch");
     if (M14_YOK) return yanit({ code: "PGRST202", message: "Could not find the function public.cop_yaz" }, 404);
     const sonuc = (govde.p.kayitlar || []).map((k) => {
       const id = String(k.id); const ozet = JSON.stringify(k); const kaynak = k.veri && k.veri.id;
@@ -126,6 +135,22 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   let copListe = [];
   const copaAt = (k) => { copListe = [k, ...copListe]; return E.tabloYaz("cop:data", "cop", derin(copListe)); };
 
+  if (M14_YOK_ILK) {
+    console.log("U13 — oturumda çöp yazması yokken ilk iş silme (M14 yok): yoklama, silme gitmez (968)");
+    yoklamaAgHatasi = true;
+    let bas = istekler.length;
+    const r0 = await E.tabloYaz("stok:items", "urunler", derin(stok.filter((u) => u.id !== "u2")));
+    bekle("yoklama ağda düştü: DELETE GİTMEZ; başarı yok; ürün sunucuda; kalıcı ret DEĞİL (ürün incelemede değil)",
+      [yollar(bas).filter((x) => !x.startsWith("cop_yaz")), r0.ok, urun.has("u2"), Object.keys(E.incelemeOku().urunler || {}).includes("u2")],
+      [[], false, true, false]);
+    yoklamaAgHatasi = false;
+    E.tabloBaslangicTam("urunler", derin(stok));
+    bas = istekler.length;
+    const r1 = await E.tabloYaz("stok:items", "urunler", derin(stok.filter((u) => u.id !== "u2")));
+    bekle("yoklama: boş cop_yaz 404 → DELETE GİTMEZ; kalıcı ret; ürün sunucuda ve incelemede",
+      [yollar(bas), r1.ok, urun.has("u2"), Object.keys(E.incelemeOku().urunler || {}).includes("u2")], [["cop_yaz[]"], false, true, true]);
+    process.exit(hata);
+  }
   if (M14_YOK) {
     console.log("U7 — M14 kurulu değil: eski yola DÖNMEZ, durur (967)");
     const bas = istekler.length;
@@ -143,6 +168,18 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
     const bas3 = istekler.length;
     const r3 = await E.tabloYaz("cop:data", "cop", []);
     bekle("oturumun sonraki silmesi: hiç istek yok, kalıcı ret", [yollar(bas3), r3.ok], [[], false]);
+    console.log("U12 — M14 yok: kaynak silme de GİTMEZ (968)");
+    const bas4 = istekler.length;
+    const r4 = await E.tabloYaz("stok:items", "urunler", derin(stok.filter((u) => u.id !== "u7")));
+    bekle("ürün silmesi: DELETE urunler GİTMEZ; başarı yok; u7 sunucuda; u7 incelemede (Silme gönderilmedi)",
+      [yollar(bas4), r4.ok, urun.has("u7"), Object.keys(E.incelemeOku().urunler || {}).includes("u7"),
+        /Silme gönderilmedi/.test(String(((E.incelemeOku().urunler || {}).u7 || {}).sebep || ""))], [[], false, true, true, true]);
+    let h5 = null; const bas5 = istekler.length;
+    try { await E.listeV2Gonder("koliler", { kayitlar: [], iptal: ["k1"] }); } catch (e) { h5 = e; }
+    bekle("koli iptali: lst_yaz GİTMEZ; kalıcı ret CP-YOK-KAYNAK", [yollar(bas5), !!(h5 && h5.kaliciRet), h5 && h5.kod], [[], true, "CP-YOK-KAYNAK"]);
+    let h6 = null; const bas6 = istekler.length;
+    try { await E.uretimSilGonder({ id: "ur1", sebep: "ölçüm", stokIdler: [], cariIdler: [] }); } catch (e) { h6 = e; }
+    bekle("üretim silme: uretim_sil GİTMEZ; kalıcı ret CP-YOK-KAYNAK", [yollar(bas6), !!(h6 && h6.kaliciRet), h6 && h6.kod], [[], true, "CP-YOK-KAYNAK"]);
     process.exit(hata);
   }
 
@@ -254,6 +291,10 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   try { alt = execFileSync(process.execPath, [__filename, "--m14yok"], { cwd: __dirname }).toString(); } catch (e) { alt = String(e.stdout || ""); hata = 1; }
   process.stdout.write(alt);
   if (/✗/.test(alt)) hata = 1;
+  let alt2 = "";
+  try { alt2 = execFileSync(process.execPath, [__filename, "--m14yok-ilk"], { cwd: __dirname }).toString(); } catch (e) { alt2 = String(e.stdout || ""); hata = 1; }
+  process.stdout.write(alt2);
+  if (/✗/.test(alt2)) hata = 1;
   console.log(hata ? "\nSONUÇ: HATA VAR" : "\nSONUÇ: hepsi geçti");
   process.exit(hata);
 })().catch((e) => { console.log("ÇÖKTÜ:", e && e.stack); process.exit(2); });

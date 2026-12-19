@@ -693,6 +693,7 @@ async function listeV2Gonder(tablo, yuk, enFazlaBayt = STOK_V2_PARCA_BAYT, enFaz
   // 1.744.965 (M14): iptal (liste kaydı silme) varsa çöp niyeti önce gitsin — sunucu çöp kaydını iptalle aynı işlemde yayınlar (040).
   const iptalVar = (yuk.iptal || []).length > 0;
   if (iptalVar && typeof copNiyetleriBekle === "function") await copNiyetleriBekle();
+  if (iptalVar && typeof copKaynakSilmeKapisi === "function") await copKaynakSilmeKapisi(tablo, yuk.iptal);   // 1.744.968 (040)
   for (const p of parcalar) {
     sonuc = await supabaseIstek("rpc/lst_yaz", { method: "POST", body: JSON.stringify({ p: { tablo, kayitlar: p.satirlar, iptal: p.iptal } }) });
     // 7b-3: sunucu yazılan tekliflerin yeni imzalarını döner (M7b3 `lst_yaz`); bir sonraki dönüşüm kendi yazmamızı "bayat" saymasın.

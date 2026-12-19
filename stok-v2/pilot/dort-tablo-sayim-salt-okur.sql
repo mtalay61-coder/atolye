@@ -1,5 +1,5 @@
 -- =====================================================================================================================
---  PİLOT — AÇIK DELETE / TRUNCATE HAKKI OLAN DÖRT TABLO: KULLANIM SAYIMI (SALT OKUR; 19 Aralık 2026, M14 3. tur)
+--  PİLOT — AÇIK DELETE / TRUNCATE HAKKI OLAN DÖRT TABLO: KULLANIM SAYIMI (SALT OKUR; 19 Aralık 2026, M14 3. tur; 4. turda bağımlılık satırları)
 -- =====================================================================================================================
 --  Kullanıcı (19 Aralık): "Diğer dört tablodaki açık DELETE/TRUNCATE haklarını ayrı kaydet. Kullanılan tablolar mı, eski ve boş tablolar mı
 --  belirle; kapsamlı yeni geliştirme başlatmadan kullanıma geçiş kararına sun."
@@ -40,5 +40,16 @@ select s from (select 'dort|' || t.ad || '|' || case when c.oid is null then 'YO
          || '|tetik=' || coalesce((select string_agg(g.tgname, '+' order by g.tgname collate "C") from pg_trigger g where g.tgrelid = c.oid and not g.tgisinternal), '-')
        end s
 from t left join pg_class c on c.relnamespace = 'public'::regnamespace and c.relname = t.ad) x
+order by s collate "C";
+-- 4. tur (kullanıcı: "Eski iki tabloyu silme; bağımlılık kontrolünden sonra gereksiz istemci haklarını kaldırmayı öner."): eski_gorevler /
+-- eski_modeller'e bağımlı nesne var mı — görünüm / kural, dış anahtar, işlev gövdesinde ad geçişi, yayın (Realtime). Her biri sayı.
+select s from (select 'bagimlilik|' || t.ad || '|' || case when c.oid is null then 'YOK' else
+         'gorunum=' || (select count(distinct r.ev_class) from pg_depend d join pg_rewrite r on r.oid = d.objid
+                          where d.classid = 'pg_rewrite'::regclass and d.refobjid = c.oid and r.ev_class <> c.oid)
+         || '|dis_anahtar=' || (select count(*) from pg_constraint k where k.confrelid = c.oid)
+         || '|islev_metni=' || (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace and p.prosrc ~ ('\m' || t.ad || '\M'))
+         || '|yayin=' || (select count(*) from pg_publication_rel pr where pr.prrelid = c.oid)
+       end s
+from (values ('eski_gorevler'), ('eski_modeller')) t(ad) left join pg_class c on c.relnamespace = 'public'::regnamespace and c.relname = t.ad) x
 order by s collate "C";
 rollback;

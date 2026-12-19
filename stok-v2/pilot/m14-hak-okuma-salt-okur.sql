@@ -1,5 +1,5 @@
 -- =====================================================================================================================
---  PİLOT — M14 (ÇÖP YAZMA/SİLME) ÖNCESİ / SONRASI HAK OKUMASI (SALT OKUR; 19 Aralık 2026; 3. tur güncellemesi)
+--  PİLOT — M14 (ÇÖP YAZMA/SİLME) ÖNCESİ / SONRASI HAK OKUMASI (SALT OKUR; 19 Aralık 2026; 3. tur güncellemesi, 4. turda §10 önkoşul parmak izleri eklendi)
 -- =====================================================================================================================
 --  Hiçbir şey yazmaz, kurmaz, değiştirmez: yalnız katalog okur (pg_class, pg_attribute, pg_proc, pg_trigger, has_*_privilege).
 --  Veri okuması TEK yerde var: cop_niyet tablosu VARSA bekleyen niyet SAYISI (geri alma koruması için; içerik okunmaz).
@@ -130,9 +130,21 @@ niyet as (
            else 'bekleyen=' || (xpath('/row/n/text()', query_to_xml(
              'select count(*) n from public.cop_niyet where yayin is null', false, true, '')))[1]::text end s  -- geri almanın saydığıyla aynı koşul
 )
+,
+-- 10) M14 4. tur önkoşulları (4. tur): satır tablolarının silme_koruma tetiği (tanımı) ve kopyalanan yetki kurallarının gövde parmak izi
+--     (CR'siz md5 — M14 kurulumu bunlar farklıysa 55000 ile durur; burada yalnız okunur).
+onk4 as (
+  select 'onk4|silme_koruma|' || c.relname || '|' || pg_get_triggerdef(t.oid) s
+  from pg_trigger t join pg_class c on c.oid = t.tgrelid
+  where not t.tgisinternal and t.tgname = 'silme_koruma' and c.relnamespace = 'public'::regnamespace
+  union all
+  select 'onk4|govde|' || p.proname || '|' || md5(replace(p.prosrc, chr(13), ''))
+  from pg_proc p where p.pronamespace = 'public'::regnamespace
+    and p.proname in ('b3a2_tanimlar', 'tanimlar_kullanici_koruma', 'yazma_yetkisi_koruma', 'b3a2_serbest', 'b3a2_y', 'b3a2_yazar')
+)
 select s from (select s from on_ union all select s from tablo union all select s from sutun union all select s from islev
   union all select s from tetik union all select s from onk union all select s from kaynak union all select s from temizle
-  union all select s from niyet) t
+  union all select s from niyet union all select s from onk4) t
 order by s collate "C";
 
 rollback;

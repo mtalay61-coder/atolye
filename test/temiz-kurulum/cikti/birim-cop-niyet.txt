@@ -33,5 +33,12 @@ U7 — M14 kurulu değil: eski yola DÖNMEZ, durur (967)
   ✓ oturumun sonraki çöp yazması: hiç istek yok (işlev yok bilgisi), yine kalıcı ret
   ✓ silme: cop_sil 404 → DELETE cop GİTMEZ; kalıcı ret; c8 incelemede (sunucuda duruyor)
   ✓ oturumun sonraki silmesi: hiç istek yok, kalıcı ret
+U12 — M14 yok: kaynak silme de GİTMEZ (968)
+  ✓ ürün silmesi: DELETE urunler GİTMEZ; başarı yok; u7 sunucuda; u7 incelemede (Silme gönderilmedi)
+  ✓ koli iptali: lst_yaz GİTMEZ; kalıcı ret CP-YOK-KAYNAK
+  ✓ üretim silme: uretim_sil GİTMEZ; kalıcı ret CP-YOK-KAYNAK
+U13 — oturumda çöp yazması yokken ilk iş silme (M14 yok): yoklama, silme gitmez (968)
+  ✓ yoklama ağda düştü: DELETE GİTMEZ; başarı yok; ürün sunucuda; kalıcı ret DEĞİL (ürün incelemede değil)
+  ✓ yoklama: boş cop_yaz 404 → DELETE GİTMEZ; kalıcı ret; ürün sunucuda ve incelemede
 
 SONUÇ: hepsi geçti

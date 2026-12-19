@@ -1,4 +1,4 @@
--- M14 GERİ ALMA (3. revizyon, 19 Aralık 2026) — çöp yazma / silme işlevleri, yayın / geri yükleme tetikleri, iptal silme kapısı, niyet ve
+-- M14 GERİ ALMA (4. revizyon, 19 Aralık 2026) — çöp yazma / silme işlevleri, yayın / geri yükleme tetikleri, iptal silme kapısı, niyet ve
 -- geri yükleme izi tabloları kaldırılır. İdempotent. Yayınlanmış çöp kayıtları (cop satırları) KALIR.
 --
 -- BEKLEYEN NİYET KORUMASI (kullanıcı: "Bekleyen `cop_niyet` varken geri alma sessizce bunları silmesin; dursun veya açık bir koruma yolu
@@ -17,6 +17,16 @@
 --     · istemci ≤ 1.744.966: eski yola döner ama POST / PATCH / DELETE cop 42501 alır (kalıcı ret, inceleme) — veri değişmez.
 --   Eski hakları geri vermek AYRI karardır (bu dosyada yok): grant insert, update, delete on public.cop to authenticated.
 --   İPTAL SİLME KAPISI da kalkar: stk_yaz / car_yaz / kas_yaz iptali yeniden KAYDETME ile geçer (M14 öncesi kural).
+-- 4. TUR — GERİ ALMA KORUMALARI DA KALDIRIR (kullanıcı: "Sunucudaki geri almanın korumaları kaldırdığı durum için güvenli bakım/geri dönüş
+--   sırasını açıkça belirt."). Bu dosya çalışınca şunlar M14 ÖNCESİ hâline döner: liste kaydı iptali (koli / teklif / model / görev) yeniden
+--   modül denetimsiz (herhangi bir modülde yazma); stok / cari / kasa hareketi, çek iptali ve hesap pasifleştirme yeniden kaydetme ile; görev
+--   "veren / Yönetici" kuralı yalnız istemcide. Satır tablolarının silme_koruma tetikleri M14'ün DEĞİL — kalır. GÜVENLİ SIRA (249 §14):
+--     1. Kullanıcılar dışarıda: bakım penceresi duyurulur; istemci 1.744.968 açık kalır (≤ 967'ye dönülmez — 968 M14 yokken kaynak
+--        silmesini de göndermez; 967 çöp kaydını durdurur ama kaynak silmesini gönderir).
+--     2. Bekleyen niyet sayısı okunur (select count(*) … yayin is null); 0 değilse arşiv kararı (yukarıdaki açık koruma yolu).
+--     3. Bu dosya çalıştırılır; ardından pilot hak okuması (m14-hak-okuma-salt-okur.sql) → m14-hak-beklenen-geri-al.txt ile diff.
+--     4. M14'süz süre boyunca SİLME DURUR (968): kaynak silmesi ve çöp kaydı kalıcı ret / inceleme. Bu bilinçli: koruma yokken silme olmaz.
+--     5. Yeniden kurulumda önce M14, sonra istemci silme yeniden açılır (968 işlevi bulunca kendiliğinden sürer).
 
 do $$
 declare b int := 0; kip text := coalesce(current_setting('m14.bekleyen_niyet', true), '');
@@ -62,6 +72,9 @@ drop function if exists public.m14__ben(text);
 drop function if exists public.m14__tanimda(jsonb, text);
 drop function if exists public.m14__kaynak(jsonb);
 drop function if exists public.m14__tur(text);
+drop function if exists public.m14__yetkili(jsonb, text);
+drop function if exists public.m14__gorev_veren(text);
+drop function if exists public.m14__tanim_yetki(text, jsonb, text);
 drop table if exists public.cop_niyet;
 drop table if exists public.m14_cop_geri;
 drop index if exists public.cop_m14_kaynak;

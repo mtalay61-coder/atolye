@@ -12,6 +12,10 @@
 // 3. tur (19 Aralık): "Kaydetme yetkisiyle iptal ile silme yetkisi isteyen çöp kaydı arasındaki tutarsızlığı gider; yetkiyi sessizce genişletme.
 // Geri yükleme sonrası çöp kaydını kaldırırken … doğru kaydın başarıyla geri yüklendiğini doğrula. M14 kaldırılınca istemcinin eski güvensiz
 // DELETE yoluna dönmesi yerine güvenli biçimde durmasını sağla" → G (iptal silme kapısı + kasa / banka türleri), V (geri yükleme izi), R3.
+// 4. tur (19 Aralık): "Ürün, cari, sipariş, üretim ve liste kayıtlarında kaynağı silme yetkisi sunucuda doğrulansın … Görev silmede … görevi
+// veren kişi veya Yönetici … Tanımlarda … silinen tanım türünün mevcut yetki kuralını kullan. Yeni daraltılan stok hareketi iptalini geçerli
+// örnekle ölç; yetkili olumlu kontrolü de olsun." → D (satır / liste / görev / tanım kaynak + çöp), S (stok hareketi iptali, üç yapılandırma),
+// R2b (geri alma liste kapısını da kaldırır — bakım sırası kanıtı).
 "use strict";
 const { execFileSync, spawn } = require("child_process");
 const fs = require("fs");
@@ -28,7 +32,7 @@ const ROL = "k1c_authenticator";
 const BIN = process.env.PGRST_BIN || path.join(process.env.PGRST_DIZIN || "", "postgrest");
 const PORT = Number(process.env.K1C_PORT || 3921);
 const SIR = crypto.randomBytes(32).toString("hex");
-const SURUM = "1.744.967";
+const SURUM = "1.744.968";
 const PG = ["-U", "postgres", "-h", "localhost", "-X", "-q", "-At", "-v", "ON_ERROR_STOP=1"];
 const psql = (db, args) => execFileSync("psql", [...PG, "-d", db, ...args], { stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
 const satirlar = []; const yaz = (s) => { satirlar.push(s); console.log(s); };
@@ -56,6 +60,10 @@ const KUL = {
   carikay: ["k1c-carikay@atolye.local", { cari: { goruntuleme: true, kaydetme: true, duzenleme: true }, fiyat: { cariGor: true, alisGor: true, satisGor: true } }, "K1C Cari Kaydeden"],
   stokkay: ["k1c-stokkay@atolye.local", { stok: { goruntuleme: true, kaydetme: true, duzenleme: true } }, "K1C Stok Kaydeden"],
   fissil: ["k1c-fissil@atolye.local", { fisler: tam, fiyat: { cariGor: true, alisGor: true, satisGor: true } }, "K1C Fis Silen"],
+  // 4. tur: sipariş kaydeden / silen; bütün modüllerde silme ama Yönetici DEĞİL (görev kuralı: modül yetkisi yetmez).
+  sipkay: ["k1c-sipkay@atolye.local", { siparis: { goruntuleme: true, kaydetme: true, duzenleme: true }, fiyat: { cariGor: true, alisGor: true, satisGor: true } }, "K1C Siparis Kaydeden"],
+  sipsil: ["k1c-sipsil@atolye.local", { siparis: tam, fiyat: { cariGor: true, alisGor: true, satisGor: true } }, "K1C Siparis Silen"],
+  tumsil: ["k1c-tumsil@atolye.local", { tanimlar: tam, stok: tam, uretim: tam, siparis: tam, cari: tam, fisler: tam, muhasebe: tam, fiyat: { cariGor: true, alisGor: true, satisGor: true } }, "K1C Tum Moduller Silen"],
 };
 let c, sunucu, fisler = [];
 async function istek(kim, yol, govde, yontem = "POST", ekBaslik = {}) {
@@ -133,6 +141,19 @@ async function kur() {
     await yon("select fis_kes($1::jsonb)", [JSON.stringify(y)]);
     fisler.push({ hareket: `hrk-c14-${i}`, fis: (await c.query("select fis_id from car_hareket where id = $1", [`hrk-c14-${i}`])).rows[0].fis_id });
   }
+  // 4. tur fikstürü: her satır tablosundan bir kayıt, üç liste kaydı, iki görev (veren: stoksil / carisil), renk + gider kartı.
+  await yon("select korumali_yaz('urunler', $1::jsonb)", [JSON.stringify([{ alanlar: { id: "u-c14-d1", ad: "C14 D Urun", kategori: "Hammadde", birim: "Adet" } }])]);
+  await yon("select korumali_yaz('cariler', $1::jsonb)", [JSON.stringify([{ alanlar: { id: "c-c14-d1", unvan: "C14 D Cari", tip: "Müşteri", kod: 1416 } }])]);
+  await c.query("insert into siparisler (id) values ('s-c14-d1')");
+  await c.query("insert into uretim (id, urun_id, adet) values ('ur-c14-d1', 'u-c14-1', 1)");
+  await yon("select lst_yaz($1::jsonb)", [JSON.stringify({ tablo: "koliler", kayitlar: [{ id: "kk-c14-d1", veri: { id: "kk-c14-d1", kod: "K-C14-D1", durum: "Hazır" } }] })]);
+  await yon("select lst_yaz($1::jsonb)", [JSON.stringify({ tablo: "teklifler", kayitlar: [{ id: "tk-c14-d1", veri: { id: "tk-c14-d1", teklifNo: "TK-C14-D1", durum: "Hazırlanıyor", kalemler: [] } }] })]);
+  await yon("select lst_yaz($1::jsonb)", [JSON.stringify({ tablo: "modeller", kayitlar: [{ id: "md-c14-d1", veri: { id: "md-c14-d1", kod: "MD-C14", ad: "C14 Model" } }] })]);
+  await yon("select lst_yaz($1::jsonb)", [JSON.stringify({ tablo: "gorevler", kayitlar: [
+    { id: "g-c14-1", veri: { id: "g-c14-1", baslik: "C14 Gorev 1", aciklama: "", atananId: "u-k1c-carisil", atayanId: "u-k1c-stoksil", durum: "Açık" } },
+    { id: "g-c14-2", veri: { id: "g-c14-2", baslik: "C14 Gorev 2", aciklama: "", atananId: "u-k1c-stoksil", atayanId: "u-k1c-carisil", durum: "Açık" } }] })]);
+  await yon("update tanimlar set veri = jsonb_set(jsonb_set((public.tanimlar_oku() -> 0 -> 'veri'), '{renkler}', coalesce((public.tanimlar_oku() -> 0 -> 'veri') -> 'renkler', '[]'::jsonb) || $1::jsonb), '{giderKartlari}', coalesce((public.tanimlar_oku() -> 0 -> 'veri') -> 'giderKartlari', '[]'::jsonb) || $2::jsonb) where id = 'tekil'",
+    [JSON.stringify([{ id: "r-c14d", ad: "C14 Renk D" }, { id: "r-c14e", ad: "C14 Renk E" }]), JSON.stringify([{ id: "gk-c14-1", ad: "C14 Gider" }])]);
   if (M14_VAR) psql(DB, ["-f", M("M14-cop-yazma")]);
   const ayar = path.join(process.env.TMPDIR || "/tmp", `k1c-${process.pid}.conf`);
   fs.writeFileSync(ayar, [`db-uri = "postgres://${ROL}@127.0.0.1:5432/${DB}"`, `db-schemas = "public"`, `db-anon-role = "anon"`,
@@ -511,6 +532,128 @@ async function envanter() {
     { const r = await tek(`select string_agg(r || ':' || p, ',' order by r, p) s from unnest(array['anon','authenticated']) r,
                             unnest(array['INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p where has_table_privilege(r, 'public.cop', p)`);
       olc("K15 cop yazma / silme / TRUNCATE hakları (anon, authenticated)", "hiçbiri yok", !r[0].s, r[0].s || "yok"); }
+
+    // D. 4. TUR — KAYNAK SİLME KAPSAMI. Her satırda KAYNAK (gerçek silme isteği) ve ÇÖP KAYDI (cop_yaz) birlikte ölçülür; yetkisiz → ikisi de ret,
+    // yetkili → ikisi de geçer (aynı işlemde yayın). Satır tablolarının kapısı M14'ün DEĞİL (silme_koruma); M14 önkoşulu onu denetler.
+    yaz("── D. Kaynak silme kapsamı (4. tur): satır / liste / görev / tanım");
+    const satirVar = async (t, id) => Number((await tek(`select count(*) n from ${t} where id::text = $1`, [id]))[0].n) === 1;
+    const lstIptal = async (t, id) => (await tek("select iptal from lst_kayit where tablo = $1 and id = $2", [t, id]))[0].iptal;
+    const satirlarD = [["urunler", "u-c14-d1", "urun", "stokkay", "stoksil", { ad: "C14 D Urun" }], ["cariler", "c-c14-d1", "cari", "carikay", "carisil", { unvan: "C14 D Cari" }],
+      ["siparisler", "s-c14-d1", "siparis", "sipkay", "sipsil", {}], ["uretim", "ur-c14-d1", "uretim", "uretimkay", "uretimsil", { urunId: "u-c14-1" }]];
+    let dn = 0;
+    for (const [t, id, tur, kay, sil, ek] of satirlarD) {
+      const k = copNesne(`cop-c14-d-${id}`, tur, `C14 D ${tur}`, { id, ...ek });
+      const r1 = await copYaz(kay, [k]); const r2 = await istek(kay, `${t}?id=eq.${id}`, null, "DELETE");
+      olc(`D${++dn} ${t}: kaydetmeli kullanıcı (${kay}) kaynak + çöp`, "çöp CP001 · DELETE 42501 (silme_koruma, modül silme); kayıt duruyor, cop yok",
+        durumu(r1, k.id).kod === "CP001" && /42501/.test(String(r2.kod)) && (await satirVar(t, id)) && (await copSay(k.id)) === 0,
+        `cop_yaz ${durumu(r1, k.id).durum} ${durumu(r1, k.id).kod || ""} · DELETE HTTP ${r2.durum} ${r2.kod || ""} ${kisa(r2.ileti).slice(0, 50)} · kayıt ${(await satirVar(t, id)) ? "duruyor" : "SİLİNDİ"}`);
+      const r3 = await copYaz(sil, [k]); const r4 = await istek(sil, `${t}?id=eq.${id}`, null, "DELETE"); const sc = await copSatiri(k.id);
+      olc(`D${++dn} ${t}: silme yetkili (${sil}) kaynak + çöp`, "bekliyor → DELETE 2xx; kayıt yok; aynı işlemde cop 1",
+        durumu(r3, k.id).durum === "bekliyor" && r4.durum < 300 && !(await satirVar(t, id)) && !!sc,
+        `cop_yaz ${durumu(r3, k.id).durum} ${durumu(r3, k.id).kod || ""} · DELETE HTTP ${r4.durum} ${r4.kod || ""} ${kisa(r4.ileti).slice(0, 50)} · cop ${sc ? 1 : 0}`);
+    }
+    const lstSil = (kim, tablo, id) => istek(kim, "rpc/lst_yaz", { p: { tablo, kayitlar: [], iptal: [id] } });
+    const listelerD = [["koliler", "kk-c14-d1", "koli", "stokkay", "stoksil", { kod: "K-C14-D1" }], ["teklifler", "tk-c14-d1", "teklif", "sipkay", "sipsil", { teklifNo: "TK-C14-D1" }],
+      ["modeller", "md-c14-d1", "model", "uretimkay", "uretimsil", { kod: "MD-C14", ad: "C14 Model" }]];
+    for (const [t, id, tur, kay, sil, ek] of listelerD) {
+      const k = copNesne(`cop-c14-d-${id}`, tur, `C14 D ${tur}`, { id, ...ek });
+      const r1 = await copYaz(kay, [k]); const r2 = await lstSil(kay, t, id);
+      olc(`D${++dn} liste ${t}: kaydetmeli (${kay}) iptal + çöp`, "çöp CP001 · lst_yaz iptal 42501 (4. tur kapısı); kayıt iptal DEĞİL",
+        durumu(r1, k.id).kod === "CP001" && /42501/.test(String(r2.kod)) && !(await lstIptal(t, id)) && (await copSay(k.id)) === 0,
+        `cop_yaz ${durumu(r1, k.id).durum} ${durumu(r1, k.id).kod || ""} · lst_yaz HTTP ${r2.durum} ${r2.kod || ""} ${kisa(r2.ileti).slice(0, 60)} · iptal ${await lstIptal(t, id)}`);
+      const r3 = await copYaz(sil, [k]); const r4 = await lstSil(sil, t, id); const sc = await copSatiri(k.id);
+      olc(`D${++dn} liste ${t}: silme yetkili (${sil}) iptal + çöp`, "bekliyor → lst_yaz 200, iptal; aynı işlemde cop 1",
+        durumu(r3, k.id).durum === "bekliyor" && r4.durum === 200 && (await lstIptal(t, id)) && !!sc,
+        `cop_yaz ${durumu(r3, k.id).durum} ${durumu(r3, k.id).kod || ""} · lst_yaz HTTP ${r4.durum} ${r4.kod || ""} ${kisa(r4.ileti).slice(0, 50)} · iptal ${await lstIptal(t, id)} · cop ${sc ? 1 : 0}`);
+    }
+    // Görev: veren = stoksil (g-c14-1), carisil (g-c14-2). Görevin ATANANI (carisil) ve bütün modüllerde silme yetkili Yönetici-olmayan (tumsil)
+    // silemez; içerik taklidi (atayanId'yi kendine yazmak) işe yaramaz — veren sunucudaki satırdan okunur.
+    const kGrv = (id, ek = {}) => copNesne(`cop-c14-d-${id}`, "gorev", `C14 ${id}`, { id, baslik: id === "g-c14-1" ? "C14 Gorev 1" : "C14 Gorev 2", ...ek });
+    { const k = kGrv("g-c14-1", { atayanId: "u-k1c-carisil" }); const r1 = await copYaz("carisil", [k]); const r2 = await lstSil("carisil", "gorevler", "g-c14-1");
+      olc(`D${++dn} görev: ATANAN kişi (carisil), içerikte veren kendisi yazılı (taklit)`, "çöp CP001 · lst_yaz 42501; görev duruyor",
+        durumu(r1, k.id).kod === "CP001" && /42501/.test(String(r2.kod)) && !(await lstIptal("gorevler", "g-c14-1")),
+        `cop_yaz ${durumu(r1, k.id).kod || durumu(r1, k.id).durum} · lst_yaz HTTP ${r2.durum} ${r2.kod || ""} ${kisa(r2.ileti).slice(0, 60)}`); }
+    { const k = kGrv("g-c14-1"); const r1 = await copYaz("tumsil", [k]); const r2 = await lstSil("tumsil", "gorevler", "g-c14-1");
+      olc(`D${++dn} görev: yedi modülde SİLME yetkili ama veren değil, Yönetici değil (tumsil)`, "çöp CP001 · lst_yaz 42501 (3. turda ikisi de geçerdi)",
+        durumu(r1, k.id).kod === "CP001" && /42501/.test(String(r2.kod)) && !(await lstIptal("gorevler", "g-c14-1")),
+        `cop_yaz ${durumu(r1, k.id).kod || durumu(r1, k.id).durum} · lst_yaz HTTP ${r2.durum} ${r2.kod || ""}`); }
+    { const k = kGrv("g-c14-1"); const r1 = await copYaz("stoksil", [k]); const r2 = await lstSil("stoksil", "gorevler", "g-c14-1"); const sc = await copSatiri(k.id);
+      olc(`D${++dn} görev: VEREN kişi (stoksil)`, "bekliyor → lst_yaz 200, iptal; aynı işlemde cop 1",
+        durumu(r1, k.id).durum === "bekliyor" && r2.durum === 200 && (await lstIptal("gorevler", "g-c14-1")) && !!sc,
+        `cop_yaz ${durumu(r1, k.id).durum} · lst_yaz HTTP ${r2.durum} ${r2.kod || ""} · cop ${sc ? 1 : 0}`); }
+    { const k = kGrv("g-c14-2"); const r1 = await copYaz("yon", [k]); const r2 = await lstSil("yon", "gorevler", "g-c14-2"); const sc = await copSatiri(k.id);
+      olc(`D${++dn} görev: Yönetici (veren başkası)`, "bekliyor → lst_yaz 200; cop 1",
+        durumu(r1, k.id).durum === "bekliyor" && r2.durum === 200 && (await lstIptal("gorevler", "g-c14-2")) && !!sc, `cop_yaz ${durumu(r1, k.id).durum} · lst_yaz HTTP ${r2.durum} · cop ${sc ? 1 : 0}`); }
+    // Tanım: alan kuralı (b3a2_tanimlar ÇIKARMA dalı). Kaynak = sürüm koşullu PATCH (030 tanimSurumlu yolu).
+    const tanimCikar = async (kim, alan, cikar) => {
+      const g = await istek(kim, "rpc/tanimlar_oku", {}); const satir = Array.isArray(g.j) && g.j.find((x) => x.id === "tekil");
+      if (!satir || !satir.veri) return { durum: g.durum, kod: g.kod || "OKUMA", ileti: g.ileti };
+      const veri = { ...satir.veri, [alan]: (satir.veri[alan] || []).filter((x) => !cikar.includes(x.id)) };
+      return istek(kim, `tanimlar?id=eq.tekil&surum=eq.${satir.surum}&select=id,surum`, { veri }, "PATCH", { Prefer: "return=representation" });
+    };
+    const ogeVar = async (alan, id) => (await tek("select public.m14__tanimda(veri, $1) v from tanimlar where id = 'tekil'", [`${alan}/${id}`]))[0].v;
+    const kT = (alan, id, ad) => copNesne(`cop-c14-d-${alan}-${id}`, "tanim", ad, { alan, kayit: { id, ad } });
+    { const k = kT("renkler", "r-c14d", "C14 Renk D"); const r1 = await copYaz("stoksil", [k]); const r2 = await tanimCikar("stoksil", "renkler", ["r-c14d"]);
+      olc(`D${++dn} tanım renk: yalnız STOK silme (tanımlar silme yok)`, "çöp CP001 (3. turda bekliyor — geniş kural) · PATCH ret (b3a2: tanımlar: silme); renk duruyor",
+        durumu(r1, k.id).kod === "CP001" && r2.durum >= 400 && (await ogeVar("renkler", "r-c14d")),
+        `cop_yaz ${durumu(r1, k.id).kod || durumu(r1, k.id).durum} · PATCH HTTP ${r2.durum} ${r2.kod || ""} ${kisa(r2.ileti).slice(0, 70)}`); }
+    { const k = kT("renkler", "r-c14d", "C14 Renk D"); const r1 = await copYaz("tanimsil", [k]); const r2 = await tanimCikar("tanimsil", "renkler", ["r-c14d"]); const sc = await copSatiri(k.id);
+      olc(`D${++dn} tanım renk: tanımlar SİLME`, "bekliyor → PATCH 200; renk çıktı; aynı işlemde cop 1",
+        durumu(r1, k.id).durum === "bekliyor" && r2.durum === 200 && !(await ogeVar("renkler", "r-c14d")) && !!sc, `cop_yaz ${durumu(r1, k.id).durum} · PATCH HTTP ${r2.durum} · cop ${sc ? 1 : 0}`); }
+    { const k = kT("giderKartlari", "gk-c14-1", "C14 Gider"); const r1 = await copYaz("muhsil", [k]); const r2 = await tanimCikar("muhsil", "giderKartlari", ["gk-c14-1"]);
+      olc(`D${++dn} tanım gider kartı: muhasebe SİLME (tanımlar silme yok)`, "çöp CP001 · PATCH ret (b3a2: çıkarma tanımlar: silme ister); kart duruyor",
+        durumu(r1, k.id).kod === "CP001" && r2.durum >= 400 && (await ogeVar("giderKartlari", "gk-c14-1")),
+        `cop_yaz ${durumu(r1, k.id).kod || durumu(r1, k.id).durum} · PATCH HTTP ${r2.durum} ${r2.kod || ""} ${kisa(r2.ileti).slice(0, 70)}`); }
+    { const k = copNesne("cop-c14-d-kul", "tanim", "Kullanıcı: K1C Depo", { alan: "kullanicilar", kayit: { id: "u-k1c-stoksil2", ad: "K1C Stok Silen 2" } });
+      const r1 = await copYaz("tanimsil", [k]); const r2 = await copYaz("tumsil", [k]);
+      olc(`D${++dn} tanım kullanıcı: tanımlar silme (tanimsil) ve tüm modüller silme (tumsil)`, "ikisi de CP001 (kullanıcı listesi yalnız Yönetici)",
+        durumu(r1, k.id).kod === "CP001" && durumu(r2, k.id).kod === "CP001", `${durumu(r1, k.id).kod || durumu(r1, k.id).durum} / ${durumu(r2, k.id).kod || durumu(r2, k.id).durum}`); }
+
+    // S. STOK HAREKETİ İPTALİ (4. tur — kullanıcı: "Yeni daraltılan stok hareketi iptalini geçerli örnekle ölç; yetkili olumlu kontrolü de olsun").
+    // Fikstür: fişli stok hareketi bakım bağlantısıyla (session_replication_role = replica — pilotta D1'de stk_hareket'e hiçbir yoldan
+    // yazılamıyor, istemci yolu yok). Üç yapılandırma, her biri bakım bağlantısıyla ayarlanır ve sonda geri konur:
+    //   P (pilot: D1 + fiş defteri etkin) · E1 (D0 + fiş defteri etkin) · E2 (D0 + fiş kuralı kapalı — en eski yapı; M14 kapısı tek başına karar verir).
+    yaz("── S. Stok hareketi iptali (m14_silme_kapisi stk_hareket) — üç yapılandırma");
+    const stkFikstur = async (fis, h) => { await c.query("begin"); await c.query("set local session_replication_role = replica");
+      await c.query("insert into stk_fis (id, tur, kaynak) values ($1, 'Manuel', 'Manuel') on conflict do nothing", [fis]);
+      await c.query("insert into stk_hareket (id, fis_id, varyant_id, urun_id, miktar, kaynak) values ($1, $2, 'v-c14', 'u-c14-1', 3, 'Manuel') on conflict do nothing", [h, fis]);
+      await c.query("commit"); };
+    const hIptal = async (h) => (await tek("select iptal, iptal_eden from stk_hareket where id = $1", [h]))[0];
+    const ayar0 = (await tek("select (select acik_donem from stk2_ayar where id = 'tekil') d, (select fis_aktif from stk_ayar where id = 'tekil') f, (select min_istemci_surum from stk_ayar where id = 'tekil') m"))[0];
+    // Fikstür ayarı tetiksiz (replica): dönem geçiş önkoşulları (stk2_a4_gecis_onkosul) ölçümün konusu değil.
+    const ayarla = async (d, f, m) => { await c.query("begin"); await c.query("set local session_replication_role = replica");
+      await c.query("update stk2_ayar set acik_donem = $1 where id = 'tekil'", [d]); await c.query("update stk_ayar set fis_aktif = $1, min_istemci_surum = $2 where id = 'tekil'", [f, m]); await c.query("commit"); };
+    await stkFikstur("sf-c14-1", "sh-c14-1"); await stkFikstur("sf-c14-2", "sh-c14-2"); await stkFikstur("sf-c14-3", "sh-c14-3");
+    yaz(`   (yapılandırma: başlangıç dönem ${ayar0.d} · fiş defteri ${ayar0.f} · min sürüm ${ayar0.m ? "dolu" : "boş"})`);
+    { const r1 = await istek("stokkay", "rpc/stk_yaz", { p: { iptal: ["sh-c14-1"] } }); const r2 = await istek("stoksil", "rpc/stk_yaz", { p: { iptal: ["sh-c14-1"] } });
+      const r3 = await istek("fissil", "rpc/fis_iptal", { p: { no: "sf-c14-1", sebep: "C14" } }); const h = await hIptal("sh-c14-1");
+      olc("S1 P (pilot D1 + fiş defteri): stk_yaz iptali kaydetmeli / silmeli, fis_iptal fiş silmeli", "üçü de M14 kapısından ÖNCE ret (D1'de stk_hareket kapalı / fişsiz yazma kapalı); hareket iptal değil — M14 kapısına bu yapılandırmada istemci yolu ULAŞMAZ",
+        r1.durum >= 400 && r2.durum >= 400 && r3.durum >= 400 && !h.iptal && ![r1, r2, r3].some((x) => /Stok hareketi silinemedi/.test(String(x.ileti))),
+        `stk_yaz(kay) ${r1.durum} ${r1.kod || ""} ${kisa(r1.ileti).slice(0, 45)} · stk_yaz(sil) ${r2.durum} ${r2.kod || ""} · fis_iptal ${r3.durum} ${r3.kod || ""} ${kisa(r3.ileti).slice(0, 45)} · iptal ${h.iptal}`); }
+    await ayarla("D0", ayar0.f, ayar0.m);
+    { const r1 = await istek("stokkay", "rpc/stk_yaz", { p: { iptal: ["sh-c14-1"] } }); const r2 = await istek("stokkay", "rpc/fis_iptal", { p: { no: "sf-c14-1", sebep: "C14" } });
+      const h0 = await hIptal("sh-c14-1");
+      olc("S2 E1 (D0 + fiş defteri): kaydetmeli (stokkay) stk_yaz iptali ve fis_iptal", "stk_yaz fiş kuralıyla ret (KR009 / 42501) · fis_iptal 42501 (silme ister); hareket iptal değil",
+        r1.durum >= 400 && /42501/.test(String(r2.kod)) && !h0.iptal, `stk_yaz ${r1.durum} ${r1.kod || ""} ${kisa(r1.ileti).slice(0, 50)} · fis_iptal ${r2.durum} ${r2.kod || ""} · iptal ${h0.iptal}`);
+      const k = copNesne("cop-c14-sh-1", "stokHareketi", "C14 stok hareketi", { id: "sh-c14-1", miktar: 3 });
+      const r3 = await copYaz("stoksil", [k]); const r4 = await istek("stoksil", "rpc/fis_iptal", { p: { no: "sf-c14-1", sebep: "C14" } }); const h = await hIptal("sh-c14-1"); const sc = await copSatiri(k.id);
+      olc("S3 E1 OLUMLU: stok SİLME (stoksil) fiş iptali + çöp kaydı", "bekliyor → fis_iptal 200; hareket iptal (kapı fişi iptal satırı geçirir); aynı işlemde cop 1",
+        durumu(r3, k.id).durum === "bekliyor" && r4.durum === 200 && h.iptal && !!sc,
+        `cop_yaz ${durumu(r3, k.id).durum} ${durumu(r3, k.id).kod || ""} · fis_iptal ${r4.durum} ${r4.kod || ""} ${kisa(r4.ileti).slice(0, 50)} · iptal ${h.iptal} · cop ${sc ? 1 : 0}`); }
+    await ayarla("D0", false, null);
+    { const k = copNesne("cop-c14-sh-2", "stokHareketi", "C14 stok hareketi 2", { id: "sh-c14-2", miktar: 3 });
+      const r1 = await copYaz("stokkay", [k]); const r2 = await istek("stokkay", "rpc/stk_yaz", { p: { iptal: ["sh-c14-2"] } }); const h0 = await hIptal("sh-c14-2");
+      olc("S4 E2 (D0 + fiş kuralı kapalı): KAYDETMELİ (stokkay) stk_yaz iptali + çöp", "çöp CP001 · stk_yaz 42501 — M14 kapısı (\"Stok hareketi silinemedi … silme yetkisi ister\"); hareket iptal değil",
+        durumu(r1, k.id).kod === "CP001" && /42501/.test(String(r2.kod)) && /Stok hareketi silinemedi/.test(String(r2.ileti)) && !h0.iptal,
+        `cop_yaz ${durumu(r1, k.id).kod || durumu(r1, k.id).durum} · stk_yaz ${r2.durum} ${r2.kod || ""} ${kisa(r2.ileti).slice(0, 70)} · iptal ${h0.iptal}`);
+      const r3 = await copYaz("stoksil", [k]); const r4 = await istek("stoksil", "rpc/stk_yaz", { p: { iptal: ["sh-c14-2"] } }); const h = await hIptal("sh-c14-2"); const sc = await copSatiri(k.id);
+      olc("S5 E2 OLUMLU: stok SİLME (stoksil) stk_yaz iptali + çöp", "bekliyor → stk_yaz 200, iptal 1; aynı işlemde cop 1, silen oturumdan",
+        durumu(r3, k.id).durum === "bekliyor" && r4.durum === 200 && h.iptal && sc && sc.silen === "K1C Stok Silen",
+        `cop_yaz ${durumu(r3, k.id).durum} · stk_yaz ${r4.durum} ${r4.kod || ""} ${JSON.stringify(r4.j || "").slice(0, 60)} · iptal ${h.iptal} · cop ${sc ? 1 : 0}`);
+      const r5 = await istek("fissil", "rpc/stk_yaz", { p: { iptal: ["sh-c14-3"] } }); const h3 = await hIptal("sh-c14-3");
+      olc("S6 E2 OLUMLU: yalnız FİŞ modülünde silme (fissil) stk_yaz iptali", "200, iptal (fiş iptaliyle aynı altı modül)", r5.durum === 200 && h3.iptal, `stk_yaz ${r5.durum} ${r5.kod || ""} · iptal ${h3.iptal}`); }
+    await ayarla(ayar0.d, ayar0.f, ayar0.m);
+
     // R. GERİ ALMA: bekleyen niyet varken DURUR; açık arşiv yoluyla sürer; 965/966'nın M14'süz göreceği HTTP yanıtları; yeniden kurma.
     yaz("── R. Geri alma güvenliği");
     const bekleyen = Number((await tek("select count(*) n from cop_niyet where yayin is null"))[0].n);
@@ -528,6 +671,9 @@ async function envanter() {
         arsiv === bekleyen && !/authenticated|anon/.test(arsivHak) && !/authenticated=|anon=/.test(copAcl) && env1.islev.length === 0 && env1.tetik.length === 0 && !env1.tablo.some((x) => x.startsWith("cop_niyet"))
         && (await tek("select to_regclass('public.m14_cop_geri') r"))[0].r === null && (await copSay(kI.id)) === 1,
         `arşiv ${arsiv}/${bekleyen} · arşiv hakkı ${arsivHak} · ${copAcl} · işlev ${env1.islev.length} · tetik ${env1.tetik.length}`); }
+    { const r = await lstSil("stokkay", "koliler", "kk-c14-2"); const i = await lstIptal("koliler", "kk-c14-2");
+      olc("R2b geri alma sonrası liste kapısı da YOK (bakım sırası kanıtı)", "stok KAYDETMELİ kullanıcı koli iptali 200 (M14 öncesi davranış — bu yüzden geri almadan önce istemci 968 ve silme durur)",
+        r.durum === 200 && i, `lst_yaz ${r.durum} ${r.kod || ""} · iptal ${i}`); }
     { const r1 = await copYaz("stoksil", [copNesne("cop-c14-r", "urun", "R", { id: "u-c14-2" })]);
       const r2 = await istek("stoksil", "cop", [{ id: "cop-c14-r", tur: "urun", baslik: "R", veri: {}, silen: null }], "POST", { Prefer: "resolution=merge-duplicates,return=minimal" });
       const r3 = await istek("yon", `cop?id=eq.${kI.id}`, null, "DELETE");

@@ -1,4 +1,4 @@
-// K-1 EKRAN ÖLÇÜMÜ — ÇÖP KUTUSU fazı (19 Aralık 2026; M14 3. tur, istemci 1.744.967). Gerçek-pg-köprü + Chromium. YALNIZ YEREL.
+// K-1 EKRAN ÖLÇÜMÜ — ÇÖP KUTUSU fazı (19 Aralık 2026; M14 3. tur, istemci 1.744.967; 4. tur 1.744.968). Gerçek-pg-köprü + Chromium. YALNIZ YEREL.
 // Kullanıcı (19 Aralık, M14 3. tur): "Yeni çöp silme ve durum etiketlerini son istemciyle kısa tarayıcı testinde doğrula." ve "M14
 // kaldırılınca istemcinin eski güvensiz DELETE yoluna dönmesi yerine güvenli biçimde durmasını sağla veya zorunlu istemci geri dönüş
 // sırasını belgeleyip sına." Ölçülenler (Yönetici, Tanımlar › Çöp Kutusu ve Paketleme):
@@ -11,7 +11,8 @@
 //   CE5 M14 geri alma dosyası, bekleyen niyet varken çalıştırılır → DURUR (hiçbir şey değişmez). Ölçüm niyeti bakım bağlantısıyla
 //       temizlenip geri alma yeniden çalıştırılır (yalnız bu ölçüm için).
 //   CE6 M14 GERİ ALINMIŞ sunucu + 967 (yeni sayfa oturumu): Kalıcı sil → `rpc/cop_sil` 404; `DELETE cop` GİTMEZ; satır durur; ret iletisi.
-//       Koli silme → `rpc/cop_yaz` 404; `POST cop` GİTMEZ; kaynak silmesi (koli) 966 ile aynı yolundan — kapsam dışı, sonucu kaydedilir.
+//       Koli silme → `rpc/cop_yaz` 404; `POST cop` GİTMEZ. 968 (M14 4. tur — kullanıcı: "M14 kaldırıldığında çöp niyeti başarısızsa istemci
+//       kaynak silmesini göndermesin"): koli iptali (`lst_yaz`) de GİTMEZ, koli sunucuda durur (967'de gidiyordu — kaynak çöp kaydısız silindi).
 // Tarayıcı dışına istek çıkmaz (köprü /rest|auth/v1'i yerel veritabanına yanıtlar).
 "use strict";
 const path = require("path");
@@ -155,8 +156,8 @@ async function copEkran(X) {
       `niyet ${niy} · 1. ${r1} · işlev ${hala} · 2. ${r2} · işlev ${sonra} · cop ACL ${/authenticated=|anon=/.test(acl) ? "İSTEMCİ HAKKI VAR" : "istemci hakkı yok"}`,
       niy > 0 && /^DURDU/.test(r1) && hala === 2 && r2 === "tamam" && sonra === 0 && !/authenticated=|anon=/.test(acl)); }
 
-  // CE6: M14'süz sunucu + 967 (yeni sayfa oturumu: işlev bilgisi sıfırdan).
-  e = await ac("967-M14yok"); s = e.sayfa;
+  // CE6: M14'süz sunucu + 968 (yeni sayfa oturumu: işlev bilgisi sıfırdan).
+  e = await ac("968-M14yok"); s = e.sayfa;
   await copAc(s);
   { const i0 = istekler.length; const tik = await kaliciSil(s, "CE ESKI 6"); await bekle(s, 4000);
     const t = await toast(s); const k = await kart(s, "CE ESKI 6"); const n = await copDb("cop-ce-6");
@@ -166,10 +167,10 @@ async function copEkran(X) {
     await goruntu(s, "ce6a"); }
   { const i0 = istekler.length; const tik = await koliSil(s, "K-CE-006"); await bekle(s, 5000);
     const t = await toast(s); const koli = await koliDb("kk-ce-6"); const n = await copKaynak("kk-ce-6");
-    olc("CE6b M14 yok: koli silme", "rpc/cop_yaz 404; POST cop GİTMEZ; sunucuda çöp kaydı yok; koli silmesinin sonucu kaydedilir (kapsam dışı)",
-      `tık ${tik} · istekler [${copIstekleri(i0).join(", ")}] · doğrudan cop ${eskiYol(i0)} · sunucu çöp ${n} · koli ${koli} · şerit «${kisa(t, 140)}»`,
-      tik && copIstekleri(i0).some((x) => /rpc\/cop_yaz 404/.test(x)) && eskiYol(i0) === 0 && n === 0);
-    not(`CE6b kaynak koli: ${koli} — M14 yokken kaynak silmesi çöp kaydı olmadan gerçekleşebilir (966 ile aynı; bu turda değişmedi)`);
+    const lst = copIstekleri(i0).filter((x) => /rpc\/lst_yaz/.test(x)).length;
+    olc("CE6b M14 yok: koli silme (968)", "rpc/cop_yaz 404; POST cop GİTMEZ; lst_yaz (koli iptali) GİTMEZ; sunucuda çöp kaydı yok; koli sunucuda DURUR",
+      `tık ${tik} · istekler [${copIstekleri(i0).join(", ")}] · doğrudan cop ${eskiYol(i0)} · lst_yaz ${lst} · sunucu çöp ${n} · koli ${koli} · şerit «${kisa(t, 140)}»`,
+      tik && copIstekleri(i0).some((x) => /rpc\/cop_yaz 404/.test(x)) && eskiYol(i0) === 0 && lst === 0 && n === 0 && koli === "var");
     await goruntu(s, "ce6b"); }
   await e.tarayici.close().catch(() => {}); if (e.k && e.k.kapat) await e.k.kapat().catch(() => {});
   await c.query("drop trigger if exists k1e_ce_ret on lst_kayit");

@@ -1218,7 +1218,11 @@ function tekilYaz(anahtar, tablo, veri, secenek = {}) {
   // niyetini BEKLEMİYORDU (sıra kaçınca tanım çöpü reddedilirdi). Kaynak silen öbür yazmalar gibi açık çöp işaretlerini bekler (040), yazma
   // bitince `bekliyor` çöp kayıtları yeniden sorulur.
   const tanimNiyetBekle = (f) => (tablo === "tanimlar" && typeof copNiyetleriBekle === "function"
-    ? () => copNiyetleriBekle().then(f).then((v) => { if (typeof copNiyetTazele === "function") copNiyetTazele(); return v; })
+    ? () => copNiyetleriBekle()
+      // 1.744.968 (040 `copKaynakSilmeKapisi`): öğe çıkaran tanım yazması M14 yokken gitmez (kalıcı ret, tanım incelemede).
+      .then(() => (typeof copKaynakSilmeKapisi === "function" && typeof tanimdanDusenler === "function"
+        && tanimdanDusenler(tekilTabanOku("tanimlar"), veri).length ? copKaynakSilmeKapisi("tanimlar", ["tekil"]) : null))
+      .then(f).then((v) => { if (typeof copNiyetTazele === "function") copNiyetTazele(); return v; })
     : f);
   const isi = () => (birlestir
     ? tanimNiyetBekle(tanimSurumlu)()

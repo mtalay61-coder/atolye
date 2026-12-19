@@ -20,6 +20,16 @@ kaynak|tanimlar|anon=--,authenticated=D-|rls=a
 kaynak|uretim|anon=--,authenticated=D-|rls=a
 kaynak|urunler|anon=--,authenticated=D-|rls=a
 niyet|tablo-yok
+onk4|govde|b3a2_serbest|0e8cf1e7a84a897225d713b8a83cc942
+onk4|govde|b3a2_tanimlar|e2a32d9d9aa691628aab95eb84e110d6
+onk4|govde|b3a2_yazar|d6192aa38e1cae75ffc057ec15df3324
+onk4|govde|b3a2_y|36da19ced2fdadc863c7c650c60ecad7
+onk4|govde|tanimlar_kullanici_koruma|9a1eee0fa5e4e283f01660363341cd6d
+onk4|govde|yazma_yetkisi_koruma|edfddb3f595cc05d31005c70c118f8f2
+onk4|silme_koruma|cariler|CREATE TRIGGER silme_koruma BEFORE DELETE ON public.cariler FOR EACH ROW EXECUTE FUNCTION yazma_yetkisi_koruma('cari', 'silme')
+onk4|silme_koruma|siparisler|CREATE TRIGGER silme_koruma BEFORE DELETE ON public.siparisler FOR EACH ROW EXECUTE FUNCTION yazma_yetkisi_koruma('siparis', 'silme')
+onk4|silme_koruma|uretim|CREATE TRIGGER silme_koruma BEFORE DELETE ON public.uretim FOR EACH ROW EXECUTE FUNCTION yazma_yetkisi_koruma('uretim', 'silme')
+onk4|silme_koruma|urunler|CREATE TRIGGER silme_koruma BEFORE DELETE ON public.urunler FOR EACH ROW EXECUTE FUNCTION yazma_yetkisi_koruma('stok', 'silme')
 onkosul|car_hareket.fis_id|var
 onkosul|car_hareket.iptal_eden|var
 onkosul|car_hareket.iptal_zamani|var

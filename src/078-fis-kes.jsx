@@ -1031,6 +1031,7 @@ function uretimSunucuFisSatirlari(stokKayitlari, cariKayitlari) {
 async function uretimSilGonder(p) {
   // 1.744.965 (M14): çöp niyeti silmeden önce gitsin; silme sonrası bekleyen çöp kaydı yeniden sorulur (040).
   if (typeof copNiyetleriBekle === "function") await copNiyetleriBekle();
+  if (typeof copKaynakSilmeKapisi === "function") await copKaynakSilmeKapisi("uretim", [p.id]);   // 1.744.968: M14 yoksa silme gitmez (040)
   const r = await supabaseIstek("rpc/uretim_sil", { method: "POST", body: JSON.stringify({ p: { ...p, istemci: fisIstemciBilgisi() } }) });
   if (!r || (r.silindi !== true && r.zatenYok !== true)) throw new Error("Sunucu üretim silme sonucunu döndürmedi");
   if (typeof copNiyetTazele === "function") copNiyetTazele();

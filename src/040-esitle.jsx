@@ -473,6 +473,45 @@ async function copNiyetleriBekle() {
   if (!_copNiyetIsaretleri.size) return;
   await Promise.race([Promise.allSettled([..._copNiyetIsaretleri]), new Promise((r) => setTimeout(r, COP_NIYET_BEKLE_MS))]);
 }
+// M14 YOKSA KAYNAK SİLME DE DURUR (1.744.968 — kullanıcı, M14 4. tur: "M14 kaldırıldığında çöp niyeti başarısızsa istemci kaynak silmesini
+// göndermesin"). 967 M14 yokken yalnız ÇÖP yazmasını durduruyordu; kaynak kayıt silmesi (ürün / cari / sipariş / üretim DELETE, liste
+// iptali, tanım öğesi çıkarma) yine gidiyordu: çöp kaydı reddedilmiş, kaynak silinmiş — geri yüklenecek kopya YOK (yalnız silmeye karşı
+// iz kalmadan veri kaybı). Ayrıca M14 geri alınınca sunucudaki 4. tur korumaları (liste iptal kapısı, görev veren kuralı) da gider
+// (249 §14) — o aralıkta istemci silmeyi kendisi durdurmalı. Kural: çöp kaydı tutulan kaynak tablolardan (aşağıdaki küme — `copaAt`
+// türleri, 249 §13 tür tablosu) silme / iptal / tanım çıkarma ağa çıkmadan önce sunucuda `cop_yaz` işlevinin VARLIĞI bilinmeli:
+//   var (true)        → bugünkü yol (sunucu M14 kapısı + silme_koruma yetkiyi ayrıca doğrular);
+//   yok (false)       → KALICI RET "CP-YOK-KAYNAK": o satırlar incelemeye (K-249-6 yolu), fark belleği geri alınır, kayıt yerinde kalır;
+//   bilinmiyor (null) → bir kez yoklanır (`copIslevDurumu`: boş `cop_yaz` çağrısı — hiçbir şey yazmaz); ağ hatasında GEÇİCİ hata (bekleyen
+//                       deftere, sonra yeniden denenir) — "bilinmiyor" silmeye izin sayılmaz.
+// Seçim: M14 yokken bu tablolardaki BÜTÜN kaynak silmeleri durur (çöp niyeti başarısız olsun olmasın) — niyet sonucu ile silme satırını
+// eşleştirmek yerine tek kural; M14'süz aralık bakım penceresidir (249 §14 sırası). Fiş / hareket / çek iptali bu kapsamda değil (fiş yolu,
+// kendi korumaları; D1 + fiş defterinde stk_hareket istemci yolundan değişmez — 249 §14 ölçümü).
+const COP_KAYNAK_SILME_TABLOLARI = new Set(["urunler", "cariler", "siparisler", "uretim", "koliler", "teklifler", "modeller", "gorevler", "tanimlar"]);
+async function copIslevDurumu() {
+  if (_copIslevVar !== null) return _copIslevVar;
+  try {
+    await supabaseIstek("rpc/cop_yaz", { method: "POST", body: JSON.stringify({ p: { kayitlar: [] } }) });
+    _copIslevVar = true;
+  } catch (e) {
+    if (korumaliYazIslevYokMu(e)) _copIslevVar = false;
+    // İşlev var ama çağrıyı reddetti (yetki 403 / 42501, CP kodu): varlık kanıtı. 401 (oturum) vb. kanıt değildir → bilinmiyor.
+    else if (e && (e.kaliciRet || /Supabase 403|42501|CP0\d\d/.test(String(e.message || "")))) _copIslevVar = true;
+    else return null;   // ağ / sunucu belirsiz
+  }
+  return _copIslevVar;
+}
+async function copKaynakSilmeKapisi(tablo, idler) {
+  if (!COP_KAYNAK_SILME_TABLOLARI.has(tablo) || !idler || !idler.length) return;
+  const var_ = await copIslevDurumu();
+  if (var_ === true) return;
+  if (var_ === false) {
+    const e = new Error(`Silme gönderilmedi: sunucuda çöp işlevi yok (M14 kurulu değil) — silinen kayıt çöpe yazılamayacağı için kaynak kayıt `
+      + `silinmedi (${tablo}, ${idler.length} kayıt); yöneticiye bildirin`);
+    e.kaliciRet = true; e.kod = "CP-YOK-KAYNAK"; e.farkSatirlari = { [tablo]: idler.map(String) };
+    throw e;
+  }
+  throw new Error("Silme bekletildi: sunucuda çöp işlevinin durumu doğrulanamadı (bağlantı) — yeniden denenecek");
+}
 // Kaynak silme yazması bitti: `bekliyor` çöp kayıtları hemen yeniden sorulur (sunucu silme işleminde yayınladıysa `zaten` döner). Tablo
 // yazması (tabloYaz) KULLANILMAZ: elde güncel çöp listesi yok, eski listeyle fark başka cihazın çöp kaydını silinmiş sayardı. Yalnız bekleyen
 // kimlikler, saklanan içerikleriyle; gidenin fark belleği ve defter girdisi kapanır. Kalıcı ret / hata burada incelemeye alınmaz — sonraki
@@ -834,6 +873,7 @@ async function _silinenAnaKayitlariYaz(y) {
   }
   // 3) SİLİNEN ANA KAYITLAR — alt kayıtlar cascade ile birlikte gider.
   if (fark.silinen.length > 0) {
+    await copKaynakSilmeKapisi(tablo, fark.silinen);   // 1.744.968: M14 yoksa kaynak silme gitmez (yukarıda)
     await supabaseSil(tablo, fark.silinen);
     // Silinen kaydın sürümü unutulur (v1.568.0): aynı kimlik yeniden yazılırsa (Çöp'ten geri yükleme) PATCH değil
     // POST gitsin — yoksa sahte çakışma.

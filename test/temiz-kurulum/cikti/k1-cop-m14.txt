@@ -13,12 +13,15 @@
    cop_yaz postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres
    m14__ben postgres=X/postgres,service_role=X/postgres
    m14__eslesir postgres=X/postgres,service_role=X/postgres
+   m14__gorev_veren postgres=X/postgres,service_role=X/postgres
    m14__kanit postgres=X/postgres,service_role=X/postgres
    m14__kaynak postgres=X/postgres,service_role=X/postgres
+   m14__tanim_yetki postgres=X/postgres,service_role=X/postgres
    m14__tanimda postgres=X/postgres,service_role=X/postgres
    m14__tetik_yayinla postgres=X/postgres,service_role=X/postgres
    m14__tur postgres=X/postgres,service_role=X/postgres
    m14__yayinla postgres=X/postgres,service_role=X/postgres
+   m14__yetkili postgres=X/postgres,service_role=X/postgres
    m14_cop_geri_izle postgres=X/postgres,service_role=X/postgres
    m14_cop_tanim_yayinla postgres=X/postgres,service_role=X/postgres
    m14_cop_yayinla postgres=X/postgres,service_role=X/postgres
@@ -35,6 +38,7 @@
    kas_hesap.m14_silme_kapisi
    lst_kayit.m14_cop_geri_izle
    lst_kayit.m14_cop_yayinla
+   lst_kayit.m14_silme_kapisi
    siparisler.m14_cop_geri_izle
    siparisler.m14_cop_yayinla
    stk_hareket.m14_cop_yayinla
@@ -50,8 +54,8 @@
   UYGUN  E2 düz POST cop (genel tablo yazması) — beklenen: 42501 (INSERT hakkı kaldırıldı) · görülen: HTTP 403 42501
 ── A. Yetkili kullanıcı (stok silme), niyet silmeden ÖNCE
   UYGUN  A1 cop_yaz (kaynak duruyor) — beklenen: bekliyor; çöp kaydı YOK · görülen: HTTP 200 · bekliyor · cop 0
-  UYGUN  A2 DELETE urunler (aynı işlemde yayın; kimlik oturumdan) — beklenen: silindi; cop 1 satır, silen + kullaniciAd + kullaniciId oturumdan, SAHTE değerler yok · görülen: HTTP 204 · cop 1 · silen K1C Stok Silen · kullaniciAd K1C Stok Silen · kullaniciId u-k1c-stoksil · zaman 2026-12-19T12:25:08.002Z
-  UYGUN  A3 aynı istek tekrarı (yanıt kaybı sonrası) — beklenen: zaten; tek satır, içerik değişmedi · görülen: zaten · cop 1 · md5 aynı · kayit {"kullaniciAd":"K1C Stok Silen","kullaniciId":"u-k1c-stoksil","silinmeTarihi":"2026-12-19T12:25:08.002Z"}
+  UYGUN  A2 DELETE urunler (aynı işlemde yayın; kimlik oturumdan) — beklenen: silindi; cop 1 satır, silen + kullaniciAd + kullaniciId oturumdan, SAHTE değerler yok · görülen: HTTP 204 · cop 1 · silen K1C Stok Silen · kullaniciAd K1C Stok Silen · kullaniciId u-k1c-stoksil · zaman 2026-12-19T13:00:31.148Z
+  UYGUN  A3 aynı istek tekrarı (yanıt kaybı sonrası) — beklenen: zaten; tek satır, içerik değişmedi · görülen: zaten · cop 1 · md5 aynı · kayit {"kullaniciAd":"K1C Stok Silen","kullaniciId":"u-k1c-stoksil","silinmeTarihi":"2026-12-19T13:00:31.148Z"}
 ── B. Yetkili kullanıcı (cari silme), silme ÖNCE
   UYGUN  B1 DELETE cariler sonra cop_yaz — beklenen: yayinlandi; cop 1, silen oturumdan · görülen: HTTP 204/200 · yayinlandi · silen K1C Cari Silen
   UYGUN  B2 tekrar — beklenen: zaten; tek satır · görülen: zaten · cop 1
@@ -91,7 +95,7 @@
 ── J. Tanım silme (rpc/tanimlar_oku + sürüm koşullu PATCH tanimlar — 030 tanimSurumlu / tanimlarIslevleOku yolu)
   UYGUN  J1 niyet → PATCH (öğe çıkar) — beklenen: bekliyor → PATCH 200; aynı işlemde cop 1, silen oturumdan · görülen: bekliyor · HTTP 200 · öğe çıktı · cop 1 · silen K1C Tanim Silen
   UYGUN  J2 PATCH önce, niyet sonra (yokluk) — beklenen: ret CP003 — tanım silmesi sonradan kanıtlanamaz; cop yok, niyet yok · görülen: HTTP 200 · ret CP003 · CP003: tanım öğesi bu çöp kaydıyla aynı işlemde silinmedi — tanım silmesi sonrad
-  UYGUN  J3 PATCH içinde çöp yazma hatası — beklenen: CP005; tanım değişikliği geri alınır (öğe duruyor, sürüm aynı); cop yok · görülen: HTTP 400 CP005 · öğe duruyor · sürüm 12→12
+  UYGUN  J3 PATCH içinde çöp yazma hatası — beklenen: CP005; tanım değişikliği geri alınır (öğe duruyor, sürüm aynı); cop yok · görülen: HTTP 400 CP005 · öğe duruyor · sürüm 13→13
   UYGUN  J4 hata giderilince PATCH — beklenen: 200; cop 1 · görülen: HTTP 200 · cop 1
   UYGUN  J5 yetkisiz (depo) tanım çöpü — beklenen: ret CP001 · görülen: ret CP001
 ── L. Hareket ve çek yolları
@@ -137,6 +141,37 @@
   UYGUN  K13 kendi bekleyen niyeti (yerel çöpten çıkarma) — beklenen: iptal; niyet silindi · görülen: iptal
   UYGUN  K14 oturumsuz (anon) cop_sil — beklenen: 401 / 42501 · görülen: HTTP 401 42501
   UYGUN  K15 cop yazma / silme / TRUNCATE hakları (anon, authenticated) — beklenen: hiçbiri yok · görülen: yok
+── D. Kaynak silme kapsamı (4. tur): satır / liste / görev / tanım
+  UYGUN  D1 urunler: kaydetmeli kullanıcı (stokkay) kaynak + çöp — beklenen: çöp CP001 · DELETE 42501 (silme_koruma, modül silme); kayıt duruyor, cop yok · görülen: cop_yaz ret CP001 · DELETE HTTP 403 42501 Bu işlem için yetkiniz yok (urunler: silme) · kayıt duruyor
+  UYGUN  D2 urunler: silme yetkili (stoksil) kaynak + çöp — beklenen: bekliyor → DELETE 2xx; kayıt yok; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · DELETE HTTP 204 · cop 1
+  UYGUN  D3 cariler: kaydetmeli kullanıcı (carikay) kaynak + çöp — beklenen: çöp CP001 · DELETE 42501 (silme_koruma, modül silme); kayıt duruyor, cop yok · görülen: cop_yaz ret CP001 · DELETE HTTP 403 42501 Bu işlem için yetkiniz yok (cariler: silme) · kayıt duruyor
+  UYGUN  D4 cariler: silme yetkili (carisil) kaynak + çöp — beklenen: bekliyor → DELETE 2xx; kayıt yok; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · DELETE HTTP 204 · cop 1
+  UYGUN  D5 siparisler: kaydetmeli kullanıcı (sipkay) kaynak + çöp — beklenen: çöp CP001 · DELETE 42501 (silme_koruma, modül silme); kayıt duruyor, cop yok · görülen: cop_yaz ret CP001 · DELETE HTTP 403 42501 Bu işlem için yetkiniz yok (siparisler: silme) · kayıt duruyor
+  UYGUN  D6 siparisler: silme yetkili (sipsil) kaynak + çöp — beklenen: bekliyor → DELETE 2xx; kayıt yok; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · DELETE HTTP 204 · cop 1
+  UYGUN  D7 uretim: kaydetmeli kullanıcı (uretimkay) kaynak + çöp — beklenen: çöp CP001 · DELETE 42501 (silme_koruma, modül silme); kayıt duruyor, cop yok · görülen: cop_yaz ret CP001 · DELETE HTTP 403 42501 Bu işlem için yetkiniz yok (uretim: silme) · kayıt duruyor
+  UYGUN  D8 uretim: silme yetkili (uretimsil) kaynak + çöp — beklenen: bekliyor → DELETE 2xx; kayıt yok; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · DELETE HTTP 204 · cop 1
+  UYGUN  D9 liste koliler: kaydetmeli (stokkay) iptal + çöp — beklenen: çöp CP001 · lst_yaz iptal 42501 (4. tur kapısı); kayıt iptal DEĞİL · görülen: cop_yaz ret CP001 · lst_yaz HTTP 403 42501 Koli silinemedi: bu işlem silme yetkisi ister (stok, siparis · iptal false
+  UYGUN  D10 liste koliler: silme yetkili (stoksil) iptal + çöp — beklenen: bekliyor → lst_yaz 200, iptal; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · lst_yaz HTTP 200 {"yaz": 0, "iptal": 1, "tablo": "koliler"} · iptal true · cop 1
+  UYGUN  D11 liste teklifler: kaydetmeli (sipkay) iptal + çöp — beklenen: çöp CP001 · lst_yaz iptal 42501 (4. tur kapısı); kayıt iptal DEĞİL · görülen: cop_yaz ret CP001 · lst_yaz HTTP 403 42501 Teklif silinemedi: bu işlem silme yetkisi ister (siparis, ca · iptal false
+  UYGUN  D12 liste teklifler: silme yetkili (sipsil) iptal + çöp — beklenen: bekliyor → lst_yaz 200, iptal; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · lst_yaz HTTP 200 {"yaz": 0, "iptal": 1, "tablo": "teklifler", "imza · iptal true · cop 1
+  UYGUN  D13 liste modeller: kaydetmeli (uretimkay) iptal + çöp — beklenen: çöp CP001 · lst_yaz iptal 42501 (4. tur kapısı); kayıt iptal DEĞİL · görülen: cop_yaz ret CP001 · lst_yaz HTTP 403 42501 Model silinemedi: bu işlem silme yetkisi ister (uretim, stok · iptal false
+  UYGUN  D14 liste modeller: silme yetkili (uretimsil) iptal + çöp — beklenen: bekliyor → lst_yaz 200, iptal; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · lst_yaz HTTP 200 {"yaz": 0, "iptal": 1, "tablo": "modeller"} · iptal true · cop 1
+  UYGUN  D15 görev: ATANAN kişi (carisil), içerikte veren kendisi yazılı (taklit) — beklenen: çöp CP001 · lst_yaz 42501; görev duruyor · görülen: cop_yaz CP001 · lst_yaz HTTP 403 42501 Görev silinemedi: görevi yalnız veren kişi ya da Yönetici si
+  UYGUN  D16 görev: yedi modülde SİLME yetkili ama veren değil, Yönetici değil (tumsil) — beklenen: çöp CP001 · lst_yaz 42501 (3. turda ikisi de geçerdi) · görülen: cop_yaz CP001 · lst_yaz HTTP 403 42501
+  UYGUN  D17 görev: VEREN kişi (stoksil) — beklenen: bekliyor → lst_yaz 200, iptal; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · lst_yaz HTTP 200 · cop 1
+  UYGUN  D18 görev: Yönetici (veren başkası) — beklenen: bekliyor → lst_yaz 200; cop 1 · görülen: cop_yaz bekliyor · lst_yaz HTTP 200 · cop 1
+  UYGUN  D19 tanım renk: yalnız STOK silme (tanımlar silme yok) — beklenen: çöp CP001 (3. turda bekliyor — geniş kural) · PATCH ret (b3a2: tanımlar: silme); renk duruyor · görülen: cop_yaz CP001 · PATCH HTTP 400 KR040 Bu değişiklik için yetkiniz yok: renkler listesinden öğe silme (1) (ge
+  UYGUN  D20 tanım renk: tanımlar SİLME — beklenen: bekliyor → PATCH 200; renk çıktı; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · PATCH HTTP 200 · cop 1
+  UYGUN  D21 tanım gider kartı: muhasebe SİLME (tanımlar silme yok) — beklenen: çöp CP001 · PATCH ret (b3a2: çıkarma tanımlar: silme ister); kart duruyor · görülen: cop_yaz CP001 · PATCH HTTP 400 KR040 Bu değişiklik için yetkiniz yok: giderKartlari listesinden öğe silme (
+  UYGUN  D22 tanım kullanıcı: tanımlar silme (tanimsil) ve tüm modüller silme (tumsil) — beklenen: ikisi de CP001 (kullanıcı listesi yalnız Yönetici) · görülen: CP001 / CP001
+── S. Stok hareketi iptali (m14_silme_kapisi stk_hareket) — üç yapılandırma
+   (yapılandırma: başlangıç dönem D1 · fiş defteri true · min sürüm dolu)
+  UYGUN  S1 P (pilot D1 + fiş defteri): stk_yaz iptali kaydetmeli / silmeli, fis_iptal fiş silmeli — beklenen: üçü de M14 kapısından ÖNCE ret (D1'de stk_hareket kapalı / fişsiz yazma kapalı); hareket iptal değil — M14 kapısına bu yapılandırmada istemci yolu ULAŞMAZ · görülen: stk_yaz(kay) 400 M2003 Eski stok yolu kapalı: açık dönem D1 (yeni mo · stk_yaz(sil) 400 M2003 · fis_iptal 400 M2003 Eski stok yolu kapalı: açık dönem D1 (yeni mo · iptal 
+  UYGUN  S2 E1 (D0 + fiş defteri): kaydetmeli (stokkay) stk_yaz iptali ve fis_iptal — beklenen: stk_yaz fiş kuralıyla ret (KR009 / 42501) · fis_iptal 42501 (silme ister); hareket iptal değil · görülen: stk_yaz 400 KR009 Hareket yalnız fiş kesilerek yazılır (stk_hareket · fis_iptal 403 42501 · iptal false
+  UYGUN  S3 E1 OLUMLU: stok SİLME (stoksil) fiş iptali + çöp kaydı — beklenen: bekliyor → fis_iptal 200; hareket iptal (kapı fişi iptal satırı geçirir); aynı işlemde cop 1 · görülen: cop_yaz bekliyor · fis_iptal 200 {"fisNo": "sf-c14-1", "cekler": [], "kalemler": [] · iptal true · cop 1
+  UYGUN  S4 E2 (D0 + fiş kuralı kapalı): KAYDETMELİ (stokkay) stk_yaz iptali + çöp — beklenen: çöp CP001 · stk_yaz 42501 — M14 kapısı ("Stok hareketi silinemedi … silme yetkisi ister"); hareket iptal değil · görülen: cop_yaz CP001 · stk_yaz 403 42501 Stok hareketi silinemedi: bu işlem silme yetkisi ister (stok, fisler, · iptal false
+  UYGUN  S5 E2 OLUMLU: stok SİLME (stoksil) stk_yaz iptali + çöp — beklenen: bekliyor → stk_yaz 200, iptal 1; aynı işlemde cop 1, silen oturumdan · görülen: cop_yaz bekliyor · stk_yaz 200 {"iptal":1,"satir":0,"atlanan":[],"varyantAc":0,"varyantKald · iptal true · cop 1
+  UYGUN  S6 E2 OLUMLU: yalnız FİŞ modülünde silme (fissil) stk_yaz iptali — beklenen: 200, iptal (fiş iptaliyle aynı altı modül) · görülen: stk_yaz 200 · iptal true
 ── R. Geri alma güvenliği
   UYGUN  R1 bekleyen niyet varken geri alma — beklenen: DURUR (55000); hiçbir şey değişmez (3 bekleyen niyet) · görülen:  M14 geri alma DURDU: 3 bekleyen çöp niyeti var (kaynağı henüz silinmemiş). Hiçbir şey değişmedi. Arşivleyerek · niyet 3
 ── Hak envanteri (geri alma sonrası)
@@ -144,6 +179,7 @@
    cop hakkı anon: (yok)
    cop hakkı authenticated: (yok)
   UYGUN  R2 açık arşiv yoluyla geri alma — beklenen: bekleyenler m14_cop_niyet_arsiv'de (istemci hakkı yok); cop: istemci rolüne yazma / silme hakkı GERİ VERİLMEZ; işlev / tetik / cop_niyet / m14_cop_geri yok; yayınlanmış satırlar duruyor · görülen: arşiv 3/3 · arşiv hakkı postgres=arwdDxt/postgres · cop postgres=arwdDxt/postgres · işlev 0 · tetik 0
+  UYGUN  R2b geri alma sonrası liste kapısı da YOK (bakım sırası kanıtı) — beklenen: stok KAYDETMELİ kullanıcı koli iptali 200 (M14 öncesi davranış — bu yüzden geri almadan önce istemci 968 ve silme durur) · görülen: lst_yaz 200 · iptal true
   UYGUN  R3 M14'süz sunucuda eski istemcinin (≤ 966) gördüğü — beklenen: cop_yaz / cop_sil 404 · eski upsert, DELETE, PATCH 42501 (güvenli duruş); çöp satırı duruyor · görülen: cop_yaz 404 · cop_sil 404 · upsert 403 42501 · DELETE 403 42501 · PATCH 403 42501 · cop 1
   UYGUN  R4 yeniden kurma (iki kez) — beklenen: envanter ilk kurulumla aynı · görülen: aynı
-# SONUÇ: 81 UYGUN · 0 FARKLI
+# SONUÇ: 110 UYGUN · 0 FARKLI
