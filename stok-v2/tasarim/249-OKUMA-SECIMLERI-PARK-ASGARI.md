@@ -1227,7 +1227,7 @@ modül izni olmadan açık olması "geçti" sayılmaz.
 | Ölçülmeyenler | KS3c "gönderilmedi"; iki cihaz gerçek GoTrue + PostgREST + tarayıcı ile; 974'ün M18'siz sunucuda davranışı; cari silme tarayıcıda; ret tablosundaki modül / çek geri alma yolları; pilotta fişsiz hareket sayısı | ölçülmedi |
 | Pilot kapıları | önkoşul çıktısı → karşılaştırma → DENE (ayrı onay; tek bağlantı / tek işlem / rollback) → beş diff → UYGULA (ayrı onay; dosyası yok) | önkoşul çıktısı **gelmedi** |
 
-### 16.12 PİLOT P-7 — önkoşul (salt okur) ve DENE (tek işlem, rollback) — 19 Aralık; pilotta KALICI DEĞİŞİKLİK YOK
+### 16.12 PİLOT P-7 — önkoşul (salt okur) 13/13 ve DENE (tek işlem, rollback) — 19 Aralık; açıklanmış fark karar bekliyor; pilotta KALICI DEĞİŞİKLİK YOK
 
 Kullanıcı (19 Aralık): "DENE'yi belirtilen kapsamla onaylıyorum. Komutları adım adım ver. İlk hata veya beklenmeyen farkta dur; hiçbir farkı
 otomatik kabul etme. … Pilotta kalıcı kurulum yapma." UYGULA onayı YOK, UYGULA dosyası YOK.
@@ -1263,4 +1263,45 @@ karar uygulama pilotta **ölçülmeyecek** (kanıtı yerel: M18 36/36, ONAYKS / 
 §16.4 seçimleri bu sonuçtan AYRI (bkz. §16.11).
 
 **DENE (pilot).** Kullanıcı onayı: yukarıdaki alıntı. Kapsam: `p7-son-paket-dene.sql` (`-v onay=DENE`), tek bağlantı / tek işlem, sonunda `rollback`;
-beş diff (`--strip-trailing-cr`) + rollback sonrası önkoşul `fark=0`. Sonuç: _çıktı bekleniyor (bu bölüme eklenecek)._
+beş diff (`--strip-trailing-cr`) + rollback sonrası önkoşul `fark=0`.
+
+İlk deneme klasör yanlış olduğu için (`~`) `psql: … p7-son-paket-dene.sql: No such file or directory`, rc=1 ile bitti: dosya açılamadı, hiçbir SQL
+gitmedi (DENE sonucu değil). Boş günlük silindi, doğru klasörde (`stok-v2/pilot`, önceden kalmış `p7-dene-*` yok) yeniden çalıştırıldı.
+
+**Günlük (`p7-dene-pilot-log.txt`, sha256 `2f2fbe63…`):** `0/10` … `10/10` ve `== P7 DENE BİTTİ` var; `ERROR` / `DUR` yok. Kurulum denetimi
+`cek_gorselleri_sutunlari= arka_yuz,id,on_yuz,surum |M12_M18_islevleri= 6 /6|M14_M18_tablolari= 3 /3`; `bekleyen_niyet= 0`;
+`M12 geri alındı: b2 md5=45338431c58e5a5ee1a74daec66f0212 (186 ile aynı)`. NOTICE 55 satır ("zaten yok / var, atlanıyor"); aynı commit'in yerel DENE'si
+(k26_k1 kopyası, PG 16) ile dosya:satır dağılımı aynı (M12 1, M13 8, M14 25, M15 9, M18 3, M14-geri-al 9) — ölçüldü (yerel), pilot satırları elle sayıldı.
+**rc:** `echo rc` satırı yapıştırılan metinde YOK — **ekranda görülmedi**. Günlüğün son komutu (önkoşul) fark varsa hata verip çıkar ve günlük BİTTİ'ye
+kadar tam → rc=0 **çıkarım**, ölçülmedi.
+
+**Rollback sonrası önkoşul (10/10):** 01–13 `UYGUN`, `onk|SONUC|fark=0` (649 / `7c26f4b1…`, 140 / 78, M12–M18 nesneleri yok, cek_gorselleri sütunları
+`arka_yuz,id,on_yuz`). Bilgi: onaylar=0, cek_gorselleri=0, başka oturum 0.
+
+**Beş karşılaştırma:**
+
+| # | Pilot dosyası (sha256) | Beklenen | Sonuç |
+|---|---|---|---|
+| 1 | `p7-dene-1-oncesi.txt` (`4fc8a2d1…`) | `p2-hak-beklenen-1.744.959-pg17.txt` | **FARK** (diff rc=1) — aşağıdaki 3 satır |
+| 2 | `p7-dene-2-kurulum-sonrasi.txt` (`465602e7…`) | `…974-m12-m18-pg17.txt` | **FARK** — aynı 3 satır |
+| 3 | `p7-dene-3-geri-m15-m17.txt` (`36833c98…`) | `…971-geri-m15-m17-pg17.txt` | **FARK** — aynı 3 satır |
+| 4 | `p7-dene-4-geri-tam-engelli.txt` (`b0e7815c…`) | `…971-geri-tam-engelli-pg17.txt` | **FARK** — aynı 3 satır |
+| 5 | `p7-dene-5-rollback-sonrasi.txt` (`4fc8a2d1…`) | `p7-dene-1-oncesi.txt` | **BİREBİR** (`cmp` 0; sha256 aynı) |
+
+Dört farkın her biri yalnız şu: beklenen `varsayilan|public|S` ve `varsayilan|public|r` satırlarında pilotta ek olarak postgres'in KENDİ kayıtları
+(`postgres=SELECT,UPDATE,USAGE` / `postgres=DELETE,INSERT,MAINTAIN,REFERENCES,SELECT,TRIGGER,TRUNCATE,UPDATE`) ve fazladan bir satır
+`varsayilan|public|f|postgres=EXECUTE`. Bu, 248 §2.5'teki **AÇIKLANMIŞ FARK**ın aynısıdır (P-3a sonrası pilot P-3: "kalan fark YALNIZ açıklanmış fark …
+1312 + 1 satır"; kullanıcı kararı: dokunulmaz; kabul / kaldırma kararı kullanıcıda).
+Kanıt (ölçüldü, yerel): dört beklenen dosyaya yalnız bu 3 satırlık değişiklik uygulanıp CRLF'ye çevrilince sha256'ları pilot dosyalarıyla BİREBİR
+(`4fc8a2d1`, `465602e7`, `36833c98`, `b0e7815c`) → pilotta başka hiçbir satır farkı yok. Ayrıca `p7-dene-1-oncesi` = P-3a sonrası pilot durumunun yerel
+öykünmesi `cikti/p3-daralt-p2-sonra-pg17.txt` (CRLF) ile sha256 BİREBİR — pilotun hak durumu 18 Aralık P-3a'dan beri değişmemiş.
+Fark M12–M18'den gelmiyor: 1. dosyada (işlem açılmadan önce) de var ve dört aşamada aynı.
+
+**Hata (Claude'un):** §16.11 ve bu turun yönergesi "beş diff de boş olmalı" dedi; pilot-pg17 beklenen dosyaları yerel öykünmeden üretildiği için bilinen
+açıklanmış farkı içermiyordu ve yönerge bunu önceden söylemedi. Kullanıcı farkı görünce diğer karşılaştırmaları da (salt okur, yerel dosyalar) çalıştırdı;
+pilota ek bir şey gitmedi.
+
+**Durum:** açıklanmış fark **KABUL EDİLMEDİ** (otomatik kabul yok). DENE'nin "0 fark" ile geçtiği SÖYLENEMEZ; doğru ifade: "M12–M18 kurulum / geri alma
+izleri beklenenle aynı, tek fark önceden bilinen açıklanmış fark; rollback birebir". Bu farkın (a) bu pilot için kabul edilmesi ya da (b) kaldırılması
+kararı kullanıcıda; ikisi de pilota yazma DEĞİL bu turda. UYGULA YOK; UYGULA dosyası yok. Pilotta kalıcı değişiklik YOK (rollback birebir + önkoşul fark=0).
+§16.4 seçimleri bu sonuçtan AYRI.
