@@ -155,14 +155,58 @@ const coptanCikar = useCallback((copId) => {
   });
 }, []);
 
-const coptanKaliciSil = useCallback((copId) => {
+// REDDEDİLEN SİLME KARTI GERİ GELİR (1.744.967 — tarayıcı ölçümü CE2, M14 3. tur; kullanıcı: "Yeni çöp silme ve durum etiketlerini son
+// istemciyle kısa tarayıcı testinde doğrula", 2. tur: "tamamlanmış silme gibi gösterme"). ÖLÇÜLEN: sunucu kalıcı silmeyi reddedince (`cop_sil`
+// CS001; M14 yokken CS-YOK) kayıt sunucuda DURUYORDU ama kart çöp kutusundan kalkıyordu, şerit bir şey demiyordu; yerel kopya (kalıcı ret →
+// inceleme, "yerel esas") yenilemede de kartı geri getirmiyordu → reddedilen silme tamamlanmış gibi görünüyordu. ÇÖZÜM: yazma sonucu beklenir;
+// incelemeye düşen (sunucunun reddettiği) kimlikler listeye GERİ KONUR — kart "⚠ Çöp kaydı reddedildi" etiketiyle görünür (040
+// `copKayitDurumu`). Geri koyma yazması sunucuya o kayıt için istek göndermez (fark belleği reddedilen kaydı zaten tutuyor — birim U9b).
+// Sunucuya GİTMEYEN (bekleyen) silme geri konmaz: yeniden gönderilecek; ileti "silinmiş sayılmaz" der. Başarı iletisi yalnız sunucu silince.
+const copSilmeSonucu = useCallback((sonuc, kayitlar, basari) => {
+  const inc = typeof incelemedekiSatirlar === "function" ? incelemedekiSatirlar("cop") : new Set();
+  const red = (kayitlar || []).filter((k) => inc.has(String(k.id)));
+  if (red.length) {
+    // Bekleyen kayıt defterinde (025) bu kimlikler "sil" olarak kalır (ön kayıt; kalıcı ret onu kapatmaz). Açılış birleştirmesi
+    // (`yereliBulutlaBirlestir`) defterde "sil" olanı BULUTTAN DA düşürür → geri konan kart yenilemede yine kaybolurdu (tarayıcı CE2,
+    // ölçüldü). Yalnız bu kimliklerin "sil" girdisi kaldırılır; defterin geri kalanı (başka bekleyen çöp yazmaları) olduğu gibi kalır.
+    try {
+      const t = (bekleyenKayitlariOku().cop || {}).ana || {};
+      const cikar = new Set(red.map((k) => String(k.id)).filter((id) => t[id] === "sil"));
+      if (cikar.size) { const tut = new Set(Object.keys(t).filter((id) => !cikar.has(String(id)))); bekleyenKayitTemizle("cop", tut.size ? tut : null); }
+    } catch (e) { /* defter okunamadı: kart yine geri konur; yenilemede kaybolabilir (inceleme kaydı durur) */ }
+    setCop((prev) => {
+      const var_ = new Set(prev.map((k) => String(k.id)));
+      const ekle = red.filter((k) => !var_.has(String(k.id)));
+      if (!ekle.length) return prev;
+      const next = [...ekle, ...prev];
+      yazimiIzle(tabloYaz("cop:data", "cop", next), "Çöp kutusu", next);
+      return next;
+    });
+  }
+  if (!sonuc || sonuc.ok !== false) { showToast(basari); return true; }
+  const neden = String(sonuc.hata || "").replace(/\s+/g, " ").slice(0, 200);
+  if (sonuc.yerel) showToast(`Çöp kaydı silinemedi — cihaza yazılamadı${neden ? `: ${neden}` : ""}`);
+  else if (red.length || sonuc.kaliciRet || sonuc.kismi) showToast(`Çöp kaydı SUNUCUDA SİLİNMEDİ — sunucu reddetti${neden ? `: ${neden}` : ""}. Kayıt sunucuda duruyor; çöp kutusunda "Çöp kaydı reddedildi" olarak işaretli.`);
+  else showToast(`Çöp kaydı silmesi sunucuya henüz gönderilemedi${neden ? `: ${neden}` : ""} — bekleyen kayıtlarda; silinmiş SAYILMAZ.`);
+  return false;
+}, [showToast]);
+
+const coptanKaliciSil = useCallback(async (copId) => {
   const kayit = (cop || []).find((k) => k.id === copId);
   if (!kayit) return;
   const izin = copKaliciSilinebilirMi(kayit, aktifKullanici);
   if (!izin.ok) { showToast(izin.sebep); return; }
-  coptanCikar(copId);
-  gunlukYaz(`Çöpten kalıcı silindi: ${kayit.baslik}`, "cop", { copId, tur: kayit.tur });
-}, [cop, aktifKullanici, coptanCikar, showToast]);
+  // Sonuç beklenir (coptanCikar sonucu döndürmez). Yazma işlevsel güncellemenin İÇİNDE başlar (bu arada çöpe düşen kayıt silinmiş sayılmasın);
+  // güncelleyici React'in sonraki çiziminde çalışabilir → söz dışarıdan çözülür (tek kez: güncelleyici iki kez çağrılsa da tek yazma).
+  let coz; const soz = new Promise((r) => { coz = r; }); let basladi = false;
+  setCop((prev) => {
+    const next = prev.filter((k) => k.id !== copId);
+    if (!basladi) { basladi = true; coz(yazimiIzle(tabloYaz("cop:data", "cop", next), "Çöp kutusu", next)); }
+    return next;
+  });
+  const sonuc = await soz;
+  if (copSilmeSonucu(sonuc, [kayit], `Çöpten kalıcı silindi: ${kayit.baslik}`)) gunlukYaz(`Çöpten kalıcı silindi: ${kayit.baslik}`, "cop", { copId, tur: kayit.tur });
+}, [cop, aktifKullanici, showToast, copSilmeSonucu]);
 
 // BOŞALT: yalnız Yönetici; yalnız en az 30 gündür çöpte olanlar gider, yeniler kalır.
 const copuBosalt = useCallback(async () => {
@@ -176,18 +220,20 @@ const copuBosalt = useCallback(async () => {
   const kalan = mevcut.length - silinecek.length;
   // Durum işlevsel güncellenir (bu arada çöpe düşen kayıt kaybolmasın); yazma sözü dışarı alınıp
   // BEKLENİR — "silindi" mesajı ancak yazma tuttuysa verilir (13).
-  let soz = null;
+  // 967: söz dışarıdan çözülür (coptanKaliciSil ile aynı neden — güncelleyici sonraki çizimde çalışabilir; eskiden `soz` boşsa başarı sayılıyordu).
+  let coz; const soz = new Promise((r) => { coz = r; }); let basladi = false;
   setCop((prev) => {
     const next = prev.filter((k) => !ids.has(k.id));
     // Çöp boşaltma bilerek çok kayıt siler: toplu silme kilidi (040) bu yazma için açık.
-    soz = yazimiIzle(tabloYaz("cop:data", "cop", next, undefined, { topluSilmeIzni: true }), "Çöp kutusu", next);
+    if (!basladi) { basladi = true; coz(yazimiIzle(tabloYaz("cop:data", "cop", next, undefined, { topluSilmeIzni: true }), "Çöp kutusu", next)); }
     return next;
   });
-  const sonuc = soz ? await soz : { ok: true };
-  gunlukYaz(`Çöp boşaltıldı: ${silinecek.length} kayıt (${COP_EN_AZ_GUN} günden eski)`, "cop", { sayi: silinecek.length });
-  if (sonuc && sonuc.ok === false && sonuc.yerel) { showToast("Çöp boşaltılamadı — cihaza yazılamadı"); return; }
-  showToast(`${silinecek.length} eski kayıt silindi${kalan > 0 ? ` — ${kalan} yeni kayıt ${COP_EN_AZ_GUN} gün dolana kadar kalıyor` : ""}`);
-}, [cop, aktifKullanici, showToast]);
+  const sonuc = await soz;
+  // 967: ileti ve kart sunucu sonucuna göre (`copSilmeSonucu`) — reddedilenler listeye geri gelir, "silindi" yalnız sunucu sildiyse.
+  if (copSilmeSonucu(sonuc, silinecek, `${silinecek.length} eski kayıt silindi${kalan > 0 ? ` — ${kalan} yeni kayıt ${COP_EN_AZ_GUN} gün dolana kadar kalıyor` : ""}`)) {
+    gunlukYaz(`Çöp boşaltıldı: ${silinecek.length} kayıt (${COP_EN_AZ_GUN} günden eski)`, "cop", { sayi: silinecek.length });
+  }
+}, [cop, aktifKullanici, showToast, copSilmeSonucu]);
 
 const coptanGeriYukle = useCallback(async (copId) => {
   const kayit = cop.find((k) => k.id === copId);

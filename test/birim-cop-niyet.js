@@ -10,11 +10,13 @@
 //   U4 yanıt kaybı (sunucu işledi, yanıt koptu): başarı denmez, bekleyen; yeniden gönderim aynı kimlik + aynı içerikle → tek çöp kaydı.
 //   U5 kaynak silme reddedildi: çöp yayınlanmaz, kayıt defterde bekler (sahte "silindi" yok).
 //   U6 güncellenen çöp kaydı gönderilmez.
-//   U7 (ayrı süreç) M14 kurulu değilse eski yol (POST cop; silme DELETE cop) — bugünkü davranış.
+//   U7 (ayrı süreç) M14 kurulu değilse (ya da geri alınmışsa) DUR (1.744.967): POST cop / DELETE cop GİTMEZ; kalıcı ret, kayıt incelemede,
+//      çöp kutusu "reddedildi". (965/966 eski yola dönüyordu — 967 öncesi kod bu bölümde başarısız olmalı.)
 // 1.744.966 (M14 2. tur — kullanıcı: "Çöp silme yetkisini daralt … Kaynak silmesi reddedildiğinde yerel çöp kaydını tamamlanmış silme gibi
 // gösterme; bekleyen/reddedilen durumunu açık göster."):
 //   U8 çöpten silme `rpc/cop_sil` ile gider; `DELETE cop` hiç gitmez.
 //   U9 sunucu silmeyi reddeder (CS001): başarı denmez, kayıt incelemede, sunucuda durur; çöp kutusu "reddedildi" der.
+//   U9b (967) reddedilen silmeden sonra kayıt listeye geri konur (077): sunucuya istek gitmez, inceleme ve "reddedildi" durumu kalır.
 //   U10 bekleyen (kaynağı silinmemiş) çöp kaydı yerelden çıkarılınca niyet de iptal edilir (`cop_sil` → iptal).
 //   U11 kaynak silmesi reddedilen çöp kaydı "silme-reddedildi" gösterir; bekleyen "bekliyor"; tamamlanmış silme durum göstermez.
 // Eski kod (1.744.964 / 965) bu testte BAŞARISIZ olmalı (ters denetim).
@@ -125,14 +127,22 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   const copaAt = (k) => { copListe = [k, ...copListe]; return E.tabloYaz("cop:data", "cop", derin(copListe)); };
 
   if (M14_YOK) {
-    console.log("U7 — M14 kurulu değil: eski yol");
+    console.log("U7 — M14 kurulu değil: eski yola DÖNMEZ, durur (967)");
     const bas = istekler.length;
     const r = await copaAt(K("c7", "u7"));
-    bekle("cop_yaz 404 → POST cop (eski yol; sunucu 42501 → kalıcı ret, başarı yok)", [yollar(bas), r.ok], [["cop_yaz[c7]", "POST cop"], false]);
+    bekle("cop_yaz 404 → POST cop GİTMEZ; kalıcı ret (başarı yok); c7 incelemede; durum reddedildi",
+      [yollar(bas), r.ok, ince().includes("c7"), (E.copKayitDurumu(K("c7", "u7")) || {}).durum], [["cop_yaz[c7]"], false, true, "reddedildi"]);
+    const bas1 = istekler.length;
+    const r1 = await copaAt(K("c9", "u7"));
+    bekle("oturumun sonraki çöp yazması: hiç istek yok (işlev yok bilgisi), yine kalıcı ret", [yollar(bas1), r1.ok], [[], false]);
     E.tabloBaslangicTam("cop", [K("c8", "u8")]);
     const bas2 = istekler.length;
     const r2 = await E.tabloYaz("cop:data", "cop", []);
-    bekle("silme: cop_sil 404 → DELETE cop (eski yol)", [yollar(bas2), r2.ok], [["cop_sil[c8]", "DELETE cop"], true]);
+    bekle("silme: cop_sil 404 → DELETE cop GİTMEZ; kalıcı ret; c8 incelemede (sunucuda duruyor)", [yollar(bas2), r2.ok, ince().includes("c8")], [["cop_sil[c8]"], false, true]);
+    E.tabloBaslangicTam("cop", [K("c10", "u8")]);
+    const bas3 = istekler.length;
+    const r3 = await E.tabloYaz("cop:data", "cop", []);
+    bekle("oturumun sonraki silmesi: hiç istek yok, kalıcı ret", [yollar(bas3), r3.ok], [[], false]);
     process.exit(hata);
   }
 
@@ -216,6 +226,15 @@ const ince = () => Object.keys(E.incelemeOku().cop || {}).sort();
   const r9 = await E.tabloYaz("cop:data", "cop", derin(copListe));
   bekle("başarı DEĞİL (kalıcı ret); c4 incelemede; sunucuda duruyor", [r9.ok, !!r9.kaliciRet, ince().includes("c4"), cop.has("c4")], [false, true, true, true]);
   bekle("çöp kutusu durumu: reddedildi", (E.copKayitDurumu(K("c4", "u4")) || {}).durum, "reddedildi");
+  // U9b (1.744.967, tarayıcı ölçümü CE2): reddedilen kalıcı silmede 077 kaydı çöp listesine GERİ KOYAR (kart "reddedildi" görünsün; yerel
+  // kopya "esas" sayıldığında yenilemede de kaybolmasın). Geri koyma yazması sunucuya HİÇBİR istek göndermemeli (c4 sunucuda zaten var).
+  { const bas9 = istekler.length; const once = cop.get("c4");
+    copListe = [K("c4", "u4"), ...copListe];
+    const r9b = await E.tabloYaz("cop:data", "cop", derin(copListe));
+    // Bekleyen niyetler (c5, c7) her çöp yazmasında yeniden sorulur (U8 ile aynı) — ölçülen: c4'ü taşıyan istek yok.
+    bekle("U9b geri koyma: c4'ü taşıyan istek yok; başarı; c4 hâlâ incelemede ve sunucuda aynı; durum reddedildi",
+      [yollar(bas9).filter((x) => /c4\b/.test(x)), r9b.ok, ince().includes("c4"), JSON.stringify(cop.get("c4")) === JSON.stringify(once), (E.copKayitDurumu(K("c4", "u4")) || {}).durum],
+      [[], true, true, true, "reddedildi"]); }
 
   console.log("U10 — bekleyen çöp kaydı yerelden çıkarılınca niyet iptal");
   bekle("c5 durumu önce: bekliyor (kaynak silinmedi)", [(E.copKayitDurumu(K("c5", "u5")) || {}).durum, niyet.has("c5")], ["bekliyor", true]);

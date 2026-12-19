@@ -361,21 +361,43 @@ function satirIcerikAyni(gonderilen, sunucu) {
 //   ret        → kalıcı ret (CP001 yetki, CP002 başkasının kaydı, CP003 kaynak bu oturumda silinmedi, CP004 farklı içerik, CP005 yayın hatası,
 //              KR167 mali görme): kayıt incelemeye (K-249-6 yolu), kalanlar gönderilir.
 // Güncellenen çöp kaydı gönderilmez (çöp kaydı değişmez; sunucudaki hâl esastır — M14 UPDATE hakkını kaldırır). Silme (kalıcı sil /
-// boşalt / geri yükleme sonrası çıkarma) bugünkü DELETE yolundan. İşlev sunucuda yoksa (M14 kurulmamış) oturum boyunca eski yol.
+// boşalt / geri yükleme sonrası çıkarma) `rpc/cop_sil` ile (aşağıda). İşlev sunucuda yoksa 967'de kalıcı ret (`_copIslevYokRet`) — eski yol yok.
 let _copIslevVar = null;
 const _copBekleyenler = new Set();     // sunucunun `bekliyor` dediği çöp kimlikleri (kaynak silmesini bekliyor)
 const _copBekleyenIcerik = new Map();  // o kimliklerin gönderilen içeriği (tazeleme aynı içeriği yollar — sunucu tekrarı tanır)
+// M14 YOKSA DUR (1.744.967 — kullanıcı, M14 3. tur: "M14 kaldırılınca istemcinin eski güvensiz DELETE yoluna dönmesi yerine güvenli biçimde
+// durmasını sağla"). 965/966 işlev bulunamayınca (404 / PGRST202 / 42883) oturum boyunca eski yola dönüyordu: yeni çöp kaydı `POST cop`
+// (M14 öncesi sunucuda her kullanıcıda 42501 — 249 §10.4), çöpten çıkarma / kalıcı silme / boşaltma doğrudan `DELETE cop` (M14 öncesi
+// haklarla, yetki denetimi YOK — başkasının çöp kaydı silinebilirdi). 967'de eski yol YOK: işlev yoksa o çöp yazması KALICI RET olur
+// (K-249-6 yolu: kimlikler incelemeye, fark belleği geri alınır, şerit ve çöp kutusu "⚠ Çöp kaydı reddedildi" gösterir) — hiçbir şey
+// silinmez, doğrudan tabloya yazılmaz. Sonuç: M14 geri alınırsa (ya da hiç kurulmamışsa) çöp kaydı açma ve çöpten silme DURUR; kaynak
+// kayıt silmeleri bu kapsamın dışında (kendi korumalarıyla, 966 ile aynı). Zorunlu sıra (belge 249 §13): M14 geri alınacaksa önce 967
+// kalır; ≤966 istemciye dönülecekse M14 geri alma dosyası cop'a DELETE hakkını GERİ VERMEZ — ≤966'nın eski DELETE yolu da 42501 alır.
+function _copIslevYokRet(y, idler, ne) {
+  if (ne === "yaz") {
+    const yedek = y.bellekYedegi && y.bellekYedegi.cop;
+    if (!_sonHal.cop) _sonHal.cop = new Map();
+    idler.forEach((id) => { if (yedek && yedek.has(id)) _sonHal.cop.set(id, yedek.get(id)); else _sonHal.cop.delete(id); });
+  }
+  copDurumDegisti();
+  const e = new Error(ne === "yaz"
+    ? "Çöp kaydı yazılamadı: sunucuda çöp yazma işlevi yok (M14 kurulu değil) — eski doğrudan yazma yolu kullanılmaz; yöneticiye bildirin"
+    : "Çöp kaydı silinmedi: sunucuda çöp silme işlevi yok (M14 kurulu değil) — eski doğrudan silme yolu kullanılmaz; yöneticiye bildirin");
+  e.kaliciRet = true; e.kod = ne === "yaz" ? "CP-YOK" : "CS-YOK"; e.farkSatirlari = { cop: idler };
+  throw e;
+}
 async function _copNiyetleriYaz(y) {
   const { fark } = y;
   const yeniler = fark.eklenen || [];
   y.sayim = { eklenen: 0, guncellenen: 0, silinen: fark.silinen.length };
   if (!yeniler.length) return null;
+  if (_copIslevVar === false) _copIslevYokRet(y, yeniler.map((k) => String(k.id)), "yaz");
   let r;
   try {
     r = await supabaseIstek("rpc/cop_yaz", { method: "POST", body: JSON.stringify({ p: { kayitlar: yeniler } }) });
     _copIslevVar = true;
   } catch (e) {
-    if (_copIslevVar !== true && korumaliYazIslevYokMu(e)) { _copIslevVar = false; return "ESKI_YOL"; }
+    if (_copIslevVar !== true && korumaliYazIslevYokMu(e)) { _copIslevVar = false; _copIslevYokRet(y, yeniler.map((k) => String(k.id)), "yaz"); }
     throw e;   // ağ / sunucu hatası: belirsiz — bekleyen deftere düşer, aynı kimlikle yeniden denenir (sunucu tekrarı tanır)
   }
   const durum = new Map((Array.isArray(r) ? r : []).map((x) => [String(x && x.id), x || {}]));
@@ -483,10 +505,7 @@ async function copNiyetTazele() {
 
 async function _anaKayitlariYaz(y) {
   const { tablo, sema, fark, bellegiGeriAl } = y;
-  if (tablo === "cop" && _copIslevVar !== false) {
-    const sonuc = await _copNiyetleriYaz(y);
-    if (sonuc !== "ESKI_YOL") return null;
-  }
+  if (tablo === "cop") return _copNiyetleriYaz(y);   // 967: eski `POST cop` yolu yok (işlev yoksa kalıcı ret — `_copIslevYokRet`)
   if (!_surumler[tablo]) _surumler[tablo] = new Map();
   const surumMap = _surumler[tablo];
   const degisen = [...fark.eklenen, ...fark.guncellenen];
@@ -770,19 +789,20 @@ async function _altKayitlariRestYaz(y) {
 // kimlikler incelemeye (K-249-6 yolu), fark belleği geri alınır — kayıt yerelde silinmiş görünse de sunucuda durur, şerit bunu söyler.
 // BEKLEYEN NİYET İPTALİ: sunucunun `bekliyor` dediği (kaynağı henüz silinmemiş) çöp kaydı yerel listeden çıkarılırsa fark belleğinde
 // hiç yoktu (`_copNiyetleriYaz` geri aldı) — silme farkı oluşmaz, sunucudaki niyet kalırdı (sonra kaynak silinince yeniden doğardı). Bu
-// kimlikler de cop_sil'e gider (`iptal`). İşlev yoksa (M14 kurulmamış / eski M14) oturum boyunca eski DELETE yolu.
+// kimlikler de cop_sil'e gider (`iptal`). İşlev yoksa (M14 kurulmamış / geri alınmış) 967'de KALICI RET — eski DELETE yolu yok (`_copIslevYokRet`).
 let _copSilVar = null;
 async function _copSilinenleriYaz(y) {
   const mevcut = new Set((y.kayitlar || []).map((k) => String(k && k.id)));
   const iptal = [..._copBekleyenler].filter((id) => !mevcut.has(id));
   const idler = [...new Set([...(y.fark.silinen || []).map(String), ...iptal])];
   if (!idler.length) return null;
+  if (_copSilVar === false) _copIslevYokRet(y, idler, "sil");
   let r;
   try {
     r = await supabaseIstek("rpc/cop_sil", { method: "POST", body: JSON.stringify({ p: { idler } }) });
     _copSilVar = true;
   } catch (e) {
-    if (_copSilVar !== true && korumaliYazIslevYokMu(e)) { _copSilVar = false; return "ESKI_YOL"; }
+    if (_copSilVar !== true && korumaliYazIslevYokMu(e)) { _copSilVar = false; _copIslevYokRet(y, idler, "sil"); }
     throw e;   // ağ / sunucu hatası: belirsiz — bekleyen deftere düşer; tekrar güvenli (sunucu `yok` der)
   }
   const durum = new Map((Array.isArray(r) ? r : []).map((x) => [String(x && x.id), x || {}]));
@@ -807,9 +827,10 @@ async function _silinenAnaKayitlariYaz(y) {
   const { tablo, fark } = y;
   if (!_surumler[tablo]) _surumler[tablo] = new Map();
   const surumMap = _surumler[tablo];
-  if (tablo === "cop" && _copSilVar !== false && supabaseAcikMi()) {
-    const sonuc = await _copSilinenleriYaz(y);
-    if (sonuc !== "ESKI_YOL") { fark.silinen.forEach((id) => surumMap.delete(id)); return; }
+  if (tablo === "cop") {   // 967: eski `DELETE cop` yolu yok (işlev yoksa kalıcı ret — `_copIslevYokRet`)
+    await _copSilinenleriYaz(y);
+    fark.silinen.forEach((id) => surumMap.delete(id));
+    return;
   }
   // 3) SİLİNEN ANA KAYITLAR — alt kayıtlar cascade ile birlikte gider.
   if (fark.silinen.length > 0) {

@@ -1,7 +1,8 @@
--- M14 — ÇÖP KAYDI YALNIZ DAR SUNUCU İŞLEVLERİYLE YAZILIR / SİLİNİR; KAYNAK SİLMESİYLE AYNI İŞLEMDE YAYINLANIR (19 Aralık 2026, 2. revizyon;
+-- M14 — ÇÖP KAYDI YALNIZ DAR SUNUCU İŞLEVLERİYLE YAZILIR / SİLİNİR; KAYNAK SİLMESİYLE AYNI İŞLEMDE YAYINLANIR (19 Aralık 2026, 3. revizyon;
 -- YALNIZ YEREL — pilota / canlıya kurulmadı).
 -- Önkoşul: M7b4 (iz_kisi, iz_cop_silen_zorla; cop.veri / cop.silen doğrudan SELECT hakkı kaldırılmış), yetki_var_mi, yonetici_mi,
--- silinen_arsiv.silen / zaman, lst_kayit / stk_hareket / car_hareket / kas_cek iptal_eden + iptal_zamani. kur.sh'ta M13'ten sonra.
+-- silinen_arsiv.silen / zaman, lst_kayit / stk_hareket / car_hareket / kas_cek / kas_hareket iptal_eden + iptal_zamani, stk_hareket /
+-- car_hareket / kas_hareket fis_id, kas_hesap.aktif, stk_fis.iptal. kur.sh'ta M13'ten sonra.
 -- Geri alma: M14-cop-yazma-geri-al.sql (bekleyen niyet varsa DURUR). İdempotent.
 --
 -- NEDEN (249 §10.4, ölçüldü): istemci çöp kaydını `POST cop` + `Prefer: resolution=merge-duplicates` ile yazıyordu. PostgREST bunu
@@ -11,6 +12,28 @@
 --   kaydını değiştirebilmesi / silebilmesi demekti.
 -- KULLANICI (19 Aralık, 1. tur): "Yalnız çöp yazmasına özel dar bir sunucu işlevi hazırla. Genel tablo yazma yetkisi veya gizli sütunlara
 --   SELECT açma. … Asıl silme başarılı, çöp kaydı başarısız kalabiliyor mu incele. Gerekliyse ikisini aynı işlemde tamamla."
+-- KULLANICI (19 Aralık, 3. tur): "Tür–modül tablosundaki virgüllerin “ve” mi “veya” mı olduğunu açıklaştır … Kaydetme yetkisiyle iptal ile
+--   silme yetkisi isteyen çöp kaydı arasındaki tutarsızlığı gider; yetkiyi sessizce genişletme. Geri yükleme sonrası çöp kaydını kaldırırken
+--   yalnız kaynak kaydın varlığını değil, doğru kaydın başarıyla geri yüklendiğini doğrula. M14 kaldırılınca istemcinin eski güvensiz DELETE
+--   yoluna dönmesi yerine güvenli biçimde durmasını sağla …"
+-- 3. TUR DEĞİŞİKLİKLERİ
+--   · VİRGÜL = VEYA: tür → modül listesindeki modüllerden HERHANGİ BİRİNDE yetki yeterli (yetki_var_mi döngüsü ilk eşleşmede `true` döner).
+--   · İPTAL SİLME KAPISI (m14_silme_kapisi, BEFORE UPDATE): stk_hareket / car_hareket / kas_hareket / kas_cek satırının iptale geçişi ve
+--     kas_hesap'ın pasife geçişi artık SİLME ister — kaydetme yetmez. Hareket / çek: fiş iptaliyle AYNI altı modül (stok, fisler, siparis,
+--     uretim, cari, muhasebe; sunucu fis_iptal'i ve istemci 094 FIS_IPTAL_MODULLERI — kullanıcı kararı 27 Kasım: "fiş iptali ve Geri Al
+--     silme yetkisi ister; kaydetme yetkisi buna GENİŞLETİLMEZ"); kasa / banka hesabı: muhasebe (istemci 205 hesapSil). Önceden stk_yaz /
+--     car_yaz iptali 7 modülün birinde, kas_yaz iptal / hesap silme muhasebe-fisler-cari'nin birinde KAYDETME ile geçiyordu (istemci bu
+--     yollara silme yetkisi olmayanı göndermiyor, onay sistemine düşürüyor — 152 / 205 / 094). Kapı oturumsuz (bakım) çağrıya ve fişi
+--     ZATEN iptal edilmiş satıra karışmaz (fis_iptal silmeyi kendi denetler; stk_yaz iptal fişine satır yayılımı). Çöp eşlemesi bu
+--     türlerde kapıyla AYNI liste: kaynağı silebilen çöp kaydını da yazabilir, kaydetmeli kullanıcı ikisini de yapamaz.
+--   · YENİ TÜRLER: kasaHareketi / bankaHareketi (kas_hareket, iptalli), kasa / banka (kas_hesap, pasif; iz yok → yalnız aynı işlemde yayın).
+--     2. turda bu dört tür eşlemede yoktu → CP000 (istemci 205 / 396 bu türleri üretiyor; ölçülmemiş boşluktu).
+--   · GERİ YÜKLEME DOĞRULAMASI: m14_cop_geri tablosu. Kaynak geri geldiğinde (satır tabloları INSERT; liste / iptalli iptal → false; tanım
+--     öğesi yeniden belirdi) tetik, çöp kaydındaki kayıtla KİMLİK + ayırt edici alanlar eşleşiyorsa (m14__eslesir) o işlemde iz yazar (kim,
+--     ne zaman). cop_sil geri_yukleme yolunu ancak: tür geri yüklenebilir, iz çöp kaydından SONRA ve BU oturumca yazılmış, kaynak şu an duruyor
+--     ve hâlâ eşleşiyor, tür modüllerinde kaydetme var. Kaynağın varlığı tek başına yetmez (CS003).
+--   · GERİ ALMA cop'a istemci yazma / silme hakkını GERİ VERMEZ (2. turda veriyordu): M14'süz projede eski istemcinin DELETE / PATCH'i 42501
+--     ile durur; istemci 1.744.967 cop_sil / cop_yaz yoksa eski yola hiç dönmez.
 -- KULLANICI (19 Aralık, 2. tur): "1. Çöp silme yetkisini daralt. Başkasının çöp kaydını yetkisiz kullanıcı silemesin. … 2. “Kayıt yok”
 --   durumunu silme kanıtı sayma. Tanım ve hareket yollarında kaynak, oturum ve silme işlemi güvenilir biçimde eşleşsin. Kanıt kurulamıyorsa
 --   işlem reddedilsin. 3. … çöp yazma hatasında kaynak silmesinin geri alınmasını doğrula. … 6. … Bekleyen `cop_niyet` varken geri alma
@@ -37,7 +60,9 @@
 --     yakalanıp niyette bırakılıyordu — kaynak gider, çöp kalmazdı).
 --   SİLME — cop_sil(p {idler:[…]}) (definer; authenticated EXECUTE). Kimlik başına (alt işlem) koşullar SIRAYLA:
 --     · çöp kaydı yok: kendi bekleyen niyetin → niyet silinir (`iptal`); başkasının bekleyen niyeti → CS002; hiçbiri → `yok` (tekrar güvenli).
---     · (a) kaynak yeniden duruyor (geri yüklendi) VE tür modüllerinde `kaydetme` yetkisi → `silindi` / geri_yukleme;
+--     · (a) GERİ YÜKLEME DOĞRULANDI (3. tur): tür geri yüklenebilir, kaynak duruyor VE çöp kaydıyla eşleşiyor (m14__eslesir), bu oturumun
+--       çöp kaydından sonra yazılmış geri yükleme izi var (m14_cop_geri) VE tür modüllerinde `kaydetme` → `silindi` / geri_yukleme; kaynak
+--       duruyor ama bunlardan biri tutmuyorsa CS003 (neden yazılır);
 --     · (b) kayıt 90 günden eski (sunucu `olusturma`) → her ERP kullanıcısı (saklama süresi doldu; istemci budaması) → `silindi` / sure;
 --     · (c) yönetici (yonetici_mi) VE 30 günden eski → `silindi` / kalici;
 --     · (d) diğer her durum → CS001 (sebep yazılır). Kayıt sahibinin (silen) yayınlanmış kayıt üstünde EK hakkı yok (seçim; "silip
@@ -62,8 +87,10 @@ begin
   end if;
   if (select count(*) from information_schema.columns where table_schema = 'public'
         and ((table_name = 'silinen_arsiv' and column_name in ('silen', 'zaman'))
-          or (table_name in ('lst_kayit', 'stk_hareket', 'car_hareket', 'kas_cek') and column_name in ('iptal', 'iptal_eden', 'iptal_zamani')))) <> 14 then
-    raise exception 'M14 önkoşulu eksik: silinen_arsiv.silen/zaman ya da lst_kayit / stk_hareket / car_hareket / kas_cek iptal sütunları yok. Hiçbir şey değişmedi.'
+          or (table_name in ('lst_kayit', 'stk_hareket', 'car_hareket', 'kas_cek', 'kas_hareket') and column_name in ('iptal', 'iptal_eden', 'iptal_zamani'))
+          or (table_name in ('stk_hareket', 'car_hareket', 'kas_hareket') and column_name = 'fis_id')
+          or (table_name = 'kas_hesap' and column_name = 'aktif') or (table_name = 'stk_fis' and column_name = 'iptal'))) <> 22 then
+    raise exception 'M14 önkoşulu eksik: silinen_arsiv.silen/zaman, iptal / iptal_eden / iptal_zamani (lst_kayit, stk_hareket, car_hareket, kas_cek, kas_hareket), fis_id, kas_hesap.aktif ya da stk_fis.iptal yok. Hiçbir şey değişmedi.'
       using errcode = '55000';
   end if;
   if has_column_privilege('authenticated', 'public.cop', 'veri', 'SELECT') or has_column_privilege('authenticated', 'public.cop', 'silen', 'SELECT') then
@@ -89,23 +116,41 @@ create index if not exists cop_niyet_kaynak on public.cop_niyet (kaynak_tablo, k
 alter table public.cop_niyet enable row level security;
 revoke all on public.cop_niyet from public, anon, authenticated;
 
--- TÜR → modül listesi + kaynak (SEÇİM). Modül anahtarları tanimlar.kullanicilar[].yetkiler.<modül>.<işlem>.
---   liste: lst_kayit.tablo; iptalli: kaynak satırı silinmez, iptal edilir (fiş / kasa yolu).
+-- GERİ YÜKLEME İZİ (3. tur): çöp kaydının kaynağı, çöp kaydıyla eşleşen içerikle geri yazıldı. Yazan: m14_cop_geri_izle tetiği (geri yüklemeyle
+-- aynı işlemde → iz varsa yazma kalıcılaştı). Okuyan: cop_sil. İstemci hakkı yok.
+create table if not exists public.m14_cop_geri (
+  cop_id   text primary key,
+  zaman    timestamptz not null,
+  eden     uuid
+);
+alter table public.m14_cop_geri enable row level security;
+revoke all on public.m14_cop_geri from public, anon, authenticated;
+-- Kaynak → çöp kaydı araması (geri yükleme tetiği her eklemede çalışır; tam tarama olmasın).
+create index if not exists cop_m14_kaynak on public.cop (tur, ((veri -> 'veri') ->> 'id'));
+
+-- TÜR → modül listesi + kaynak (SEÇİM; 3. tur gerekçeleri 249 §13). Modül anahtarları tanimlar.kullanicilar[].yetkiler.<modül>.<işlem>.
+--   "mod" dizisi VEYA'dır: yetki_var_mi(dizi, işlem) dizideki modüllerden birinde yetki varsa true. Yönetici ve "giriş kapalı" her zaman true.
+--   liste: lst_kayit.tablo; iptalli: kaynak satırı silinmez, iptal edilir (fiş / kasa yolu); pasif: kas_hesap.aktif = false (iz yok).
+--   geri: istemcide çöpten geri yüklenebilen tür (077 TUR + 100 ekGeriYukleRef); anahtar: geri yüklemede eşleşmesi gereken ayırt edici alanlar.
 create or replace function public.m14__tur(p_tur text) returns jsonb
 language sql immutable set search_path = public as $$
   select case p_tur
-    when 'urun'         then '{"mod":["stok"],"tablo":"urunler"}'
-    when 'cari'         then '{"mod":["cari"],"tablo":"cariler"}'
-    when 'siparis'      then '{"mod":["siparis"],"tablo":"siparisler"}'
-    when 'uretim'       then '{"mod":["uretim"],"tablo":"uretim"}'
-    when 'koli'         then '{"mod":["stok","siparis"],"liste":"koliler"}'
-    when 'teklif'       then '{"mod":["siparis","cari"],"liste":"teklifler"}'
-    when 'model'        then '{"mod":["uretim","stok"],"liste":"modeller"}'
-    when 'gorev'        then '{"mod":["tanimlar","stok","uretim","siparis","cari","fisler","muhasebe"],"liste":"gorevler"}'
-    when 'tanim'        then '{"mod":["tanimlar","stok"],"tanim":true}'
-    when 'stokHareketi' then '{"mod":["stok"],"tablo":"stk_hareket","iptalli":true}'
-    when 'cariHareketi' then '{"mod":["cari","muhasebe"],"tablo":"car_hareket","iptalli":true}'
-    when 'cek'          then '{"mod":["muhasebe","cari"],"tablo":"kas_cek","iptalli":true}'
+    when 'urun'          then '{"mod":["stok"],"tablo":"urunler","geri":true,"anahtar":[["ad","ad"]]}'
+    when 'cari'          then '{"mod":["cari"],"tablo":"cariler","geri":true,"anahtar":[["unvan","unvan"]]}'
+    when 'siparis'       then '{"mod":["siparis"],"tablo":"siparisler","geri":true,"anahtar":[["siparis_no","siparisNo"],["cari_id","cariId"]]}'
+    when 'uretim'        then '{"mod":["uretim"],"tablo":"uretim","geri":true,"anahtar":[["siparis_no","siparisNo"],["urun_id","urunId"]]}'
+    when 'koli'          then '{"mod":["stok","siparis"],"liste":"koliler"}'
+    when 'teklif'        then '{"mod":["siparis","cari"],"liste":"teklifler","geri":true,"anahtar":[["teklifNo","teklifNo"]]}'
+    when 'model'         then '{"mod":["uretim","stok"],"liste":"modeller","geri":true,"anahtar":[["kod","kod"],["ad","ad"]]}'
+    when 'gorev'         then '{"mod":["tanimlar","stok","uretim","siparis","cari","fisler","muhasebe"],"liste":"gorevler","geri":true,"anahtar":[["baslik","baslik"],["metin","metin"]]}'
+    when 'tanim'         then '{"mod":["tanimlar","stok"],"tanim":true,"geri":true}'
+    when 'stokHareketi'  then '{"mod":["stok","fisler","siparis","uretim","cari","muhasebe"],"tablo":"stk_hareket","iptalli":true}'
+    when 'cariHareketi'  then '{"mod":["stok","fisler","siparis","uretim","cari","muhasebe"],"tablo":"car_hareket","iptalli":true}'
+    when 'cek'           then '{"mod":["stok","fisler","siparis","uretim","cari","muhasebe"],"tablo":"kas_cek","iptalli":true}'
+    when 'kasaHareketi'  then '{"mod":["stok","fisler","siparis","uretim","cari","muhasebe"],"tablo":"kas_hareket","iptalli":true}'
+    when 'bankaHareketi' then '{"mod":["stok","fisler","siparis","uretim","cari","muhasebe"],"tablo":"kas_hareket","iptalli":true}'
+    when 'kasa'          then '{"mod":["muhasebe"],"tablo":"kas_hesap","pasif":true}'
+    when 'banka'         then '{"mod":["muhasebe"],"tablo":"kas_hesap","pasif":true}'
   end::jsonb
 $$;
 
@@ -150,7 +195,7 @@ begin
     select s.silen, s.zaman into a from public.silinen_arsiv s where s.tablo = p_tablo and s.satir_id = p_id and s.islem = 'DELETE' order by s.id desc limit 1;
     if not found then return 'kanitsiz'; end if;
     return case when a.silen = auth.uid() and a.zaman > now() - pencere then 'silindi' else 'kanitsiz' end;
-  elsif p_tablo like 'lst:%' or p_tablo in ('stk_hareket', 'car_hareket', 'kas_cek') then
+  elsif p_tablo like 'lst:%' or p_tablo in ('stk_hareket', 'car_hareket', 'kas_cek', 'kas_hareket') then
     if p_tablo like 'lst:%' then
       select true, k.iptal, k.iptal_eden, k.iptal_zamani into i_var, i_iptal, i_eden, i_zaman
         from public.lst_kayit k where k.tablo = substr(p_tablo, 5) and k.id = p_id;
@@ -163,6 +208,9 @@ begin
   elsif p_tablo = 'tanimlar' then
     select public.m14__tanimda(t.veri, p_id) into var from public.tanimlar t where t.id = 'tekil';
     return case when var then 'duruyor' else 'kanitsiz' end;               -- tanım silme izi yok: yalnız aynı işlemde yayın
+  elsif p_tablo = 'kas_hesap' then
+    select h.aktif into var from public.kas_hesap h where h.id = p_id;
+    return case when var then 'duruyor' else 'kanitsiz' end;               -- pasife alma izi yok (kim / ne zaman): yalnız aynı işlemde yayın
   end if;
   return 'kanitsiz';
 end $$;
@@ -220,20 +268,124 @@ begin
   return null;
 end $$;
 
+-- İPTAL SİLME KAPISI (3. tur): iptale / pasife geçiş SİLME ister (kaydetme yetmez). Liste kapıyla çöp eşlemesinin AYNISI (m14__tur).
+-- Karışmaz: oturumsuz çağrı (bakım / SQL Editor); fişi ZATEN iptal edilmiş satır (fis_iptal silmeyi kendi denetledi; stk_yaz'ın iptal
+-- fişine yayılımı yeni bir silme kararı değil). Ret 42501 → istemci yetki reddi / kalıcı ret (inceleme), kayıt değişmez.
+create or replace function public.m14_silme_kapisi() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare mods text[];
+begin
+  if auth.jwt() is null then return new; end if;
+  if tg_table_name = 'kas_hesap' then
+    mods := array['muhasebe'];
+  else
+    if tg_table_name <> 'kas_cek' then     -- kas_cek'te fis_id yok; alan yalnız fişli tablolarda okunur (iç içe: AND kısa devre garanti değil)
+      if new.fis_id is not null and exists (select 1 from public.stk_fis f where f.id = new.fis_id and f.iptal) then
+        return new;
+      end if;
+    end if;
+    mods := array['stok', 'fisler', 'siparis', 'uretim', 'cari', 'muhasebe'];
+  end if;
+  if not public.yetki_var_mi(mods, 'silme') then
+    raise exception '% silinemedi: bu işlem silme yetkisi ister (% modüllerinden birinde) — kaydetme yetkisi yetmez. Hiçbir şey değişmedi.',
+      case tg_table_name when 'stk_hareket' then 'Stok hareketi' when 'car_hareket' then 'Cari hareketi' when 'kas_hareket' then 'Kasa / banka hareketi'
+                         when 'kas_cek' then 'Çek' else 'Kasa / banka hesabı' end, array_to_string(mods, ', ')
+      using errcode = '42501';
+  end if;
+  return new;
+end $$;
+
+-- EŞLEŞME (3. tur): kaynak şu an, çöp kaydındaki kayıtla aynı kayıt mı (kimlik + ayırt edici alanlar; m14__tur "anahtar"). Satır
+-- tablolarında sütun = kayıt alanı; listede lst_kayit.veri alanı; tanımda öğe (nesnede kimlik + ad, düz değerde değer). Definer.
+create or replace function public.m14__eslesir(c jsonb) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare t jsonb := public.m14__tur(c ->> 'tur'); v jsonb := c -> 'veri'; kay jsonb := public.m14__kaynak(c); satir jsonb; a jsonb; k jsonb; tv jsonb;
+begin
+  if t is null or kay is null or not coalesce((t ->> 'geri')::boolean, false) then return false; end if;
+  if t ? 'tanim' then
+    select x.veri -> (v ->> 'alan') into tv from public.tanimlar x where x.id = 'tekil';
+    k := v -> 'kayit';
+    return coalesce(jsonb_typeof(tv) = 'array' and exists (select 1 from jsonb_array_elements(tv) e(x) where
+             case when jsonb_typeof(k) = 'object' then jsonb_typeof(x) = 'object' and x ->> 'id' = k ->> 'id' and (x ->> 'ad') is not distinct from (k ->> 'ad')
+                  else x = k end), false);
+  end if;
+  if t ? 'liste' then
+    select l.veri into satir from public.lst_kayit l where l.tablo = t ->> 'liste' and l.id = kay ->> 'id' and not l.iptal;
+  else
+    execute format('select to_jsonb(x) from public.%I x where x.id::text = $1', t ->> 'tablo') into satir using kay ->> 'id';
+  end if;
+  if satir is null then return false; end if;
+  for a in select x from jsonb_array_elements(t -> 'anahtar') e(x) loop
+    if (satir ->> (a ->> 0)) is distinct from (v ->> (a ->> 1)) then return false; end if;
+  end loop;
+  return true;
+end $$;
+
+-- GERİ YÜKLEME İZİ TETİĞİ (3. tur): kaynak geri geldiğinde ona ait, EŞLEŞEN çöp kayıtlarına iz yazar (aynı işlemde).
+create or replace function public.m14_cop_geri_izle() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare c record; turler text[]; kid text;
+begin
+  if tg_table_name = 'tanimlar' then
+    if new.id is distinct from 'tekil' then return null; end if;
+    for c in select v.id, v.tur, v.veri from public.cop v where v.tur = 'tanim' loop
+      kid := public.m14__kaynak(case when jsonb_typeof(c.veri) = 'object' then c.veri else '{}'::jsonb end || jsonb_build_object('tur', c.tur)) ->> 'id';
+      if kid is not null and not public.m14__tanimda(old.veri, kid) and public.m14__tanimda(new.veri, kid)
+         and public.m14__eslesir(c.veri || jsonb_build_object('tur', c.tur)) then
+        insert into public.m14_cop_geri (cop_id, zaman, eden) values (c.id, now(), auth.uid())
+          on conflict (cop_id) do update set zaman = excluded.zaman, eden = excluded.eden;
+      end if;
+    end loop;
+    return null;
+  end if;
+  if tg_table_name = 'lst_kayit' then      -- new.tablo yalnız lst_kayit'ta var: ayrı dal
+    turler := case new.tablo when 'teklifler' then array['teklif'] when 'modeller' then array['model'] when 'gorevler' then array['gorev'] end;
+  else
+    turler := case tg_table_name when 'urunler' then array['urun'] when 'cariler' then array['cari'] when 'siparisler' then array['siparis']
+                                 when 'uretim' then array['uretim'] end;
+  end if;
+  if turler is null then return null; end if;
+  for c in select v.id, v.tur, v.veri from public.cop v where v.tur = any(turler) and (v.veri -> 'veri') ->> 'id' = new.id::text loop
+    if public.m14__eslesir(c.veri || jsonb_build_object('tur', c.tur)) then
+      insert into public.m14_cop_geri (cop_id, zaman, eden) values (c.id, now(), auth.uid())
+        on conflict (cop_id) do update set zaman = excluded.zaman, eden = excluded.eden;
+    end if;
+  end loop;
+  return null;
+end $$;
+
 do $$
 declare t text;
 begin
   foreach t in array array['urunler', 'cariler', 'siparisler', 'uretim'] loop
     execute format('drop trigger if exists m14_cop_yayinla on public.%I', t);
     execute format('create trigger m14_cop_yayinla after delete on public.%I for each row execute function public.m14_cop_yayinla()', t);
+    execute format('drop trigger if exists m14_cop_geri_izle on public.%I', t);
+    execute format('create trigger m14_cop_geri_izle after insert on public.%I for each row execute function public.m14_cop_geri_izle()', t);
   end loop;
-  foreach t in array array['lst_kayit', 'stk_hareket', 'car_hareket', 'kas_cek'] loop
+  foreach t in array array['lst_kayit', 'stk_hareket', 'car_hareket', 'kas_cek', 'kas_hareket'] loop
     execute format('drop trigger if exists m14_cop_yayinla on public.%I', t);
     execute format('create trigger m14_cop_yayinla after update of iptal on public.%I for each row
                       when (new.iptal and not old.iptal) execute function public.m14_cop_yayinla()', t);
   end loop;
+  foreach t in array array['stk_hareket', 'car_hareket', 'kas_cek', 'kas_hareket'] loop
+    execute format('drop trigger if exists m14_silme_kapisi on public.%I', t);
+    execute format('create trigger m14_silme_kapisi before update of iptal on public.%I for each row
+                      when (new.iptal and not old.iptal) execute function public.m14_silme_kapisi()', t);
+  end loop;
+  drop trigger if exists m14_cop_yayinla on public.kas_hesap;
+  create trigger m14_cop_yayinla after update of aktif on public.kas_hesap for each row
+    when (old.aktif and not new.aktif) execute function public.m14_cop_yayinla();
+  drop trigger if exists m14_silme_kapisi on public.kas_hesap;
+  create trigger m14_silme_kapisi before update of aktif on public.kas_hesap for each row
+    when (old.aktif and not new.aktif) execute function public.m14_silme_kapisi();
+  drop trigger if exists m14_cop_geri_izle on public.lst_kayit;
+  create trigger m14_cop_geri_izle after update of iptal on public.lst_kayit for each row
+    when (old.iptal and not new.iptal) execute function public.m14_cop_geri_izle();
   drop trigger if exists m14_cop_tanim_yayinla on public.tanimlar;
   create trigger m14_cop_tanim_yayinla after update on public.tanimlar for each row execute function public.m14_cop_tanim_yayinla();
+  drop trigger if exists m14_cop_geri_izle on public.tanimlar;
+  create trigger m14_cop_geri_izle after update on public.tanimlar for each row execute function public.m14_cop_geri_izle();
 end $$;
 
 -- YAZMA GİRİŞ NOKTASI. Döner: [{id, durum: yayinlandi|zaten|bekliyor|ret, kod?, sebep?, kayit?}] — kayıtlar birbirinden bağımsız (alt işlem).
@@ -303,6 +455,8 @@ begin
         r := jsonb_build_object('id', kid, 'durum', 'ret', 'kod', 'CP003', 'sebep',
                case when kay ->> 'tablo' = 'tanimlar'
                  then 'CP003: tanım öğesi bu çöp kaydıyla aynı işlemde silinmedi — tanım silmesi sonradan kanıtlanamaz; çöp kaydı yazılmadı'
+               when kay ->> 'tablo' = 'kas_hesap'
+                 then 'CP003: hesap bu çöp kaydıyla aynı işlemde pasife alınmadı — pasife alma sonradan kanıtlanamaz; çöp kaydı yazılmadı'
                  else 'CP003: kaynak kaydın bu oturumda (son 24 saatte) silindiği kanıtlanamadı (başkası silmiş, hiç yok ya da iz eski); çöp kaydı yazılmadı' end);
       elsif n.id is null then
         insert into public.cop_niyet (id, sahip, kaynak_tablo, kaynak_id, icerik, ozet) values (kid, auth.uid(), kay ->> 'tablo', kay ->> 'id', c, ozet);
@@ -331,7 +485,7 @@ create or replace function public.cop_sil(p jsonb) returns jsonb
 language plpgsql security definer set search_path = public as $$
 declare
   z jsonb := public.iz_kisi();
-  kid text; c record; n public.cop_niyet; tur jsonb; kay jsonb; mods text[]; kanit text; neden text; yon boolean;
+  kid text; c record; n public.cop_niyet; tur jsonb; kay jsonb; mods text[]; kanit text; neden text; yon boolean; g public.m14_cop_geri; eslesir boolean;
   sonuc jsonb := '[]'::jsonb; r jsonb;
 begin
   if auth.jwt() is null or coalesce(auth.jwt() ->> 'role', '') <> 'authenticated' or auth.uid() is null or z is null then
@@ -364,7 +518,12 @@ begin
         kay := public.m14__kaynak(case when jsonb_typeof(c.veri) = 'object' then c.veri else '{}'::jsonb end || jsonb_build_object('tur', c.tur));
         mods := case when tur is null then '{}'::text[] else array(select jsonb_array_elements_text(tur -> 'mod')) end;
         if kay is not null then kanit := public.m14__kanit(kay ->> 'tablo', kay ->> 'id'); end if;
-        if kanit = 'duruyor' and public.yetki_var_mi(mods, 'kaydetme') then
+        -- GERİ YÜKLEME (3. tur): kaynağın varlığı YETMEZ — bu oturumun, çöp kaydından SONRA, eşleşen içerikle yaptığı geri yüklemenin izi
+        -- (m14_cop_geri) olmalı ve kaynak şu an da eşleşmeli.
+        select * into g from public.m14_cop_geri where cop_id = kid;
+        eslesir := kanit = 'duruyor' and coalesce((tur ->> 'geri')::boolean, false)
+                   and public.m14__eslesir(case when jsonb_typeof(c.veri) = 'object' then c.veri else '{}'::jsonb end || jsonb_build_object('tur', c.tur));
+        if eslesir and g.cop_id is not null and g.eden = auth.uid() and g.zaman >= c.olusturma and public.yetki_var_mi(mods, 'kaydetme') then
           neden := 'geri_yukleme';
         elsif c.olusturma < now() - interval '90 days' then
           neden := 'sure';
@@ -372,13 +531,21 @@ begin
           neden := 'kalici';
         elsif yon then
           raise exception 'CS001: çöp kaydı 30 günden yeni — yönetici de ancak 30 gün sonra kalıcı siler; silinmedi' using errcode = 'CS001';
-        elsif kanit = 'duruyor' then
+        elsif kanit = 'duruyor' and not public.yetki_var_mi(mods, 'kaydetme') then
           raise exception 'CS001: kaynak geri yüklenmiş ama bu türde (%) kaydetme yetkiniz yok; çöp kaydı silinmedi', c.tur using errcode = 'CS001';
+        elsif kanit = 'duruyor' then
+          raise exception 'CS003: geri yükleme doğrulanamadı — % ; çöp kaydı silinmedi', case
+              when not coalesce((tur ->> 'geri')::boolean, false) then 'bu tür çöpten geri yüklenmez'
+              when not eslesir then 'duran kayıt çöp kaydındakiyle eşleşmiyor (başka içerik)'
+              when g.cop_id is null then 'bu çöp kaydı için geri yükleme izi yok'
+              when g.eden is distinct from auth.uid() then 'geri yüklemeyi başka oturum yaptı'
+              else 'geri yükleme izi çöp kaydından eski' end using errcode = 'CS003';
         else
           raise exception 'CS001: çöp kaydını yalnız yönetici (30 gün sonra) kalıcı siler; 90 gün dolmadan başka kullanıcı silemez; silinmedi'
             using errcode = 'CS001';
         end if;
         delete from public.cop where id = kid;
+        delete from public.m14_cop_geri where cop_id = kid;
         update public.cop_niyet set icerik = '{}'::jsonb, cop_silindi = now() where id = kid;
         r := jsonb_build_object('id', kid, 'durum', 'silindi', 'neden', neden);
       end if;
@@ -395,6 +562,6 @@ revoke insert, update, delete, truncate, references, trigger on public.cop from 
 revoke insert, update, delete, truncate, references, trigger on public.cop from anon;
 revoke all on function public.m14__tur(text), public.m14__kaynak(jsonb), public.m14__tanimda(jsonb, text), public.m14__ben(text),
   public.m14__kanit(text, text), public.m14__yayinla(text), public.m14__tetik_yayinla(text), public.m14_cop_yayinla(),
-  public.m14_cop_tanim_yayinla() from public, anon, authenticated;
+  public.m14_cop_tanim_yayinla(), public.m14_silme_kapisi(), public.m14__eslesir(jsonb), public.m14_cop_geri_izle() from public, anon, authenticated;
 revoke all on function public.cop_yaz(jsonb), public.cop_sil(jsonb) from public, anon;
 grant execute on function public.cop_yaz(jsonb), public.cop_sil(jsonb) to authenticated;

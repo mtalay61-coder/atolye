@@ -1,22 +1,47 @@
 -- =====================================================================================================================
---  PİLOT — M14 (ÇÖP YAZMA/SİLME) ÖNCESİ / SONRASI HAK OKUMASI (SALT OKUR; 19 Aralık 2026)
+--  PİLOT — M14 (ÇÖP YAZMA/SİLME) ÖNCESİ / SONRASI HAK OKUMASI (SALT OKUR; 19 Aralık 2026; 3. tur güncellemesi)
 -- =====================================================================================================================
 --  Hiçbir şey yazmaz, kurmaz, değiştirmez: yalnız katalog okur (pg_class, pg_attribute, pg_proc, pg_trigger, has_*_privilege).
 --  Veri okuması TEK yerde var: cop_niyet tablosu VARSA bekleyen niyet SAYISI (geri alma koruması için; içerik okunmaz).
 --  Satırlar sıralı, kuruluma özgü değer (oid, tarih, kimlik, e-posta) taşımaz → çıktı `diff` ile beklenenle karşılaştırılır.
 --
---  Beklenen:
---    M14 KURULMADAN ÖNCE  → stok-v2/pilot/m14-hak-beklenen-oncesi.txt
---    M14 KURULDUKTAN SONRA → stok-v2/pilot/m14-hak-beklenen-sonrasi.txt   (bu aşamada ÇALIŞTIRILMAZ; kurulum onaylanmadı)
---  Her ikisi de yerel temiz kurulumdan (1.744.961 + M12 + M13 tabanı, PG 16) bu dosyayla üretildi.
---  PG 17 projede tek beklenen fark ilk satırdır ('on|surum=17'); MAINTAIN p2 envanterinde ayrıca okunur.
+--  BAĞLANTI KORUMASI (3. tur — kullanıcı: "Pilot bağlantısını `pebqvacukggzgbdpnpab` olarak açıkça belirterek … Örnekteki bağlantı
+--  parametresiz `psql` komutu yanlışlıkla yerel veritabanına bağlanmasın."). Dosya, HİÇBİR şey okumadan önce bağlantıyı denetler ve uymazsa
+--  hata ile DURUR (ON_ERROR_STOP dosyanın içinde açılır; komutta unutulsa da durur):
+--    · `-v proje=pebqvacukggzgbdpnpab` verilmiş olmalı (başka değer / yok → DUR);
+--    · bağlanılan kullanıcı adı (psql :USER) ya da sunucu adresi (psql :HOST) bu proje kimliğini İÇERMELİ (oturum havuzu: kullanıcı
+--      `postgres.pebqvacukggzgbdpnpab`; doğrudan bağlantı: adres `db.pebqvacukggzgbdpnpab.supabase.co`);
+--    · sunucuda Supabase'in `supabase_admin` rolü bulunmalı (yerel kurulumlarda yok).
+--  Parametresiz `psql` yerel sokete bağlanır → kullanıcı / adres proje kimliğini içermez → DUR, hiçbir satır basılmaz.
+--  YALNIZ beklenen dosyaları yerelde üretmek için: `-v yerel_beklenen=evet` (denetimleri atlar; pilotta KULLANILMAZ).
+--
+--  Beklenen (yerel temiz kurulumdan bu dosyayla üretildi, PG 16; pilotta tek beklenen fark ilk satır 'on|surum=17'):
+--    M14 KURULMADAN ÖNCE (pilotun bugünkü hâli 959 + P-3a) → stok-v2/pilot/m14-hak-beklenen-oncesi.txt
+--    M12 + M13 + M14 KURULDUKTAN SONRA                     → stok-v2/pilot/m14-hak-beklenen-sonrasi.txt  (kurulum onaylanmadı; çalıştırılmaz)
+--    M14 GERİ ALINDIKTAN SONRA (M12 + M13 duruyor)         → stok-v2/pilot/m14-hak-beklenen-geri-al.txt
 --  FARK = DUR + inceleme; beklenen dosya kendiliğinden güncellenmez.
 --
---  Çalıştırma (bağlantı bilgisi komuta/dosyaya YAZILMAZ; parola istenince elle girilir, ardından `unset PGPASSWORD`):
---    psql -X -At -v ON_ERROR_STOP=1 -f stok-v2/pilot/m14-hak-okuma-salt-okur.sql > m14-gercek.txt
---    diff stok-v2/pilot/m14-hak-beklenen-oncesi.txt m14-gercek.txt
+--  Çalıştırma: adım adım komutlar 249 §13.6'da (bağlantı adresi ve parola komuta / dosyaya YAZILMAZ; parola istenince elle girilir).
 -- =====================================================================================================================
+\set ON_ERROR_STOP 1
 \set QUIET 1
+\if :{?proje}
+\else
+  \set proje ''
+\endif
+\if :{?yerel_beklenen}
+\else
+  \set yerel_beklenen hayir
+\endif
+select (:'yerel_beklenen' = 'evet')
+    or (:'proje' = 'pebqvacukggzgbdpnpab'
+        and (position('pebqvacukggzgbdpnpab' in :'USER') > 0 or position('pebqvacukggzgbdpnpab' in :'HOST') > 0)
+        and exists (select 1 from pg_roles where rolname = 'supabase_admin')) as baglanti_dogru \gset
+\if :baglanti_dogru
+\else
+  \echo 'DUR: bu bağlantı pilot proje (pebqvacukggzgbdpnpab) değil ya da -v proje=pebqvacukggzgbdpnpab verilmedi — hiçbir şey okunmadı.'
+  do $$ begin raise exception 'm14-hak-okuma: bağlantı pilot projeye değil — DUR'; end $$;
+\endif
 begin transaction read only;
 
 with r(rol) as (values ('PUBLIC'), ('anon'), ('authenticated'), ('service_role')),
@@ -32,7 +57,7 @@ tablo as (
                                                 where x.grantee = 0 and lower(x.privilege_type) = hk.h) then hk.k else '-' end
                when has_table_privilege(r.rol, c.oid, hk.h) then hk.k else '-' end, '' order by hk.k = 'S' desc, hk.k = 'I' desc, hk.k = 'U' desc,
                hk.k = 'D' desc, hk.k = 'T' desc, hk.k = 'R' desc) from hk), ',' order by r.rol collate "C") from r) end s
-  from (values ('cop'), ('cop_niyet'), ('m14_cop_niyet_arsiv')) t(ad)
+  from (values ('cop'), ('cop_niyet'), ('m14_cop_niyet_arsiv'), ('m14_cop_geri')) t(ad)
   left join pg_class c on c.relnamespace = 'public'::regnamespace and c.relname = t.ad
 ),
 -- 3) cop sütun hakları: istemci rolünün hangi sütunu SEÇEBİLDİĞİ (veri/silen KAPALI olmalı) ve sütun düzeyinde yazma hakkı olup olmadığı
@@ -69,12 +94,14 @@ tetik as (
   from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_proc p on p.oid = t.tgfoid
   where not t.tgisinternal and c.relnamespace = 'public'::regnamespace and (c.relname = 'cop' or t.tgname like 'm14%')
 ),
--- 6) M14 önkoşul sütunları (kanıt kuralı bunlara dayanır: M14 önkoşul bloğunun 14'ü + silinen_arsiv.tablo/satir_id/islem)
+-- 6) M14 önkoşul sütunları (M14 önkoşul bloğunun 22'si — 3. tur: kas_hareket iptal, fis_id, kas_hesap.aktif, stk_fis.iptal — + silinen_arsiv.tablo/satir_id/islem)
 onkosul(tablo, sutun) as (values ('silinen_arsiv', 'silen'), ('silinen_arsiv', 'zaman'), ('silinen_arsiv', 'tablo'), ('silinen_arsiv', 'satir_id'), ('silinen_arsiv', 'islem'),
   ('lst_kayit', 'iptal'), ('lst_kayit', 'iptal_eden'), ('lst_kayit', 'iptal_zamani'),
-  ('stk_hareket', 'iptal'), ('stk_hareket', 'iptal_eden'), ('stk_hareket', 'iptal_zamani'),
-  ('car_hareket', 'iptal'), ('car_hareket', 'iptal_eden'), ('car_hareket', 'iptal_zamani'),
-  ('kas_cek', 'iptal'), ('kas_cek', 'iptal_eden'), ('kas_cek', 'iptal_zamani')),
+  ('stk_hareket', 'iptal'), ('stk_hareket', 'iptal_eden'), ('stk_hareket', 'iptal_zamani'), ('stk_hareket', 'fis_id'),
+  ('car_hareket', 'iptal'), ('car_hareket', 'iptal_eden'), ('car_hareket', 'iptal_zamani'), ('car_hareket', 'fis_id'),
+  ('kas_cek', 'iptal'), ('kas_cek', 'iptal_eden'), ('kas_cek', 'iptal_zamani'),
+  ('kas_hareket', 'iptal'), ('kas_hareket', 'iptal_eden'), ('kas_hareket', 'iptal_zamani'), ('kas_hareket', 'fis_id'),
+  ('kas_hesap', 'aktif'), ('stk_fis', 'iptal')),
 onk as (
   select 'onkosul|' || o.tablo || '.' || o.sutun || '|' || case when exists (select 1 from pg_attribute a
            where a.attrelid = to_regclass('public.' || o.tablo) and a.attname = o.sutun and not a.attisdropped) then 'var' else 'YOK' end s
@@ -87,7 +114,7 @@ kaynak as (
            case when has_table_privilege(r.rol, c.oid, 'truncate') then 'T' else '-' end, ',' order by r.rol collate "C")
            from r where r.rol in ('anon', 'authenticated')) || '|rls=' || case when c.relrowsecurity then 'a' else '-' end end s
   from (values ('urunler'), ('cariler'), ('siparisler'), ('uretim'), ('tanimlar'), ('lst_kayit'), ('stk_hareket'), ('car_hareket'), ('kas_cek'),
-               ('silinen_arsiv')) t(ad)
+               ('kas_hareket'), ('kas_hesap'), ('stk_fis'), ('silinen_arsiv')) t(ad)
   left join pg_class c on c.relnamespace = 'public'::regnamespace and c.relname = t.ad
 ),
 -- 8) Bilgi: public'te anon/authenticated'e TRUNCATE kalan ilişkiler (M14 yalnız cop'tan kaldırır; ötekiler ayrı karar)

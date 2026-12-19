@@ -12,30 +12,46 @@
    cop_sil postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres
    cop_yaz postgres=X/postgres,authenticated=X/postgres,service_role=X/postgres
    m14__ben postgres=X/postgres,service_role=X/postgres
+   m14__eslesir postgres=X/postgres,service_role=X/postgres
    m14__kanit postgres=X/postgres,service_role=X/postgres
    m14__kaynak postgres=X/postgres,service_role=X/postgres
    m14__tanimda postgres=X/postgres,service_role=X/postgres
    m14__tetik_yayinla postgres=X/postgres,service_role=X/postgres
    m14__tur postgres=X/postgres,service_role=X/postgres
    m14__yayinla postgres=X/postgres,service_role=X/postgres
+   m14_cop_geri_izle postgres=X/postgres,service_role=X/postgres
    m14_cop_tanim_yayinla postgres=X/postgres,service_role=X/postgres
    m14_cop_yayinla postgres=X/postgres,service_role=X/postgres
+   m14_silme_kapisi postgres=X/postgres,service_role=X/postgres
    car_hareket.m14_cop_yayinla
+   car_hareket.m14_silme_kapisi
+   cariler.m14_cop_geri_izle
    cariler.m14_cop_yayinla
    kas_cek.m14_cop_yayinla
+   kas_cek.m14_silme_kapisi
+   kas_hareket.m14_cop_yayinla
+   kas_hareket.m14_silme_kapisi
+   kas_hesap.m14_cop_yayinla
+   kas_hesap.m14_silme_kapisi
+   lst_kayit.m14_cop_geri_izle
    lst_kayit.m14_cop_yayinla
+   siparisler.m14_cop_geri_izle
    siparisler.m14_cop_yayinla
    stk_hareket.m14_cop_yayinla
+   stk_hareket.m14_silme_kapisi
+   tanimlar.m14_cop_geri_izle
    tanimlar.m14_cop_tanim_yayinla
+   uretim.m14_cop_geri_izle
    uretim.m14_cop_yayinla
+   urunler.m14_cop_geri_izle
    urunler.m14_cop_yayinla
 ── E. Eski yol (istemci ≤ 964): doğrudan tablo yazması
   UYGUN  E1 POST cop merge-duplicates (Yönetici) — beklenen: 42501 (M14 öncesi de 42501 — 249 §10.4) · görülen: HTTP 403 42501
   UYGUN  E2 düz POST cop (genel tablo yazması) — beklenen: 42501 (INSERT hakkı kaldırıldı) · görülen: HTTP 403 42501
 ── A. Yetkili kullanıcı (stok silme), niyet silmeden ÖNCE
   UYGUN  A1 cop_yaz (kaynak duruyor) — beklenen: bekliyor; çöp kaydı YOK · görülen: HTTP 200 · bekliyor · cop 0
-  UYGUN  A2 DELETE urunler (aynı işlemde yayın; kimlik oturumdan) — beklenen: silindi; cop 1 satır, silen + kullaniciAd + kullaniciId oturumdan, SAHTE değerler yok · görülen: HTTP 204 · cop 1 · silen K1C Stok Silen · kullaniciAd K1C Stok Silen · kullaniciId u-k1c-stoksil · zaman 2026-12-19T11:58:13.338Z
-  UYGUN  A3 aynı istek tekrarı (yanıt kaybı sonrası) — beklenen: zaten; tek satır, içerik değişmedi · görülen: zaten · cop 1 · md5 aynı · kayit {"kullaniciAd":"K1C Stok Silen","kullaniciId":"u-k1c-stoksil","silinmeTarihi":"2026-12-19T11:58:13.338Z"}
+  UYGUN  A2 DELETE urunler (aynı işlemde yayın; kimlik oturumdan) — beklenen: silindi; cop 1 satır, silen + kullaniciAd + kullaniciId oturumdan, SAHTE değerler yok · görülen: HTTP 204 · cop 1 · silen K1C Stok Silen · kullaniciAd K1C Stok Silen · kullaniciId u-k1c-stoksil · zaman 2026-12-19T12:25:08.002Z
+  UYGUN  A3 aynı istek tekrarı (yanıt kaybı sonrası) — beklenen: zaten; tek satır, içerik değişmedi · görülen: zaten · cop 1 · md5 aynı · kayit {"kullaniciAd":"K1C Stok Silen","kullaniciId":"u-k1c-stoksil","silinmeTarihi":"2026-12-19T12:25:08.002Z"}
 ── B. Yetkili kullanıcı (cari silme), silme ÖNCE
   UYGUN  B1 DELETE cariler sonra cop_yaz — beklenen: yayinlandi; cop 1, silen oturumdan · görülen: HTTP 204/200 · yayinlandi · silen K1C Cari Silen
   UYGUN  B2 tekrar — beklenen: zaten; tek satır · görülen: zaten · cop 1
@@ -88,6 +104,24 @@
   UYGUN  L7 çek: niyet → kas_yaz cekIptal — beklenen: bekliyor → iptal; aynı işlemde cop 1, silen oturumdan · görülen: bekliyor · HTTP 200 {"cek": 0, "hesap": 0, "iptal": 0, "hareket": 0, "cekIptal": · cop 1
   UYGUN  L8 kas_yaz içinde çöp yazma hatası — beklenen: CP005; çek iptali geri alınır · görülen: HTTP 400 CP005 · çek iptal false
   UYGUN  L9 yetkisiz (depo) çek çöpü — beklenen: ret CP001 · görülen: ret CP001
+── G. İptal silme kapısı ve kasa / banka türleri (kaydetme ile iptal ↔ silme isteyen çöp kaydı)
+  UYGUN  G1 muhasebe KAYDETME (silme yok): çek iptali + çöp kaydı — beklenen: ikisi de ret: cop_yaz CP001 · kas_yaz cekIptal 42501; çek duruyor, cop yok · görülen: cop_yaz ret CP001 · kas_yaz HTTP 403 42501 Çek silinemedi: bu işlem silme yetkisi ister (stok, fisler, siparis, u · çek iptal false
+  UYGUN  G2 yalnız FİŞ modülünde silme: çek iptali + çöp kaydı — beklenen: ikisi de geçer: bekliyor → kas_yaz 200, aynı işlemde cop 1 (fiş iptaliyle aynı altı modül) · görülen: cop_yaz bekliyor · kas_yaz HTTP 200 · çek iptal true · cop 1
+  UYGUN  G3 muhasebe KAYDETME: kasa hesabı silme + çöp kaydı — beklenen: ikisi de ret: CP001 · 42501; hesap aktif · görülen: cop_yaz CP001 · kas_yaz HTTP 403 42501 · aktif true
+  UYGUN  G4 muhasebe SİLME: kasa hesabı (yeni tür, pasif) — beklenen: bekliyor → kas_yaz 200; aynı işlemde cop 1 · görülen: cop_yaz bekliyor · HTTP 200 · aktif false · cop 1
+  UYGUN  G5 kasa hesabı ÖNCE pasif, çöp kaydı SONRA — beklenen: ret CP003 (pasife alma izi yok) · görülen: ret CP003 · CP003: hesap bu çöp kaydıyla aynı işlemde pasife alınmadı — pasife alm
+  UYGUN  G6 kasa hareketi türü tanınıyor (satır yok) — beklenen: ret CP003 (2. turda CP000 — tür eşlemede yoktu) · görülen: ret CP003
+  UYGUN  G7 fis_iptal yalnız fiş modülünde silme ile (kapı fiş iptalini bozmaz) — beklenen: 200; fişin cari hareketi iptal · görülen: HTTP 200 {"fisNo": "SF-261219005", "cekler": [], "kalemler": [], "bag · hareket iptal true
+  UYGUN  G8 eski yol iptali kaydetme ile (car_yaz; stk_yaz satırsız → ölçülmedi) — beklenen: car_yaz ret; hareket iptal edilmez · görülen: car_yaz HTTP 400 KR009 Hareket yalnız fiş kesilerek yazılır (car_hareket hrk-c14-6) · stk_yaz HTTP 200 {"iptal": 0, "satir": 0, "atlanan": [], "varyantAc · hareket duruyo
+── V. Geri yükleme doğrulaması (cop_sil geri_yukleme)
+   (V hazırlık: ürün silme HTTP/kalan satır: 204/0, 204/0, 204/0)
+  UYGUN  V1 aynı kimlik, FARKLI içerikle geri yazıldı — beklenen: ret CS003 (eşleşmiyor); çöp kaydı duruyor · görülen: yayın 1,1,1 · geri yazma HTTP 200 [{"id":"u-c14-7"}] · ret CS003 · CS003: geri yükleme doğrulanamadı — duran kayıt çöp kaydındakiyle eşleşmiyor (ba
+  UYGUN  V2 sonradan düzeltildi (güncelleme, geri yükleme değil) — beklenen: ret CS003 (geri yükleme izi yok) · görülen: ret CS003 · CS003: geri yükleme doğrulanamadı — bu çöp kaydı için geri yükleme izi yok ; çöp
+  UYGUN  V3 doğru içerik, geri yüklemeyi BAŞKA oturum yaptı — beklenen: ret CS003 (başka oturum) · görülen: ret CS003 · CS003: geri yükleme doğrulanamadı — geri yüklemeyi başka oturum yaptı 
+  UYGUN  V4 geri yükleyen oturum (stok kaydetme var) — beklenen: silindi/geri_yukleme; iz silindi · görülen: silindi/geri_yukleme 
+  UYGUN  V5 FİYATLI ürünün geri yüklemesi (depo: stok kaydetme var, fiyat görme/düzenleme yok) — beklenen: geri yazma sonucu kaydedilir; kaynak yoksa cop_sil CS001, kayıt çöpte · görülen: geri yazma HTTP 400 KR040 · ürün YOK · ret/CS001
+  UYGUN  V6 koli geri yazıldı (istemcide çöpten geri yüklenmeyen tür) — beklenen: ret CS003 (bu tür geri yüklenmez); kayıt duruyor · görülen: ret CS003 · CS003: geri yükleme doğrulanamadı — bu tür çöpten geri yükle
+  UYGUN  V7 tanım öğesi geri eklendi (aynı kimlik + ad) — beklenen: geri yükleyen silindi/geri_yukleme; başka kullanıcı (depo) önce CS001/CS003 · görülen: PATCH 200 · depo CS003 · tanimsil silindi/geri_yukleme
 ── K. Çöp silme (rpc/cop_sil) ve doğrudan haklar
   UYGUN  K1 başka kullanıcı (stok silme yetkili), 0 gün — beklenen: ret CS001; satır duruyor · görülen: ret CS001
   UYGUN  K2 kaydın sahibi (silen), 0 gün — beklenen: ret CS001 (sahibin ek hakkı yok) · görülen: ret CS001
@@ -98,9 +132,7 @@
   UYGUN  K7 silinmiş çöp kaydının eski cop_yaz tekrarı — beklenen: zaten (copSilindi); kayıt yeniden AÇILMAZ · görülen: zaten · copSilindi true · cop 0
   UYGUN  K8 aynı silmenin tekrarı — beklenen: yok · görülen: yok
   UYGUN  K9 90 günü dolmuş kayıt, herhangi ERP kullanıcısı (depo) — beklenen: silindi/sure (saklama süresi) · görülen: silindi/sure
-   (geri yükleme lst_yaz: HTTP 200  {"yaz": 1, "iptal": 0, "tablo": "koliler"} · koli iptal false)
-  UYGUN  K10 kaynak geri yüklendi, türde kaydetme YOK (cari silen) — beklenen: ret CS001 · görülen: ret CS001
-  UYGUN  K11 kaynak geri yüklendi, türde kaydetme VAR (başka kullanıcı) — beklenen: silindi/geri_yukleme · görülen: silindi/geri_yukleme 
+  UYGUN  K10 kaynak duruyor, türde kaydetme YOK (cari silen) — beklenen: ret CS001 · görülen: ret CS001
   UYGUN  K12 başkasının BEKLEYEN niyeti — beklenen: ret CS002; niyet duruyor · görülen: ret CS002
   UYGUN  K13 kendi bekleyen niyeti (yerel çöpten çıkarma) — beklenen: iptal; niyet silindi · görülen: iptal
   UYGUN  K14 oturumsuz (anon) cop_sil — beklenen: 401 / 42501 · görülen: HTTP 401 42501
@@ -108,10 +140,10 @@
 ── R. Geri alma güvenliği
   UYGUN  R1 bekleyen niyet varken geri alma — beklenen: DURUR (55000); hiçbir şey değişmez (3 bekleyen niyet) · görülen:  M14 geri alma DURDU: 3 bekleyen çöp niyeti var (kaynağı henüz silinmemiş). Hiçbir şey değişmedi. Arşivleyerek · niyet 3
 ── Hak envanteri (geri alma sonrası)
-   cop postgres=arwdDxt/postgres,authenticated=awd/postgres
+   cop postgres=arwdDxt/postgres
    cop hakkı anon: (yok)
-   cop hakkı authenticated: DELETE,INSERT,UPDATE
-  UYGUN  R2 açık arşiv yoluyla geri alma — beklenen: bekleyenler m14_cop_niyet_arsiv'de (istemci hakkı yok); cop: authenticated=awd (TRUNCATE geri verilmez); işlev / tetik / cop_niyet yok; yayınlanmış satırlar duruyor · görülen: arşiv 3/3 · arşiv hakkı postgres=arwdDxt/postgres · cop postgres=arwdDxt/postgres,authenticated=awd/postgres · işlev 0 · tetik 0
-  UYGUN  R3 M14'süz sunucuda 965/966 istemcisinin gördüğü — beklenen: cop_yaz 404 (PGRST202 → eski yol) · eski upsert 42501 · DELETE 2xx (eski silme yolu) · görülen: cop_yaz HTTP 404 42883 · upsert HTTP 403 42501 · DELETE HTTP 204
+   cop hakkı authenticated: (yok)
+  UYGUN  R2 açık arşiv yoluyla geri alma — beklenen: bekleyenler m14_cop_niyet_arsiv'de (istemci hakkı yok); cop: istemci rolüne yazma / silme hakkı GERİ VERİLMEZ; işlev / tetik / cop_niyet / m14_cop_geri yok; yayınlanmış satırlar duruyor · görülen: arşiv 3/3 · arşiv hakkı postgres=arwdDxt/postgres · cop postgres=arwdDxt/postgres · işlev 0 · tetik 0
+  UYGUN  R3 M14'süz sunucuda eski istemcinin (≤ 966) gördüğü — beklenen: cop_yaz / cop_sil 404 · eski upsert, DELETE, PATCH 42501 (güvenli duruş); çöp satırı duruyor · görülen: cop_yaz 404 · cop_sil 404 · upsert 403 42501 · DELETE 403 42501 · PATCH 403 42501 · cop 1
   UYGUN  R4 yeniden kurma (iki kez) — beklenen: envanter ilk kurulumla aynı · görülen: aynı
-# SONUÇ: 67 UYGUN · 0 FARKLI
+# SONUÇ: 81 UYGUN · 0 FARKLI
