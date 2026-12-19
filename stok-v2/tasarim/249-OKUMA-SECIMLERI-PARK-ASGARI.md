@@ -1329,3 +1329,84 @@ dördü BAYT AYNI (ölçüldü; satır sonu dışında fark yok). 5: `p7-dene-5`
 önkoşul 13/13 UYGUN, fark=0. **Çıkış kodu: ölçülmedi** (`echo rc` satırı görülmedi; sonraki bir `echo $?` eski komutun kodunu kanıtlamaz).
 Haklar DEĞİŞTİRİLMEDİ; pilotta kalıcı değişiklik YOK. Kabul YALNIZ bu pilot (pebqvacukggzgbdpnpab) için; başka proje / yeniden kurulumda geçerli değil.
 Bu kabul §16.4 yetki seçimlerini (S-1…S-8, K-249-1/4/8/9) ve UYGULA'yı KAPSAMAZ; UYGULA ayrı onay, UYGULA dosyası yok.
+
+**DENE KAPANIŞI (kullanıcı, 19 Aralık):** "DENE karşılaştırmasını tamamlandı olarak kapat. İsteğe bağlı yerel `diff` komutunu zorunlu yeni adım yapma."
+→ P-7 DENE (pilot, `c7b4e451`) TAMAMLANDI; sonuç yukarıdaki SONUÇ satırı. Çıkış kodu ölçülmedi olarak kalır.
+
+### 16.13 Sabit 974 / `c7b4e451` tam regresyon, §16.4 kararları (anlaşılır tablo), P-7 UYGULA dosyası + yerel sınaması (19 Aralık; UYGULA ÇALIŞTIRILMADI)
+
+Kullanıcı: "1. Sabit 974 / `c7b4e451` tam regresyonunun sonucunu sun; henüz koşmadıysa bir kez çalıştır. 2. §16.4'teki açık kararları teknik kodlar
+yerine anlaşılır tabloyla sun … Bunlardan sonra aynı sabit paket için UYGULA dosyasını ve kontrollerini hazırla; çalıştırma. Paket değişikliği
+gerekiyorsa önce nedenini bildir."
+
+**1. Tam regresyon (bir kez koşuldu).** `./test/kosu.sh`, KOSU_IS=6, uygulama dalı HEAD `c7b4e4514f22da301c7691de71cf8b5165b2cc7a` (koşu öncesi
+kaydedildi), istemci 1.744.974: **rc=0** — 285 senaryo AYNI, 0 FARKLI / HATALI / ATLANDI, "tarayıcı testleri temiz"; 163 birim dosyasının hepsi
+`kosu.sh` listesinde (liste dışı 0) ve geçti (HATA=0). Hiçbir altın dosya değişmedi (`git status`: yalnız izlenmeyen derleme çıktıları). Bu,
+972 / 973 / 974 istemci değişikliklerinin ilk tam regresyonudur (§16.11 tablosundaki "açık" satır kapandı). Yerel; pilotla ilgisi yok.
+
+**2. §16.4 açık kararları — kim neyi görür / yapar.** ("Görüntüleme yetkisi" = kullanıcının o modül için ekrandaki görme izni.)
+
+| Karar | Kim | Ne görür / ne yapabilir | Bugün (974 paketi) | Önerim (seçim) | Onaylanırsa etkisi | Reddedilirse etkisi | UYGULA'ya girer mi? |
+|---|---|---|---|---|---|---|---|
+| S-1 | Fişler görme yetkisi olan, Cari yetkisi OLMAYAN kişi | Carinin telefonu, vergi no / dairesi, TC kimlik no, adres, il / ilçe, e-posta, e-fatura bilgisi | Görür | Onay | Fatura / irsaliye basabilir; Cari modülü olmayan biri bu kişisel bilgileri görür | Basılı fatura / irsaliyede bu alanlar boş kalır | EVET (M13) |
+| S-2 | Stok görme yetkisi olan, Cari yetkisi olmayan | Carinin adresi ve şube adresleri | Görür | Onay | Depo sevk / irsaliye teslim adresini yazabilir | Sevk belgesinde adres boş | EVET (M13) |
+| S-3 | Üretim veya Sipariş görme yetkisi olan | Cari kartındaki resim (personel fotoğrafı, firma logosu) | Görür | Onay | Üretim / sipariş ekranında logo / foto görünür | Resim görünmez | EVET (M13) |
+| S-4 | Giriş yapan herkes | Siparişin defter tercihi, para birimi ve kur bilgisi (kişisel değil) | Görür | Onay | Teslim / sevk / fiş hesapları her ekranda çalışır | İlgili modülü olmayanın ekranında bu hesaplar eksik | EVET (M13) |
+| S-5 | Sipariş, Üretim, Stok veya Fişler görme yetkisi olan | Sipariş kalemleri (ürün, miktar); FİYAT ayrıca gizli kalır (7b-2) | Görür | Onay | Bu dört modül sipariş satırlarını görür | Liste daraltılır; dışarıda kalan modül sipariş satırı göremez | EVET (M13) |
+| S-6 | Cari / Muhasebe / Fişler yetkilisi; üretime bağlı satırda Üretim; siparişe bağlı satırda Sipariş veya Stok yetkilisi | Cari hesap hareketleri (tutar maskesi aynen sürer) | Görür | Onay | Üretim / sipariş ekranları kendi hareketlerini görür | Bu ekranlarda bağlı cari hareket görünmez | EVET (M13) |
+| S-7 | Para fişi: Cari / Muhasebe / Fişler (+ bağlıysa Sipariş / Üretim); stok fişi: herhangi bir modül görme yetkilisi | Fiş başlıkları | Görür | Onay | Stok fişleri geniş, para fişleri dar görünür | Daraltılan modül fiş listesini göremez | EVET (M13) |
+| S-8 | Cari / Muhasebe / Fişler yetkisi OLMAYAN | Fiş listesinde hareketin yalnız kimlik bilgileri (hangi cari, hangi fiş, iptal mi, sipariş / üretim no); kasada yalnız iptal bilgisi; tutar / açıklama YOK | Böyle | Onay | Fiş listesi çalışır, para bilgisi gizli | Bu kişiler fiş listesini hiç göremez ya da daha fazlasını görür (seçime göre) | EVET (M13) |
+| K-249-1 | Giriş yapan herkes | Carinin "resmi unvanı" — şahıs carisinde kişinin tam adı olabilir (çıkarım) | Görür | Öneri YOK (karar sizde) | Cari seçicide resmi unvanla arama çalışır | Yalnız Cari yetkilisi görür; seçicide resmi unvanla arama eşleşmez | EVET (M13) |
+| K-249-4 | Stok kaydetme yetkili, Cari yetkisi OLMAYAN | Hızlı cari ekleme: unvan + tip ile YENİ cari açabiliyor | Açabiliyor — açık yetki bulgusu, "geçti" sayılmaz | Cari ekleme yetkisi istensin (en dar) | Depo yeni tedarikçi / müşteri açamaz; Cari yetkilisine başvurur | (b) dar ekleme + "onay bekliyor" (onay sistemi pilotta kapalı) ya da (c) bilinçli kabul | HAYIR — paket bunu değiştirmez; karar (a) / (b) ise yeni geliştirme + yeni DENE gerekir |
+| K-249-8 | Giriş yapan herkes | ESKİ stok hareketleri: açıklama, cari, cari adı, birim fiyat | Görür (tablo yerelde boş; pilotta sayılmadı — ölçülmedi) | Eski veri taşınmadan hemen önce Stok / Üretim / Sipariş yetkisine bağlansın | Taşıma kararıyla birlikte kapanır | Şimdi bağlamak (paket değişir) ya da kabul | HAYIR (paket değiştirmez) |
+| K-249-9 | Giriş yapan herkes | YENİ stok hareketleri: miktar, konum (fiyat / cari yok) | Görür | Kabul | Değişiklik yok | Stok yetkisine bağlanır (paket değişir) | HAYIR (paket değiştirmez) |
+
+**Önemli:** UYGULA M13'ü kurar → S-1…S-8 ve K-249-1 pilota girer. Bu dokuz madde onaylanmadan (ya da "seçim olarak kalsın" diye açıkça kabul
+edilmeden) UYGULA çalıştırılmaz. Herhangi biri DEĞİŞİRSE M13 değişir = **paket değişikliği** → yeni sabit commit, manifest, yerel sınama,
+pilot DENE yeniden. K-249-4 / 8 / 9 bu paketle değişmez; pilottaki bugünkü durum UYGULA'dan sonra da aynen sürer.
+
+**3. P-7 UYGULA dosyası — paket DEĞİŞMEDİ.** Yeni dosyalar plan dalında `stok-v2/pilot-pebqvacukggzgbdpnpab/` (uygulama dalı / `c7b4e451` /
+manifest 26 dosya aynı). Kurulan SQL, `c7b4e451`'in M12…M18 dosyalarıdır (`\ir ../model2/…`, değiştirilmeden).
+
+| Dosya (plan dalı) | sha256 |
+|---|---|
+| `p7-son-paket-uygula.sql` (158 satır) | `1dbbd8e695c94d93db21a4b88e77df71204a2a7bd15460b1255dbc5bd1b9d5f8` |
+| `p2-hak-beklenen-1.744.959-pg17-pebqvacukggzgbdpnpab.txt` | `0bf9236a194a086eb75e57b79d13601006cd4d078a5bca681a8c3aa6380e94f3` |
+| `p2-hak-beklenen-1.744.974-m12-m18-pg17-pebqvacukggzgbdpnpab.txt` | `340b1f0f5320e2f6af6f244330a32706f32f5037d23866e39560e8e9ad0efe67` |
+
+Akış ve kontroller (dosya başlığında ayrıntı):
+1. Korumalar: `-v onay=UYGULA` şart; `yerel_beklenen=evet` Supabase sunucusunda (supabase_admin rolü varsa) REDDEDİLİR; önkoşul (bağlantı pilot,
+   PG 17, iz 649 / `7c26f4b1…`, M12–M18 nesneleri YOK) — fark varsa hiçbir şey açılmadan DUR. İkinci çalıştırma burada durur.
+2. Kurulum öncesi P-2 → `p7-uygula-1-oncesi.txt`, pilota özel 959 beklenenle SATIR SATIR (kabul edilen üç satır dosyanın içinde; süzgeç yok);
+   beklenen dosyalar 1313 / 1410 satır değilse ya da tek satır fark varsa DUR (işlem açılmadan).
+3. `begin` + `lock_timeout 5 s` → M12 … M18 → nesne denetimi (6 / 6, 3 / 3, cek_gorselleri sütunları) → P-2 → `p7-uygula-2-kurulum-sonrasi.txt`,
+   İŞLEM İÇİNDE pilota özel 974 beklenenle satır satır; tek satır fark → exception → işlem geri alınır, COMMIT YOK.
+4. `commit` (tek kalıcı nokta; dosyada tek üst düzey `begin` ve tek `commit` — `islem-denetim` taraması).
+5. Commit sonrası P-2 → `p7-uygula-3-commit-sonrasi.txt`, yeniden karşılaştırma; fark çıkarsa otomatik geri alma YOK (DUR + inceleme; geri dönüş
+   M18 → … → M12 geri-al dosyaları ayrı karar). Temiz ise son satır `uygula|SONUC|kuruldu|commit_sonrasi_fark=0`.
+Karşılaştırma: psql `\o` çıktısı `\copy` ile oturuma özel GEÇİCİ tabloya okunur (bağlantı kapanınca yok olur; yeni bağlantıda 0 geçici tablo
+ölçüldü), satır numarasıyla birebir; yalnız satır sonu `\r` yok sayılır (Windows psql CRLF yazar). `\!`, `\c`, ters tırnak yok. `\copy` psql
+değişkeni AÇMAZ (ölçüldü: `:'f'` → "No such file") → dosya adları sabit.
+
+**Yerel sınama (k26_k1 kopyaları, PG 16; `c7b4e451` arşivinden açılan ağaç + bu dosya; yerel beklenen dosyalar aynı adla):**
+
+| # | Durum | Sonuç |
+|---|---|---|
+| U1 | `onay` yok | rc=3, "hiçbir şey yapılmadı", dosya yazılmadı, önkoşul fark=0 |
+| U2 | `onay=DENE` | rc=3, DUR |
+| U3 | öncesi beklenende 1 satır farklı | rc=3, `once|fark_satir= 1` + farklı satır basıldı, begin'e gelinmedi, önkoşul fark=0 |
+| U4 | kurulum sonrası beklenende 1 satır farklı | rc=3, kurulum + nesne denetimi geçti, `kurulum|fark_satir= 1`, COMMIT YOK; sonra envanter = öncesi (birebir), önkoşul fark=0 |
+| U5 | kurulum sonrası beklenende son satır eksik | rc=3, `(yok)` satırı gösterildi, COMMIT YOK, önkoşul fark=0 |
+| U6 | mutlu yol, beklenen dosyalar CRLF | rc=0; once 0 / kurulum 0 / commit_sonrasi 0 fark; `uygula|SONUC|kuruldu…`; işlem içi = commit sonrası (cmp); dışarıdan diff 0; kalan geçici tablo 0 |
+| U7 | ikinci çalıştırma | rc=3, önkoşul 05 / 06 / 13 FARK (M12–M18 nesneleri var), envanter değişmedi |
+| U8 | U6 sonrası geri dönüş (M18 → M15, sonra bakım engeli → M14 → M13 → M12 geri-al) | 971 geri-m15-m17 ve geri-tam-engelli beklenenleriyle 0 fark (PG 16 bakım satırı hariç) |
+| U9 | `yerel_beklenen=evet` + supabase_admin rolü var (geçici, sonra silindi) | rc=3, "yerel kip Supabase sunucusunda — DUR", önkoşula gelinmedi |
+
+Bilinen küçük kusur (paket dosyası, değiştirilmedi): ikinci çalıştırmada önkoşulun DUR iletisi "DENE çalıştırılmaz" der (önkoşul DENE için
+yazıldı); UYGULA için de doğru yerde durur. **Ölçülmedi:** UYGULA'nın PG 17 / pilotta çalışması; commit sonrası fark dalı (yapay olarak
+üretilemedi); Windows psql'de `\copy` + CRLF (yerelde CRLF beklenen dosyayla ölçüldü, Windows'ta değil).
+
+**UYGULA'dan önce kalan kapılar:** (1) §16.4'te UYGULA'ya giren dokuz kararın (S-1…S-8, K-249-1) kullanıcı kararı; (2) ayrı UYGULA onayı;
+(3) kullanıcıda: klonda manifest 26 / 26 OK + plan dalından üç dosyanın kopyalanıp sha256 doğrulanması; (4) pilotta başka bağlantı yok. Pilot
+istemci 974'ün dağıtımı (HTML) bu dosyanın kapsamında değil — ayrı adım; mevcut yayın ve surum.json değişmez. Edge Function / gün sonu / site
+bildirimi kapalı kalır.
