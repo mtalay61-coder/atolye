@@ -277,6 +277,44 @@ Kabul edilmiş fark yok; açıklanmış fark kullanıcı kararına açık. Geri 
   Önkoşul: pilotta b2_fis_tur_yetki md5 = 186 (`45338431…`). Beklenen hak farkı: iki yeni işlev (anon / authenticated kapalı); P-3 beklenen dosyası
   M12 sonrası için yenilenir.
 
+### 2.8 Açık okuma düzeltmesi M13 + istemci 1.744.961 (19 Aralık; YALNIZ YEREL — pilota UYGULANMADI, kurulum onayı bekler)
+
+Uygulama dalı `claude/model2-yerel`, DEVAM-NOTU "devamı 73". Kullanıcının son iletisi "Sipariş g…" diye kesik geldi; **sipariş güncelleme ve
+Fiyat Listesi Kaydet ekran yolu olarak yorumlandı** (yorumu Claude yaptı).
+
+**Kural (mevcut modül × görüntüleme; yeni izin anahtarı yok)**
+
+| Veri | Kimde açık | Yol |
+|---|---|---|
+| Cari seçim asgarisi (id, unvan, tip, kod, pasif, para birimi, fiyat grubu, sürüm, barkod kodu, bağlı prosesler) | her girişli kullanıcı | sütun hakkı (doğrudan okuma) |
+| Cari kişisel (telefon, vergi no, adres, ek iletişim / kimlik) | Cari görüntüleme; [S-1] Fişler görüntüleme fatura alıcı bilgisi; [S-2] Stok görüntüleme adres + şubeler; [S-3] Üretim / Sipariş görüntüleme resim | `cariler_oku` (gizli alan satırdan kalkar, `gizli_alanlar`) |
+| Sipariş müşteri kodu / not / ek | Sipariş görüntüleme (seçim asgarisi + [S-4] defter / kur alanları herkese) | `siparisler_oku` |
+| Sipariş kalemleri | [S-5] Sipariş / Üretim / Stok / Fişler görüntüleme (fiyat gizliliği M7b2 aynen) | RLS + `siparis_kalemleri_oku` |
+| car_hareket | Cari / Muhasebe / Fişler; [S-6] üretim bağlı → Üretim, sipariş bağlı → Sipariş / Stok | RLS `m13_okuma` + okuma işlevleri |
+| kas_hareket / kas_hesap / kas_cek | Muhasebe / Fişler | RLS + `muhasebe_oku` |
+| stk_fis | para ailesi Cari / Muhasebe / Fişler, [S-7] Satış / siparişli + Sipariş, üretimli + Üretim; stok ailesi herhangi bir modül görüntüleme | RLS + `fis_listesi_oku` ([S-8] görmeyene hareketler kimlik + iptal düzeyinde) |
+
+Tutar gizliliği (fiyat / mali görme) aynen; M13 yalnız ek süzgeç. Yazma koruması: görmeyen kullanıcı gizli cari alanını (`M1301`) ya da sipariş
+müşteri kodu / not / ek'ini (`M1302`) değiştiremez (42501) — maskeli satırı geri yazarak silme kapalı. S-1 … S-8 Claude seçimi.
+
+**İstemci 1.744.961:** cari / sipariş tam satırı işlevden (açılışta yazma kapısından muaf — ilk ekran koşusunda düşüyordu, düzeltildi); gizli alan
+yükte yok; yazım sonucu sorgusu işleve düşer; sevk carisi okuması işleve düşer; kalan 11 erken başarı iletisi sunucu sonucuna bağlı.
+
+**Sınama (yerel):** `k1-okuma-m13.js` gerçek PostgREST 195/195 (M13'süz ters kontrol 72/195); `k1-isaret-taklit.js` gerçek PostgREST 14/14 (stk2.m8 /
+m9 işareti istemciden kurulamaz, sahte fatura isteği / kaynağı / ek reddedilir); taze kur.sh (109 adım) üstünde 18 sunucu takımı 0 kaldı; geri alma
+envanteri birebir; birimler + kosu.sh 285 senaryo AYNI; ekran `k1-ekran.js` (M12 + M13) **68 UYGUN / 1 BULGU** — sipariş güncelleme (sipci, Yönetici)
+gizli alanları korudu, Fiyat Listesi Kaydet sunucuya yazdı, dar kullanıcıların ekranında ve kendi cihaz kopyasında yasak değer yok.
+**Kalan BULGU (M13 dışı, düzeltilmedi):** aynı cihazda başka kullanıcının park kaydı (Jut v1.556) tam cari satırını — kişisel alanlar dahil — cihaz
+deposunda tutar; ekranda gösterilmez. Karar kullanıcıda (Jut gevşetilmedi).
+**Ölçülmedi:** GoTrue jetonu, pg_graphql, Realtime; `stk_hareket` kapsam dışı; "yetkisiz hızlı cari ekleme" açık bulgusu sürüyor; sipariş / planlama
+ekranında PDF / WhatsApp müşteri iletişim bilgisi artık Cari görüntüleme ister (sıkı öntanım — kullanıcı kararı).
+
+**Kurulacak fark (onay bekler; DENE → ayrı UYGULA; Claude çalıştırmaz):** sıra M12 (`416a3a5e…`) → M13 `stok-v2/model2/M13-okuma-yetkisi.sql`
+(`cff8522a…`; önkoşul M12 + altı okuma işlevinin bugünkü gövdesi) → pilot istemcisi `stok-v2/pilot/istemci/atolye-erp-v1.744.961.html`
+(`0ab0b6b9…`; 960 yerine). Geri alma `M13-okuma-yetkisi-geri-al.sql` (`eaf9d621…`; cariler / siparisler tablo SELECT'i ve altı işlev gövdesi
+geri gelir). Beklenen hak farkı: cariler / siparisler tablo SELECT → sütun hakkı, yeni işlevler, altı `m13_okuma` politikası; P-3 beklenen dosyası
+M12 + M13 sonrası için yenilenir. Yayın / surum.json / main değişmez.
+
 ## 3. Pilot kabulünün önkoşulları (AÇIK — hepsi geçmeden pilot kabul edilmez)
 
 | No | Kontrol | Nasıl | Geçme ölçütü |
