@@ -1226,3 +1226,41 @@ modül izni olmadan açık olması "geçti" sayılmaz.
 | Tam regresyon | son: 971 (`f4f51c89`) 2. koşu rc=0. 972 / 973 / 974 istemci değişiklikleri tam regresyondan **geçmedi** | **açık** (kullanıcı bu turda istemedi) |
 | Ölçülmeyenler | KS3c "gönderilmedi"; iki cihaz gerçek GoTrue + PostgREST + tarayıcı ile; 974'ün M18'siz sunucuda davranışı; cari silme tarayıcıda; ret tablosundaki modül / çek geri alma yolları; pilotta fişsiz hareket sayısı | ölçülmedi |
 | Pilot kapıları | önkoşul çıktısı → karşılaştırma → DENE (ayrı onay; tek bağlantı / tek işlem / rollback) → beş diff → UYGULA (ayrı onay; dosyası yok) | önkoşul çıktısı **gelmedi** |
+
+### 16.12 PİLOT P-7 — önkoşul (salt okur) ve DENE (tek işlem, rollback) — 19 Aralık; pilotta KALICI DEĞİŞİKLİK YOK
+
+Kullanıcı (19 Aralık): "DENE'yi belirtilen kapsamla onaylıyorum. Komutları adım adım ver. İlk hata veya beklenmeyen farkta dur; hiçbir farkı
+otomatik kabul etme. … Pilotta kalıcı kurulum yapma." UYGULA onayı YOK, UYGULA dosyası YOK.
+
+**Çalıştırma ortamı (kullanıcının bilgisayarı).** Windows, MSYS2 UCRT64; git 2.56.1, sha256sum 9.0, psql 19.0 (istemci) → pilot PG 17.
+Depo `claude/model2-yerel` dalından tek dal + `--depth 1` + `-c core.autocrlf=false` ile klonlandı (depoda `.gitattributes` yok; autocrlf açık
+klon sha256'yı bozardı). `git ls-remote` ve `git rev-parse HEAD` → `c7b4e4514f22da301c7691de71cf8b5165b2cc7a`.
+`sha256sum -c stok-v2/pilot/p7-paket-manifest-1.744.974.txt` → **26/26 OK**, FAILED 0. Komutları kullanıcı çalıştırdı; Claude pilota bağlanmadı,
+parola görmedi; çıktılar kullanıcının yapıştırdığı metindir.
+
+**Önkoşul (pilot, salt okur; `begin transaction read only` … `rollback`).** `rc=0`. Satır 01–13 hepsi `UYGUN`, `onk|SONUC|fark=0`:
+
+| # | Madde | Pilotta okunan |
+|---|---|---|
+| 01 | rol | postgres |
+| 02 | sunucu PG 17 | evet |
+| 03 | public işlev sayısı / izi | `649|7c26f4b1f160d026a42181b4c8f5e391` |
+| 04 | public tablo / görünüm | `140|78` |
+| 05 | M12–M15 işlevleri | yok |
+| 06 | M14–M17 kayıt tabloları + bakım engeli | yok |
+| 07 | onaylar RLS / politika | `rls=-`, 0 |
+| 08 | cek_gorselleri RLS / politika | `rls=-`, 0 |
+| 09 | cek_gorselleri sütunları | `arka_yuz,id,on_yuz` |
+| 10 | tanimlar authenticated DELETE / TRUNCATE | D=evet, T=hayır |
+| 11 | eski tablolar satır | eski_gorevler=0, eski_modeller=0 |
+| 12 | eski tablolar bağımlılık | 0 |
+| 13 | M18 nesneleri | yok |
+
+Bilgi (karşılaştırılmaz): `onaylar=0`, `cek_gorselleri=0`; başka oturum `active=0`, `idle_in_transaction=0`.
+Sonuç: pilot, 974 paketinin beklediği başlangıç durumunda (yerel k26_k1 kopyası ile aynı iz).
+**Çıkarım:** pilotta onay satırı yok → DENE M18'i yalnız YAPI olarak sınar (kurulur, haklar beklenen, geri alma iz bırakmaz); gerçek onay satırında
+karar uygulama pilotta **ölçülmeyecek** (kanıtı yerel: M18 36/36, ONAYKS / ONAY / ONAYYK). Pilotta fişsiz hareket sayısı bu önkoşulda yok — **ölçülmedi**.
+§16.4 seçimleri bu sonuçtan AYRI (bkz. §16.11).
+
+**DENE (pilot).** Kullanıcı onayı: yukarıdaki alıntı. Kapsam: `p7-son-paket-dene.sql` (`-v onay=DENE`), tek bağlantı / tek işlem, sonunda `rollback`;
+beş diff (`--strip-trailing-cr`) + rollback sonrası önkoşul `fark=0`. Sonuç: _çıktı bekleniyor (bu bölüme eklenecek)._
