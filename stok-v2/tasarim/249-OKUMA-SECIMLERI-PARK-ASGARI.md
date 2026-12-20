@@ -1810,3 +1810,81 @@ yazıldığı (cari kimliği, model adı, yön, para birimi, adım adı).
 (b) Sunucu: sipariş dalı yalnız gerçek bir `siparisler.siparis_no` ile eşleşen satırlara — üretim no ile sipariş no çakışırsa yine açılır, ölçülmeli.
 (c) İstemci: işçilik satırına `siparisNo` yazılmasın — yalnız yeni satırlar; mevcut satırlar için sunucu koşulu yine gerekir.
 Hangisi seçilirse M20 değişir → yeni sabit commit, manifest, envanter ve P-9 DENE dosyaları yenilenir; pilot önkoşulu (salt okur) bundan etkilenmez.
+
+### 16.19 S-6 sipariş bağı düzeltmesi (M20 içinde, sunucu) — 20 Aralık; YALNIZ YEREL, PİLOTA YAZMA YOK, DENE / UYGULA YOK
+
+**Kullanıcı:** "Sunucu tarafında düzelt. siparis_no alanının dolu olması tek başına sipariş bağı sayılmasın. Üretime bağlı işçilik satırı yalnız
+Sipariş görüntüleme yetkisiyle açılmasın. Önce gerçek yazma yollarını inceleyerek … sınıflandır. … Eski 3099aeb6 paketiyle DENE/UYGULA
+yapılmasın. Pilota yazma yapma." §16.18'deki (a) ile (b) birlikte, ayrıca fiş bağı ve `ek.siparisId` kullanılarak uygulandı.
+
+**1. Yazma yolları sınıflaması (ölçüm: kaynak + yerel şema).**
+
+| Yazıcı | siparis_no | uretim_id | Not |
+|---|---|---|---|
+| `stk2_a4d_fis_yaz` / `stk2_a4o_fis_yaz` (işçilik düzeltme / işçilik) | boş | boş | sunucu |
+| `stk2_m8_cari_yaz` / `stk2_m9_cari_yaz` (fatura, düzeltme / iade) | boş | boş | sunucu |
+| `car_goc` | eski veri aynen | eski veri aynen | taşıma |
+| İstemci üretim işçilik satırı 079:946 (teslim), 080:525 (ara proses) | ÜRETİM numarası (`uretim.siparis_no`: "1", "99001") | üretim kimliği | `ek.uretimFisAdi`; fiş başlığı 079:55 aile stok (hammadde varsa) ya da para, `uretimId` + aynı numara |
+| İstemci gerçek sipariş satırı (078-fisyaz teslim / peşin, 100 sipariş ödemesi) | sipariş numarası ("SAT-…", "ALS-…") | boş | `ek.siparisId` (+ `kalemId`) |
+| İstemci stok satırları 079:887/1050/1194/1218, 080:487, 100 Numune | — | — | `cariId: null`, cari hareketi doğmaz |
+
+İki alanı birlikte dolduran tek gerçek yol işçilik satırı. Numaralar ayrı ad alanında üretiliyor (sipariş önekli, üretim sayı) ama çakışma
+ENGELLENMİYOR (eski / taşınmış kayıt) — çıkarım; yerel tabanlarda gerçek `car_hareket` satırı yok (0), gerçek veride sıklığı ölçülmedi.
+
+**2. Kural (seçim: Claude).** `m20__car_siparis_bagli(p_car_id)` (tanımlayıcı, `search_path = public`, satırı kimlikle okur): satır siparişe bağlı ⇔
+`uretim_id` boş **ve** bağlı fişin `uretim_id`'si boş **ve** `siparisler.siparis_no` eşleşen bir sipariş var (`ek.siparisId` varsa o kimlikle)
+**ve** (`ek.siparisId` var **ya da** numara hiçbir `uretim.siparis_no` değil). Belirsiz (numara hem üretimde hem siparişte, sipariş kimliği yok)
+→ KAPALI. Kullanıldığı yerler: `car_hareket` m13_okuma (tablo yolu ve çağıran haklı görünümler), `cari_hareketleri_oku`, `m20__fis_hareket_kis`
+(`fis_listesi_oku`). Tanımlayıcı olmasının nedeni: Sipariş görüntüleyen `uretim`'i göremezse "üretim numarası değil" yanlış doğru çıkardı.
+`authenticated`'a çalıştırma hakkı var (tablo kuralı kullanıcı haklarıyla değerlenir); kimlik ister, keyfi numara sorgulanamaz. Alanlar istemci
+yazımıdır: kural yazmayı değil okuma açılışını daraltır. Üretim dalı değişmedi (`uretim_id` dolu → Üretim görüntüleyen).
+
+**3. Kanıt (hedefli, gerçek PostgREST, yerel HS256 JWT — gerçek GoTrue değil).** `k1-stok-okuma-m20.js` fikstürüne gerçek istemci biçiminde
+satırlar eklendi: `h20-is` (işçilik, stok ailesi üretim fişi F20-IS, siparis_no '1', uretim_id ur-1, ek.uretimFisAdi), `h20-cak` / `h20-cak-sp` /
+`h20-cak-x` (üretim ur-g'nin numarası '4' ile aynı numaralı sipariş ss-cak: işçilik / ek.siparisId'li gerçek sipariş / sipariş kimliksiz belirsiz),
+`h20-ikisi` (gerçek sipariş no SS-1 + uretim_id), `h20-yok` (sipariş kaydı olmayan numara); E bölümüne tutar / açıklama maskesi denetimi.
+
+| Koşu | Sonuç |
+|---|---|
+| DEĞİŞMEMİŞ M20 (kırmızı) | **195/197 FARK** — E sipgor: işlev ve tablo `h20-cak, h20-cak-x, h20-ikisi, h20-is, h20-yok`'u da görüyor; F sipgor: F20-IS'te `h20-is`, F20-SP'de `h20-ikisi` sızıyor (`cikti/k1-stok-okuma-m20-duzeltme-oncesi.txt`) |
+| Düzeltilmiş M20 | **197/197 TEMİZ** — sipgor yalnız `h20-sp, h20-cak-sp`; uretgor `h20-ur, h20-is, h20-cak, h20-ikisi`; Stok / Tanımcı 0; Cari / Fişler / Yönetici hepsi; F20-IS başlığı Sipariş / Stok'a açık, satırı boş |
+| Ters (M20'siz) | 77/197 FARK (beklenen) |
+| Tutar gizliliği | E maske uretgor / sipgor: okuma işlevindeki her satırda tutar ve açıklama yok, `gizli_alanlar`'da tutar (2/2) |
+| `k1-ekran-m20.js` | 25/25 |
+
+İlk kırmızı koşuda testimde `stokgor` beklentisi iki kez yazılmıştı (benim hatam; JS'te ikincisi geçerli oldu) → bir satır ek FARK; düzeltip kırmızı
+koşu yinelendi (yukarıdaki 195/197). `k1-ekran-m20` ilk koşuda 23/25: test "975 davranışını" `git HEAD`'den okuyordu, HEAD 3099aeb6 (976) olunca
+ters karşılaştırma 976'yı 976 ile ölçtü (benim testimin kusuru, kuraldan bağımsız) → sabit `cbec5bb3`'e bağlandı, 25/25.
+Tam regresyon BAŞLATILMADI (kullanıcı kararı); istemci 976 değişmediği için önceki 286 AYNI kanıtı (§16.17) korunur — sunucu tarafı yalnız iki
+hedefli M20 testiyle ölçüldü (M20'yi kuran başka test yok; denetlendi).
+
+**4. Süre (ölçüm, yerel PG16, kaba).** 20 000 cari hareketi / 3 000 sipariş / 3 000 üretim, Sipariş görüntüleyen: eski kural işlev 0,48 sn, tablo
+0,003 sn; yeni kural dizinsiz ~5,1 / ~5,2 sn; iki dizinle (`m20__siparisler_siparis_no_ix`, `m20__uretim_siparis_no_ix`) 0,57 / 0,25 sn → dizinler
+M20'ye eklendi (seçim). Pilot / Supabase'de süre ölçülmedi.
+
+**5. Paket.** Envanter farkı (yerel, pg17, pilota özgü) tam 4 satır: yeni işlev satırı, işlev parmak izi, işlev sayısı 703→704, `car_hareket`
+m13_okuma kural özeti (dizinler envantere girmiyor). M20 geri-al işlevi ve iki dizini siler; geri-al sonrası envanter = M19 envanteri (bayt aynı).
+P-9 DENE M20 denetimi: işlev 4/4, sipariş bağı kuralı 1/1 (kural işlevi kullanır, `siparis_no IS NOT NULL` yok), dizin 2/2. P-9 önkoşulu
+(salt okur) DEĞİŞMEDİ (sha aynı; 17. satır `m20__` önekiyle yeni nesneleri de yakalar — M20 kurulu tabanda rc=3, liste `m20__car_siparis_bagli` ile).
+Yerel P-9 provası (k26_k1 kopyası, `yerel_beklenen=evet`): önkoşul 18/18 fark=0; DENE rc=0; d1–d4 fark 0; d5 / d6 yalnız 1. satır (PG16 ↔ pg17,
+önceden bilinen); d7 = d1 bayt; DENE sonrası önkoşul fark=0.
+
+**Yeni sabit commit:** `746419b55975d9d2bd239da13348926f79cfa163` (`claude/model2-yerel`). Taze klonda HEAD birebir, manifest 34/34 OK.
+**3099aeb6 paketi (S-6 açığını taşır) DENE / UYGULA için KULLANILMAZ.** Kullanıcıya verilmiş P-9 önkoşul komutları commit'i 746419b5 olarak
+değiştirerek aynen geçerli (önkoşul dosyası aynı).
+
+| Dosya | sha256 (ilk 16) | satır |
+|---|---|---|
+| `stok-v2/model2/M20-stok-okuma-daralt.sql` | `6a5ddad18223fb7c` | 373 |
+| `stok-v2/model2/M20-stok-okuma-daralt-geri-al.sql` | `dadf89bd5fae336f` | 151 |
+| `stok-v2/pilot/p9-son-paket-dene.sql` | `15cb111f0c76d6b8` | 205 |
+| `stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20.txt` | `dd65da6f44801a17` | 1420 |
+| `stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20-pg17.txt` | `bee4182112eea9b4` | 1420 |
+| `stok-v2/pilot/p9-paket-manifest-1.744.976.txt` | `3d07b13ca27b8896` | 44 |
+| `test/temiz-kurulum/k1-stok-okuma-m20.js` | `b3e5075595deadd3` | 411 |
+| `test/temiz-kurulum/k1-ekran-m20.js` | `df35815f317f3fbb` | 161 |
+| `stok-v2/pilot-pebqvacukggzgbdpnpab/p2-hak-beklenen-1.744.976-m12-m20-pg17-pebqvacukggzgbdpnpab.txt` (bu ağaç) | `bb43e4f8309357c6` | 1421 |
+
+**Açık / ölçülmedi:** gerçek veride numara çakışması ve `ek.siparisId`'siz eski sipariş satırlarının sayısı (belirsiz satırlar Sipariş
+görüntüleyene kapanır — gerçek sipariş satırıysa Cari / Fişler yetkisiyle görülür); gerçek GoTrue jetonu; Supabase'de süre. Bu düzeltme S-3,
+mali gizlilik ya da sipariş yazma koruması hakkında tamamlanma iddiası taşımaz.
