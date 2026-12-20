@@ -1,0 +1,9 @@
+# P-10 M21 paket manifesti (21 Aralık 2026). Biçim: md5  yol (CR'siz). Doğrulama: md5sum -c (uygulama klonunun kökünden).
+# M21 dosyaları 94dd5929'daki ile birebir; DENE ve beklenen dosyalar bu manifestin commit'inde eklendi.
+4ff1e5d16165cdb05cf1cfd92907ba2c  stok-v2/model2/M21-kasa-sil-tek-islem.sql
+ccea082ae15ab0cebb8dd036939ff79f  stok-v2/model2/M21-kasa-sil-tek-islem-geri-al.sql
+abf388d979bfa10ab4130c1455198ed3  stok-v2/pilot/p10-m21-dene.sql
+525059aaa8351d5c2f619a70a00e19fc  stok-v2/pilot/p2-hak-envanteri-salt-okur.sql
+3d8779f2d57470ce041689e2b681b2ce  stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20-pg17.txt
+990cc1d8ae6ba38f6c3f4eb2ceea2eff  stok-v2/pilot/p2-hak-beklenen-1.744.977-m12-m21.txt
+f4f494da30e3fedee9c93d6442d33862  stok-v2/pilot/p2-hak-beklenen-1.744.977-m12-m21-pg17.txt

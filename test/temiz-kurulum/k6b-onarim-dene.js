@@ -76,7 +76,19 @@ const calis = (db, metin) => { const r = psql(db, ["-q"], metin); return { rc: r
   yaz(`# yeniden üretim: USD cop_yaz → ${iz.rUsd.slice(0, 160)} · TL cop_yaz (yarışta) → ${iz.rTl.slice(0, 120)}`);
   yaz(`# başlangıç: ${durum(D)} · iz USD ${iz.izUsd} TL ${iz.izTl}`);
   const o0 = ozet(D);
+  // B0 salt okur kanıt dosyası (k6-kasa-kanit-salt-okur.sql, aynı klasörde; K6B_KANIT ile verilir): koşulların hepsi evet; DENE'den önce / sonra aynı.
+  const KANIT = process.env.K6B_KANIT || path.join(path.dirname(DOSYA), "k6-kasa-kanit-salt-okur.sql");
+  const kanit = (db, i) => { const r = psql(db, ["-At", "-v", "yerel=evet"], fs.readFileSync(KANIT, "utf8").replace(/\b3016\b/g, String(i.izUsd)).replace(/\b3032\b/g, String(i.izTl)));
+    return { rc: r.status, cikti: (r.stdout + r.stderr).trim() }; };
+  const k0 = kanit(D, iz);
+  const kosul = (k0.cikti.match(/^k6b_kosul\|.*$/m) || [""])[0];
+  fs.writeFileSync(CIKTI.replace(/\.txt$/, "-kanit-ciktisi.txt"), k0.cikti + "\n");
   let r = calis(D, dosya(iz, false));
+  const k1 = kanit(D, iz);
+  const oz = (k) => (k.cikti.match(/^kanit\|OZET\|.*$/m) || ["yok"])[0];
+  olc("B0 salt okur kanıt (onarım öncesi)", "rc=0; k6b_kosul alanlarının hepsi true; DENE (ROLLBACK) sonrası kanıt özeti aynı; veritabanı özeti aynı",
+    `rc=${k0.rc} · ${kosul.slice(0, 260)} · ${oz(k0)} / sonra ${oz(k1) === oz(k0) ? "aynı" : "FARKLI"} · db ${o0 === ozet(D) ? "aynı" : "FARKLI"}`,
+    k0.rc === 0 && kosul && !/=false|=f\b/.test(kosul) && oz(k0) !== "yok" && oz(k0) === oz(k1) && o0 === ozet(D));
   olc("B1 DENE (ROLLBACK)", "rc=0; 'koşullar tamam' + 'sonraki durum doğrulandı'; veritabanı özeti aynı",
     `rc=${r.rc} · ${/koşullar tamam/.test(r.cikti)} / ${/sonraki durum doğrulandı/.test(r.cikti)} · özet ${o0 === ozet(D) ? "aynı" : "FARKLI"}`,
     r.rc === 0 && /koşullar tamam/.test(r.cikti) && /sonraki durum doğrulandı/.test(r.cikti) && o0 === ozet(D));
