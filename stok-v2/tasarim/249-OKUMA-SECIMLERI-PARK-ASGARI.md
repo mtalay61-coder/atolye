@@ -2082,3 +2082,40 @@ Yönetim bağlantısıyla yapılan denetimler gerçek tarayıcı–JWT–PostgRE
 ayrı adım. Bu kayıt canlıya hazırlık, genel stok denetimi ya da mali gizlilik tamamlandı iddiası değildir. Genel inceleme / tam regresyon başlatılmadı.
 **KAPANIŞ (kullanıcı, 20 Aralık):** "Kurulumu tamamlandı olarak kapat. Yeni kurulum veya tam regresyon başlatma." → P-9 kurulumu KAPANDI.
 Sıradaki iş: gerçek pilotta M12–M20 davranış kabul kontrolleri (K-5; 248 §3 kabul listesine işlenir).
+
+### 16.26 K-5 — pilot davranış kabul kontrolleri: plan, örnek kayıtlar, ölçüm araçları (20 Aralık 2026)
+
+Kapsam (kullanıcı): M12–M20'nin değiştirdiği davranışlar; giriş/menü testleri bütünüyle tekrarlanmaz; yeni kurulum / tam regresyon yok.
+Kullanıcı düzeltmeleri: pilot BOŞ DEĞİL — mevcut deneme kayıtları başlangıç envanterine dahil; F2 önce/sonra görüntüsü F1 BİTTİKTEN sonra;
+reddedilen mali yazmanın İŞ tablolarını değiştirmediği iz / sayaç satırlarından AYRI gösterilir; onay ve çöp tekrarı yalnız ekran iletisiyle
+değil sunucuda (tek uygulama, tek çöp kaydı) doğrulanır; geçici Muhasebe yetkisi ve onay sistemi ayarı test sonunda önceki değerine döner;
+ölçüm araçları jeton / kişisel veri basmaz.
+
+**Örnek kayıtlar (hepsi "K5 " önekli, uydurma değer; pilotta KALICI kalır — silme ayrı karar):**
+H1 cari "K5 Kişi Cari" (tel 0000000000, adres "K5 Test Adresi", vergi no 1111111111) · H2 ürün "K5 Fiyatlı Ürün" (alış 11,11 / satış 22,22) ·
+H3 ürün "K5 Silinecek Ürün" (Yönetici siler → çöpte 1 kayıt) · H4 kasa "K5 Kasa" (onayla silinir → pasif + çöpte 1 kayıt) ·
+F1 fiyatsiz "K5 Fiyatsiz Cari 2" ekler · F2 fiyatsiz H1'de "Ürünsüz kayıt" ile 55,55 Alış fişi dener → beklenen 42501, yazma yok.
+Geçici değişiklikler (sonunda geri): Y1 onay sistemi ayarı (önceki değer anlık görüntüden kaydedilir) · Y2 depo'ya geçici muhasebe.goruntuleme.
+İz / sayaç etkisi: islem_izi, degisiklik vb. satırları ve sıra sayaçları ilerler (reddedilen yazma sayaç ilerletebilir — açıklanır, iş verisi değil).
+
+**Ölçüm araçları (`stok-v2/pilot-pebqvacukggzgbdpnpab/`):**
+- `k5-anlik-salt-okur.sql` — tek `read only` işlem + rollback; bağlantı koruması (`-v proje=…`, kullanıcı/adres proje kimliği, Supabase sunucusu;
+  yerel sınama `-v yerel=evet`). Basar: `rol|` (satır kuralını aşma), `is|tablo|satır|md5` (iş tabloları), `iz|…` (islem_izi, degisiklik, gunluk,
+  mali_gizlilik_gunluk, iz_hak_degisiklik, stk_istemci_iz), `dizi|ad|son|çağrıldı`, `ayar|onaySistemiAcik=`, `yetki|<kullanıcı adı>|<açık izinler>`
+  (yalnız dört dar kullanıcı; ad / e-posta yok), `k5|…` (K5 kayıtlarının sayı / durumu: cari, ürün, kasa aktif, cari / stok fişi / kasa hareketi,
+  onay durumu, onay_uygulama sayısı, çöp, `cop-onay-<id>` sayısı, cop_niyet). Değer basmaz; içerik yalnız md5 özeti.
+- `k5-okuma-olcer.js` — tarayıcı konsolu; uygulamanın kendi oturumu (`atolye:oturum`) ve firma bağlantısıyla (`firma:secim`, yalnız
+  `sb_publishable_`) yalnız OKUR. Hedef pilot değilse istek atmadan durur. Basar: kullanıcı (yalnız bilinen pilot adı), okuma işlevleri
+  (cariler_oku / urunler_oku / siparisler_oku / fis_listesi_oku / muhasebe_oku / fis_defteri_oku / cop_oku) için HTTP durumu, satır sayısı,
+  `gizli_alanlar` birleşimi, alan başına dolu / boş / gizli / yok SAYISI ve K5 kaydının alan durumu; tablo / görünüm için durum + toplam satır
+  (Content-Range; gövde okunmaz), doğrudan sütun okuma denemeleri dahil.
+- Yerel sınama (p9k5 kopyası + gerçek PostgREST + HS256 jeton, beş kullanıcı + pilot olmayan adres): rc=0; Yönetici K5 cari / ürün alanları
+  dolu, ucretsiz / planlama / depo cari kişisel alanları gizli, fiyatsiz cari alanları dolu; dört dar kullanıcıda fiyat / ücret alanları gizli;
+  doğrudan `cariler?select=telefon,…` ve `urunler?select=alis_fiyati,…` 403; dar kullanıcıda muhasebe kasalar=0; pilot olmayan adres → DUR;
+  sızıntı taraması (değerler, `eyJ`, e-posta, anahtar) yok. SQL: p9k5 rc=0; K5 kayıtları eklenmiş kopyada yalnız ilgili is / k5 satırları değişti;
+  korumasız çağrı → DUR, ERROR. (Yerel sınama; pilot sonucu değildir.)
+
+**Sıra:** 0 oturum doğrulaması (Yönetici) → 1 başlangıç görüntüsü (Y1 önceki değeri buradan) → 2 Yönetici H1–H4 + okuma ölçümü → 3 fiyatsiz F1 →
+görüntü → F2 → görüntü (is / iz ayrı karşılaştırma) → 4 dar kullanıcı okuma ölçümleri → 5 onay (depo H4 silme isteği; Yönetici Muhasebe ekranını
+açmadan Onaylar panelinden onaylar; ikinci pencereden tekrar) + sunucu doğrulaması → 6 silme / çöp (Yönetici H3; dar kullanıcı reddi) + sunucu
+doğrulaması → 7 Y1 / Y2 geri + son görüntü → 8 sonuçlar 248 §3'e.
