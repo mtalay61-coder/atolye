@@ -1600,3 +1600,55 @@ Bilgi satırları (karşılaştırılmaz): onaylar=0, cek_gorselleri=0; başka o
 - Satır 15 ve 16 0 olduğu için M19'un kurulum koruması (eski stok hareketi satırı varsa DUR) pilotta tetiklenmeyecek.
 - Pilotta stok ailesi fiş satırı olmadığı için S-7'nin stok dalı fiilen boş.
 - Pilotta kalıcı değişiklik yok. Sıradaki adım P-8 DENE; kullanıcının ayrı onayıyla yapılır.
+
+### 16.16 PİLOT P-8 DENE — tek bağlantı, tek işlem, ROLLBACK; altı karşılaştırma 0 fark (20 Aralık; pilotta KALICI DEĞİŞİKLİK YOK, UYGULA YAPILMADI)
+
+Kullanıcı (20 Aralık): "P-8 DENE'yi belirtilen kapsamla onaylıyorum. … Tek bağlantı ve tek işlem sonunda ROLLBACK olsun. İlk hata veya beklenmeyen
+farkta dur. Altı karşılaştırmanın sonucunu, DENE çıkış kodunu ve rollback sonrası önkoşulun yeniden fark=0 olduğunu kaydet. Çıkış kodunu ilgili komutun
+hemen ardından al. Kalıcı kurulum yapma."
+Komutları kullanıcı kendi bilgisayarında çalıştırdı (Windows MSYS2 UCRT64, `~/atolye-cbec5bb3/stok-v2/pilot`, sabit commit `cbec5bb3`, §16.15). Claude
+pilota bağlanmadı, parola görmedi. Çıktılar kullanıcının yapıştırdığı metindir.
+
+**Tek işlem — ölçüm öncesi denetim (sabit paket).** `p8-son-paket-dene.sql` dosyasında tek `begin;` (satır 53) ve tek `rollback;` (satır 136) var;
+`commit`, `\c` ve `\!` yok. Çağrılan M12–M19 ve geri alma dosyalarında işlem denetimi 0. Önkoşul (başta ve 11/11'de) kendi salt okur işlemiyle,
+ana işlemin dışında çalışır. Önceden kalmış `p8-dene-*` dosyası 0.
+
+**DENE çıkış kodu: `rc=0`.** `psql … -f p8-son-paket-dene.sql > p8-dene-pilot-log.txt 2>&1; echo "rc=$?"` — aynı komut satırında, psql'in hemen
+ardından ölçüldü. Günlük (`p8-dene-pilot-log.txt`) sha256 `86f139a205aa578a1b8b6137849cd1242777f8f9a91d18fdac7a1470a4f1a271`.
+Günlükte `1/11` … `11/11` ve `== P8 DENE BİTTİ` var; `ERROR` yok. `DUR` yalnız BİTTİ satırının metninde geçiyor.
+
+Günlükte okunanlar:
+- Başlangıç önkoşulu: 16/16 UYGUN, `fark=0`.
+- Kurulum denetimi: `cek_gorselleri_sutunlari= arka_yuz,id,on_yuz,surum |islevler= 9 /9|tablolar= 3 /3|M19_tetik= 1 /1|M19_politika= 2 /2|M19_gorunum= 3 /3|stk2_eski_bakiye_v_okur= f`.
+- `geri0|M19_tetik_politika_gorunum_izi= 0`.
+- `geri|bekleyen_niyet= 0`.
+- `M12 geri alındı: b2 md5=45338431c58e5a5ee1a74daec66f0212 (186 ile aynı)`.
+
+**Rollback sonrası önkoşul (11/11): 01–16 UYGUN, `onk|SONUC|fark=0`.** İşlev 649 / `7c26f4b1…`, tablo 140, görünüm 78; M12–M19 nesneleri yok;
+cek_gorselleri sütunları `arka_yuz,id,on_yuz`; stk_hareket 0, stok ailesi fişi 0.
+
+**Altı karşılaştırma** (her birinin çıkış kodu aynı komut satırında alındı):
+
+| # | Pilot dosyası (sha256, CRLF) | Beklenen | Komut | Sonuç |
+|---|---|---|---|---|
+| d1 | `p8-dene-1-oncesi.txt` (`4fc8a2d1…`) | `p2-hak-beklenen-1.744.959-pg17-pebqvacukggzgbdpnpab.txt` | `diff --strip-trailing-cr` | **rc=0, fark yok** |
+| d2 | `p8-dene-2-kurulum-sonrasi.txt` (`5840c0ff…`) | `…975-m12-m19-pg17-pebqvacukggzgbdpnpab.txt` | `diff --strip-trailing-cr` | **rc=0, fark yok** |
+| d3 | `p8-dene-3-geri-m19.txt` (`465602e7…`) | `…974-m12-m18-pg17-pebqvacukggzgbdpnpab.txt` | `diff --strip-trailing-cr` | **rc=0, fark yok** |
+| d4 | `p8-dene-4-geri-m15-m17.txt` (`36833c98…`) | `…971-geri-m15-m17-pg17-pebqvacukggzgbdpnpab.txt` | `diff --strip-trailing-cr` | **rc=0, fark yok** |
+| d5 | `p8-dene-5-geri-tam-engelli.txt` (`b0e7815c…`) | `…971-geri-tam-engelli-pg17-pebqvacukggzgbdpnpab.txt` | `diff --strip-trailing-cr` | **rc=0, fark yok** |
+| d6 | `p8-dene-6-rollback-sonrasi.txt` (`4fc8a2d1…`) | `p8-dene-1-oncesi.txt` | `cmp` | **rc=0, bayt aynı** |
+
+Ek tutarlılık (ölçüldü, yerel):
+- Pilota özel beş beklenen dosyanın CRLF hâlinin sha256'sı pilot dosyalarıyla birebir aynı: d1 `4fc8a2d1`, d2 `5840c0ff`, d3 `465602e7`, d4 `36833c98`, d5 `b0e7815c`.
+- d1 / d3 / d4 / d5 özetleri P-7 DENE'nin (§16.12) karşılık gelen dosyalarıyla aynı. Bu yüzden M19'un geri alınması pilotu 974 durumuna, ardından 971 durumlarına iz bırakmadan döndürüyor.
+- Kabul edilen üç satırlık postgres varsayılan hak farkı, pilota özel beklenen dosyaların içinde olduğu için ayrıca görünmedi. Süzgeç kullanılmadı.
+
+**SONUÇ (pilot P-8 DENE, `cbec5bb3`):**
+- DENE `rc=0`.
+- Altı karşılaştırmanın altısı da 0 fark; rollback sonrası durum kurulum öncesiyle bayt aynı.
+- Rollback sonrası önkoşul 16/16, `fark=0`.
+- Pilotta kalıcı kurulum YOK.
+
+Bu sonuç UYGULA onayı değildir. §16.4 / §16.14'teki seçimleri ve bilinen sınırları (§16.14 madde 6) kapsamaz.
+**Ölçülmedi:** pilotta gerçek kullanıcı jetonuyla okuma / yazma davranışı (DENE yalnız yapıyı ve hakları sınar; davranış kanıtı yerel PostgREST sınamasıdır,
+§16.14); pilot istemci 975 dağıtımı.
