@@ -1,0 +1,32 @@
+asama |         id         | tur  | aktif |    ad    |          guncelleme           | niyet | bekleyen_niyet | cop | hareket 
+-------+--------------------+------+-------+----------+-------------------------------+-------+----------------+-----+---------
+ once  | kasa-mxwchq1p-yfv4 | kasa | f     | Kasa TL  | 2026-12-20 22:21:23.722753+00 |     1 |              1 |   0 |       0
+ once  | kasa-mxwchwbj-col9 | kasa | f     | KASA USD | 2026-12-20 22:21:23.712118+00 |     0 |              0 |   0 |       0
+(2 rows)
+
+ asama | id |             zaman             | kullanici_ad |               kas_hesap                
+-------+----+-------------------------------+--------------+----------------------------------------
+ iz    | 24 | 2026-12-20 22:21:23.712118+00 | Yönetici     | {"guncelleme": ["kasa-mxwchwbj-col9"]}
+ iz    | 25 | 2026-12-20 22:21:23.722753+00 | Yönetici     | {"guncelleme": ["kasa-mxwchq1p-yfv4"]}
+(2 rows)
+
+ asama |         id         | aktif |    ad    |          guncelleme           | bekleyen_niyet | yayinli_niyet | cop | hareket 
+-------+--------------------+-------+----------+-------------------------------+----------------+---------------+-----+---------
+ sonra | kasa-mxwchq1p-yfv4 | f     | Kasa TL  | 2026-12-20 22:21:23.722753+00 |              0 |             1 |   1 |       0
+ sonra | kasa-mxwchwbj-col9 | f     | KASA USD | 2026-12-20 22:21:23.712118+00 |              0 |             1 |   1 |       0
+(2 rows)
+
+ asama |             id             | tur  |  baslik  |           olusturma           | kullanici |         silinme          |    ozet    |       kaynak       
+-------+----------------------------+------+----------+-------------------------------+-----------+--------------------------+------------+--------------------
+ cop   | cop-k6b-kasa-mxwchwbj-col9 | kasa | KASA USD | 2026-12-20 22:21:23.712118+00 | Yönetici  | 2026-12-20T22:21:23.712Z | hareketsiz | kasa-mxwchwbj-col9
+ cop   | cop-mxwcjrbt-jrk0          | kasa | Kasa TL  | 2026-12-20 22:21:23.721453+00 | Yönetici  | 2026-12-20T22:21:23.721Z | hareketsiz | kasa-mxwchq1p-yfv4
+(2 rows)
+
+                  sonuc                  
+-----------------------------------------
+ DENE SONU — değişiklikler geri alınıyor
+(1 row)
+
+NOTICE:  koşullar tamam
+NOTICE:  onarım yazıldı (işlem açık)
+NOTICE:  sonraki durum doğrulandı
