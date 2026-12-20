@@ -4,6 +4,9 @@
 # M12–M19, 186 ve 959/971/974/975 beklenen dosyaları cbec5bb3 (P-8 manifesti 1.744.975) ile bayt bayt aynı. Yeni: M20 iki dosya, p9-onkosul
 # (p8'in 01–16 satırları + 17 M20 nesneleri YOK, 18 G-5 stk2_fis authenticated hakları), p9-son-paket-dene (M20 adımları, 7 karşılaştırma),
 # 976 kurulum beklenenleri, istemci 976, iki hedefli test. P-8 manifesti ve dosyaları kanıt olarak DEĞİŞMEDEN durur.
+# §16.19 DÜZELTMESİ (20 Aralık 2026): S-6 sipariş bağı — siparis_no tek başına bağ sayılmaz (m20__car_siparis_bagli + iki siparis_no dizini);
+# değişen 7 dosya: M20 + geri-al, p9-son-paket-dene, 976 beklenen envanter (yerel + pg17), iki hedefli test. İstemci 976 DEĞİŞMEDİ.
+# ESKİ 3099aeb6 commit'indeki manifest/paket (S-6 açığı taşır) DENE / UYGULA için KULLANILMAZ; yalnız bu manifestin commit'i.
 # Doğrulama (depo kökünden):  sha256sum -c stok-v2/pilot/p9-paket-manifest-1.744.976.txt
 416a3a5e3bbcf6c766e4731df7af8a7dba7abddd6bd275df6c55d9e55309eb6c  stok-v2/model2/M12-mali-fis-yetkisi.sql
 d1c8f2aca97a54f6fc85f8a5b0a0048842f091c59b6302bfef6bbab71c35887c  stok-v2/model2/M12-mali-fis-yetkisi-geri-al.sql
@@ -23,19 +26,19 @@ a53ae1ae7d6ffede68e79ad88d77d98ddc179b2ee289be99e38aa9646f5a3008  stok-v2/model2
 c782fb08208086ef7d25866a0b6ed67d3b8576807cc524bcc460f128398e49b4  stok-v2/model2/M18-onay-uygula-geri-al.sql
 e85b12b8bfa91561421eff231b1b47d176d85b05e53509c40de3c86e69fd6148  stok-v2/model2/M19-belge-bagli-okuma.sql
 d02066eb71dcf15ddf74b02d23e15942e421795096eb910a006426365a0514b9  stok-v2/model2/M19-belge-bagli-okuma-geri-al.sql
-3e00afca981a4bedfd7cbbbe719b961bbee3c7f9f1bd67231d7cb87cf214657b  stok-v2/model2/M20-stok-okuma-daralt.sql
-8913c98fd3d79cc69dd133fba7d842c28c41c9c812efb8473db71f8c61f06f2e  stok-v2/model2/M20-stok-okuma-daralt-geri-al.sql
+6a5ddad18223fb7c3068c61a4229891a2f549acac4b0eeeab2aabfba6a09b24f  stok-v2/model2/M20-stok-okuma-daralt.sql
+dadf89bd5fae336fed8b8f530ef173412be7411d36015e20ef0412e089211337  stok-v2/model2/M20-stok-okuma-daralt-geri-al.sql
 006bc36fdef6170bdbe0749aba433cea4737360fd88bcfd5cc4b1c7f09fe0cb5  stok-v2/guvenlik/186-b2-fis-tur-yetkisi-uygula.sql
 57b836c9fd674ed26056a21b7db1fb10a8794b6c0be87646fb6ad56878295440  stok-v2/pilot/p9-onkosul-salt-okur.sql
-17fd46d293ed0fbde6a8c12717633d7833577574799cf596987cb59242963940  stok-v2/pilot/p9-son-paket-dene.sql
+15cb111f0c76d6b810dc895a669904fed46fa2b46f99f5982631a56a0170bf0f  stok-v2/pilot/p9-son-paket-dene.sql
 2819a8bb87a2fb63ea639c4e6871654d8b3d338744faa4d8918a3b5786554392  stok-v2/pilot/p2-hak-envanteri-salt-okur.sql
 426d667999acc6d5edbeedf9979b7fd126a80c57c4d3d623b12cd6a271678fbe  stok-v2/pilot/p2-hak-beklenen-1.744.959-pg17.txt
-496ac71b7d69fba4385c0110520dde2e419c3e6cd5bb83e321f1850096014536  stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20-pg17.txt
-957976b6c67dce7a425e2622033c823e09ed5f7057375872f42d99907709f965  stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20.txt
+bee4182112eea9b4f5cb88cfb98c984dddcfb7bff8b022eeec4f6860d7cdf071  stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20-pg17.txt
+dd65da6f44801a179e624eaa24f86e63f1d992d24e60d2d31d5e2682c1c77e69  stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20.txt
 0b60367e13de69da5a3f1fa3d6b06c2dd7d6958f8c28a62dbd7c760a9fbee924  stok-v2/pilot/p2-hak-beklenen-1.744.975-m12-m19-pg17.txt
 63bfde72bf00dc9d93095441b3b917dc7cefc65fee44408bad34af88f239c418  stok-v2/pilot/p2-hak-beklenen-1.744.974-m12-m18-pg17.txt
 ffc115eee260a33d32c2c0051408b8af58f9092d66686f5e4997507224d0240a  stok-v2/pilot/p2-hak-beklenen-1.744.971-geri-m15-m17-pg17.txt
 567c82ba2fa2040a6377fa500dd0e6ee19bbb2f2e0c8a0aa223cf962aeb3c604  stok-v2/pilot/p2-hak-beklenen-1.744.971-geri-tam-engelli-pg17.txt
-d3e7b7fcab45ca81786cb3f5eb14038e13c65cc933dfa3205f70c2e5d5173374  test/temiz-kurulum/k1-stok-okuma-m20.js
-0f4335f9f5fa9e8252d8214325f79a9c872aca75a066b35d45cc03841a49cc95  test/temiz-kurulum/k1-ekran-m20.js
+b3e5075595deadd367591ed4530e2c4885c3eebfdf3a52d8724aba7052e52b7e  test/temiz-kurulum/k1-stok-okuma-m20.js
+df35815f317f3fbb780ef4db3ce9999e59a8394fb6dc14dd7bffba7d0a324e03  test/temiz-kurulum/k1-ekran-m20.js
 5cc9fe87a229332db5caa55572db43dda389258f15b460101c018791dd0f278b  stok-v2/pilot/istemci/atolye-erp-v1.744.976.html

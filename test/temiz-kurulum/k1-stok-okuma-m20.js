@@ -81,15 +81,21 @@ const KAPALI = ["stk_bakiye", "stk2_tahsis_bakiye", "stk2_tahsis_kaynak_bag", "s
   "siparisler?select=id,defter_tercihi", "siparisler?select=id,kayit_para_birimi", "siparisler?select=id,kayit_kurlari"];
 // ── S-6 / S-8 fikstür kayıtları: F20-UR (para, uretim_id ur-1) h20-ur (uretim_id) + h20-urx (bağsız) + k20-ur; F20-SP (para, siparis_id ss-1)
 //    h20-sp (siparis_no SS-1); F20-GN (para, bağsız) h20-gn + k20-gn.
-const CAR = { yon: ["h20-gn", "h20-sp", "h20-ur", "h20-urx"], carigor: ["h20-gn", "h20-sp", "h20-ur", "h20-urx"], fisgor: ["h20-gn", "h20-sp", "h20-ur", "h20-urx"],
-  uretgor: ["h20-ur"], sipgor: ["h20-sp"], stokgor: [], tanimci: [] };
+// §16.19 (sipariş bağı): h20-is (işçilik, gerçek istemci biçimi), h20-cak / h20-cak-sp / h20-cak-x (numara çakışması), h20-ikisi (iki alan
+//    birlikte), h20-yok (sipariş kaydı olmayan numara). Sipariş görüntüleyen YALNIZ gerçek sipariş hareketini (h20-sp, h20-cak-sp) görür.
+const HEPSI = ["h20-cak", "h20-cak-sp", "h20-cak-x", "h20-gn", "h20-ikisi", "h20-is", "h20-sp", "h20-ur", "h20-urx", "h20-yok"];
+const CAR = { yon: HEPSI, carigor: HEPSI, fisgor: HEPSI,
+  uretgor: ["h20-cak", "h20-ikisi", "h20-is", "h20-ur"], sipgor: ["h20-cak-sp", "h20-sp"], stokgor: [], tanimci: [] };
 // fis_listesi_oku: görünen başlık → içindeki cari / kasa hareket kimlikleri (el ile).
 const FL = {
-  yon: { "F20-GN": [["h20-gn"], ["k20-gn"]], "F20-SP": [["h20-sp"], []], "F20-UR": [["h20-ur", "h20-urx"], ["k20-ur"]] },
-  fisgor: { "F20-GN": [["h20-gn"], ["k20-gn"]], "F20-SP": [["h20-sp"], []], "F20-UR": [["h20-ur", "h20-urx"], ["k20-ur"]] },
-  uretgor: { "F20-UR": [["h20-ur"], ["k20-ur"]] },
-  sipgor: { "F20-SP": [["h20-sp"], []] },
-  stokgor: {}, tanimci: {},
+  yon: { "F20-CI": [["h20-cak"], []], "F20-CS": [["h20-cak-sp"], []], "F20-GN": [["h20-gn"], ["k20-gn"]], "F20-IS": [["h20-is"], []],
+         "F20-SP": [["h20-ikisi", "h20-sp"], []], "F20-UR": [["h20-ur", "h20-urx"], ["k20-ur"]] },
+  fisgor: { "F20-CI": [["h20-cak"], []], "F20-CS": [["h20-cak-sp"], []], "F20-GN": [["h20-gn"], ["k20-gn"]], "F20-IS": [["h20-is"], []],
+            "F20-SP": [["h20-ikisi", "h20-sp"], []], "F20-UR": [["h20-ur", "h20-urx"], ["k20-ur"]] },
+  uretgor: { "F20-CI": [["h20-cak"], []], "F20-IS": [["h20-is"], []], "F20-UR": [["h20-ur"], ["k20-ur"]] },
+  // F20-IS stok ailesi: başlık Sipariş / Stok görüntüleyene açık (m13_fis_gorur), içindeki işçilik cari satırı KAPALI
+  sipgor: { "F20-CS": [["h20-cak-sp"], []], "F20-IS": [[], []], "F20-SP": [["h20-sp"], []] },
+  stokgor: { "F20-IS": [[], []] }, tanimci: {},
 };
 
 let c, sunucu;
@@ -123,12 +129,30 @@ insert into cariler (id, unvan, tip, kod) values ('c-m20', 'M20 Cari', 'Müşter
 insert into stk_fis (id, tur, aile, cari_id, siparis_id, siparis_no, uretim_id, tarih) values
   ('F20-UR', 'Ödeme', 'para', 'c-m20', null, null, 'ur-1', '2026-12-20'),
   ('F20-SP', 'Tahsilat', 'para', 'c-m20', 'ss-1', 'SS-1', null, '2026-12-20'),
-  ('F20-GN', 'Tahsilat', 'para', 'c-m20', null, null, null, '2026-12-20');
-insert into car_hareket (id, cari_id, fis_id, yon, tutar, para_birimi, siparis_no, uretim_id, aciklama) values
-  ('h20-ur', 'c-m20', 'F20-UR', 'Borç', 11, 'TRY', null, 'ur-1', 'M20 uretim'),
-  ('h20-urx', 'c-m20', 'F20-UR', 'Borç', 12, 'TRY', null, null, 'M20 baglantisiz'),
-  ('h20-sp', 'c-m20', 'F20-SP', 'Alacak', 13, 'TRY', 'SS-1', null, 'M20 siparis'),
-  ('h20-gn', 'c-m20', 'F20-GN', 'Alacak', 14, 'TRY', null, null, 'M20 genel');
+  ('F20-GN', 'Tahsilat', 'para', 'c-m20', null, null, null, '2026-12-20'),
+  -- S-6 sipariş bağı (§16.19): GERÇEK istemci biçimi — üretim teslim fişi (079:55) uretimId + siparisNo = ÜRETİM numarası taşır;
+  -- hammadde satırı varsa aile 'stok' (başlığı Sipariş görüntüleyen de görür), yalnız işçilikse 'para'.
+  ('F20-IS', 'Üretim', 'stok', null, null, '1', 'ur-1', '2026-12-20'),
+  ('F20-CI', 'Üretim', 'para', null, null, '4', 'ur-g', '2026-12-20'),
+  ('F20-CS', 'Tahsilat', 'para', 'c-m20', 'ss-cak', '4', null, '2026-12-20');
+-- numara çakışması: üretim ur-g'nin numarası '4'; aynı numaralı bir SİPARİŞ (yalnız okuma kuralını ölçmek için)
+insert into siparisler (id, siparis_no, cari_id, tip, durum) values ('ss-cak', '4', 'c-mus', 'Satış', 'Onaylandı');
+insert into car_hareket (id, cari_id, fis_id, yon, tutar, para_birimi, siparis_no, uretim_id, aciklama, ek) values
+  ('h20-ur', 'c-m20', 'F20-UR', 'Borç', 11, 'TRY', null, 'ur-1', 'M20 uretim', '{}'),
+  ('h20-urx', 'c-m20', 'F20-UR', 'Borç', 12, 'TRY', null, null, 'M20 baglantisiz', '{}'),
+  ('h20-sp', 'c-m20', 'F20-SP', 'Alacak', 13, 'TRY', 'SS-1', null, 'M20 siparis', '{}'),
+  ('h20-gn', 'c-m20', 'F20-GN', 'Alacak', 14, 'TRY', null, null, 'M20 genel', '{}'),
+  -- 079:946 / 080:525 işçilik satırı: siparis_no = üretim no, uretim_id dolu, ek.uretimFisAdi
+  ('h20-is', 'c-m20', 'F20-IS', 'Alacak', 15, 'TRY', '1', 'ur-1', 'M20 iscilik', '{"uretimFisAdi": "1-Kesim-İşçilik"}'),
+  -- çakışan numara: işçilik (üretim 4) ile gerçek sipariş (sipariş 4; 078-fisyaz ek.siparisId taşır)
+  ('h20-cak', 'c-m20', 'F20-CI', 'Alacak', 16, 'TRY', '4', 'ur-g', 'M20 cakisan iscilik', '{"uretimFisAdi": "4-Kesim-İşçilik"}'),
+  ('h20-cak-sp', 'c-m20', 'F20-CS', 'Borç', 17, 'TRY', '4', null, 'M20 cakisan siparis', '{"siparisId": "ss-cak"}'),
+  -- iki alan birlikte: gerçek sipariş numarası + üretim kimliği → üretim işi (Sipariş'e kapalı)
+  ('h20-ikisi', 'c-m20', 'F20-SP', 'Alacak', 18, 'TRY', 'SS-1', 'ur-1', 'M20 iki alan', '{}'),
+  -- belirsiz (eski taşınmış kayıt biçimi): numara hem üretimde hem siparişte, sipariş kimliği yok → kapalı (seçim)
+  ('h20-cak-x', 'c-m20', null, 'Alacak', 19, 'TRY', '4', null, 'M20 belirsiz', '{}'),
+  -- sipariş kaydı olmayan numara → sipariş bağı değil
+  ('h20-yok', 'c-m20', null, 'Alacak', 19, 'TRY', 'YOK-9', null, 'M20 sipariskaydiyok', '{}');
 insert into kas_hesap (id, tur, veri) values ('kh-m20', 'kasa', '{"ad": "M20 Kasa"}');
 insert into kas_hareket (id, hesap_id, veri, fis_id) values ('k20-ur', 'kh-m20', '{"tutar": 11}', 'F20-UR'), ('k20-gn', 'kh-m20', '{"tutar": 14}', 'F20-GN');
 -- S-4 sipariş defter alanları
@@ -274,6 +298,13 @@ async function kur() {
     // cari_hareketleri / car_eski_hareketler_g çağıran-haklı görünüm: tutar sütununda hak yok → 42501 (istemci 935'ten beri okuma işlevine geçer)
     olc(`E ${kim}`, `okuma işlevi ${kume(bek)} · cari_hareketleri / eski görünüm 42501 ya da ${kume(bek)} · tablo (sütun hakkı) 42501 ya da ${kume(bek)}`,
       tamam(r1) && (ret(r2) || tamam(r2)) && (ret(r3) || tamam(r3)) && (ret(r4) || tamam(r4)), `${k(r1)} · ${k(r2)} · ${k(r3)} · tablo ${k(r4)}`);
+    // §16.19: modül yoluyla açılan satırda tutar / açıklama gizli kalır (Cari / Muhasebe / Fişler görmeyen kullanıcı)
+    if (["uretgor", "sipgor"].includes(kim) && Array.isArray(r1.j)) {
+      const acik = r1.j.filter((x) => (x.tutar !== undefined && x.tutar !== null) || (x.aciklama !== undefined && x.aciklama !== null)
+        || !Array.isArray(x.gizli_alanlar) || !x.gizli_alanlar.includes("tutar"));
+      olc(`E maske ${kim}`, "okuma işlevindeki her satırda tutar ve açıklama yok, gizli_alanlar'da tutar", r1.j.length > 0 && acik.length === 0,
+        `${r1.j.length} satır · açık ${acik.map((x) => x.id).join(",") || "yok"}`);
+    }
   }
 
   // ── F: S-8 fiş listesi ──
@@ -283,7 +314,7 @@ async function kur() {
     const l = Array.isArray(r.j) ? r.j.filter((x) => /^F20-/.test(x.id)) : [];
     const gor = Object.fromEntries(l.map((x) => [x.id, [(x.veri.cariHareketleri || []).map((h) => h.id).sort(), (x.veri.kasaHareketleri || []).map((h) => h.id).sort()]]));
     const tutarSizmaz = ["yon", "fisgor"].includes(kim) || !l.some((x) => [...(x.veri.cariHareketleri || []), ...(x.veri.kasaHareketleri || [])]
-      .some((h) => ["tutar", "aciklama", "hesapId", "yon", "para_birimi"].some((a) => a in h)) || /M20 baglantisiz|"tutar": ?1[1-4]/.test(JSON.stringify(x.veri)));
+      .some((h) => ["tutar", "aciklama", "hesapId", "yon", "para_birimi"].some((a) => a in h)) || /M20 baglantisiz|M20 iscilik|M20 cakisan|"tutar": ?1[1-9]/.test(JSON.stringify(x.veri)));
     olc(`F ${kim}`, JSON.stringify(bek), r.durum === 200 && JSON.stringify(Object.fromEntries(Object.entries(gor).sort())) === JSON.stringify(Object.fromEntries(Object.entries(bek).sort())) && tutarSizmaz,
       `HTTP ${r.durum} · ${JSON.stringify(Object.fromEntries(Object.entries(gor).sort()))}${tutarSizmaz ? "" : " · TUTAR/HESAP SIZDI: " + kisa(JSON.stringify(l.map((x) => [x.veri.cariHareketleri, x.veri.kasaHareketleri])))}`);
   }

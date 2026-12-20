@@ -132,6 +132,10 @@ end $$;
 
 drop function public.m20__fis_hareket_kis(jsonb, boolean, boolean, boolean, boolean);
 drop function public.m20__siparis_defter_maskele(jsonb, boolean);
+-- §16.19 sipariş bağı (tablo kuralı ve iki okuma işlevi yukarıda M19 / M13 hâline döndü; artık çağıran yok)
+drop function public.m20__car_siparis_bagli(text);
+drop index public.m20__siparisler_siparis_no_ix;
+drop index public.m20__uretim_siparis_no_ix;
 
 -- ── Kaldırılan haklar ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 grant select (defter_tercihi, kayit_para_birimi, kayit_kurlari) on public.siparisler to authenticated;

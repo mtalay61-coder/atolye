@@ -40,7 +40,8 @@ function jwt(email) {
   return `${h}.${p}.${crypto.createHmac("sha256", SIR).update(`${h}.${p}`).digest("base64url")}`;
 }
 const KULLANICI = [["Yönetici", "yonetici@atolye.local"], ["planlama", "planlama@atolye.local"], ["depo", "depo@atolye.local"], ["ucretsiz", "ucretsiz@atolye.local"]];
-// 975'in işlev metni (git HEAD) — aynı sayfada eski davranışı ölçmek için (ters kontrol).
+// 975'in işlev metni — aynı sayfada eski davranışı ölçmek için (ters kontrol). SABİT commit (istemci 1.744.975, P-8): eskiden `git HEAD`
+// okunuyordu; 976 commit'lendikten sonra HEAD 976'yı gösterdi ve ters kontrol 976'yı 976 ile karşılaştırdı (U1 FARKLI, 249 §16.19).
 function islevMetni(kaynak, ad) {
   const i = kaynak.indexOf(`async function ${ad}(`); if (i < 0) throw new Error(`${ad} yok`);
   let d = 0, j = kaynak.indexOf("{", i);
@@ -83,7 +84,7 @@ insert into car_hareket (id, cari_id, fis_id, fis_no, yon, tutar, para_birimi, u
 
   let uygun = 0, fark = 0;
   const olc = (ad, beklenen, iyi, gorulen) => { iyi ? uygun++ : fark++; yaz(`  ${iyi ? "UYGUN " : "FARKLI"} ${ad} — beklenen: ${beklenen} · görülen: ${gorulen}`); };
-  const eski = islevMetni(execFileSync("git", ["-C", KOK, "show", "HEAD:src/078-fis-kes.jsx"]).toString(), "uretimAdimiSunucudaGecerliMi")
+  const eski = islevMetni(execFileSync("git", ["-C", KOK, "show", "cbec5bb344d23f0bdd0a9609b406f9a272b7e06d:src/078-fis-kes.jsx"]).toString(), "uretimAdimiSunucudaGecerliMi")
     .replace("async function uretimAdimiSunucudaGecerliMi(", "async function (");
   const once = await parmakIzi();
   for (const [ad, eposta] of KULLANICI) {

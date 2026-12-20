@@ -11,7 +11,7 @@
 --    2. begin; lock_timeout 5 s
 --    3. KURULUM: M12 → M13 → M14 → M15 → M16 → M17 → M18 → M19 → M20-stok-okuma-daralt
 --    4. İşlem içi denetim: P-8'in denetimi (9 işlev, 3 tablo, cek_gorselleri, M19 tetik / politika / görünüm, stk2_eski_bakiye_v) + M20:
---       3 m20 işlevi; 13 m20__*_ic görünümü (authenticated / anon hak YOK); 13 ince görünümde authenticated YALNIZ SELECT, anon hak YOK;
+--       4 m20 işlevi (m20__car_siparis_bagli dahil) + car_hareket kuralı sipariş bağına bağlı + 2 siparis_no dizini (§16.19); 13 m20__*_ic görünümü (authenticated / anon hak YOK); 13 ince görünümde authenticated YALNIZ SELECT, anon hak YOK;
 --       2 m20_okuma politikası; stk2_uretim_geri_engel tanımlayıcı; 18 G-1 nesnesinde authenticated SELECT YOK; siparisler'in 3 defter
 --       sütununda authenticated SELECT YOK — değilse DURUR
 --    5. P-2 envanteri → p9-dene-2-kurulum-sonrasi.txt                  (beklenen: 976-m12-m20 pilota özel)
@@ -90,7 +90,13 @@ select :'p9_cek_sutun' = 'arka_yuz,id,on_yuz,surum' and :p9_islev = 9 and :p9_ta
 -- M20 işlem içi denetimi (yukarıdaki P-8 denetimi M19'un görünüm kuralını stk2_fis_v üzerinde de arar: M20 sonrası stk2_fis_v'nin
 -- kuralı da m19__stk2_fis_gorur'dur — ince görünümde — bu yüzden 3/3 beklenir; ölçüldü).
 select (select count(*) from pg_proc p where p.pronamespace = 'public'::regnamespace
-         and p.proname in ('m20__fis_hareket_kis', 'm20__siparis_defter_maskele', 'm20__stk2_uretim_geri_engel_ic')) as p9_m20_islev,
+         and p.proname in ('m20__fis_hareket_kis', 'm20__siparis_defter_maskele', 'm20__stk2_uretim_geri_engel_ic', 'm20__car_siparis_bagli')) as p9_m20_islev,
+       -- §16.19 sipariş bağı: car_hareket okuma kuralı m20__car_siparis_bagli'yi kullanır, siparis_no'yu tek başına bağ saymaz
+       (select count(*) from pg_policy where polrelid = 'public.car_hareket'::regclass and polname = 'm13_okuma'
+         and position('m20__car_siparis_bagli' in pg_get_expr(polqual, polrelid)) > 0
+         and position('siparis_no IS NOT NULL' in pg_get_expr(polqual, polrelid)) = 0) as p9_m20_s6,
+       (select count(*) from pg_class where relnamespace = 'public'::regnamespace and relkind = 'i'
+         and relname in ('m20__siparisler_siparis_no_ix', 'm20__uretim_siparis_no_ix')) as p9_m20_dizin,
        (select count(*) from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'v' and c.relname like 'm20\_\_stk2\_%\_ic'
          and not has_table_privilege('authenticated', c.oid, 'select') and not has_table_privilege('anon', c.oid, 'select')) as p9_m20_ic,
        (select count(*) from (values ('stk2_bakiye_v'), ('stk2_depo_durum_v'), ('stk2_ayirma_oneri_v'), ('stk2_kabul_v'), ('stk2_usta_v'),
@@ -112,8 +118,8 @@ select (select count(*) from pg_proc p where p.pronamespace = 'public'::regnames
            and not has_any_column_privilege('anon', ('public.' || g.x)::regclass, 'select')) as p9_m20_g1,
        (select count(*) from (values ('defter_tercihi'), ('kayit_para_birimi'), ('kayit_kurlari')) s(x)
          where not has_column_privilege('authenticated', 'public.siparisler', s.x, 'select')) as p9_m20_s4 \gset
-\echo 'kurulum_m20|islev=' :p9_m20_islev '/3|ic_gorunum_kapali=' :p9_m20_ic '/13|ince_gorunum_yalniz_select=' :p9_m20_ince '/13|politika=' :p9_m20_politika '/2|engel_tanimlayici=' :p9_m20_engel_tanimlayici '|G1_kapali=' :p9_m20_g1 '/18|S4_defter_sutun_kapali=' :p9_m20_s4 '/3'
-select :p9_m20_islev = 3 and :p9_m20_ic = 13 and :p9_m20_ince = 13 and :p9_m20_politika = 2 and :'p9_m20_engel_tanimlayici'::boolean
+\echo 'kurulum_m20|islev=' :p9_m20_islev '/4|S6_siparis_bagi_kurali=' :p9_m20_s6 '/1|siparis_no_dizini=' :p9_m20_dizin '/2|ic_gorunum_kapali=' :p9_m20_ic '/13|ince_gorunum_yalniz_select=' :p9_m20_ince '/13|politika=' :p9_m20_politika '/2|engel_tanimlayici=' :p9_m20_engel_tanimlayici '|G1_kapali=' :p9_m20_g1 '/18|S4_defter_sutun_kapali=' :p9_m20_s4 '/3'
+select :p9_m20_islev = 4 and :p9_m20_s6 = 1 and :p9_m20_dizin = 2 and :p9_m20_ic = 13 and :p9_m20_ince = 13 and :p9_m20_politika = 2 and :'p9_m20_engel_tanimlayici'::boolean
        and :p9_m20_g1 = 18 and :p9_m20_s4 = 3 as p9_m20_tamam \gset
 \if :p9_m20_tamam
 \else

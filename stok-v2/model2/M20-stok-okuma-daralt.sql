@@ -27,10 +27,21 @@
 --        Sipariş / Üretim / Stok / Fişler görüntüleyene verir (S-5 kümesi; görmeyende alan KALKAR, `gizli_alanlar`a yazılır — 036 yazma yükü
 --        gizli alanı göndermez). Yazma koruması: görmeyen bu üçünü değiştiremez (M1302).
 --   [S6] car_hareket (tablo kuralı + cari_hareketleri_oku): Cari / Muhasebe / Fişler hepsi; Üretim yalnız uretim_id dolu; Sipariş yalnız
---        siparis_no dolu; Stok hiçbir satır (stok işine bağlı cari hareketi yok).
+--        GERÇEK SİPARİŞ BAĞI olan satır (m20__car_siparis_bagli, aşağıda); Stok hiçbir satır (stok işine bağlı cari hareketi yok).
 --   [S8] fis_listesi_oku: Cari / Muhasebe / Fişler görmeyende cariHareketleri yalnız kullanıcının modülüne bağlı satırlar (Sipariş →
---        siparis_no, Üretim → uretim_id) ve yalnız kimlik alanları; kasaHareketleri {id, iptal} yalnız fişin kendisi kullanıcının modülüne
---        bağlıysa (siparis_id / uretim_id); ilgisiz satır listeden ÇIKAR.
+--        m20__car_siparis_bagli, Üretim → uretim_id) ve yalnız kimlik alanları; kasaHareketleri {id, iptal} yalnız fişin kendisi kullanıcının
+--        modülüne bağlıysa (siparis_id / uretim_id); ilgisiz satır listeden ÇIKAR.
+--   SİPARİŞ BAĞI (§16.19, 20 Aralık; kullanıcı: "siparis_no alanının dolu olması tek başına sipariş bağı sayılmasın. Üretime bağlı işçilik
+--        satırı yalnız Sipariş görüntüleme yetkisiyle açılmasın."). Yazma yolları sınıflaması (ölçüm, 249 §16.19):
+--          * Sunucu yazıcıları (A4d / A4o işçilik, M8 / M9 fatura) siparis_no VE uretim_id'yi BOŞ yazar; car_goc eski veriyi aynen taşır.
+--          * İstemci (fis_tek_kes → car_yaz) iki alanı birlikte YALNIZ üretim işçilik satırında doldurur (079:946 teslim, 080:525 ara
+--            proses): siparis_no = ÜRETİM numarası (uretim.siparis_no: "1", "99001" …), uretim_id = üretim kimliği, ek.uretimFisAdi.
+--          * Gerçek sipariş satırı (078-fisyaz teslim / peşin, 100 sipariş ödemesi): siparis_no = sipariş numarası ("SAT-…", "ALS-…"),
+--            uretim_id BOŞ, ek.siparisId = sipariş kimliği.
+--          * Numaralar ayrı ad alanında üretiliyor (sipariş önekli, üretim sayı) ama ÇAKIŞMA engellenmiyor (eski / taşınmış kayıt).
+--        Kural (seçim: Claude): satır siparişe bağlı ⇔ uretim_id boş VE bağlı fişi üretime bağlı değil VE siparis_no'lu bir sipariş VAR (ek.siparisId
+--        varsa o sipariş) VE (ek.siparisId var YA DA numara bir üretim numarası değil). Belirsiz (numara hem üretimde hem siparişte, sipariş
+--        kimliği yok) → KAPALI. Alanlar istemci yazımıdır; kural yazma yetkisini değil OKUMA açılışını daraltır.
 --   [G1] İstemcinin doğrudan okumadığı yollar: okuma hakkı KALDIRILIR (14 tablo + 4 görünüm, aşağıda). Sahip-çalışır görünümler ve
 --        sunucu işlevleri sahip olarak okumaya devam eder.
 --   [G2] Depo bakiyesi (stk2_bakiye_v, stk2_depo_durum_v, stk2_ayirma_oneri_v) ve mal kabul (stk2_kabul_v): Stok görüntüleme.
@@ -155,10 +166,33 @@ revoke all on function public.m13_siparis_yazma_koru() from public, anon, authen
 
 -- ── [S6] Cari hareketi: Üretim / Sipariş yalnız kendi işine bağlı satır; Stok hiçbir satır ─────────────────────────────────────────
 drop policy if exists m13_okuma on public.car_hareket;
+-- Sipariş bağı (§16.19): sahip haklarıyla (siparisler / uretim / stk_fis kullanıcının satır kuralından BAĞIMSIZ okunmalı — Sipariş
+-- görüntüleyen uretim'i göremezse "üretim numarası değil" yanlışlıkla doğru çıkardı). Kimlikle çağrılır: yalnız kimliği bilinen satır için
+-- evet / hayır döner (keyfi numara sorgulanamaz). Tablo kuralı kullanıcı haklarıyla değerlendiği için authenticated'a çalıştırma hakkı gerekir.
+create or replace function public.m20__car_siparis_bagli(p_car_id text)
+returns boolean language sql stable security definer set search_path = public cost 1000 as $$
+  select exists (
+    select 1 from public.car_hareket h
+     where h.id = p_car_id
+       and coalesce(h.uretim_id, '') = '' and coalesce(h.siparis_no, '') <> ''
+       and not exists (select 1 from public.stk_fis f where f.id = h.fis_id and coalesce(f.uretim_id, '') <> '')
+       and exists (select 1 from public.siparisler s where s.siparis_no = h.siparis_no
+                    and (nullif(h.ek ->> 'siparisId', '') is null or s.id = h.ek ->> 'siparisId'))
+       and (nullif(h.ek ->> 'siparisId', '') is not null
+            or not exists (select 1 from public.uretim u where u.siparis_no = h.siparis_no)))
+$$;
+-- Numara aramaları satır başına (tablo kuralı her satırda çağırır): dizinsiz 20 000 hareket / 3 000 sipariş / 3 000 üretimde Sipariş
+-- görüntüleyenin okuması ~5 sn ölçüldü; bu iki dizinle ~0,6 sn (işlev) / ~0,25 sn (tablo) — 249 §16.19. Ad `m20__` önekli: önkoşul ve
+-- geri alma izi denetimleri bu öneki arar.
+create index m20__siparisler_siparis_no_ix on public.siparisler (siparis_no);
+create index m20__uretim_siparis_no_ix on public.uretim (siparis_no);
+revoke all on function public.m20__car_siparis_bagli(text) from public, anon, authenticated;
+grant execute on function public.m20__car_siparis_bagli(text) to authenticated;
+
 create policy m13_okuma on public.car_hareket as restrictive for select to authenticated
   using ((select public.m13__gorur(array['cari', 'muhasebe', 'fisler']))
          or (uretim_id is not null and (select public.m13__gorur(array['uretim'])))
-         or (siparis_no is not null and (select public.m13__gorur(array['siparis']))));
+         or ((select public.m13__gorur(array['siparis'])) and public.m20__car_siparis_bagli(id)));
 
 create or replace function public.cari_hareketleri_oku(p_cari_idler text[] default null, p_sinir integer default null, p_atla integer default 0)
 returns jsonb language plpgsql stable security definer set search_path = public as $$
@@ -166,7 +200,7 @@ declare
   c boolean; a boolean; s boolean; g_tam boolean; g_ur boolean; g_sp boolean;
 begin
   -- M13: satır car_hareket kuralıyla (sayfalamadan önce)
-  -- M20: siparişe bağlı satır yalnız Sipariş görüntüleyene (Stok kaldırıldı — S-6 koşulu)
+  -- M20: siparişe bağlı satır yalnız Sipariş görüntüleyene (Stok kaldırıldı — S-6 koşulu); bağ m20__car_siparis_bagli (§16.19)
   perform public.mg__oturum_denetle();
   c := public.gorebilir('cari'); a := public.gorebilir('alis'); s := public.gorebilir('satis');
   g_tam := public.m13__gorur(array['cari', 'muhasebe', 'fisler']); g_ur := public.m13__gorur(array['uretim']);
@@ -179,22 +213,23 @@ begin
                    'ek', h.ek) j
             from public.car_hareket h
            where not h.iptal and (p_cari_idler is null or h.cari_id = any (p_cari_idler))
-             and (g_tam or (h.uretim_id is not null and g_ur) or (h.siparis_no is not null and g_sp))
+             and (g_tam or (h.uretim_id is not null and g_ur) or (g_sp and public.m20__car_siparis_bagli(h.id)))
            order by h.cari_id, h.id
            offset greatest(coalesce(p_atla, 0), 0) limit p_sinir) x), '[]'::jsonb);
 end $$;
 
 -- ── [S8] Fiş listesi: hareket kopyaları yalnız kullanıcının modülüne bağlı satırlar ─────────────────────────────────────────────────
 create or replace function public.m20__fis_hareket_kis(v jsonb, p_gorur boolean, p_sp boolean, p_ur boolean, p_fis_bagli boolean)
-returns jsonb language plpgsql immutable set search_path = public as $$
+returns jsonb language plpgsql stable set search_path = public as $$
 begin
-  -- M20: Cari / Muhasebe / Fişler görmeyende cari hareketi yalnız Sipariş → siparis_no, Üretim → uretim_id dolu satır (kimlik alanları);
+  -- M20: Cari / Muhasebe / Fişler görmeyende cari hareketi yalnız Sipariş → sipariş bağı (m20__car_siparis_bagli; §16.19 — siparis_no
+  --      dolu olması tek başına yetmez), Üretim → uretim_id dolu satır (kimlik alanları);
   --      kasa hareketi {id, iptal} yalnız fişin kendisi kullanıcının modülüne bağlıysa. İlgisiz satır listeden çıkar.
   if p_gorur or jsonb_typeof(v) is distinct from 'object' then return v; end if;
   if jsonb_typeof(v -> 'cariHareketleri') = 'array' then
     v := v || jsonb_build_object('cariHareketleri', public.mg__dizi_suz(coalesce((
            select jsonb_agg(e order by o) from jsonb_array_elements(v -> 'cariHareketleri') with ordinality t(e, o)
-            where (p_sp and coalesce(e ->> 'siparis_no', '') <> '') or (p_ur and coalesce(e ->> 'uretim_id', '') <> '')), '[]'::jsonb),
+            where (p_sp and public.m20__car_siparis_bagli(e ->> 'id')) or (p_ur and coalesce(e ->> 'uretim_id', '') <> '')), '[]'::jsonb),
            array['id', 'cari_id', 'fis_id', 'iptal', 'siparis_no', 'uretim_id']));
   end if;
   if jsonb_typeof(v -> 'kasaHareketleri') = 'array' then
