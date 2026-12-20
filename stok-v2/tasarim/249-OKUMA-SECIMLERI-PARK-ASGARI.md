@@ -2119,3 +2119,43 @@ Geçici değişiklikler (sonunda geri): Y1 onay sistemi ayarı (önceki değer a
 görüntü → F2 → görüntü (is / iz ayrı karşılaştırma) → 4 dar kullanıcı okuma ölçümleri → 5 onay (depo H4 silme isteği; Yönetici Muhasebe ekranını
 açmadan Onaylar panelinden onaylar; ikinci pencereden tekrar) + sunucu doğrulaması → 6 silme / çöp (Yönetici H3; dar kullanıcı reddi) + sunucu
 doğrulaması → 7 Y1 / Y2 geri + son görüntü → 8 sonuçlar 248 §3'e.
+
+### 16.27 Pilot olay incelemesi: iki kasa silmesi, kaybolan çöp kayıtları, giriş / bulut / oturum olayları (20 Aralık 2026)
+
+Bildirim (kullanıcı): iki kasa oluşturulup silindi; ilkinde bulut hatası + oturumdan atılma, ikincisi hatasız göründü. Çöp kutusunda görünen
+kayıtlar sonradan kayboldu. İlk girişte aynı bilgiler bazen "kullanıcı adı veya şifre hatalı" veriyor. İstek: önce salt okunur kanıt; çöp
+gerçekten silindi mi / okuma-oturum yüzünden mi görünmüyor ayır; üç olayı nedeni bilinmeyen, ilişkili olabilecek olaylar olarak incele;
+parola / jeton isteme; yeniden silme yaptırma; önce kanıtı koru, sonra yerelde yeniden üret. K-5 adımları bu inceleme bitene kadar bekler.
+
+**Kod incelemesi (976 istemci + M14; ölçüm değil — çıkarım, pilotta doğrulanacak):**
+- Kasa silme (205 `hesapSil`): önce `copaAt` (çöp niyeti → `rpc/cop_yaz`, "cop" kuyruğu), sonra `onSave(muhasebe)` → 030 `tekilYaz` →
+  `kasaIsi` → `rpc/kas_yaz {hesapSil}` ("muhasebe" kuyruğu; sunucu `kas_hesap.aktif=false`). İki istek AYRI kuyruklarda.
+- M14'te kasa çöp kaydı yalnız AYNI İŞLEMDE yayınlanabilir (`m14__kanit('kas_hesap')`: aktif → 'duruyor', pasif → 'kanitsiz'; pasife alma izi
+  yok). Niyet ÖNCE varsa `kas_yaz`ın pasife alma tetiği (`m14_cop_yayinla`) aynı işlemde yayınlar; pasife alma ÖNCE giderse `cop_yaz` CP003
+  döner ve niyet HİÇ yazılmaz (sunucuda iz kalmaz).
+- Sıra koruması: kaynak silen yazmalar çöp niyetini bekler (`copNiyetleriBekle`): 040 `_tabloEsitleUygula` / `_zarfUygula`, 030 tanım yolu,
+  038 `listeV2Gonder`, 078 fiş. **Kasa yolu (`kasaIsi` → `v2KopruGonder`) beklemiyor** — yarış açık (çıkarım; pilotta hangi sıranın
+  gerçekleştiği ölçülmedi).
+- CP003 istemcide: `_copNiyetleriYaz` fark belleğini geri alır, kalıcı ret → `bekleyen:inceleme` (cop / kimlik / kod). Çöp kutusu kartı
+  "reddedildi" gösterir; sayfa yenilenince liste sunucudan (`cop_oku`) gelir → sunucuda olmayan kart görünmez. Bu iz yalnız o tarayıcının
+  yerel deposunda; gizli pencere kapanınca / site verisi silinince kaybolur.
+- `cop_sil` 30 günden yeni çöp kaydını Yönetici için de reddeder (CS001, yerelde ölçüldü) → aynı gün oluşan çöp kaydının istemci yoluyla
+  "gerçekten silinmesi" beklenmez; gerçek silme olduysa `silinen_arsiv`'de `cop` DELETE izi kalır (tetik `arsiv_silinen`).
+- Giriş ekranı (065 `GirisEkrani`): kullanıcı adı bu cihazın YEREL kullanıcı listesinde bulunamazsa sunucuya HİÇ sorulmadan
+  "Kullanıcı adı veya şifre hatalı" basılır (e-posta öneki yok). Supabase reddi farklı metindir: "<eposta>: Kullanıcı adı ya da şifre
+  hatalı (Supabase reddetti)…". Kullanıcının aktardığı metin ("veya") yerel iletiyle örtüşüyor — hangisinin çıktığı ekran metninden
+  ayrılır (doğrulanmadı). Olası etken (çıkarım): yerel liste boş / eksik (gizli pencere, silinmiş site verisi, oturum düşüşü sonrası).
+- Oturumdan atılma: nedeni ölçülmedi. Aday (çıkarım): aynı tarayıcıda iki sekme aynı yenileme jetonunu kullanırsa Supabase ikinciyi
+  iptal edebilir (yenileme jetonu yeniden kullanımı). `auth.refresh_tokens` / `audit_log_entries` ile ayrılır.
+
+**Araçlar (`stok-v2/pilot-pebqvacukggzgbdpnpab/`):**
+- `k5-tarayici-kanit.js` — konsol, YALNIZ OKUR (yazma / ağ yok): oturum (var / yenileme var / bitiş / kullanıcı adı), `bekleyen:inceleme`
+  (tablo / kimlik / kod / zaman), `bekleyen:kayitlar`, `bekleyen:yazma` anahtarları. Jeton, e-posta, ret metni, kayıt içeriği basılmaz.
+- `k5-kasa-olay-salt-okur.sql` — read only + rollback, bağlantı koruması; pencere `-v baslangic`. Basar: `kasa|` (kimlikten oluşturma anı,
+  aktif, güncelleme, hareket sayısı, oluşturan kullanıcı adı), `niyet|`, `cop|`, `arsiv|` (silinen_arsiv: cop / kas_hesap), `iz|` (islem_izi:
+  kas_hesap kimlikleri, kim, zaman), `istemci_iz|`, `gunluk|`, `auth|` / `oturum|` / `yenileme|` (Supabase Auth; okunamazsa "olculemedi"),
+  `karar|` (KASA_AKTIF / COP_SUNUCUDA_VAR / COP_SILINDI / COP_HIC_YAYINLANMADI / NIYET_VAR_COP_YOK). Kullanıcılar yalnız pilot adıyla.
+- **Yerel yeniden üretim (sunucu tarafı, p9k5 kopyası + gerçek PostgREST + Yönetici jetonu):** A niyet önce → `bekliyor`, `kas_yaz` aynı
+  işlemde yayınladı (çöp olusturma = iz zamanı); B pasife alma önce → `cop_yaz` CP003, niyet 0, çöp 0, kasa pasif, iz var →
+  `COP_HIC_YAYINLANMADI`; C doğru sıra + `cop_sil` → CS001 (30 gün), çöp duruyor; A tekrar `cop_yaz` → `zaten`. Tarayıcıdaki yarışın
+  kendisi (976 ekranından iki kuyruğun sırası) henüz yeniden üretilmedi — pilot kanıtından sonra.
