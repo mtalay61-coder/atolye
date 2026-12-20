@@ -1763,5 +1763,19 @@ sorusuyla (komuta / dosyaya yazılmaz). Edge Function yok; gün sonu ve site bil
 Kurallar: yönetim bağlantısıyla JWT iddiası / rol taklidi gerçek tarayıcı–JWT–PostgREST sınamasının yerine geçmez, raporda ayrı gösterilir. Eski gerçek
 adresli auth hesabı ve bekleyen demeti gönderilmez, silinmez, değiştirilmez. Postgres varsayılan kayıtlarına dokunulmaz.
 
+**Netleştirme (kullanıcı sorusu, 20 Aralık: "yeni somut açık mı var, yoksa kapsamın tamamına garanti verilmediğini mi söylüyorsun?").**
+Bu turda **yeni somut gizlilik açığı bulunmadı.** Turda çıkan iki bulgu: (a) ince görünümlerin varsayılan yazma hakları — yazma görünüm
+güncellenemediği için zaten reddediliyordu (ölçüldü), M20'de düzeltildi, kapandı; (b) `stk2_uretim_geri_v`'nin herkes için 42501 vermesi —
+erişilebilirlik kusuru, gizlilik açığı değil, M20 ile giderildi. Kapanmış maddeler yeniden açılmaz. İfade yalnız şunu söyler: kullanıcının
+kendi kayıtlı kabulleri bütün kapsamı içermiyor; Claude bu kapsamlara garanti vermez.
+- "S-3" iki ayrı şeyin adı. **§16.4 tablosundaki S-3** (cari resmi, Üretim / Sipariş görüntüleme): kararla kapalı, M13'te uygulandı, bu turda
+  değişmedi, açılmadı. **A4 dilim 5 "S-3 tam bütünlüğü"** (237): ortak altyapı YEREL KABUL (237 §8b), 5-K2 pasif varyant YEREL KABUL (237 §8c;
+  kayıt: "S-3'ün bütün olarak kabulü DEĞİL"). Kayıtlı kalanlar yeni açık değil: O-B8 açık gözlem (241 §10, kök neden yok, sonraki koşular temiz),
+  A4-5-RAPOR §10.4'ün ölçülmeyenleri, gerçek Supabase'de kurulum / doğrulama.
+- **Mali gizlilik:** 959 kabul kaydı "genel mali gizlilik kabulü VERİLMEDİ" der; kayıtlı açık sınırlar (247 §8): gerçek Supabase doğrulaması,
+  park verisinin cihazda ham saklanması (kayıtlı güvenlik sınırı), muhasebe iptalinin rol yetkisine bağlılığı. Bu tur bunlara bir şey eklemedi.
+  Bu turun kayıtlı sınırları gizlilik açığı değildir: para fişi geri alma denetiminin kullanıcının görünürlüğüne bağlı olması (M13'ten beri;
+  sonuç "geçersiz" olur, veri açılmaz) ve üretim cari satırlarının `uretim_id` taşıyıp taşımadığının ölçülmemesi.
+
 **Bu turda söylenmeyenler.** Genel stok denetimi, A3 / hakediş / mali düzeltme, mali gizlilik, S-3, 7a tamamlanmış değildir; sipariş yazma koruması
 hazır, ürün / sipariş / teklif / fatura fiyatı gizli denmez; 7-0b açılabilir denmez; canlıya hazırlık iddiası yoktur. B4 kimliği doğrulanamadı.
