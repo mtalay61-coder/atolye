@@ -2074,8 +2074,9 @@ main, yayın ve surum.json kapsam dışında." Kullanıcının bilgisayarında (
 3. İstemci 976: `perl stok-v2/pilot/p5-pilot-sunucu.pl stok-v2/pilot/istemci/atolye-erp-v1.744.976.html
    5cc9fe87a229332db5caa55572db43dda389258f15b460101c018791dd0f278b` (anahtar `read -s` ile, ekrana / sohbete düşmedi) →
    `hazır: http://127.0.0.1:8735/ → /atolye-erp-v1.744.976.html (sha256 5cc9fe87a229…) · bağlantı izni: https://pebqvacukggzgbdpnpab.supabase.co, esm.sh`.
-   Sunucu HTML özetini her istekte denetler → sunulan dosya 976'dır. Kullanıcı: "giriş yaptım". Ekrandaki sürüm yazısı ve giriş hesabının türü
-   bu kayıt anında kullanıcıdan gelmedi (ölçülmedi).
+   Sunucu HTML özetini her istekte denetler → sunulan dosya 976'dır. Kullanıcı: "giriş yaptım"; kullanıcı menüsünün ekran görüntüsü:
+   rol **Yönetici**, sürüm **`v1.744.976 · 2026-12-20`**. Giriş hesabının pilot yönetici hesabı olduğu ayrıca yazılı teyit edilmedi (görüntüde
+   yalnız rol var).
 Pilot artık M12–M20 + istemci 976 durumunda. Geri dönüş sırası §16.24 (ayrı karar / onay). Eski canlı, main, yayın ve surum.json DEĞİŞMEDİ.
 Yönetim bağlantısıyla yapılan denetimler gerçek tarayıcı–JWT–PostgREST sınamasının yerine geçmez: dar kullanıcılarla ekran / yetki denetimleri
 ayrı adım. Bu kayıt canlıya hazırlık, genel stok denetimi ya da mali gizlilik tamamlandı iddiası değildir. Genel inceleme / tam regresyon başlatılmadı.
