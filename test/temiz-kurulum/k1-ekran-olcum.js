@@ -101,6 +101,8 @@ async function calistir(X) {
   if (process.env.K1E_YALNIZ === "RETAYRIM") return require("./k1-ekran-ret-ayrimi.js").retAyrimi({ ...X, KALICI, goruntu, izle, istekler, cikisGiris });
   // K1E_YALNIZ=PARKFIRMA: 964 firma engeli (inceleme defteri) + park / firma değişimi (k1-ekran-park-firma.js; 965 turu, 964 paketiyle).
   if (process.env.K1E_YALNIZ === "PARKFIRMA") return require("./k1-ekran-park-firma.js").parkFirma({ ...X, KALICI, goruntu, izle, istekler, cikisGiris });
+  // K1E_YALNIZ=KASA: M21 kasa / banka silme ekran yolu (k1-ekran-kasa.js; 21 Aralık, istemci 1.744.977; K1E_M14=1 ile, M21 fazın içinde kurulur).
+  if (process.env.K1E_YALNIZ === "KASA") return require("./k1-ekran-kasa.js").kasaEkran({ ...X, KALICI, goruntu, izle, istekler });
   // K1E_YALNIZ=COP: M14 3. tur çöp kutusu etiketleri + cop_sil + M14 geri alındıktan sonra 967'nin durması (k1-ekran-cop.js; K1E_M14=1 ile).
   if (process.env.K1E_YALNIZ === "COP") return require("./k1-ekran-cop.js").copEkran({ ...X, KALICI, goruntu, izle, istekler });
   // K1E_YALNIZ=ONAY: M15 onay istekleri + çek görselleri tarayıcı yolu (k1-ekran-onay.js; 5. tur, istemci 1.744.970; M15 fazın içinde kurulur).

@@ -1,0 +1,88 @@
+{
+ "G1_kucukAsciiYonetici": {
+  "yazilan": "yonetici",
+  "sunucuyaGiden": [
+   "yonetici@atolye.local"
+  ],
+  "girisEkrani": false,
+  "hata": null,
+  "depoAktifKullanici": "k-yon"
+ },
+ "G2_tamYazim": {
+  "yazilan": "Yönetici",
+  "sunucuyaGiden": [
+   "yonetici@atolye.local"
+  ],
+  "girisEkrani": false,
+  "hata": null,
+  "depoAktifKullanici": "k-yon"
+ },
+ "G3_buyukHarf": {
+  "yazilan": "YÖNETİCİ",
+  "sunucuyaGiden": [
+   "yonetici@atolye.local"
+  ],
+  "girisEkrani": false,
+  "hata": null,
+  "depoAktifKullanici": "k-yon"
+ },
+ "G4_listedeYok": {
+  "yazilan": "kimse",
+  "sunucuyaGiden": [
+   "kimse@atolye.local"
+  ],
+  "girisEkrani": true,
+  "hata": "kimse@atolye.local: Supabase'e ulaşılamadı (bağlantı yok ya da engelli).",
+  "depoAktifKullanici": null
+ },
+ "G5_maskeliListe_yonetici": {
+  "yazilan": "yonetici",
+  "sunucuyaGiden": [
+   "yonetici@atolye.local"
+  ],
+  "girisEkrani": true,
+  "hata": "yonetici@atolye.local: Supabase'e ulaşılamadı (bağlantı yok ya da engelli).",
+  "depoAktifKullanici": null
+ },
+ "G6_bosListe_eposta": {
+  "yazilan": "yonetici@atolye.local",
+  "sunucuyaGiden": [
+   "yonetici@atolye.local"
+  ],
+  "girisEkrani": true,
+  "hata": "yonetici@atolye.local: Supabase'e ulaşılamadı (bağlantı yok ya da engelli).",
+  "depoAktifKullanici": null
+ },
+ "S3_yenidenGirisBaskasi": {
+  "giris": {
+   "ekrandakiKullanici": "k-yon",
+   "depoJetonEposta": "yonetici@atolye.local"
+  },
+  "serit": true,
+  "depoIcinSunucuyaGiden": [],
+  "hata": "Bu ekranda Yönetici yeniden giriş yapar. Başka bir kullanıcıyla girmek için önce çıkış yapın — bekleyen kayıtlar açık oturumun sahibine ait.",
+  "sonra": {
+   "ekrandakiKullanici": null,
+   "depoAktifKullanici": "k-yon",
+   "depoJetonEposta": null,
+   "ekranMetni": "Atölye ERP Bulut kimliğiyle giriş — veriler yalnız giriş yapmış kullanıcıya açık"
+  },
+  "yazmaJetonlari": [
+   "anahtar",
+   "jt:yonetici@atolye.local"
+  ]
+ },
+ "S2_karisikAcilis": {
+  "girisEkrani": true,
+  "hata": null,
+  "kilit": null,
+  "ekrandakiKullanici": null,
+  "depoAktifKullanici": null,
+  "depoJetonEposta": null,
+  "ekranMetni": "Atölye ERP Kullanıcı Adı Şifre Giriş Yap Firma: nds Değiştir",
+  "restJetonlari": [
+   "GET tanimlar anahtar",
+   "POST gunluk anahtar"
+  ]
+ }
+}

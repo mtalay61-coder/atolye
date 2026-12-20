@@ -162,6 +162,15 @@ async function supabaseGiris(email, sifre) {
 }
 
 function supabaseCikis() { oturumYaz(null); }
+// BULUT OTURUMUNUN KİMLİĞİ (1.744.977 — pilot olayı 21 Aralık, 249 §16.28): ekrandaki kullanıcı (`oturum:aktif` / App `aktifKullanici`)
+// ile isteklerin jetonu (`atolye:oturum`) AYRI anahtarlarda; ikisinin aynı kişiye ait olduğu hiçbir yerde denetlenmiyordu. ÖLÇÜLDÜ
+// (test/senaryo-giris-oturum.js S2): `oturum:aktif` depo, jeton Yönetici iken uygulama depo ekranıyla açıldı ve BÜTÜN istekler —
+// urunler / cariler / gunluk yazmaları dahil — Yönetici jetonuyla gitti. Bu işlev jetonun e-postasını verir (küçük harf; jeton yoksa null);
+// App açılışta ve çalışırken ekran kullanıcısının e-postasıyla karşılaştırır (100 `kimlikTutarliMi`).
+function bulutOturumEpostasi() {
+  const o = _oturumOkundu ? _oturum : oturumOku();
+  return o && o.email ? String(o.email).toLowerCase() : null;
+}
 
 // ---- SÜRÜM DUYURUSU (kullanıcı, 14 Eylül: "her defasında ayrı HTML geliyor, tek tek atmak
 // zorundayız; son uygulamada güncel sürüm eklense, içeri giren günceli indirse") ----------------
@@ -638,6 +647,8 @@ async function supabaseIstek(yol, secenekler = {}, tekrarMi = false, islemDeneme
       if (/^rpc\/maas_tahakkuk_kes(?:\?|$)/.test(yol) && /^M7A\d\d$/.test(j.code)) return j;
       // 974 (M18): onaylanan işlemin sunucuda uygulanması reddi (M1803 … M1820) — işlem tek işlemde geri alındı; kesin ret.
       if (/^rpc\/onay_karar_uygula(?:\?|$)/.test(yol) && /^M18\d\d$/.test(j.code)) return j;
+      // 977 (M21): kasa / banka hesabı silme tek işlemi reddi (KH001 … KH010) — işlem geri alındı, hesap açık; kesin ret.
+      if (/^rpc\/kasa_hesap_sil(?:\?|$)/.test(yol) && /^KH\d\d\d$/.test(j.code)) return j;
       return null;
     })();
     if (stk2Ret) {

@@ -99,6 +99,8 @@ async function kur() {
   psql("postgres", ["-c", `drop role if exists ${ROL}`]);
   psql("postgres", ["-c", `create role ${ROL} login noinherit; grant anon, authenticated to ${ROL}`]);
   psql(DB, ["-f", M("M18-onay-uygula")]);
+  // K1U_EK: M18'in üstüne kurulacak ek paketler (virgülle; ör. M21-kasa-sil-tek-islem — onaylı hesap silme M21 kapısından geçmeli).
+  for (const ek of String(process.env.K1U_EK || "").split(",").filter(Boolean)) psql(DB, ["-1", "-f", M(ek)]);
   c = new Client({ host: "127.0.0.1", database: DB, user: "postgres" });
   await c.connect();
   const yeni = Object.entries(KUL).filter(([, v]) => v[1]).map(([k, v]) => ({ id: KID(k), kullaniciAdi: v[2], ad: v[2], eposta: v[0], rol: "Personel", yetkiler: v[1] }));

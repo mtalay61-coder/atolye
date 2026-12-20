@@ -196,6 +196,13 @@ function AtolyeUygulamasi() {
   const oturumTemizle = useCallback(() => {
     try { window.localStorage.removeItem(OTURUM_ANAHTAR); } catch (e) { /* */ }
   }, []);
+  // Ekran kullanıcısı ile bulut jetonu aynı kişi mi (1.744.977, 030 `bulutOturumEpostasi`). Jeton yoksa karışma yok (istek anonim
+  // gider, reddedilir — "oturum düştü" yolu); girişsiz sahte kullanıcı denetlenmez.
+  const kimlikTutarliMi = (k) => {
+    if (!k || k.id === "test-modu") return true;
+    const e = bulutOturumEpostasi();
+    return !e || String(kullaniciEposta(k)).toLowerCase() === e;
+  };
   const oturumOku = useCallback(() => {
     try {
       const k = JSON.parse(window.localStorage.getItem(OTURUM_ANAHTAR) || "null");
@@ -5092,6 +5099,27 @@ function AtolyeUygulamasi() {
     return () => { window.removeEventListener("pointerdown", etkinlik); window.removeEventListener("keydown", etkinlik); clearInterval(zamanlayici); };
   }, [girisSistemiAktif, !!aktifKullanici, otomatikCikisSaat]);   // bayat-muaf: kullaniciCikisYap/showToast her çizimde aynı işi yapar
 
+  // ÇALIŞIRKEN KİMLİK BEKÇİSİ (1.744.977, 249 §16.28): açılış ve yeniden giriş denetiminin ardındaki son kat. Ekran kullanıcısı ile
+  // jetonun sahibi herhangi bir yoldan ayrışırsa (başka pencerenin aynı depoya yazması, ileride eklenecek bir giriş yolu) bu sekme
+  // YAZMAYI hemen durdurur ve çıkış yapar — yanlış kimlikle tek bir yazma bile gitmesin. Giriş anında, depo değişince ve dakikada bir.
+  useEffect(() => {
+    if (!girisSistemiAktif || !aktifKullanici || aktifKullanici.id === "test-modu") return undefined;
+    let bitti = false;
+    const denetle = () => {
+      if (bitti || kimlikTutarliMi(aktifKullanici)) return;   // bayat-muaf: kimlikTutarliMi durumsuz, her çağrıda depodan okur
+      bitti = true;
+      yazmaOturumuAyarla("kapali");
+      gunlukYaz("Kimlik uyuşmazlığı: ekran kullanıcısı ile bulut jetonu farklı kişiler — yazma durduruldu, çıkış yapıldı", "guvenlik", { kullaniciId: aktifKullanici.id });
+      showToast("Bu sekmedeki kullanıcı ile bulut oturumu farklı kişilere ait — güvenlik için çıkış yapıldı, yeniden giriş yapın");   // bayat-muaf: showToast kararlı
+      kullaniciCikisYap({ otomatik: true });   // bayat-muaf: çıkış işi her çizimde aynı (jeton + yerel anahtarlar)
+    };
+    denetle();
+    const depoOlayi = (e) => { if (!e || e.key === null || e.key === "atolye:oturum" || e.key === "oturum:aktif") denetle(); };
+    window.addEventListener("storage", depoOlayi);
+    const zamanlayici = setInterval(denetle, 60000);
+    return () => { window.removeEventListener("storage", depoOlayi); clearInterval(zamanlayici); };
+  }, [girisSistemiAktif, aktifKullanici]);   // bayat-muaf: kullaniciCikisYap/showToast her çizimde aynı işi yapar
+
   // Açılışta oturumu geri yükle: tanımlar (dolayısıyla kullanıcı listesi) hazır olduğunda bir kez.
   // `oturumDenetlendi` (v1.744.451): denetim YAPILDI mı — giriş kapısı (aşağıda `girisKarariBekliyor`) bunu bekler. Ref yetmez: kayıt
   // yoksa efekt hiçbir state değiştirmez, kapı "Yükleniyor"da asılı kalırdı. Kayıt geçerliyse kullanıcıyla AYNI çizimde (toplu güncelleme)
@@ -5110,6 +5138,15 @@ function AtolyeUygulamasi() {
     // 948: maskeli kayıt (`epostaGizli`) bu oturumun sahibi değildir — sunucu yalnız oturum sahibinin kaydını tam döner (M7b4 §10).
     const kullanici = liste.find((k) => k.id === kayit.kullaniciId && !k.pasif && !k.epostaGizli);
     if (!kullanici) { oturumTemizle(); return; }
+    // KİMLİK TUTARLILIĞI (1.744.977, 249 §16.28; ölçüldü — senaryo-giris-oturum S2): kayıtlı ekran kullanıcısı ile bulut jetonunun sahibi
+    // farklıysa oturum GERİ YÜKLENMEZ — ekran bir kişi, istekler başka kişi olurdu. İki anahtar da silinir; giriş ekranı açılır.
+    // Bekleyen kayıt defterine dokunulmaz (sahip etiketi 025'te — kimin girdiğine göre gönderilir ya da bekler).
+    if (kayit.bulut && !kimlikTutarliMi(kullanici)) {
+      gunlukYaz("Oturum geri yüklenmedi: ekran kullanıcısı ile bulut jetonu farklı kişiler", "guvenlik", { kullaniciId: kullanici.id });
+      supabaseCikis(); oturumTemizle();
+      showToast("Bu cihazdaki oturum kaydı ile bulut kimliği farklı kişilere ait — güvenlik için yeniden giriş yapın");
+      return;
+    }
     setAktifKullanici(kullanici);
     setBulutKimligi(!!kayit.bulut);
     gunlukKullaniciAyarla(kullanici);
@@ -5204,6 +5241,8 @@ function AtolyeUygulamasi() {
       <BulutGirisEkrani
         sebep={bulutGirisGerekli.sebep}
         showToast={showToast}
+        beklenenEposta={aktifKullanici && aktifKullanici.id !== "test-modu" ? kullaniciEposta(aktifKullanici) : null}
+        beklenenAd={aktifKullanici ? aktifKullanici.kullaniciAdi || aktifKullanici.ad : null}
         onGiris={(kim) => {
           setBulutOnGiris(kim);
           setBulutGirisGerekli(null);
@@ -5719,7 +5758,7 @@ function AtolyeUygulamasi() {
           <NavItem icon={icon} label={label} active={menuSekmesi === anahtar} onClick={() => git(anahtar)} renk={MODUL_RENK[anahtar]} />
         );
         return (
-          <header className="ust-menu" ref={ustMenuRef} style={{
+          <header className="ust-menu" ref={ustMenuRef} data-aktif-kullanici={aktifKullanici ? String(aktifKullanici.id) : ""} style={{
             // `display` burada YOK, CSS'te (.ust-menu): satır içi stil mobilde gizleyen kuralı ezerdi.
             position: "fixed", top: 0, left: 0, right: 0, zIndex: 510, height: UST_MENU_YUKSEKLIGI,
             alignItems: "center", gap: 2, padding: "0 12px",
@@ -7057,6 +7096,7 @@ function AtolyeUygulamasi() {
               kullaniciYetkisiVar={kullaniciYetkisiVar}
               onayIste={onayIste}
               onayliIslem={muhasebeOnayliIslem}
+              bulutYenile={bulutDegisikligiUygula}
               onOnayliIslemBitti={() => { onayMaliYerelBitti(muhasebeOnayliIslem); setMuhasebeOnayliIslem(null); }}
               showToast={showToast}
               cariler={cariler}

@@ -1,0 +1,9 @@
+# K-1 ekran ölçümü — uygulama 1.744.977; taban k26_k1 kopyası (k1e_kasa) + M12 + M13 + M14
+# hazırlık (Yönetici oturumu): ürünler:ok · cariler:ok · hareket h-k1e-1:ok · hareket h-k1e-2:ok · hareket h-k1e-3:ok · hareket h-k1e-4:ok · kasa:ok · birim:ok · depo:ok · stok ayarı u-k1e-1:ok · stok ayarı u-k1e-2:ok · stok ayarı u-k1e-3:ok · varyant:ok · sipariş:ok · sipariş kalemi:ok
+  · M21 kuruldu (bu fazda)
+  · kasalar: ok
+ÖLÇÜM KE1 hareketsiz kasa ekrandan silinir — beklenen: tek rpc/kasa_hesap_sil 200; eski yazma (cop / cop_yaz / kas_yaz) 0; sunucu aktif=false, çöp 1, niyet 0; ekranda yok; çöp kartı var; bekleyen boş · görülen: önce ekranda true · tık · istekler [POST rpc/kasa_hesap_sil 200] · eski yazma 0 · sunucu aktif false · çöp 1 · bekleyen niyet 0 · ekranda false · çöp kartı true · bekleyen [] · şerit «"K5 Test Kasa 1" silindi — Tanımlar > Çöp Kutusu'nda kaydı duruyor» · UYGUN
+ÖLÇÜM KE2 yenilemeden sonra — beklenen: hesap ekranda yok; çöp kartı var; sunucu aynı; bekleyen boş · görülen: ekranda false · çöp kartı true · sunucu aktif false · çöp 1 · bekleyen niyet 0 · bekleyen [] · UYGUN
+ÖLÇÜM KE3 onay düğmesine çift tıklama — beklenen: sunucu aktif=false, çöp 1, niyet 0; eski yazma 0; ekranda yok · görülen: tık · istekler [POST rpc/kasa_hesap_sil 200] (kasa_hesap_sil 1) · eski yazma 0 · sunucu aktif false · çöp 1 · bekleyen niyet 0 · ekranda false · UYGUN
+ÖLÇÜM KE4 sunucu reddi (geçici tetikleyici) — beklenen: kasa_hesap_sil 4xx; sunucu aktif=true, çöp 0, niyet 0; ekranda hesap DURUR; ret iletisi var, 'silindi' iletisi yok; bekleyen boş · görülen: tık · istekler [POST rpc/kasa_hesap_sil 400] · sunucu aktif true · çöp 0 · bekleyen niyet 0 · ekranda true · şerit «Hesap SİLİNMEDİ — Ölçüm reddi (k1e-ke, geçici tetikleyici) [KR990]» · bekleyen [] · UYGUN
+# özet: 4 UYGUN · 0 BULGU

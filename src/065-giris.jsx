@@ -96,19 +96,27 @@ function GirisEkrani({ kullanicilar, onGiris, showToast }) {
     // doğrudan e-posta sayılır. Doğrulamadan sonra kayıt maskeliyse (ya da yerelde yoksa) kişinin KENDİ tam kaydı sunucudan okunur
     // (tanimlar_oku kendi kaydını tam döner) — maskeli kayıtla (yetkisiz) oturum açılmaz.
     const epostaGirisi = ad.includes("@");
+    // EŞLEŞME (1.744.977 — pilot: "ilk girişte aynı bilgiler bazen 'kullanıcı adı veya şifre hatalı' veriyor"). ÖLÇÜLDÜ
+    // (test/senaryo-giris-oturum.js G1/G4/G5): kayıt "Yönetici", yazılan "yonetici" → tr-TR küçük harf eşitliği tutmuyor (ö ≠ o),
+    // sunucuya HİÇ sorulmadan "hatalı" deniyordu; aynı kişi "Yönetici" yazınca giriyordu. Bulut ön giriş ekranı ise adı doğrudan
+    // e-postaya çevirdiği için "yonetici"yi kabul ediyordu — hangi ekranın açıldığına göre aynı bilgi bazen geçiyor bazen geçmiyordu.
+    // Şimdi: (1) ad ya da ADDAN TÜRETİLEN E-POSTA eşleşmesi (kullaniciEposta: ç/ğ/ı/ö/ş/ü → ASCII — hesap da bu adresle açılır);
+    // (2) yerel listede bulunamazsa (liste eski, boş ya da maskeli) "hatalı" denmez, sunucuya türetilmiş adresle sorulur — kimin var
+    // olduğunu yine sunucunun tek tip reddi söyler; doğrulanınca kişinin KENDİ kaydı sunucudan okunur (aşağıdaki mevcut yol).
+    const turetilen = epostaGirisi ? null : kullaniciEposta({ kullaniciAdi: ad }).toLowerCase();
     let bulunan = epostaGirisi
       ? (kullanicilar.find((k) => String(k.eposta || "").toLowerCase() === ad.toLowerCase()) || null)
-      : kullanicilar.find((k) => k.kullaniciAdi.toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"));
+      : (kullanicilar.find((k) => String(k.kullaniciAdi || "").toLocaleLowerCase("tr-TR") === ad.toLocaleLowerCase("tr-TR"))
+        || kullanicilar.find((k) => !k.epostaGizli && String(kullaniciEposta(k)).toLowerCase() === turetilen)
+        || kullanicilar.find((k) => k.epostaGizli && k.epostaTuretilmis && String(kullaniciEposta({ kullaniciAdi: k.kullaniciAdi })).toLowerCase() === turetilen)
+        || null);
     if (!epostaGirisi && bulunan && bulunan.epostaGizli && !bulunan.epostaTuretilmis) {
       setHata("Bu cihazda e-posta adresinizle giriş yapın (Kullanıcı Adı alanına e-postanızı yazın)");
       return;
     }
-    // Kullanıcı adı bulunamadığında da şifre hatalıymış gibi davranılıyor: hangi kullanıcı
-    // adlarının var olduğunu deneme yanılmayla öğrenmeyi zorlaştırır.
-    if (!bulunan && !epostaGirisi) { setHata("Kullanıcı adı veya şifre hatalı"); showToast("Kullanıcı adı veya şifre hatalı"); return; }
-
+    // Yerelde bulunamayan ad artık yerelde reddedilmez (yukarıdaki açıklama): sunucu türetilmiş adresle sorulur; ret iletisi aynı.
     setBekliyor(true); setHata(null);
-    const eposta = epostaGirisi ? ad.toLowerCase() : kullaniciEposta(bulunan);
+    const eposta = epostaGirisi ? ad.toLowerCase() : bulunan && !bulunan.epostaGizli ? kullaniciEposta(bulunan) : turetilen;
     try {
       // DOĞRULAMA YALNIZ BURADA: şifre sunucuda kontrol ediliyor, tarayıcıya hiç inmiyor.
       await supabaseGiris(eposta, sifre);
@@ -181,7 +189,7 @@ function GirisEkrani({ kullanicilar, onGiris, showToast }) {
 // kayıtla eşleyip doğrudan içeri alır — ikinci bir giriş ekranı sorulmaz.
 //
 // Yerel şifre yedeği BURADA YOK: veri okunamıyorsa yerel şifreyi karşılaştıracak kayıt da yok.
-function BulutGirisEkrani({ sebep, onGiris, showToast }) {
+function BulutGirisEkrani({ sebep, onGiris, showToast, beklenenEposta, beklenenAd }) {
   const [kullaniciAdi, setKullaniciAdi] = useState("");
   const [sifre, setSifre] = useState("");
   const [bekliyor, setBekliyor] = useState(false);
@@ -191,10 +199,22 @@ function BulutGirisEkrani({ sebep, onGiris, showToast }) {
     if (bekliyor) return;
     const ad = kullaniciAdi.trim();
     if (!ad || !sifre) { showToast("Kullanıcı adı ve şifre gerekli"); return; }
-    const eposta = kullaniciEposta({ kullaniciAdi: ad });
+    const eposta = ad.includes("@") ? ad.toLowerCase() : kullaniciEposta({ kullaniciAdi: ad });
+    // OTURUM DÜŞTÜ → YENİDEN GİRİŞ AYNI KİŞİYLE (1.744.977, 249 §16.28): ekran açık kullanıcıyla duruyor (bekleyen kayıtları onun);
+    // başka bir adla girilince jeton yeni kişiye geçiyor, ekran ve bekleyen kayıtlar eski kişide kalıyordu (ekran A, istekler B).
+    // Farklı kişi sunucuya hiç sorulmaz; doğrulanan jeton da yeniden denetlenir. Başka kullanıcıyla çalışmak = önce çıkış.
+    if (beklenenEposta && eposta.toLowerCase() !== String(beklenenEposta).toLowerCase()) {
+      setHata(`Bu ekranda ${beklenenAd || "açık oturumun sahibi"} yeniden giriş yapar. Başka bir kullanıcıyla girmek için önce çıkış yapın — bekleyen kayıtlar açık oturumun sahibine ait.`);
+      return;
+    }
     setBekliyor(true); setHata(null);
     try {
       await supabaseGiris(eposta, sifre);
+      if (beklenenEposta && bulutOturumEpostasi() !== String(beklenenEposta).toLowerCase()) {
+        supabaseCikis();
+        setHata("Doğrulanan hesap açık oturumun sahibi değil — giriş yapılmadı.");
+        return;
+      }
       onGiris({ kullaniciAdi: ad, eposta });
     } catch (e) {
       setHata(`${eposta}: ${bulutGirisSebebi(e)}`);

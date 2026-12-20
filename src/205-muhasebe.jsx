@@ -1,4 +1,4 @@
-function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "genel", tanimlar, stok, uretim, giderKartlari, onCekIslem, onCekEkleIsle, onCekHareketiyleSil, onCekCariHareketSil, onCekYazdir, cekGorselleri, onCekGorselKaydet, muhasebe, onSave, showToast, cariler, onCarilerGuncelle, onCopaAt, kullaniciYetkisiVar, onayIste, onayliIslem, onOnayliIslemBitti }) {
+function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "genel", tanimlar, stok, uretim, giderKartlari, onCekIslem, onCekEkleIsle, onCekHareketiyleSil, onCekCariHareketSil, onCekYazdir, cekGorselleri, onCekGorselKaydet, muhasebe, onSave, showToast, cariler, onCarilerGuncelle, onCopaAt, kullaniciYetkisiVar, onayIste, onayliIslem, onOnayliIslemBitti, bulutYenile }) {
   const [altSekmeSecimi, setAltSekme] = useState("kasa"); // "kasa" | "banka" | "cek" | "karzarar"
   // KAPSAM (v1.458.0): menüde "Kasa & Banka" ve "Çek & Senet" ayrı öğe; ikisi de bu tek örneği
   // gösteriyor. Çek & Senet'te sekme şeridi yok, hep çek; Kasa & Banka'da Çek sekmesi yok — orada
@@ -71,6 +71,15 @@ function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "gen
       onayIste("muhasebe", "Sil", `"${hesap.ad}" ${tur === "kasa" ? "kasasını" : "banka hesabını"} sil`, "muhasebeHesapSil", { tur, id });
       return;
     }
+    // BULUTTA TEK SUNUCU İŞLEMİ (1.744.977, M21 — kullanıcı: "Kasa pasife alma ve çöp yayınlamayı tek sunucu işleminde tamamlayan dar
+    // düzeltmeyi hazırla … Yalnız istemcide bekleme eklemekle yetinme."). 976'ya kadar iki ayrı yazma vardı: çöp niyeti (çöp kuyruğu) ve
+    // `kas_yaz {hesapSil}` (muhasebe kuyruğu). Sıra tutmayınca ya da ikisi aynı anda işlenince hesap kapanıp çöp kaydı HİÇ oluşmuyordu
+    // (pilot 21 Aralık: iki kasa; 249 §16.27). Şimdi kapanma + çöp kaydı `kasa_hesap_sil` içinde tek işlem; eski iki parçalı yolu sunucu
+    // M21 kapısı reddeder. Sunucuda işlev yoksa (M21 kurulmamış) eski yola DÜŞÜLMEZ — o yol olayın kendisi; hesap silinmez.
+    if (typeof supabaseAcikMi === "function" && supabaseAcikMi() && typeof kasaV2Aktif === "function" && kasaV2Aktif()) {
+      hesapSunucudaSil(tur, hesap);
+      return;
+    }
     // Hesap silinince İÇİNDEKİ TÜM HAREKETLER de gider. Kopya, hareketleriyle birlikte alınır —
     // aksi halde bir kasanın tüm geçmişi tek tıkla, hiç iz bırakmadan kaybolurdu.
     if (onCopaAt) {
@@ -82,6 +91,62 @@ function MuhasebeModule({ onParaFisiKes, onFisIptal, sunucuFisiMi, kapsam = "gen
     }
     onSave({ ...muhasebe, [key]: muhasebe[key].filter((h) => h.id !== id) });
     showToast("Hesap silindi — Tanımlar > Çöp Kutusu'nda kaydı duruyor");
+  }
+
+
+  // M21 çağrısı. Sonuçlar: yayinlandi / zaten → ekrandan düşer (aşağıdaki onSave sunucuda etkisizdir: hesap zaten kapalı, `kas_yaz`
+  // yalnız açık satırı kapatır), çöp buluttan yenilenir. Kalıcı ret (KHnnn) → hiçbir şey değişmedi, hesap açık. Gönderilmedi (yazma kapısı)
+  // → yapılmadı. Sonuç belirsiz (ağ / 5xx) → hesap ve çöp sunucudan yeniden okunur; yeniden denemek GÜVENLİ (sunucu ikinci çöp kaydı açmaz,
+  // `zaten` döner). Aynı hesap için ikinci tıklama yanıt gelene dek gönderilmez.
+  const hesapSilYolda = useRef({});
+  async function hesapSunucudaSil(tur, hesap) {
+    const key = tur === "kasa" ? "kasalar" : "bankalar";
+    if (hesapSilYolda.current[hesap.id]) { showToast("Silme isteği yolda — sonucu bekleniyor"); return; }
+    hesapSilYolda.current[hesap.id] = true;
+    const copId = uid("cop");
+    const iz = (ne, ek) => { try { gunlukYaz(`Kasa/banka hesabı silme (sunucu, M21): ${hesap.id} — ${ne}`, "guvenlik", { hesapId: hesap.id, copId, ...(ek || {}) }); } catch (e) { /* iz yazılamadı */ } };
+    let yanit = null; let hata = null;
+    try {
+      yanit = await supabaseIstek("rpc/kasa_hesap_sil", { method: "POST", body: JSON.stringify({ p: { id: hesap.id, cop_id: copId } }) });
+    } catch (e) { hata = e; } finally { delete hesapSilYolda.current[hesap.id]; }
+    const yenile = (alanlar) => { if (bulutYenile) bulutYenile(alanlar).catch(() => {}); };
+    if (!hata && yanit && (yanit.durum === "yayinlandi" || yanit.durum === "zaten")) {
+      iz(yanit.durum, { cop: yanit.cop });
+      // Sunucu hesabı kapattı: bu cihazın Kasa & Banka TABANINDAN da çıkar (078 `fisKesKasaTabaniKur` kalıbı). Yoksa aşağıdaki onSave
+      // farkı tabanda duran hesabı `kas_yaz {hesapSil}` olarak İKİNCİ kez gönderir — sunucuda etkisiz ama gereksiz yazma; ağ yoksa
+      // bekleyen deftere düşer (21 Aralık K1E KE1 ölçümü: kasa_hesap_sil 200 ardından kas_yaz 200).
+      try {
+        const taban = typeof tekilTabanOku === "function" ? tekilTabanOku("muhasebe") : null;
+        if (taban && typeof taban === "object" && Array.isArray(taban[key])) tekilTabanAyarla("muhasebe", { ...taban, [key]: taban[key].filter((h) => h && h.id !== hesap.id) });
+      } catch (e) { /* taban yoksa fark zaten silme üretmez (taban yok → hiçbir şey silinmez) */ }
+      onSave({ ...muhasebe, [key]: muhasebe[key].filter((h) => h.id !== hesap.id) });
+      showToast(yanit.durum === "zaten"
+        ? `"${hesap.ad}" sunucuda daha önce silinmişti — çöp kutusunda tek kaydı var`
+        : `"${hesap.ad}" silindi — Tanımlar > Çöp Kutusu'nda kaydı duruyor`);
+      yenile(["muhasebe", "cop"]);
+      return;
+    }
+    const metin = String((hata && hata.message) || (yanit ? JSON.stringify(yanit).slice(0, 120) : "yanıt yok"));
+    if (hata && hata.yazmaKapisi) {
+      iz("gönderilmedi", { hata: metin.slice(0, 160) });
+      showToast(`Hesap SİLİNMEDİ — istek gönderilemedi (${metin.slice(0, 80)}).`);
+      return;
+    }
+    if (hata && (hata.httpDurum === 404 || hata.kod === "PGRST202")) {
+      iz("sunucuda kasa_hesap_sil yok", { hata: metin.slice(0, 160) });
+      showToast("Hesap SİLİNMEDİ — sunucuda tek işlemli kasa silme (M21) kurulu değil. Eski iki parçalı yol çöp kaydını kaybettirebildiği için kullanılmıyor.");
+      return;
+    }
+    const kesinRet = hata && !hata.agHatasi && !hata.agGecidi && (hata.kaliciRet || (hata.httpDurum >= 400 && hata.httpDurum < 500));
+    if (kesinRet) {
+      iz("ret", { hata: metin.slice(0, 200) });
+      showToast(`Hesap SİLİNMEDİ — ${metin.slice(0, 220)}`);
+      yenile(["muhasebe"]);
+      return;
+    }
+    iz("sonuç belirsiz", { hata: metin.slice(0, 200) });
+    showToast(`Silme sonucu BELİRSİZ (${metin.slice(0, 80)}) — hesap ve çöp sunucudan yeniden okunuyor. Hesap hâlâ görünüyorsa yeniden silmek güvenli: ikinci çöp kaydı oluşmaz.`);
+    yenile(["muhasebe", "cop"]);
   }
 
 

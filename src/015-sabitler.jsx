@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.976";
-const SURUM_TARIHI = "2026-12-20";
-const SURUM_NOTU = "YALNIZ YEREL (976): Üretim teslimi geri alınırken sunucudaki geçerli fiş, eski stok tablosunun boş yanıtı yüzünden «yok» sayılmaz; doğrulanamazsa değişiklik yapılmaz.";
+const SURUM = "1.744.977";
+const SURUM_TARIHI = "2026-12-21";
+const SURUM_NOTU = "YALNIZ YEREL (977): Kasa/banka hesabı silme tek sunucu işleminde (çöp kaydıyla birlikte); giriş ekranı kullanıcı adını Türkçe harfsiz yazınca da tanır; ekran kullanıcısı ile bulut oturumu farklı kişiye aitse oturum açılmaz.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.977", tarih: "21.12.2026", eklenen: [], degisen: ["Kasa / banka hesabı silme (bulut açıkken) tek sunucu işlemi (M21 kasa_hesap_sil): hesap kapanır ve çöp kaydı aynı işlemde yazılır; hata olursa hesap açık kalır. Tekrar ya da iki cihazdan aynı anda silme tek çöp kaydı bırakır. Sunucuda işlev yoksa hesap silinmez."], duzeltilen: ["Pilot olayı: hesap kapanıp çöp kaydı hiç oluşmayabiliyordu (iki ayrı yazma).", "Giriş ekranı «yonetici» yazımını «Yönetici» kaydıyla eşleştirmiyor, sunucuya sormadan «hatalı» diyordu; bulunamayan ad artık sunucuya sorulur.", "Oturum düşünce «Yeniden giriş» ekranında başka kullanıcı adıyla girilince ekran eski kişide, istekler yeni kişinin kimliğiyle gidiyordu; artık yalnız aynı kişi yeniden girer.", "Açılışta kayıtlı ekran kullanıcısı ile bulut jetonu farklı kişilere aitse oturum geri yüklenmez; çalışırken ayrışırsa yazma durur ve çıkış yapılır."] },
   { surum: "1.744.976", tarih: "20.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim teslimi geri alma (başka cihazda ya da önceki denemede zaten geri alınmış teslim): sunucudaki geçerli fiş denetimi eski stok tablosunun boş yanıtını «bu adımın geçerli fişi yok» sayıyordu — geçerli bir stok fişi varken geri alma yapılmış kabul edilebilirdi. Artık stok fişinin satırı okunamıyorsa sonuç «doğrulanamadı»dır: hiçbir değişiklik yapılmaz, ekran sunucudaki hâle getirilir."] },
   { surum: "1.744.975", tarih: "19.12.2026", eklenen: [], degisen: ["Hızlı tedarikçi ekleme («+ Yeni tedarikçi tanımla…», Stok ve ürün kartı) yalnız Cari kaydetme yetkisiyle görünür; yetkisizde yeni cari kartı açılmaz. Sunucu tarafı (M19, yalnız yerel): yeni cari kartı Cari kaydetme ister; cari kişisel bilgisi Fişler / Stok yetkilisine yalnız erişebildiği belgenin carisinde açılır; resmi unvan Cari görüntüleme ya da belgeye bağlı Fişler yetkisi ister."], duzeltilen: [] },
   { surum: "1.744.974", tarih: "19.12.2026", eklenen: ["Onaylanan muhasebe işlemleri sunucuda (M18, onay_karar_uygula) uygulanır: istek açılırken hedefin görüntüsü sunucuda saklanır; karar anında kayıt değişmişse «istek açıldıktan sonra kayıt değişti» iletisiyle uygulanmaz ve yeni istek gerekir. Aynı onay iki cihazdan ya da yeniden denemeyle gönderilse de işlem bir kez yapılır."], degisen: ["Onay panelinde sunucu sonucu ayrı gösterilir: gönderilmedi, sonuç belirsiz, sunucu reddetti, inceleme. Eski sürümde «Onaylandı» olup uygulanmayan muhasebe onayları incelemeye ayrılır; kapatılırsa uygulanmış SAYILMAZ."], duzeltilen: ["YALNIZ YEREL: onaylanan muhasebe işlemi yalnız Muhasebe ekranı açıkken çalışıyordu; ekran açılmazsa istek «Onaylandı» görünüp işlem hiç yapılmıyordu."] },

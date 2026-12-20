@@ -1,0 +1,23 @@
+# M21 kasa_hesap_sil — taban p9k5 + M21, PostgREST postgrest, istemci başlığı 1.744.977
+UYGUN S1 olumlu: kapanır + aynı işlemde tek çöp kaydı — 200 yayinlandi; aktif=false niyet=1 bekleyen=0 cop=1; cop tur=kasa baslik=K6 Kasa TL veri.id=hesap:true
+UYGUN S2 tekrar (aynı kimlik / farklı kimlik / başka kullanıcı) → zaten, tek çöp, hiçbir satır değişmedi — 200 zaten/200 zaten/200 zaten cop=ilk; aktif=false niyet=1 bekleyen=0 cop=1; özet aynı=true
+UYGUN S3a eşzamanlı iki PostgREST isteği ×6 → biri yayinlandi biri zaten, her seferinde tek çöp — 200 yayinlandi+200 zaten aktif=false niyet=1 bekleyen=0 cop=1 | 200 yayinlandi+200 zaten aktif=false niyet=1 bekleyen=0 cop=1 | 200 yayinlandi+200 zaten aktif=false niyet=1 bekleyen=0 cop=1 | 200 yayinlandi+200 zaten aktif=false niyet=1 bekleyen=0 cop=1 | 200 zaten+200 yayinlandi aktif=false niyet=1 bekleyen=0 cop=1 | 200 yayinlandi+200 zaten aktif=false niyet=1 bekleyen=0 cop=1
+UYGUN S3b iki bağlantı: ikinci çağrı birincinin işlemi bitene dek bekler, sonra zaten — T1=yayinlandi; T2 bekledi=true; T2=zaten cop=cop-k6-t1; aktif=false niyet=1 bekleyen=0 cop=1
+UYGUN S3c birinci geri alınırsa ikinci tek başına tamamlar — T2=yayinlandi cop-k6-t2b; aktif=false niyet=1 bekleyen=0 cop=1
+UYGUN S4a hareketli hesap → KH006, hiçbir şey değişmedi — hareket=1 400 KH006; aktif=true niyet=0 bekleyen=0 cop=0; özet aynı=true
+UYGUN S4b pasife alma sırasında hata (kas_hesap tetiği) → ret, hesap açık, niyet 0, çöp 0 — 400 P0001 K6 sınama hatası; aktif=true niyet=0 bekleyen=0 cop=0
+UYGUN S4c çöp yayını sırasında hata (yayın tetiklendikten sonra) → ret, hesap açık, niyet 0, çöp 0 — 400 CP005 CP005: çöp kaydı yazılamadı (P0001 K6 yayın hatası) — kaynak silmesi de geri alındı; hiçbir kayıt değişmedi; aktif=true niyet=0 bekleyen=0 cop=0
+UYGUN S4d silme yetkisi yok → KH003, hesap açık — 400 KH003; aktif=true niyet=0 bekleyen=0 cop=0
+UYGUN S4e olmayan hesap KH004, bozuk çöp kimliği KH002 — 400 KH004 / 400 KH002
+UYGUN S5a eski kas_yaz hesapSil (niyetsiz) → KH010, hesap açık — 400 KH010; aktif=true niyet=0 bekleyen=0 cop=0
+UYGUN S5b eski yol doğru sırada (niyet işlenmiş, sonra kas_yaz) → kapanır + tek çöp — cop_yaz=bekliyor kas_yaz=200; aktif=false niyet=1 bekleyen=0 cop=1
+UYGUN S5c olay yarışı (cop_yaz açık + kas_yaz) → kas_yaz KH010, hesap açık, niyet bekliyor (çöpsüz kapanma YOK) — T1=bekliyor T2=KH010 KH010: Kasa / banka hesabı (kasa-k6-12-f387) yalnız çöp kayd; aktif=true niyet=1 bekleyen=1 cop=0
+UYGUN S5d ardından yeni yol → eski niyet yayınlanır (yeni niyet açılmaz), tek çöp — 200 yayinlandi cop=eski:true; aktif=false niyet=1 bekleyen=0 cop=1
+UYGUN S6 kapalı + yetim niyet (Kasa TL hâli) → KH005, yetim niyet ve hesap aynen kalır — 400 KH005; aktif=false niyet=1 bekleyen=1 cop=0; özet aynı=true
+UYGUN S6b kapalı + niyetsiz (KASA USD hâli) → KH005, değişiklik yok — 400 KH005; aktif=false niyet=0 bekleyen=0 cop=0
+UYGUN S7 iki bekleyen niyet → KH007 / eski yol KH010, hesap açık, değişiklik yok — 400 KH007 / 400 KH010; aktif=true niyet=2 bekleyen=2 cop=0
+UYGUN S8a başkasının bekleyen niyeti varken → yalnız çağıranın kaydı yayınlanır (tek çöp) — 200 yayinlandi; aktif=false niyet=2 bekleyen=1 cop=1 yayınlı=1
+UYGUN S8b banka hesabı (Muhasebe silme yetkili personel) → tek çöp, tür banka — 200 yayinlandi; aktif=false niyet=1 bekleyen=0 cop=1 tur=banka
+UYGUN S9 haklar: kasa_hesap_sil yalnız authenticated; kapı / yardımcı kapalı — kasa_hesap_sil:false/true m21__hata:false/false m21_kasa_kapat_kapisi:false/false
+UYGUN S10 geri al: nesneler kalkar, cop/niyet/kapalı hesap sayısı aynı; yeniden kurulum iki kez idempotent — kalan=0/0 önce=13/17/15 sonra=13/17/15 yeniden tetik=1
+# SONUÇ: 21 UYGUN, 0 BULGU
