@@ -1920,3 +1920,48 @@ P-9 önkoşul dosyası §16.17'den beri değişmedi (sha aynı); bu sonuç M20'd
 (DENE öncesi önkoşul DENE betiğinin içinde yeniden koşar).
 DENE: ayrı onay bekliyor. Aynı tur bağımsız incelemesinin bulguları (yetkisiz `m20__car_siparis_bagli` sorgusu — yerelde ölçüldü; DENE
 denetimi eksikleri; tablo sahipliği riski — çıkarım) için düzeltme kararı da kullanıcıda. UYGULA hazırlanmadı / çalıştırılmadı.
+
+### 16.22 İnceleme düzeltmeleri — yeni sabit commit 68d3eb9d — 20 Aralık; YALNIZ YEREL
+
+Kullanıcı kararı: bağımsız incelemenin yalnız üç bulgusu düzeltildi; genel inceleme / tam regresyon başlatılmadı; pilota yazma yok.
+1. **Yetkisiz işlev sonucu (ölçüldü):** `m20__car_siparis_bagli` RPC ile Sipariş görüntüleme yetkisi olmayan kullanıcıya `true`
+   veriyordu (satırı açmıyordu ama bağ bilgisini sızdırıyordu). Düzeltme: işlev gövdesi `m13__gorur(array['siparis']) and exists(...)`.
+2. **DENE denetimleri (çıkarım → denetim):** `p9-son-paket-dene.sql` M20 için ayrıca ister: `islev_govdesi` 3/3 (md5 prosrc:
+   `m20__car_siparis_bagli` `ccb6ddeadc50fd73dd78df9386aeb779`, `cari_hareketleri_oku` `53161b0c1d673775e382afa4b4f59806`,
+   `m20__fis_hareket_kis` `bb8a8628cde7bb45b5bdfe8459520fba`); `islev_hak` 1/1 (security definer, `search_path=public`, authenticated
+   execute var, anon ve PUBLIC yok); `tablo_sahibi_ve_force_kapali` 4/4 (car_hareket, siparisler, uretim, stk_fis sahibi = işlev sahibi,
+   FORCE RLS kapalı — tanımlayıcı işlevin RLS'e takılıp sessizce yanlış sonuç vermemesi için).
+3. **Boş `uretim_id` (ölçüldü):** `''` değeri politika, `cari_hareketleri_oku` ve `m20__fis_hareket_kis`'te aynı yorumlanır
+   (`coalesce(uretim_id,'') <> ''`); `m20__fis_hareket_kis` `immutable` → `stable`.
+
+Kanıt (yerel PG16 + gerçek PostgREST):
+- Kırmızı: 746419b5 M20 ile yeni hedefli test **197/202** (uretgor h20-bos'u görüyor; stokgor/uretgor/carigor/tanimci işlevden `true`).
+  Kayıt: `test/temiz-kurulum/cikti/k1-stok-okuma-m20-duzeltme-oncesi-2.txt`.
+- Yeşil: `k1-stok-okuma-m20` **202/202**, ters (M20'siz) **76/202**, `k1-ekran-m20` **25/25**.
+- Yerel P-9 DENE: önkoşul 18/18 fark=0 → DENE rc=0 (yeni üç denetim dahil), geri-al izi 0, d1–d4 fark 0, d5/d6 yalnız 1. satır
+  (PG16/pg17), d7 = d1; DENE sonrası önkoşul fark=0.
+- Olumsuz: car_hareket FORCE RLS açık → DENE rc=3 (sahip 3/4), tam geri alma; siparisler başka rolün → rc=3 (3/4), tam geri alma.
+- Bu tur tam regresyon YOK; §16.20 ayrımı geçerli (286 = yalnız istemci 976 kanıtı).
+
+Paket: `claude/model2-yerel` **`68d3eb9d6b794ac423e5c896f194448139bbabe9`**; temiz klonda HEAD birebir, manifest **34/34**.
+**3099aeb6 ve 746419b5 paketleriyle DENE/UYGULA yapılmaz.**
+Hak envanteri farkı 746419b5 → 68d3eb9d (2 satır; dizinler envanterde yok): `islev_parmak_izi` `afe21cfd6c0ed60f1eccdc91bbe1953c` →
+`a10b1f666d619a7eb02b2d5622b8d58c`; `car_hareket m13_okuma` politika özeti `0b9e5a8958ba69c9482549837e8ee63f` →
+`d101a2e32121401cde17d08f8199d366`. Pilot özel envanter dosyası (bu klasör) aynı yamayla güncellendi.
+
+| dosya (68d3eb9d) | sha256 ilk 16 | satır |
+|---|---|---|
+| model2/M20-stok-okuma-daralt.sql | 4d17164f33d5711e | 376 |
+| model2/M20-stok-okuma-daralt-geri-al.sql | dadf89bd5fae336f | 151 |
+| pilot/p9-son-paket-dene.sql | 4efe74ccc31b99b1 | 223 |
+| pilot/p9-onkosul-salt-okur.sql (değişmedi) | 57b836c9fd674ed2 | 110 |
+| pilot/p2-hak-beklenen-1.744.976-m12-m20.txt | 8cedf4ceb6e2c9f8 | 1420 |
+| pilot/p2-hak-beklenen-1.744.976-m12-m20-pg17.txt | 4d08aaaaa141a5d4 | 1420 |
+| pilot/p9-paket-manifest-1.744.976.txt | aeaab0e4fbf6a2c1 | 46 |
+| pilot-pebqvacukggzgbdpnpab/p2-hak-beklenen-…-pg17-pebqvacukggzgbdpnpab.txt | 68fc8610d43ae35e | — |
+
+Önkoşul: `p9-onkosul-salt-okur.sql` 746419b5 ile birebir aynı → §16.21'deki 18/18 kanıtı geçerli; kullanıcıya yeniden çalıştırılmadı.
+DENE betiği önkoşulu başında yeniden koşar (güncellik orada denetlenir).
+Düzeltilmeyenler (kapsam dışı, kullanıcı kararı): #4 eski M20 üstünde geri-al açık iletiyle durmuyor; #7 sipariş iptali bağı çözdüğü için
+iptal edilen siparişin cari satırları Sipariş kullanıcısına kapanır (bildirildi, değiştirilmedi); #5 maliyet notu.
+DENE: 68d3eb9d için ayrı onay bekliyor. UYGULA hazırlanmadı / çalıştırılmadı.

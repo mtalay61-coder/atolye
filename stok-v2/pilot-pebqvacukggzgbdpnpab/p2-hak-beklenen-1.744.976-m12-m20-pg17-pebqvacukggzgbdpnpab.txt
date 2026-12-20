@@ -978,12 +978,12 @@ islev|veri_sifirla__m11(text,text[])|tanimlayici|search_path=public|anon=-,authe
 islev|yazma_yetkisi_koruma()|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=-|PUBLIC=-
 islev|yetki_var_mi(text[],text)|tanimlayici|search_path=public|anon=-,authenticated=-,service_role=x|PUBLIC=-
 islev|yonetici_mi()|tanimlayici|search_path=public|anon=x,authenticated=x,service_role=x|PUBLIC=x
-ozet|islev_parmak_izi|afe21cfd6c0ed60f1eccdc91bbe1953c
+ozet|islev_parmak_izi|a10b1f666d619a7eb02b2d5622b8d58c
 ozet|sayilar|islev=704,tablo=144,gorunum=91
 politika|birim_donusum|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
 politika|birim|m1_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
 politika|car_hareket|car_okuma|SELECT|PERMISSIVE|authenticated|cec7b2e8450372554db56bd9c40051ef
-politika|car_hareket|m13_okuma|SELECT|RESTRICTIVE|authenticated|0b9e5a8958ba69c9482549837e8ee63f
+politika|car_hareket|m13_okuma|SELECT|RESTRICTIVE|authenticated|d101a2e32121401cde17d08f8199d366
 politika|cariler|giris_yapmis_hersey|ALL|PERMISSIVE|authenticated|449eb52fcd6f40b7fd64d6d906e23e58
 politika|cek_gorselleri|m15_cek_gorsel_degistir|UPDATE|PERMISSIVE|authenticated|a8e6541bb99a4bf69ca61d73c069eaeb
 politika|cek_gorselleri|m15_cek_gorsel_ekle|INSERT|PERMISSIVE|authenticated|27443a8880a765a09bc7db23d27473a0
