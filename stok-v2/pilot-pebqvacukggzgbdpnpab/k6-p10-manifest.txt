@@ -1,0 +1,4 @@
+328edd0e9b43c47e44eaea8b47670c5a  stok-v2/pilot-pebqvacukggzgbdpnpab/k6-kasa-kanit-salt-okur.sql
+c9bde802341c3884715ad52af221e4d9  stok-v2/pilot-pebqvacukggzgbdpnpab/k6b-iki-kasa-onarim-DENE.sql
+f8ef67f8890e6b48b182334cc14ebbb5  stok-v2/pilot-pebqvacukggzgbdpnpab/p2-hak-beklenen-1.744.977-m12-m21-pg17-pebqvacukggzgbdpnpab.txt
+511feaa8f5b9e17a3a2d784240b924ef  stok-v2/pilot-pebqvacukggzgbdpnpab/p2-hak-beklenen-1.744.976-m12-m20-pg17-pebqvacukggzgbdpnpab.txt

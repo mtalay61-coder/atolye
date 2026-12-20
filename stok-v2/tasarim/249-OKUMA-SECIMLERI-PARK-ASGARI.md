@@ -2227,3 +2227,27 @@ tarayıcısındaki bekleyen `cop-mxwcjrbt-jrk0` onarımdan ÖNCE yeniden gönder
 - Kalıcı etkiler: M21 nesneleri; K5 Test kayıtları ve hareketleri (mali kayıtlar silinmez, iptal fişiyle kalır; çöp kayıtları 30 gün);
   stok / sevk / fatura / cari hareketleri; onay istekleri; işlem izi, günlük, Supabase oturum ve jeton kayıtları. Geçici yetki ve onay ayarı
   değişirse önceki değer kaydedilir ve sonunda geri alınır. Ölçülmeyecek: gerçek ikinci cihaz (yerine ikinci profil), gerçek ağ kesintisi.
+
+### 16.29 K-6 / P-10 — onaylı sıra: kanıt, iki kasa DENE, M21 DENE, tarayıcı denetimi (21 Aralık 2026)
+
+Kullanıcı onayı: "T1–T6 pilot test planını ve belirtilen K5 Test kayıtlarının kalıcı etkilerini onaylıyorum. … Bu onay M21'in kalıcı
+kurulumu veya iki kasanın kalıcı onarımı değildir." Sıra: (1) iki kasa + bekleyen niyetlerin salt okur kanıtı; (2) iki kasa onarımının
+yalnız DENE / ROLLBACK provası, kalıcı onarım sonucu görüldükten sonra ayrı onay; (3) M21 sabit commit / özet / hak envanteri / geri alma
+doğrulaması + pilot kurulum provası, kalıcı kurulum ayrı onay; (4) iki kasa sonuçlanmadan 977 açılmaz, eski bekleyen kayıt yeniden
+gönderilmez; (5) sonra T1–T6; tarayıcı denetimi önce GERÇEKTEN doğrulanır.
+- (1) `k6-kasa-kanit-salt-okur.sql` — tek read only işlem; kasa, niyet (içerik md5; sahip yalnız "iz kullanıcısı mı"), çöp, işlem izi, silme
+  arşivi sayısı, genel bekleyen niyet, K-6b koşullarının evet / hayır ön izlemesi, `kanit|OZET|…` md5. E-posta / uuid / jeton basmaz.
+  Yerel: pilot durumu yeniden üretilmiş kopyada rc=0, koşulların hepsi t, DENE öncesi / sonrası özet aynı. İlk sürümde read only işlemde
+  geçici tablo açma hatası (rc=3) — tablo işlemden önce açılacak biçimde düzeltildi.
+- (2) `k6b-iki-kasa-onarim-DENE.sql` — bağlantı koruması eklendi (yalnız `-v proje=pebqvacukggzgbdpnpab` ile pilot projede; değilse DUR).
+  Yerel sınama `k6b-onarim-dene.js` 7/0 (B0 kanıt + B1–B6). ÇALIŞTIRILMADI.
+- (3) M21 dosyaları sabit commit `94dd5929` ile birebir (md5 `4ff1e5d1…` / `ccea082a…`, CR yok, üst düzey begin / commit / meta yok).
+  P-10 paketi `ceeeb510` (`stok-v2/pilot/p10-paket-manifest-1.744.977.txt`): `p10-m21-dene.sql` (önkoşul → envanter → M21 → nesne / hak /
+  veri değişmedi denetimi → envanter → geri-al → envanter → rollback → envanter; UYGULA yolu yok). Hak envanteri farkı yalnız 3 işlev satırı
+  + işlev özeti / sayısı (704→707); `kasa_hesap_sil` authenticated EXECUTE, anon / PUBLIC yok; iki iç işlevde authenticated / anon yok;
+  service_role=x Supabase varsayılanından (M14 iç işlevleriyle aynı kalıp, M21 ayrıca vermiyor). 977 pilota özel beklenen, 976 için birebir
+  tutan türetme yöntemiyle üretildi. Yerel: rc=0, dört diff AYNI; durma yolları (M21 kurulu, M20 yok, proje yok, onay≠DENE) rc=3.
+  Ölçülmedi: pilotta (PG 17, Supabase `postgres` rolü) çalıştırma.
+- (5) Tarayıcı denetimi (21 Aralık, ölçüldü): bu oturumda kullanıcının bilgisayarına bağlantı YOK — paylaşılan klasör listesi boş,
+  tarayıcı / ekran denetim aracı yok. Pilot adresi bu bulut ortamının ağ izninde yok. → T1–T6 başlatılamaz; bağlantı kurulana kadar
+  "ölçülmedi". Kullanıcının elle yaptığı adımlar Claude'un yaptığı gibi raporlanmaz.

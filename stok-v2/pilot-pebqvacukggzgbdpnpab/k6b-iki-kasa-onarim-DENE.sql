@@ -27,10 +27,27 @@
 --
 -- Çalıştırma (kullanıcı; parola komutta / dosyada yok, -W sorar):
 --   PGSSLMODE=require psql -X -W -h aws-1-eu-west-1.pooler.supabase.com -p 5432 -U postgres.pebqvacukggzgbdpnpab -d postgres \
---     -v ON_ERROR_STOP=1 -f k6b-iki-kasa-onarim-DENE.sql > ~/k6b-dene.txt 2>&1 ; echo rc=$?
+--     -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -f k6b-iki-kasa-onarim-DENE.sql > ~/k6b-dene.txt 2>&1 ; echo rc=$?
 -- Beklenen: rc=0, son satırlar "DENE SONU" ve "ROLLBACK". Kişisel veri basmaz (kullanıcı yalnız ERP adıyla; e-posta / kimlik basılmaz).
 \set ON_ERROR_STOP 1
 \pset pager off
+\if :{?proje}
+\else
+  \set proje ''
+\endif
+\if :{?yerel}
+\else
+  \set yerel hayir
+\endif
+select (:'yerel' = 'evet' and not exists (select 1 from pg_roles where rolname = 'supabase_admin'))
+    or (:'proje' = 'pebqvacukggzgbdpnpab'
+        and (position('pebqvacukggzgbdpnpab' in :'USER') > 0 or position('pebqvacukggzgbdpnpab' in :'HOST') > 0)
+        and exists (select 1 from pg_roles where rolname = 'supabase_admin')) as k6b_baglanti \gset
+\if :k6b_baglanti
+\else
+  \echo 'DUR: bağlantı pilot proje değil ya da -v proje=pebqvacukggzgbdpnpab verilmedi — hiçbir şey yapılmadı.'
+  do $$ begin raise exception 'k6b-dene: bağlantı — DUR'; end $$;
+\endif
 begin;
 set local lock_timeout = '5s';
 set local statement_timeout = '30s';
