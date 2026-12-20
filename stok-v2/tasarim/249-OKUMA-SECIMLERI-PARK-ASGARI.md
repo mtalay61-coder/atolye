@@ -1652,3 +1652,116 @@ Ek tutarlılık (ölçüldü, yerel):
 Bu sonuç UYGULA onayı değildir. §16.4 / §16.14'teki seçimleri ve bilinen sınırları (§16.14 madde 6) kapsamaz.
 **Ölçülmedi:** pilotta gerçek kullanıcı jetonuyla okuma / yazma davranışı (DENE yalnız yapıyı ve hakları sınar; davranış kanıtı yerel PostgREST sınamasıdır,
 §16.14); pilot istemci 975 dağıtımı.
+
+### 16.17 M20 stok / sipariş defteri / cari hareket / fiş hareketi okuma daraltması + istemci 1.744.976 + P-9 paketi M12–M20 (20 Aralık; YALNIZ YEREL — pilota bağlanılmadı, UYGULA HAZIRLANMADI / ÇALIŞTIRILMADI)
+
+Kullanıcı (20 Aralık): "Tablodaki dar seçenekleri tek pakette uygula. Önce G-5'in sütun haklarını ölç; açık olduğunu varsayma. … S-6'nın önceki
+koşulu: Üretim/Sipariş/Stok yetkisi yalnız kendi modülündeki işe bağlı cari hareketlerini açar; genel cari hareket erişimi vermez. … S-3 ve S-5'i
+yeniden açma. Eksik iki testi de bu son paket üzerinde çalıştır … Boş eski tablo yanıtı, geri alma denetimini gevşetmesin. Hedefli testlerden
+sonra yeni manifest ve envanteri sabitle. Ardından son adayda bir kez tam regresyon; pilotta tek güncel DENE planla. Yeni özellik ekleme, UYGULA
+çalıştırma." S-3 ve S-5 açılmadı; mevcut kararlar yeniden onaya sunulmadı.
+
+**1. G-5 ölçümü (önce, varsayımsız).** Pilot durumu kopyası (k26_k1) ve tk_su: `stk2_fis` tablo düzeyi SELECT authenticated'da YOK; sütun SELECT 16 / 18
+(`olusturan`, `iptal_eden` YOK — M7b4 kimlik sütunu daraltması); politika `m1_okuma` = true (her oturum açmış kullanıcı tüm başlıkları okuyordu).
+Yani G-5 "açık" idi ama yalnız 16 sütunla. Pilotta aynı ölçüm P-9 önkoşulunun **18. satırı** (farklıysa DUR; ölçülmedi — pilotta henüz koşulmadı).
+
+**Ölçümün yan bulgusu (M20 öncesinden kalan kusur, daha önce belgelenmemişti).** Aynı M7b4 daraltması `stk2_uretim_islem.olusturan`'ı da kapattığı
+için çağıranın haklarıyla çalışan `stk2_uretim_geri_engel` → `stk2_uretim_geri_v` **herkes için** (Yönetici dahil) 42501 veriyordu (tk_su, m20_su,
+k26_k1'de ölçüldü). Sonuç: 159 Malzeme ekranındaki `uretimOku` toplu okuması "Üretimin malzeme hesabı okunamadı" ile düşer. M20'nin tanımlayıcı engel
+sarmalayıcısı bunu yan etki olarak giderir (P bölümü 20 ekran okuması 200; M20'siz ters koşuda FARKLI).
+
+**2. M20 içeriği (`stok-v2/model2/M20-stok-okuma-daralt.sql`, 338 satır; geri alma `…-geri-al.sql`, 147 satır).**
+
+| Kod | Ne yapıldı |
+|---|---|
+| S-4 | `siparisler` defter alanları (`defter_tercihi`, `kayit_para_birimi`, `kayit_kurlari`) doğrudan okumaya kapandı; `siparisler_oku` bunları S-5'in modül kümesiyle (`siparis`, `uretim`, `stok`, `fisler`) gösterir, dışında maskeler (`m20__siparis_defter_maskele`); yazma koruması bu üç alanı Üretim / Stok / Fişler görüntülemesi olmadan değiştirmeyi M1302 ile reddeder (Sipariş görüntüleme önceki gibi geçer) |
+| S-6 | Önceki koşul uygulandı: `car_hareket` `m13_okuma` politikasının sipariş dalı yalnız Sipariş görüntülemesine bağlı; `cari_hareketleri_oku` `g_sp` yalnız `siparis`. Üretim / Stok yetkisi genel cari hareketi açmaz (mevcut kod Stok / Üretim'i de sayıyordu — aynı pakette düzeltildi) |
+| S-8 | `fis_listesi_oku` fiş hareketlerini `m20__fis_hareket_kis` ile süzer: Sipariş yalnız `siparis_no`'lu, Üretim yalnız `uretim_id`'li cari satırlarını görür, yalnız kimlik alanları; kasa satırı yalnız fiş kullanıcının modülüne bağlıysa ve yalnız `{id, iptal}`; ilgisiz satırlar kapalı, `gizliAlanlar` eklenir |
+| G-1 | İstemcinin kullanmadığı 14 tablo + 4 görünümde authenticated / anon SELECT kaldırıldı (istemci kaynak taraması + gerçek ekran okumaları) |
+| G-2 | `stk2_bakiye_v`, `stk2_depo_durum_v`, `stk2_ayirma_oneri_v`, `stk2_kabul_v` → Stok görüntüleme |
+| G-3 | `stk2_usta_v`, `stk2_uretim_ihtiyac_v`, `stk2_uretim_tuketim_v` + `stk2_usta_hareket` (kısıtlayıcı `m20_okuma`) → Stok ya da Üretim |
+| G-4 | `stk2_ihtiyac_v`, `stk2_tahsis_v`, `stk2_yolda_v`, `stk2_ihtiyac_fis_v` → Stok tümü; Üretim yalnız `sahip_tur='uretim'`; Sipariş yalnız `satis_kalem`. `stk2_kalem_esleme_v` → Stok ya da Sipariş |
+| G-5 | `stk2_fis` kısıtlayıcı `m20_okuma` + `stk2_fis_v` → `m19__stk2_fis_gorur` (Stok; üretime bağlı fiş Üretim; sevk fişi Sipariş) |
+| GE | `stk2_uretim_geri_engel` tanımlayıcı sarmalayıcı: Stok / Üretim görüntüleme ya da Stok silme yoksa M2090 satırı; varsa iç işlevin satırları. `stk2_uretim_geri_v` M3 metniyle aynı |
+
+Görünümler: 13 görünüm `m20__<ad>_ic` adına taşındı (hakları kaldırıldı), eski adla ince kural görünümü kuruldu. **Bu turda bulunan ve düzeltilen
+hata (Claude'un):** ilk sürümde yeni ince görünümler şemanın varsayılan haklarını aldı (authenticated `SIUDTRG`; 975'te `S------`). Görünümler
+kendiliğinden güncellenemediği için yazma reddediliyordu (ölçüldü: `cannot delete from view`, INSTEAD OF tetik 0), yine de hak şekli eski görünümlerle
+aynı olsun diye M20 önce `revoke all … from public, anon, authenticated, service_role`, sonra yalnız `grant select … to authenticated` yapar. Envanter
+farkı tam olarak bu 13 satırdı; düzeltmeden sonra iki hedefli test yeniden koşuldu.
+
+**3. İstemci 1.744.976 (yalnız `src/078-fis-kes.jsx` `uretimAdimiSunucudaGecerliMi`).** Eski model üretim adımı geri alınırken (100 BAYAT yolu)
+denetim `stk_hareket` boş döndüğünde "geçerli fiş yok" (false) diyordu; M19 bu tabloyu okumaya kapattığı için boş yanıt artık kanıt değil. Fiş
+sorgusu `aile`'yi de okur; stok ailesinden fiş varsa ve hareket doğrulanamıyorsa `null` (doğrulanamadı → değişiklik yapılmaz), yalnız para / fişsiz
+durumda önceki `false`. Gevşeme yok: 975 metniyle aynı sayfada karşılaştırıldı (U1 975=false → 976=null). Bilinen sınır (M13'ten beri, düzeltilmedi):
+kullanıcı para fişi başlığını / cari satırlarını göremiyorsa sonuç false; üretim cari satırlarının `uretim_id` taşıyıp taşımadığı **ölçülmedi**.
+
+**4. Hedefli sınamalar (gerçek PostgREST, gerçek Chromium; PG 16 yerel).**
+
+| Test | Taban | Sonuç |
+|---|---|---|
+| `test/temiz-kurulum/k1-stok-okuma-m20.js` — A 16 yol × 8 kullanıcı; B kapalı yollar 42501; C yetkisiz kullanıcıda tablo / görünüm / RPC hepsi boş ya da 42501, `stk2_iz` `gorunur:false`; D S-4; E S-6; F S-8; G engel (M2090, Stok silme geri almayı yapamaz, yetkili geri alma 200); P 20 gerçek ekran okuması (159 malzeme / iş ver / teslim / kabul, 325) Stok / Üretim / geri alma / Yönetici için 200; I 088 sorgusu | tk_su + M12..M19 + fikstür + M20 | **195/195 UYGUN, rc=0** |
+| aynı, M20'siz (ters) | tk_su + M12..M19 + fikstür | 78/195, rc=1 (beklenen: daraltma yokken FARKLI; P'de `stk2_uretim_geri_v` herkes için 42501 — yukarıdaki kusur) |
+| `test/temiz-kurulum/k1-ekran-m20.js` — açılışta eski stok okuması (A1 `stok_hareketleri` 200 / 0 satır, A2–A4 yazma yok / hata yok, A5 veri parmak izi aynı) + üretim adımı geri alma denetimi U1–U4 (Yönetici ve planlama) | k26_k1 + M12..M20 + fikstür | **25/25 UYGUN, rc=0** |
+
+Ölçülmedi: gerçek GoTrue jetonu (köprü yerel jeton); Supabase pg_graphql; Realtime; gerçek iş akışıyla oluşmuş eski model fişi; 100 BAYAT yolunun
+düğmeden tetiklenmesi; PG 17 / pilot. Kapsam dışı (değişmedi): üretim kayıtları (`stk2_uretim_islem` / `_v` fis_no, `stk2_a3_uretim_sayim`), reçete
+(`stk2_recete_ihtiyac`, `stk2_teslim_tuketim`), tartım, hurda, fatura / sevk görünümlerinin kendi kuralları. M19 testi `k1-belge-bagli-m19`
+`stk2_fis_v`'nin her kullanıcıya 3 başlık döndürmesini bekler; M20 bunu bilerek değiştirir — o test M19 kanıtı olarak durur, M20 sonrası beklentisi
+`k1-stok-okuma-m20` A bölümündedir.
+
+**5. Envanter ve paket.** M20 + geri-al sonrası envanter M19 durumuyla birebir (1414 satır; görünüm / işlev / politika / hak eşit). 975 → 976 farkı:
+13 `m20__*_ic` görünümü (hak yok), 18 G-1 nesnesinde authenticated `S` → `-`, 3 m20 işlevi, `stk2_uretim_geri_engel` yeni gövde, `car_hareket m13_okuma`
+md5'i, iki `m20_okuma` politikası, `siparisler` üç sütun hakkı ve `stk2_yolda_coz_belge` 10 sütun hakkı kalktı, işlev sayısı 700 → 703, görünüm 78 → 91.
+Pilota özel 976 beklenen = genel 976 pg17 + yalnız kabul edilen üç satırlık değişiklik (975 pilota özel dosyasıyla aynı dönüşüm; formül 975'e
+uygulanınca 975 pilota özel dosyayı bayt bayt verir). Bu kabul §16.4 yetki seçimlerini ya da UYGULA'yı kapsamaz.
+
+| Dosya | sha256 |
+|---|---|
+| `stok-v2/model2/M20-stok-okuma-daralt.sql` (338 satır) | `3e00afca981a4bedfd7cbbbe719b961bbee3c7f9f1bd67231d7cb87cf214657b` |
+| `stok-v2/model2/M20-stok-okuma-daralt-geri-al.sql` (147 satır) | `8913c98fd3d79cc69dd133fba7d842c28c41c9c812efb8473db71f8c61f06f2e` |
+| `stok-v2/pilot/p9-onkosul-salt-okur.sql` (110 satır) | `57b836c9fd674ed26056a21b7db1fb10a8794b6c0be87646fb6ad56878295440` |
+| `stok-v2/pilot/p9-son-paket-dene.sql` (199 satır) | `17fd46d293ed0fbde6a8c12717633d7833577574799cf596987cb59242963940` |
+| `stok-v2/pilot/p9-paket-manifest-1.744.976.txt` (34 kayıt) | `960bb834427c3ac96252e106e6ddafe594d700cbd41fb947f77f7f329727a870` |
+| `stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20.txt` (1419 satır, PG 16) | `957976b6c67dce7a425e2622033c823e09ed5f7057375872f42d99907709f965` |
+| `stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20-pg17.txt` (1419 satır) | `496ac71b7d69fba4385c0110520dde2e419c3e6cd5bb83e321f1850096014536` |
+| plan: `pilot-pebqvacukggzgbdpnpab/p2-hak-beklenen-1.744.976-m12-m20-pg17-pebqvacukggzgbdpnpab.txt` (1420 satır) | `cfac4b397b6deeaf0cefc3ebea261676624a196a81733a9381abb7bb874402db` |
+| `stok-v2/pilot/istemci/atolye-erp-v1.744.976.html` | `5cc9fe87a229332db5caa55572db43dda389258f15b460101c018791dd0f278b` |
+| `test/temiz-kurulum/k1-stok-okuma-m20.js` | `d3e7b7fcab45ca81786cb3f5eb14038e13c65cc933dfa3205f70c2e5d5173374` |
+| `test/temiz-kurulum/k1-ekran-m20.js` | `0f4335f9f5fa9e8252d8214325f79a9c872aca75a066b35d45cc03841a49cc95` |
+
+M12–M19, 186 ve 959 / 971 / 974 / 975 beklenen dosyaları P-8 manifestiyle bayt bayt aynı (manifestler karşılaştırıldı). P-8 dosyaları kanıt olarak durur.
+
+**6. Yerel P-9 provası (k26_k1 kopyası, PG 16, `yerel_beklenen=evet`).** Önkoşul 18/18 UYGUN, fark=0. DENE rc=0: P-8 kurulum denetimi geçti; M20 denetimi
+`islev 3/3, ic_gorunum_kapali 13/13, ince_gorunum_yalniz_select 13/13, politika 2/2, engel_tanimlayici t, G1_kapali 18/18, S4_defter_sutun_kapali 3/3`;
+M20 geri alma izi 0; M19 izi 0; bekleyen niyet 0. Yedi karşılaştırma (yerel PG 16 olduğundan 1. `bakim|surum` satırı hariç) d1 959, d2 976, d3 975, d4 974,
+d5 971 geri-m15-m17, d6 971 tam-engelli: hepsi AYNI; d7 rollback sonrası = öncesi BİREBİR; kurulum sonrası envanter yerel 976 beklenenle BİREBİR.
+Durma yolları: `onay` yok → rc=3; `proje` yok → rc=3; M20 kurulu tabanda önkoşul 11 FARK → rc=3; `stk2_fis.olusturan`'a geçici hak verilmiş kopyada
+satır 18 FARK → rc=3.
+
+**7. Tam regresyon (son aday, bir kez).** `KOSU_IS=6 ./test/kosu.sh`, 976 aday çalışma ağacı (M20 hak düzeltmesinden sonra): **rc=0** — 286 senaryo AYNI (975 turundaki 285 + M19 turunda eklenen `hizli-cari-yetki`), 0 FARKLI / HATALI / ATLANDI, "tarayıcı testleri temiz"; birim testlerinin hepsi geçti; `altin-*.txt` değişmedi. Bu regresyon istemci senaryolarını sınar; M20 sunucu davranışı §4'teki iki hedefli testle sınandı. **Hata (Claude'un):** belge yazılırken tırnaksız heredoc yüzünden `./test/kosu.sh` istemeden ikinci kez, tarayıcı yolu verilmeden koştu; izlenen dosya değişmedi, kalan süreç yok — geçerli sonuç yukarıdaki ilk koşudur (tek tam regresyon).
+
+**8. Pilot P-9 DENE planı — TEK DENE; her adım ayrı; ilk hata / beklenmeyen farkta DUR; hiçbir fark otomatik kabul edilmez.** DENE ayrı onay ister;
+UYGULA bu turda hazırlanmadı (seçim: istenen yalnız DENE planı) ve ayrıca DENE + ayrı UYGULA onayı gerekir. Kullanıcı bilgisayarı (Windows, MSYS2 UCRT64),
+yönetim bağlantısı `aws-1-eu-west-1.pooler.supabase.com:5432`, kullanıcı `postgres.pebqvacukggzgbdpnpab`, `PGSSLMODE=require`, parola yalnız psql `-W`
+sorusuyla (komuta / dosyaya yazılmaz). Edge Function yok; gün sonu ve site bildirimi kapalı; yayın ve `surum.json` değişmez.
+
+1. **Klon + sabit commit:** yeni klasöre klonla, `claude/model2-yerel` dalının `3099aeb60081fab12d40048b46f17b017454a67a` commit'ini `git checkout --detach` ile sabitle; `git rev-parse HEAD` bununla aynı olmalı.
+2. **Paket doğrulaması:** depo kökünden `sha256sum -c stok-v2/pilot/p9-paket-manifest-1.744.976.txt` → 34 / 34 OK; plan dalından pilota özel 976 dosyası
+   `cfac4b39…` (1420 satır) ve 959 / 974 / 975 / 971 pilota özel dosyaları §16.12 / §16.14 tablolarındaki sha256 ile.
+3. **Önkoşul (salt okur):** `cd stok-v2/pilot` → `psql -X -At -W -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -f p9-onkosul-salt-okur.sql` →
+   18/18 UYGUN, `onk|SONUC|fark=0` (01–16 P-8 ile aynı; 17 M20 nesneleri yok; 18 G-5 hakları yerel ölçümle aynı). Satır 18 FARK ise DUR (G-5 yeniden ölçülür).
+4. **DENE (ayrı onay):** aynı klasörde `psql -X -At -W -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -v onay=DENE -f p9-son-paket-dene.sql`; tek bağlantı,
+   tek işlem, sonunda ROLLBACK; `kurulum` ve `kurulum_m20` satırları yukarıdaki değerlerle aynı olmalı; rc≠0 ise DUR.
+5. **Yedi diff (`diff --strip-trailing-cr`, P = plan dalı `stok-v2/pilot-pebqvacukggzgbdpnpab/`):**
+   d1 `p9-dene-1-oncesi.txt` ↔ P `…959-pg17-pebqvacukggzgbdpnpab.txt`; d2 `p9-dene-2-kurulum-sonrasi.txt` ↔ P `…976-m12-m20-pg17-pebqvacukggzgbdpnpab.txt`;
+   d3 `p9-dene-3-geri-m20.txt` ↔ P `…975-m12-m19-pg17-pebqvacukggzgbdpnpab.txt`; d4 `p9-dene-4-geri-m19.txt` ↔ P `…974-m12-m18-pg17-pebqvacukggzgbdpnpab.txt`;
+   d5 `p9-dene-5-geri-m15-m17.txt` ↔ P `…971-geri-m15-m17-pg17-pebqvacukggzgbdpnpab.txt`; d6 `p9-dene-6-geri-tam-engelli.txt` ↔ P `…971-geri-tam-engelli-pg17-pebqvacukggzgbdpnpab.txt`;
+   d7 `p9-dene-7-rollback-sonrasi.txt` ↔ `p9-dene-1-oncesi.txt`. Hepsi rc=0 beklenir; ilk farkta DUR, fark satırları olduğu gibi raporlanır.
+6. **Önkoşul yeniden** (DENE'nin 12. adımı zaten yapar): fark=0 — pilotta kalıcı değişiklik olmadığının kanıtı.
+
+Kurallar: yönetim bağlantısıyla JWT iddiası / rol taklidi gerçek tarayıcı–JWT–PostgREST sınamasının yerine geçmez, raporda ayrı gösterilir. Eski gerçek
+adresli auth hesabı ve bekleyen demeti gönderilmez, silinmez, değiştirilmez. Postgres varsayılan kayıtlarına dokunulmaz.
+
+**Bu turda söylenmeyenler.** Genel stok denetimi, A3 / hakediş / mali düzeltme, mali gizlilik, S-3, 7a tamamlanmış değildir; sipariş yazma koruması
+hazır, ürün / sipariş / teklif / fatura fiyatı gizli denmez; 7-0b açılabilir denmez; canlıya hazırlık iddiası yoktur. B4 kimliği doğrulanamadı.
