@@ -1779,3 +1779,34 @@ kendi kayıtlı kabulleri bütün kapsamı içermiyor; Claude bu kapsamlara gara
 
 **Bu turda söylenmeyenler.** Genel stok denetimi, A3 / hakediş / mali düzeltme, mali gizlilik, S-3, 7a tamamlanmış değildir; sipariş yazma koruması
 hazır, ürün / sipariş / teklif / fatura fiyatı gizli denmez; 7-0b açılabilir denmez; canlıya hazırlık iddiası yoktur. B4 kimliği doğrulanamadı.
+
+### 16.18 Bekleme sırasında ölçüm: üretim işçilik cari satırı Sipariş görüntülemesine açık (S-6 koşuluna aykırı) — 20 Aralık; YALNIZ YEREL, KOD DEĞİŞMEDİ
+
+§16.17'de "ölçülmedi" denen madde (üretim cari satırları `uretim_id` taşıyor mu) ölçülürken bulundu. Sabit paket (`3099aeb6`, P-9 manifesti)
+DEĞİŞMEDİ; düzeltme yapılmadı, kullanıcı kararı bekler.
+
+**Zincir.** (1) İstemci üretim teslimindeki işçilik cari hareketini `uretimId: siparis.id` ve `siparisNo: siparis.siparisNo` ile kurar
+(`src/079-uretim-teslim.jsx:946`; burada `siparis` değişkeni ÜRETİM kaydıdır, `siparisNo` üretim numarasıdır — yerel tabanda `uretim.siparis_no`
+= "1", "3", "99001"). (2) Şema eşlemesi (`fisKesCariSatiri`, `test/erp.cjs` üzerinde çalıştırıldı — ölçüldü): çıktı `uretim_id: "ur-1"`,
+`siparis_no: "10001"`. (3) Sunucu `fis_tek_kes` → `car_yaz` → `car_yaz__m7b1c` satırdaki `uretim_id` ve `siparis_no`'yu olduğu gibi yazar (işlev metni).
+Yani §16.17'deki soru yanıtlandı: **evet, `uretim_id` taşır** (uçtan uca gerçek teslimle değil, üç adımın her biri ayrı ölçüldü / okundu).
+
+**Bulgu.** Aynı satır `siparis_no`'yu da (üretim numarasıyla) taşıdığı için S-6'nın sipariş dalı (`siparis_no is not null` + Sipariş görüntüleme)
+onu Sipariş yetkilisine açar. Ölçüm: `m20_su2` (tk_su + M12..M20) kopyası `olc_s6`; satır istemcinin biçiminde elle eklendi (`h-olc`: `uretim_id ur-1`,
+`siparis_no '1'`, fiş `F-OLC` para / üretim); yalnız Sipariş görüntüleme olan kullanıcı:
+- `cari_hareketleri_oku`: satır **görünür** — `id`, `cari_id` (usta), `urun_ad`, `yon`, `para_birimi`, `uretim_id`, `siparis_no`, `ek.uretimFisAdi`;
+  `tutar` ve `aciklama` maskeli (`gizli_alanlar`).
+- `car_hareket` tablosu (`select id`): satır görünür.
+Yalnız Üretim görüntüleme olan kullanıcı da görür (beklenen).
+Ölçüm yolu: yönetim bağlantısıyla JWT iddiası + `set role authenticated` (rol taklidi) — gerçek tarayıcı–JWT–PostgREST sınamasının yerine geçmez.
+
+**Sınıflama.** Yeni değil: M13'ten beri var (o zaman sipariş dalı Stok / Üretim'e de açıktı); M20 dalı yalnız Sipariş'e daralttı ama dal koşulu
+(`siparis_no is not null`) üretim satırını ayırt etmiyor. `k1-stok-okuma-m20` E bölümü bunu yakalamadı: fikstürdeki üretim satırında (`h20-ur`)
+`siparis_no` boştu — gerçek istemci biçimiyle uyuşmayan fikstür (Claude'un eksiği). Tutar açılmıyor; açılan: hangi ustaya hangi üretimde işçilik
+yazıldığı (cari kimliği, model adı, yön, para birimi, adım adı).
+
+**Düzeltme seçenekleri (uygulanmadı, karar kullanıcıda).** (a) Sunucu: sipariş dalına `uretim_id is null` koşulu (car_hareket politikası,
+`cari_hareketleri_oku`, `m20__fis_hareket_kis`) — eski / karışık satırlarda gerçek sipariş satırı `uretim_id` taşıyorsa onu da kapatır, ölçülmeli.
+(b) Sunucu: sipariş dalı yalnız gerçek bir `siparisler.siparis_no` ile eşleşen satırlara — üretim no ile sipariş no çakışırsa yine açılır, ölçülmeli.
+(c) İstemci: işçilik satırına `siparisNo` yazılmasın — yalnız yeni satırlar; mevcut satırlar için sunucu koşulu yine gerekir.
+Hangisi seçilirse M20 değişir → yeni sabit commit, manifest, envanter ve P-9 DENE dosyaları yenilenir; pilot önkoşulu (salt okur) bundan etkilenmez.
