@@ -1,0 +1,6 @@
+# P-9 UYGULA — plan dalı dosyaları (pilot pebqvacukggzgbdpnpab). Klonun stok-v2/pilot klasörüne kopyalandıktan SONRA orada:
+#   sha256sum -c p9-uygula-manifest.txt   → 3 OK. Uygulama paketi ayrıca: sha256sum -c p9-paket-manifest-1.744.976.txt (34 OK; 68d3eb9d).
+# 20 Aralık 2026, wplan 249 §16.24. UYGULA ayrı onay ister; bu dosya onay değildir.
+9af0ed6b2caaba0f0a1f3489ce439fa00a8cd59b374240c2ea3997fb202f888f  p9-son-paket-uygula.sql
+0bf9236a194a086eb75e57b79d13601006cd4d078a5bca681a8c3aa6380e94f3  p2-hak-beklenen-1.744.959-pg17-pebqvacukggzgbdpnpab.txt
+68fc8610d43ae35e9632dc906bf949422b51397c692b2e9f8291d6c1c27c8895  p2-hak-beklenen-1.744.976-m12-m20-pg17-pebqvacukggzgbdpnpab.txt

@@ -1985,3 +1985,73 @@ beklenmeyen farkta dur … UYGULA hazırlama veya çalıştırma." Kullanıcın�
 Sonuç: pilotta kalıcı değişiklik yok (rollback; d7 ve ikinci önkoşul kanıtı). Bu bir DENE kaydıdır; canlıya / pilota hazırlık iddiası değildir.
 Yönetim bağlantısıyla yapılan bu sınama gerçek tarayıcı–JWT–PostgREST sınamasının yerine geçmez. UYGULA hazırlanmadı / çalıştırılmadı;
 ayrı onay ister. Genel inceleme ve tam regresyon başlatılmadı.
+
+### 16.24 P-9 UYGULA dosyası (68d3eb9d) + yerel sınama + geri dönüş sırası + istemci 976 geçişi — 20 Aralık; UYGULA ÇALIŞTIRILMADI
+
+Kullanıcı: "68d3eb9d sabit paketini kullanan UYGULA dosyasını hazırla, çalıştırma. Mevcut sınanmış kurulum kalıbını kullan … Sabit SQL dosyalarını
+değiştirme. UYGULA dosyasını yerelde hedefli sına; manifestini, tam özetlerini, geri dönüş sırasını ve istemci 976'ya geçiş adımını sun. Önceki
+DENE'yi veya tam regresyonu tekrarlama. Kalıcı kurulum için ayrı onay bekle."
+
+**Dosya** (plan dalı, bu klasör): `p9-son-paket-uygula.sql` (325 satır). P-8 UYGULA kalıbı; farklar: (a) açık **hedef proje** satırı ve denetimi
+(önkoşuldan önce; `-v proje`, kullanıcı / adreste proje kimliği, `supabase_admin` rolü); (b) önkoşul p9 (18 satır); (c) kurulum M12 → … → **M20**;
+(d) işlem içi nesne denetimi DENE 4/12'nin METNİNDEN üretildi (P-8 nesneleri + M20: sipariş bağı kuralı, 2 dizin, 3 işlev gövdesi md5, işlev hakkı,
+4 tablo sahibi / FORCE RLS kapalı, 13 iç + 13 ince görünüm, 2 politika, engel tanımlayıcı, G-1 18, S-4 3); (e) kurulum sonrası beklenen 976
+pilota özel (1421 satır); (f) **commit sonrası salt okunur doğrulama**: `set session characteristics as transaction read only` → nesne denetimi
+yeniden (aynı metin) + P-2 envanteri yeniden, aynı beklenenle. Dosyada tek üst düzey `begin` ve tek `commit` (islem-denetim taraması). Sabit
+paket dosyalarının hiçbiri değişmedi (`\ir ../model2/…`, `\ir p9-onkosul-salt-okur.sql`, `\ir p2-hak-envanteri-salt-okur.sql`).
+
+| Dosya | sha256 |
+|---|---|
+| plan: `p9-son-paket-uygula.sql` | `9af0ed6b2caaba0f0a1f3489ce439fa00a8cd59b374240c2ea3997fb202f888f` |
+| plan: `p2-hak-beklenen-1.744.959-pg17-pebqvacukggzgbdpnpab.txt` (1313) | `0bf9236a194a086eb75e57b79d13601006cd4d078a5bca681a8c3aa6380e94f3` |
+| plan: `p2-hak-beklenen-1.744.976-m12-m20-pg17-pebqvacukggzgbdpnpab.txt` (1421) | `68fc8610d43ae35e9632dc906bf949422b51397c692b2e9f8291d6c1c27c8895` |
+| plan: `p9-uygula-manifest.txt` (yukarıdaki üçü) | `8971fe3256ec977cc68dfd0c4be984144198eb05285c7ae8c9c15b172c4aba53` |
+| uygulama: `p9-paket-manifest-1.744.976.txt` (34 dosya, 68d3eb9d) | `aeaab0e4fbf6a2c1…` (§16.22) |
+| uygulama: `stok-v2/pilot/istemci/atolye-erp-v1.744.976.html` (manifestte) | `5cc9fe87a229332db5caa55572db43dda389258f15b460101c018791dd0f278b` |
+| uygulama: `stok-v2/pilot/p5-pilot-sunucu.pl` (c4a64fed'den beri değişmedi; manifest dışı) | `f337fd3f06d80a16a3b1db965823cc84a555d72ff04c29e196c1bf4b29c15093` |
+
+**Yerel sınama** (68d3eb9d `git archive` ağacı + bu dosya; k26_k1 kopyaları, PG 16; `yerel_beklenen=evet`, beklenenler aynı adla yerel içerik):
+
+| # | Durum | Sonuç |
+|---|---|---|
+| U1 | `onay` yok | rc=3, DUR, dosya yazılmadı |
+| U2 | `onay=DENE` | rc=3, DUR |
+| U3 | yerel kip yok, `-v proje` yok (hedef proje değil) | rc=3, `hedef|…|uygun= f`, DUR, önkoşula gelinmedi |
+| U4 | öncesi beklenende 1 satır farklı | rc=3, `once|fark_satir= 1` + satır, işlem açılmadı, envanter değişmedi |
+| U5 | kurulum sonrası beklenende 1 satır farklı | rc=3, nesne denetimi geçti, `kurulum|fark_satir= 1`, COMMIT YOK, envanter = öncesi |
+| U6 | kurulum sonrası beklenende son satır eksik | rc=3, `(yok)` satırı, COMMIT YOK, envanter = öncesi |
+| U7 | mutlu yol, CRLF beklenenler | **rc=0**; once 0 / kurulum 0 / commit_sonrasi 0 fark; `dogrulama|salt_okur= on`; commit sonrası nesne denetimi aynı değerler; `uygula|SONUC|kuruldu|commit_sonrasi_nesne=tamam|commit_sonrasi_fark=0`; işlem içi = commit sonrası (cmp); yeni bağlantıdan envanter = 976 yerel (diff 0); kalan geçici tablo 0 |
+| U8 | ikinci çalıştırma | rc=3, önkoşul 11 FARK (M12–M20 nesneleri var), envanter değişmedi |
+| U9 | U7 sonrası geri dönüş sırası (aşağıda) | her dosya rc=0; M20 geri-al → 975 yerel 0 fark; M19 → 974 yerel 0 fark; M18…M15 → 971 geri-m15-m17 yalnız 1. satır (PG16 / pg17); bakım engeli, bekleyen niyet 0, M14 → M13 → M12 → 971 tam-engelli yalnız 1. satır |
+| U10 | `yerel_beklenen=evet` + `supabase_admin` rolü (geçici, sonra silindi) | rc=3, "yerel kip Supabase sunucusunda — DUR" |
+| U11 | car_hareket FORCE RLS (bozuk pilot koşulu) | rc=3, öncesi envanter farkı yakaladı (işlem açılmadı), M12–M20 işlevi 0 |
+| U11b | aynı, öncesi beklenen o tabana eşitlenmiş | rc=3, `tablo_sahibi_ve_force_kapali= 3 /4`, DUR, COMMIT YOK, envanter = öncesi |
+| U12 | commit sonrası fark dalı (yalnız sınama kopyasında son karşılaştırma bilerek öncesi beklenenle) | rc=3, "COMMIT YAPILDI … otomatik geri alma YOK"; kurulum kalıcı (envanter = 976) |
+| U13 | salt okur oturum kipi | geçici tabloya `\copy` çalışır; `create table` ve `update` "read-only transaction" hatasıyla reddedilir |
+Sınama veritabanları silindi (`p9u_*` 0). **Ölçülmedi:** UYGULA'nın PG 17 / pilotta çalışması (DENE aynı kurulumu pilotta ölçtü: §16.23);
+Windows psql'de `\copy` + CRLF (yerelde CRLF beklenenle ölçüldü). Bilinen küçük kusur (sabit önkoşul dosyası, değiştirilmedi): ikinci
+çalıştırmada DUR iletisi "DENE çalıştırılmaz" der; UYGULA için de doğru yerde durur.
+
+**Geri dönüş sırası** (ayrı karar ve ayrı onay; her adım sonrası P-2 envanteri beklenenle karşılaştırılır; ilk farkta DUR):
+1. `M20-stok-okuma-daralt-geri-al.sql` → 975 pilota özel (M12–M19 durumu). İstemci 975'e döner (M20'siz sunucuda 976 sınanmadı — çıkarım: 976'yı M20'siz kullanma).
+2. `M19-belge-bagli-okuma-geri-al.sql` → 974 pilota özel.
+3. `M18-onay-uygula-geri-al.sql` → `M17-…-geri-al` → `M16-…-geri-al` → `M15-…-geri-al` → 971 geri-m15-m17 pilota özel.
+4. `M14-bakim-yazma-engeli.sql` → bekleyen çöp niyeti 0 olmalı (değilse DUR, arşiv kararı §16.5) → `M14-cop-yazma-geri-al` → `M13-…-geri-al` → `M12-…-geri-al`
+   → 971 geri-tam-engelli pilota özel. Bakım yazma engeli BU DURUMDA KALIR (M14'süz aralık); `M14-bakim-yazma-engeli-kaldir.sql` yalnız M14 yeniden
+   kurulduktan sonra.
+Pilotta DENE bu zinciri tek işlemde 20 Aralık'ta prova etti (d3–d6 AYNI). Bilinen sınır (#4, kapsam dışı): eski (3099aeb6 / 746419b5) M20 kurulu
+bir tabanda geri-al açık iletiyle durmaz — pilotta eski M20 hiç kurulmadı (önkoşul 17 = yok).
+
+**İstemci 976'ya geçiş** (UYGULA `uygula|SONUC|kuruldu…` ve rc=0 SONRA; ayrı adım; yayın ve `surum.json` değişmez; istemci yalnız pilota bağlanır):
+1. UYGULA'dan ÖNCE açık pilot sunucusu (eski istemci) Ctrl+C ile durdurulur, pilot sekmeleri kapatılır (eski istemcinin M20 sunucusunda davranışı
+   ölçülmedi; kilit / yarım yazma olmasın).
+2. Klonda: `sha256sum -c stok-v2/pilot/p9-paket-manifest-1.744.976.txt` (976 HTML dahil 34 OK).
+3. `PILOT_ANAHTAR=<sb_publishable_…, kullanıcı yazar> perl stok-v2/pilot/p5-pilot-sunucu.pl stok-v2/pilot/istemci/atolye-erp-v1.744.976.html
+   5cc9fe87a229332db5caa55572db43dda389258f15b460101c018791dd0f278b <önceki port>` — sunucu sha'yı her istekte denetler.
+4. Tarayıcıda önceki pilot adresi; sürüm 1.744.976 görünmeli; dar kullanıcılarla K-1 / ekran kontrolleri ayrı adım (gerçek tarayıcı–JWT–PostgREST).
+   Eski gerçek adresli auth hesabıyla giriş YAPILMAZ; onun bekleyen demeti gönderilmez / silinmez / değiştirilmez (uygulama başka kullanıcının
+   demetini göndermez — ölçüldü, §başı).
+
+**UYGULA'dan önce kalan kapılar:** (1) kullanıcının ayrı UYGULA onayı; (2) klonda manifest 34/34 + plan dosyaları `p9-uygula-manifest.txt` 3/3
+(klonun `stok-v2/pilot` klasörüne kopyalandıktan sonra); (3) pilotta kimse çalışmıyor, eski pilot sunucusu kapalı. §16.4 seçimleri bu turda yeniden
+açılmadı. Bu bölüm canlıya / pilota hazırlık iddiası değildir.
