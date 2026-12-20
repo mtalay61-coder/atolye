@@ -83,15 +83,15 @@ const KAPALI = ["stk_bakiye", "stk2_tahsis_bakiye", "stk2_tahsis_kaynak_bag", "s
 //    h20-sp (siparis_no SS-1); F20-GN (para, bağsız) h20-gn + k20-gn.
 // §16.19 (sipariş bağı): h20-is (işçilik, gerçek istemci biçimi), h20-cak / h20-cak-sp / h20-cak-x (numara çakışması), h20-ikisi (iki alan
 //    birlikte), h20-yok (sipariş kaydı olmayan numara). Sipariş görüntüleyen YALNIZ gerçek sipariş hareketini (h20-sp, h20-cak-sp) görür.
-const HEPSI = ["h20-cak", "h20-cak-sp", "h20-cak-x", "h20-gn", "h20-ikisi", "h20-is", "h20-sp", "h20-ur", "h20-urx", "h20-yok"];
+const HEPSI = ["h20-bos", "h20-cak", "h20-cak-sp", "h20-cak-x", "h20-gn", "h20-ikisi", "h20-is", "h20-sp", "h20-ur", "h20-urx", "h20-yok"];
 const CAR = { yon: HEPSI, carigor: HEPSI, fisgor: HEPSI,
   uretgor: ["h20-cak", "h20-ikisi", "h20-is", "h20-ur"], sipgor: ["h20-cak-sp", "h20-sp"], stokgor: [], tanimci: [] };
 // fis_listesi_oku: görünen başlık → içindeki cari / kasa hareket kimlikleri (el ile).
 const FL = {
   yon: { "F20-CI": [["h20-cak"], []], "F20-CS": [["h20-cak-sp"], []], "F20-GN": [["h20-gn"], ["k20-gn"]], "F20-IS": [["h20-is"], []],
-         "F20-SP": [["h20-ikisi", "h20-sp"], []], "F20-UR": [["h20-ur", "h20-urx"], ["k20-ur"]] },
+         "F20-SP": [["h20-ikisi", "h20-sp"], []], "F20-UR": [["h20-bos", "h20-ur", "h20-urx"], ["k20-ur"]] },
   fisgor: { "F20-CI": [["h20-cak"], []], "F20-CS": [["h20-cak-sp"], []], "F20-GN": [["h20-gn"], ["k20-gn"]], "F20-IS": [["h20-is"], []],
-            "F20-SP": [["h20-ikisi", "h20-sp"], []], "F20-UR": [["h20-ur", "h20-urx"], ["k20-ur"]] },
+            "F20-SP": [["h20-ikisi", "h20-sp"], []], "F20-UR": [["h20-bos", "h20-ur", "h20-urx"], ["k20-ur"]] },
   uretgor: { "F20-CI": [["h20-cak"], []], "F20-IS": [["h20-is"], []], "F20-UR": [["h20-ur"], ["k20-ur"]] },
   // F20-IS stok ailesi: başlık Sipariş / Stok görüntüleyene açık (m13_fis_gorur), içindeki işçilik cari satırı KAPALI
   sipgor: { "F20-CS": [["h20-cak-sp"], []], "F20-IS": [[], []], "F20-SP": [["h20-sp"], []] },
@@ -152,7 +152,9 @@ insert into car_hareket (id, cari_id, fis_id, yon, tutar, para_birimi, siparis_n
   -- belirsiz (eski taşınmış kayıt biçimi): numara hem üretimde hem siparişte, sipariş kimliği yok → kapalı (seçim)
   ('h20-cak-x', 'c-m20', null, 'Alacak', 19, 'TRY', '4', null, 'M20 belirsiz', '{}'),
   -- sipariş kaydı olmayan numara → sipariş bağı değil
-  ('h20-yok', 'c-m20', null, 'Alacak', 19, 'TRY', 'YOK-9', null, 'M20 sipariskaydiyok', '{}');
+  ('h20-yok', 'c-m20', null, 'Alacak', 19, 'TRY', 'YOK-9', null, 'M20 sipariskaydiyok', '{}'),
+  -- §16.22: uretim_id BOŞ DİZE (car_goc eski veriyi aynen taşır) → üç yolda da "boş": Üretim görüntüleyene KAPALI
+  ('h20-bos', 'c-m20', 'F20-UR', 'Borç', 19, 'TRY', null, '', 'M20 bos uretim', '{}');
 insert into kas_hesap (id, tur, veri) values ('kh-m20', 'kasa', '{"ad": "M20 Kasa"}');
 insert into kas_hareket (id, hesap_id, veri, fis_id) values ('k20-ur', 'kh-m20', '{"tutar": 11}', 'F20-UR'), ('k20-gn', 'kh-m20', '{"tutar": 14}', 'F20-GN');
 -- S-4 sipariş defter alanları
@@ -307,6 +309,15 @@ async function kur() {
     }
   }
 
+  // §16.22: m20__car_siparis_bagli PostgREST RPC olarak çağrılabilir → yalnız Sipariş görüntüleyene gerçek sonuç; öteki herkese false
+  //   (kimliği bilinen satırın varlığı / sipariş bağı öğrenilemez). Olumlu: sipgor gerçek sipariş satırında true, işçilikte false.
+  { const BEK = { sipgor: [true, false, false], stokgor: [false, false, false], uretgor: [false, false, false], carigor: [false, false, false], tanimci: [false, false, false] };
+    for (const [kim, bek] of Object.entries(BEK)) {
+      const g = [];
+      for (const id of ["h20-sp", "h20-is", "h20-yok-kimlik"]) { const r = await istek(kim, "rpc/m20__car_siparis_bagli", { p_car_id: id }); g.push(r.durum === 200 ? r.j : `${r.durum}/${r.kod || ""}`); }
+      olc(`E işlev ${kim}`, `rpc m20__car_siparis_bagli h20-sp / h20-is / olmayan = ${JSON.stringify(bek)}`, JSON.stringify(g) === JSON.stringify(bek), JSON.stringify(g));
+    } }
+
   // ── F: S-8 fiş listesi ──
   yaz("── F S-8 fis_listesi_oku: hareket kopyaları yalnız kullanıcının modülüne bağlı; ilgisiz satır yok");
   for (const [kim, bek] of Object.entries(FL)) {
@@ -314,7 +325,7 @@ async function kur() {
     const l = Array.isArray(r.j) ? r.j.filter((x) => /^F20-/.test(x.id)) : [];
     const gor = Object.fromEntries(l.map((x) => [x.id, [(x.veri.cariHareketleri || []).map((h) => h.id).sort(), (x.veri.kasaHareketleri || []).map((h) => h.id).sort()]]));
     const tutarSizmaz = ["yon", "fisgor"].includes(kim) || !l.some((x) => [...(x.veri.cariHareketleri || []), ...(x.veri.kasaHareketleri || [])]
-      .some((h) => ["tutar", "aciklama", "hesapId", "yon", "para_birimi"].some((a) => a in h)) || /M20 baglantisiz|M20 iscilik|M20 cakisan|"tutar": ?1[1-9]/.test(JSON.stringify(x.veri)));
+      .some((h) => ["tutar", "aciklama", "hesapId", "yon", "para_birimi"].some((a) => a in h)) || /M20 baglantisiz|M20 iscilik|M20 cakisan|M20 bos uretim|"tutar": ?1[1-9]/.test(JSON.stringify(x.veri)));
     olc(`F ${kim}`, JSON.stringify(bek), r.durum === 200 && JSON.stringify(Object.fromEntries(Object.entries(gor).sort())) === JSON.stringify(Object.fromEntries(Object.entries(bek).sort())) && tutarSizmaz,
       `HTTP ${r.durum} · ${JSON.stringify(Object.fromEntries(Object.entries(gor).sort()))}${tutarSizmaz ? "" : " · TUTAR/HESAP SIZDI: " + kisa(JSON.stringify(l.map((x) => [x.veri.cariHareketleri, x.veri.kasaHareketleri])))}`);
   }

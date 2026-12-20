@@ -26,7 +26,8 @@
 --   [S4] siparisler.defter_tercihi / kayit_para_birimi / kayit_kurlari: tablo sütun hakkı kaldırılır; siparisler_oku bu üçünü yalnız
 --        Sipariş / Üretim / Stok / Fişler görüntüleyene verir (S-5 kümesi; görmeyende alan KALKAR, `gizli_alanlar`a yazılır — 036 yazma yükü
 --        gizli alanı göndermez). Yazma koruması: görmeyen bu üçünü değiştiremez (M1302).
---   [S6] car_hareket (tablo kuralı + cari_hareketleri_oku): Cari / Muhasebe / Fişler hepsi; Üretim yalnız uretim_id dolu; Sipariş yalnız
+--   [S6] car_hareket (tablo kuralı + cari_hareketleri_oku): Cari / Muhasebe / Fişler hepsi; Üretim yalnız uretim_id dolu (boş dize = boş;
+--        üç yolda aynı ifade, §16.22); Sipariş yalnız
 --        GERÇEK SİPARİŞ BAĞI olan satır (m20__car_siparis_bagli, aşağıda); Stok hiçbir satır (stok işine bağlı cari hareketi yok).
 --   [S8] fis_listesi_oku: Cari / Muhasebe / Fişler görmeyende cariHareketleri yalnız kullanıcının modülüne bağlı satırlar (Sipariş →
 --        m20__car_siparis_bagli, Üretim → uretim_id) ve yalnız kimlik alanları; kasaHareketleri {id, iptal} yalnız fişin kendisi kullanıcının
@@ -171,7 +172,9 @@ drop policy if exists m13_okuma on public.car_hareket;
 -- evet / hayır döner (keyfi numara sorgulanamaz). Tablo kuralı kullanıcı haklarıyla değerlendiği için authenticated'a çalıştırma hakkı gerekir.
 create or replace function public.m20__car_siparis_bagli(p_car_id text)
 returns boolean language sql stable security definer set search_path = public cost 1000 as $$
-  select exists (
+  -- §16.22: sonuç YALNIZ Sipariş görüntüleyene (JWT'siz / service_role m13__gorur ile true); öteki çağırana her zaman false —
+  -- PostgREST RPC olarak çağrılabildiği için yetkisiz kullanıcı göremediği satırın varlığını / bağını öğrenemesin.
+  select public.m13__gorur(array['siparis']) and exists (
     select 1 from public.car_hareket h
      where h.id = p_car_id
        and coalesce(h.uretim_id, '') = '' and coalesce(h.siparis_no, '') <> ''
@@ -191,7 +194,7 @@ grant execute on function public.m20__car_siparis_bagli(text) to authenticated;
 
 create policy m13_okuma on public.car_hareket as restrictive for select to authenticated
   using ((select public.m13__gorur(array['cari', 'muhasebe', 'fisler']))
-         or (uretim_id is not null and (select public.m13__gorur(array['uretim'])))
+         or (coalesce(uretim_id, '') <> '' and (select public.m13__gorur(array['uretim'])))
          or ((select public.m13__gorur(array['siparis'])) and public.m20__car_siparis_bagli(id)));
 
 create or replace function public.cari_hareketleri_oku(p_cari_idler text[] default null, p_sinir integer default null, p_atla integer default 0)
@@ -213,7 +216,7 @@ begin
                    'ek', h.ek) j
             from public.car_hareket h
            where not h.iptal and (p_cari_idler is null or h.cari_id = any (p_cari_idler))
-             and (g_tam or (h.uretim_id is not null and g_ur) or (g_sp and public.m20__car_siparis_bagli(h.id)))
+             and (g_tam or (coalesce(h.uretim_id, '') <> '' and g_ur) or (g_sp and public.m20__car_siparis_bagli(h.id)))
            order by h.cari_id, h.id
            offset greatest(coalesce(p_atla, 0), 0) limit p_sinir) x), '[]'::jsonb);
 end $$;
