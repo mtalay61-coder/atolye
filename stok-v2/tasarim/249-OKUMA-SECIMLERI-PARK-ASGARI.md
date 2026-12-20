@@ -1965,3 +1965,23 @@ DENE betiği önkoşulu başında yeniden koşar (güncellik orada denetlenir).
 Düzeltilmeyenler (kapsam dışı, kullanıcı kararı): #4 eski M20 üstünde geri-al açık iletiyle durmuyor; #7 sipariş iptali bağı çözdüğü için
 iptal edilen siparişin cari satırları Sipariş kullanıcısına kapanır (bildirildi, değiştirilmedi); #5 maliyet notu.
 DENE: 68d3eb9d için ayrı onay bekliyor. UYGULA hazırlanmadı / çalıştırılmadı.
+
+### 16.23 Pilot P-9 DENE — 68d3eb9d — 20 Aralık; kullanıcı çalıştırdı (tek işlem, ROLLBACK)
+
+Kullanıcı onayı (20 Aralık): "Bu sabit commit için pilot DENE'yi onaylıyorum … Tek bağlantı, tek işlem ve sonunda ROLLBACK olsun. İlk hata veya
+beklenmeyen farkta dur … UYGULA hazırlama veya çalıştırma." Kullanıcının bilgisayarında (MSYS2), kullanıcının kendi çalıştırmasıyla:
+1. Temiz klon `~/atolye-68d3eb9d`, `--detach 68d3eb9d6b794ac423e5c896f194448139bbabe9` → HEAD birebir, `git status` 0 satır.
+2. Manifest `p9-paket-manifest-1.744.976.txt` → **34 OK, rc=0**. Plan dalı temiz klon `--detach 13c0496b…` → HEAD birebir; pilota özel
+   altı beklenen dosya (959, 971 ×2, 974, 975, 976) sha256 → 6 OK, rc=0.
+3. DENE: `psql -X -At -W -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -v onay=DENE -f p9-son-paket-dene.sql > p9-dene-pilot-log.txt 2>&1;
+   echo "rc=$?"` → **rc=0** (aynı satırda). Başta önkoşul **18/18 UYGUN, fark=0** (güncellik denetimi; §16.21 kanıtı korunur).
+   `kurulum|…islevler=9/9|tablolar=3/3|M19_tetik=1/1|M19_politika=2/2|M19_gorunum=3/3|stk2_eski_bakiye_v_okur=f`;
+   `kurulum_m20|islev=4/4|S6_siparis_bagi_kurali=1/1|siparis_no_dizini=2/2|islev_govdesi=3/3|islev_hak=1/1|tablo_sahibi_ve_force_kapali=4/4|
+   ic_gorunum_kapali=13/13|ince_gorunum_yalniz_select=13/13|politika=2/2|engel_tanimlayici=t|G1_kapali=18/18|S4_defter_sutun_kapali=3/3`;
+   `geri0=0`, `geri1=0`, `bekleyen_niyet=0`; DUR / ERROR yok. 60 `NOTICE … does not exist / already exists, skipping` satırı yerel DENE
+   günlüğündeki 60 satırla birebir aynı (karşılaştırıldı). ROLLBACK sonrası önkoşul yeniden **18/18, fark=0**.
+4. Yedi karşılaştırma (`diff --strip-trailing-cr`, P = plan dalı pilota özel klasör): d1 öncesi ↔ 959, d2 kurulum sonrası ↔ 976-m12-m20,
+   d3 ↔ 975-m12-m19, d4 ↔ 974-m12-m18, d5 ↔ 971-geri-m15-m17, d6 ↔ 971-geri-tam-engelli, d7 rollback sonrası ↔ öncesi → **7/7 AYNI, rc=0**.
+Sonuç: pilotta kalıcı değişiklik yok (rollback; d7 ve ikinci önkoşul kanıtı). Bu bir DENE kaydıdır; canlıya / pilota hazırlık iddiası değildir.
+Yönetim bağlantısıyla yapılan bu sınama gerçek tarayıcı–JWT–PostgREST sınamasının yerine geçmez. UYGULA hazırlanmadı / çalıştırılmadı;
+ayrı onay ister. Genel inceleme ve tam regresyon başlatılmadı.
