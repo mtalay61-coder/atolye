@@ -1546,3 +1546,57 @@ politikası; `stk_fis m13_okuma` md5'i değişti.
    dışındaki §16.4 seçimleri (S-3 / S-4 / S-5 / S-6 / S-8 — M13'te zaten dar, değişmedi) ve §6 sınırları için kullanıcı kararı.
 Pilot istemci 975 dağıtımı (HTML) ayrı adım; mevcut yayın ve surum.json değişmez. Edge Function / gün sonu / site bildirimi kapalı kalır.
 Bu bölüm genel stok denetiminin tamamlandığını, mali gizliliğin sağlandığını ya da canlıya hazırlığı İDDİA ETMEZ.
+
+### 16.15 PİLOT P-8 — klon, paket doğrulaması, önkoşul 16/16 (20 Aralık; salt okur — pilotta değişiklik YOK, DENE / UYGULA YAPILMADI)
+
+Komutları kullanıcı kendi bilgisayarında çalıştırdı (Windows, MSYS2 UCRT64). Claude pilota bağlanmadı, parola görmedi. Çıktılar kullanıcının yapıştırdığı metindir.
+
+**1. Klon.** `git ls-remote` ile `claude/model2-yerel` = `cbec5bb344d23f0bdd0a9609b406f9a272b7e06d`. Klon `git clone -c core.autocrlf=false
+--single-branch --depth 1` ile `~/atolye-cbec5bb3` klasörüne alındı; `git rev-parse HEAD` = `cbec5bb3…`.
+`sha256sum --quiet -c stok-v2/pilot/p8-paket-manifest-1.744.975.txt; echo "rc=$?"` → `rc=0` (aynı komut satırında ölçüldü); OK sayısı 29.
+
+**2. Pilota özel beklenenler.** Plan dalı `git fetch --depth 1 origin claude/485-gecis-plani` → `FETCH_HEAD` = `fac1081f7ed489c204c814493bd3f5b3fd46847d`.
+Beş dosya `git show` ile `stok-v2/pilot/` klasörüne aynı adla yazıldı.
+İlk doğrulama listesi yapıştırma sırasında bozuldu: heredoc iki kez girildi ve fazladan bir satır listeye geçti (`1 line is improperly formatted`). Bu sonuç kabul
+edilmedi. Liste silindi; özetler doğrudan basılıp beklenenlerle karşılaştırıldı.
+
+| Dosya | sha256 | Satır |
+|---|---|---|
+| 959 | `0bf9236a…` (birebir) | 1313 |
+| 971 geri-m15-m17 | `a813e625…` (birebir) | 1375 |
+| 971 geri-tam-engelli | `502bf328…` (birebir) | 1314 |
+| 974 | `340b1f0f…` (birebir) | 1410 |
+| 975 | `d9c59f93…` (birebir) | 1415 |
+
+Beş özet de tam uzunlukta karşılaştırıldı. Ardından paket manifesti yeniden çalıştırıldı: `rc=0`.
+
+**3. Önkoşul (pilot, salt okur).** `p8-onkosul-salt-okur.sql`, `-v proje=pebqvacukggzgbdpnpab`, çıktı `p8-onkosul-pilot-log.txt`
+(sha256 `2bfaaea12d2408f821d7c791cfc5e7adc9ca065b07b9d6a5081c34ef581fbacc`). Önceden kalmış günlük yoktu. **rc=0**, aynı komut satırında
+`echo "rc=$?"` ile ölçüldü.
+
+| # | Madde | Pilotta okunan | Sonuç |
+|---|---|---|---|
+| 01 | rol | postgres | UYGUN |
+| 02 | sunucu PG 17 | evet | UYGUN |
+| 03 | public işlev sayısı / izi | `649|7c26f4b1f160d026a42181b4c8f5e391` | UYGUN |
+| 04 | public tablo / görünüm | `140|78` | UYGUN |
+| 05 | M12–M15 işlevleri | yok | UYGUN |
+| 06 | M14–M17 kayıt tabloları + bakım engeli | yok | UYGUN |
+| 07 | onaylar RLS / politika | `rls=-`, 0 | UYGUN |
+| 08 | cek_gorselleri RLS / politika | `rls=-`, 0 | UYGUN |
+| 09 | cek_gorselleri sütunları | `arka_yuz,id,on_yuz` | UYGUN |
+| 10 | tanimlar authenticated DELETE / TRUNCATE | D=evet, T=hayır | UYGUN |
+| 11 | eski tablolar satır | eski_gorevler=0, eski_modeller=0 | UYGUN |
+| 12 | eski tablolar bağımlılık | 0 | UYGUN |
+| 13 | M18 nesneleri | yok | UYGUN |
+| 14 | M19 nesneleri | yok | UYGUN |
+| 15 | `stk_hareket` satır | 0 | UYGUN |
+| 16 | `stk_fis` stok ailesi satır | 0 | UYGUN |
+
+Bilgi satırları (karşılaştırılmaz): onaylar=0, cek_gorselleri=0; başka oturum active=0, idle_in_transaction=0. `onk|SONUC|fark=0`.
+
+**Sonuç.**
+- Pilot, 975 paketinin beklediği başlangıç durumunda. 01–13, P-7 önkoşuluyla (§16.12) aynı; pilotun durumu 19 Aralık'tan beri değişmemiş.
+- Satır 15 ve 16 0 olduğu için M19'un kurulum koruması (eski stok hareketi satırı varsa DUR) pilotta tetiklenmeyecek.
+- Pilotta stok ailesi fiş satırı olmadığı için S-7'nin stok dalı fiilen boş.
+- Pilotta kalıcı değişiklik yok. Sıradaki adım P-8 DENE; kullanıcının ayrı onayıyla yapılır.
