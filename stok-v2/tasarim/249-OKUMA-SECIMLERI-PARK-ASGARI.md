@@ -2080,3 +2080,5 @@ main, yayın ve surum.json kapsam dışında." Kullanıcının bilgisayarında (
 Pilot artık M12–M20 + istemci 976 durumunda. Geri dönüş sırası §16.24 (ayrı karar / onay). Eski canlı, main, yayın ve surum.json DEĞİŞMEDİ.
 Yönetim bağlantısıyla yapılan denetimler gerçek tarayıcı–JWT–PostgREST sınamasının yerine geçmez: dar kullanıcılarla ekran / yetki denetimleri
 ayrı adım. Bu kayıt canlıya hazırlık, genel stok denetimi ya da mali gizlilik tamamlandı iddiası değildir. Genel inceleme / tam regresyon başlatılmadı.
+**KAPANIŞ (kullanıcı, 20 Aralık):** "Kurulumu tamamlandı olarak kapat. Yeni kurulum veya tam regresyon başlatma." → P-9 kurulumu KAPANDI.
+Sıradaki iş: gerçek pilotta M12–M20 davranış kabul kontrolleri (K-5; 248 §3 kabul listesine işlenir).
