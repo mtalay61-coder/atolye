@@ -1,0 +1,41 @@
+# P-9 SON PAKET MANİFESTİ — M12–M20 + geri alma + önkoşul + DENE + hak envanteri + istemci + iki hedefli test (20 Aralık 2026, istemci 1.744.976; wplan 249 §16.17)
+# YALNIZ YEREL hazırlık; pilota UYGULANMADI. Pilot adımları: P-9 önkoşul (salt okur) → P-9 DENE (ayrı onay). UYGULA bu turda HAZIRLANMADI ve ÇALIŞTIRILMADI (ayrı onay).
+# Kurulum sırası: M12 → M13 → M14 → M15 → M16 → M17 → M18 → M19 → M20. Geri alma: M20 → M19 → M18 → M17 → M16 → M15; bakım engeli → M14 → M13 → M12.
+# M12–M19, 186 ve 959/971/974/975 beklenen dosyaları cbec5bb3 (P-8 manifesti 1.744.975) ile bayt bayt aynı. Yeni: M20 iki dosya, p9-onkosul
+# (p8'in 01–16 satırları + 17 M20 nesneleri YOK, 18 G-5 stk2_fis authenticated hakları), p9-son-paket-dene (M20 adımları, 7 karşılaştırma),
+# 976 kurulum beklenenleri, istemci 976, iki hedefli test. P-8 manifesti ve dosyaları kanıt olarak DEĞİŞMEDEN durur.
+# Doğrulama (depo kökünden):  sha256sum -c stok-v2/pilot/p9-paket-manifest-1.744.976.txt
+416a3a5e3bbcf6c766e4731df7af8a7dba7abddd6bd275df6c55d9e55309eb6c  stok-v2/model2/M12-mali-fis-yetkisi.sql
+d1c8f2aca97a54f6fc85f8a5b0a0048842f091c59b6302bfef6bbab71c35887c  stok-v2/model2/M12-mali-fis-yetkisi-geri-al.sql
+cff8522a00dd3c84e33b581f70f627aed2c2a718de2e76fbc2ecf577118390b6  stok-v2/model2/M13-okuma-yetkisi.sql
+eaf9d621e6fabbc04aaa39e5073779b9b34bd6bfa9e56352460ab8d696825cef  stok-v2/model2/M13-okuma-yetkisi-geri-al.sql
+1e3f5ced6f614296a1fbc90555bcf603f27e3a678ffd00b7360c705bd9b57f46  stok-v2/model2/M14-cop-yazma.sql
+63f64a909e40833eabc983a74be4336620e746615f716773993493343c8baee0  stok-v2/model2/M14-cop-yazma-geri-al.sql
+0213d2ff450d452ebd220b0a53686459db23424fbb712e4c3a1b1c0ead54c114  stok-v2/model2/M14-bakim-yazma-engeli.sql
+0f0ef79812c6cf3b4448c1e9d05685dcd62f9802d152fe49dd37d26f01a78044  stok-v2/model2/M14-bakim-yazma-engeli-kaldir.sql
+067551d3f854292c6e2db1baa89006dc5f4624a86dd6d5c5f7d52ca18425c2e1  stok-v2/model2/M15-onay-cek-erisim.sql
+eb418db3d882f0b6d0afa8ffecbe892262ec363a905a94f084a92e1a094badda  stok-v2/model2/M15-onay-cek-erisim-geri-al.sql
+936b5255c833093c565ee7e7a35004bac1e9ef6062fcffc0aa145e8223f04621  stok-v2/model2/M16-tanim-silme-hakki.sql
+46d87207fa173b8b471da4846bad05dfeee80d4b5228606ed0951e9aa8257a2a  stok-v2/model2/M16-tanim-silme-hakki-geri-al.sql
+8bf82dc7ede40f5a1894808cbecaa31cefb2effbce6be7565058cefab23cb4d2  stok-v2/model2/M17-eski-tablo-haklari.sql
+a53ae1ae7d6ffede68e79ad88d77d98ddc179b2ee289be99e38aa9646f5a3008  stok-v2/model2/M17-eski-tablo-haklari-geri-al.sql
+597a5a6f8d4a0a79620578a1d5440c56cf284053f75f6c5549d4880c9c41dedf  stok-v2/model2/M18-onay-uygula.sql
+c782fb08208086ef7d25866a0b6ed67d3b8576807cc524bcc460f128398e49b4  stok-v2/model2/M18-onay-uygula-geri-al.sql
+e85b12b8bfa91561421eff231b1b47d176d85b05e53509c40de3c86e69fd6148  stok-v2/model2/M19-belge-bagli-okuma.sql
+d02066eb71dcf15ddf74b02d23e15942e421795096eb910a006426365a0514b9  stok-v2/model2/M19-belge-bagli-okuma-geri-al.sql
+3e00afca981a4bedfd7cbbbe719b961bbee3c7f9f1bd67231d7cb87cf214657b  stok-v2/model2/M20-stok-okuma-daralt.sql
+8913c98fd3d79cc69dd133fba7d842c28c41c9c812efb8473db71f8c61f06f2e  stok-v2/model2/M20-stok-okuma-daralt-geri-al.sql
+006bc36fdef6170bdbe0749aba433cea4737360fd88bcfd5cc4b1c7f09fe0cb5  stok-v2/guvenlik/186-b2-fis-tur-yetkisi-uygula.sql
+57b836c9fd674ed26056a21b7db1fb10a8794b6c0be87646fb6ad56878295440  stok-v2/pilot/p9-onkosul-salt-okur.sql
+17fd46d293ed0fbde6a8c12717633d7833577574799cf596987cb59242963940  stok-v2/pilot/p9-son-paket-dene.sql
+2819a8bb87a2fb63ea639c4e6871654d8b3d338744faa4d8918a3b5786554392  stok-v2/pilot/p2-hak-envanteri-salt-okur.sql
+426d667999acc6d5edbeedf9979b7fd126a80c57c4d3d623b12cd6a271678fbe  stok-v2/pilot/p2-hak-beklenen-1.744.959-pg17.txt
+496ac71b7d69fba4385c0110520dde2e419c3e6cd5bb83e321f1850096014536  stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20-pg17.txt
+957976b6c67dce7a425e2622033c823e09ed5f7057375872f42d99907709f965  stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20.txt
+0b60367e13de69da5a3f1fa3d6b06c2dd7d6958f8c28a62dbd7c760a9fbee924  stok-v2/pilot/p2-hak-beklenen-1.744.975-m12-m19-pg17.txt
+63bfde72bf00dc9d93095441b3b917dc7cefc65fee44408bad34af88f239c418  stok-v2/pilot/p2-hak-beklenen-1.744.974-m12-m18-pg17.txt
+ffc115eee260a33d32c2c0051408b8af58f9092d66686f5e4997507224d0240a  stok-v2/pilot/p2-hak-beklenen-1.744.971-geri-m15-m17-pg17.txt
+567c82ba2fa2040a6377fa500dd0e6ee19bbb2f2e0c8a0aa223cf962aeb3c604  stok-v2/pilot/p2-hak-beklenen-1.744.971-geri-tam-engelli-pg17.txt
+d3e7b7fcab45ca81786cb3f5eb14038e13c65cc933dfa3205f70c2e5d5173374  test/temiz-kurulum/k1-stok-okuma-m20.js
+0f4335f9f5fa9e8252d8214325f79a9c872aca75a066b35d45cc03841a49cc95  test/temiz-kurulum/k1-ekran-m20.js
+5cc9fe87a229332db5caa55572db43dda389258f15b460101c018791dd0f278b  stok-v2/pilot/istemci/atolye-erp-v1.744.976.html

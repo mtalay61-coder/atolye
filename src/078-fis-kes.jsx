@@ -736,11 +736,17 @@ function fisIptalHepsiZatenIptal(yanit) {
 // Döner: true (iptal edilmemiş bir fişte bu adımın iptal edilmemiş satırı var) · false (yok) · null (okunamadı — çağıran "bilinmiyor" sayar).
 async function uretimAdimiSunucudaGecerliMi(uretimId, adlar) {
   try {
-    const fisler = await supabaseIstek(`stk_fis?uretim_id=eq.${encodeURIComponent(uretimId)}&iptal=eq.false&select=id`);
+    const fisler = await supabaseIstek(`stk_fis?uretim_id=eq.${encodeURIComponent(uretimId)}&iptal=eq.false&select=id,aile`);
     if (!Array.isArray(fisler)) return null;
     if (fisler.length === 0) return false;
     const liste = fisler.map((f) => encodeURIComponent(`"${String(f.id).replace(/"/g, '\\"')}"`)).join(",");
     const kume = new Set(adlar || []);
+    // ESKİ STOK TABLOSU BOŞ YANIT VERİR (1.744.976; sunucu M19 V-3): `stk_hareket` okuması herkese 200 + 0 satır döner (satır kuralı
+    // using(false)) — boş yanıt "bu fişin stok satırı yok" kanıtı DEĞİL. Geçerli (iptal olmayan) stok ailesi fişi varken satırları
+    // okunamıyorsa adın bu fişte olup olmadığı bilinemez → `false` ("geçerli fiş yok", geri alma yapılmış sayılır) yerine `null`
+    // (doğrulanamadı: 100 BAYAT yolu değişiklik yapmaz, ekranı sunucu hâline getirir). Para fişi cari satırıyla doğrulanır (aşağıda).
+    const stokAilesiVar = fisler.some((f) => f && f.aile != null && f.aile !== "para");
+    const yok = () => (stokAilesiVar ? null : false);
     for (const tablo of ["stk_hareket", "car_hareket"]) {
       let satirlar;
       try {
@@ -755,12 +761,12 @@ async function uretimAdimiSunucudaGecerliMi(uretimId, adlar) {
         if (tablo !== "car_hareket" || !/42501|permission denied/i.test(String((e && e.message) || e))) throw e;
         const fisKume = new Set(fisler.map((f) => String(f.id)));
         const hepsi = await maskeliTumSatirlar("cari_hareketleri", "");
-        return hepsi.some((h) => h && fisKume.has(String(h.fis_no || "")) && h.ek && kume.has(h.ek.uretimFisAdi));
+        return hepsi.some((h) => h && fisKume.has(String(h.fis_no || "")) && h.ek && kume.has(h.ek.uretimFisAdi)) ? true : yok();
       }
       if (!Array.isArray(satirlar)) return null;
       if (satirlar.some((h) => h && !h.iptal && h.ek && kume.has(h.ek.uretimFisAdi))) return true;
     }
-    return false;
+    return yok();
   } catch (e) { return null; }
 }
 

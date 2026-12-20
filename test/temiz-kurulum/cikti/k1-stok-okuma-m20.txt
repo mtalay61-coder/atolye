@@ -1,0 +1,208 @@
+# M20 stok okuma daraltma — PostgREST 12.2.3 (gerçek PostgREST; JWT yerel HS256, GoTrue DEĞİL); taban tk_su + M12 … M19 + fikstür + M20
+── A görünüm / tablo satırları (kategori: T hepsi, 0 yok, U üretim ihtiyacı, S satış kalemi ihtiyacı, FU üretime bağlı fiş, FS sevk fişi)
+  UYGUN  A stk2_bakiye_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=3
+  UYGUN  A stk2_bakiye_v yon — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_bakiye_v stokgor — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_bakiye_v uretgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_bakiye_v sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_bakiye_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_bakiye_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_bakiye_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_bakiye_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_depo_durum_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=3
+  UYGUN  A stk2_depo_durum_v yon — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_depo_durum_v stokgor — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_depo_durum_v uretgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_depo_durum_v sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_depo_durum_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_depo_durum_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_depo_durum_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_depo_durum_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ayirma_oneri_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=3
+  UYGUN  A stk2_ayirma_oneri_v yon — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_ayirma_oneri_v stokgor — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_ayirma_oneri_v uretgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ayirma_oneri_v sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ayirma_oneri_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ayirma_oneri_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ayirma_oneri_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ayirma_oneri_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kabul_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=1
+  UYGUN  A stk2_kabul_v yon — beklenen: T (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_kabul_v stokgor — beklenen: T (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_kabul_v uretgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kabul_v sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kabul_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kabul_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kabul_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kabul_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=1
+  UYGUN  A stk2_usta_v yon — beklenen: T (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_usta_v stokgor — beklenen: T (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_usta_v uretgor — beklenen: T (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_usta_v sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_ihtiyac_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=1
+  UYGUN  A stk2_uretim_ihtiyac_v yon — beklenen: T (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_uretim_ihtiyac_v stokgor — beklenen: T (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_uretim_ihtiyac_v uretgor — beklenen: T (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_uretim_ihtiyac_v sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_ihtiyac_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_ihtiyac_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_ihtiyac_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_ihtiyac_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_tuketim_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=3
+  UYGUN  A stk2_uretim_tuketim_v yon — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_uretim_tuketim_v stokgor — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_uretim_tuketim_v uretgor — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_uretim_tuketim_v sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_tuketim_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_tuketim_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_tuketim_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_tuketim_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_hareket sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=4
+  UYGUN  A stk2_usta_hareket yon — beklenen: T (4 satır) · görülen: HTTP 200 · 4 satır
+  UYGUN  A stk2_usta_hareket stokgor — beklenen: T (4 satır) · görülen: HTTP 200 · 4 satır
+  UYGUN  A stk2_usta_hareket uretgor — beklenen: T (4 satır) · görülen: HTTP 200 · 4 satır
+  UYGUN  A stk2_usta_hareket sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_hareket fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_hareket carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_hareket tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_usta_hareket stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ihtiyac_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T/U/S) · görülen: T=4 U=1 S=3
+  UYGUN  A stk2_ihtiyac_v yon — beklenen: T (4 satır) · görülen: HTTP 200 · 4 satır
+  UYGUN  A stk2_ihtiyac_v stokgor — beklenen: T (4 satır) · görülen: HTTP 200 · 4 satır
+  UYGUN  A stk2_ihtiyac_v uretgor — beklenen: U (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_ihtiyac_v sipgor — beklenen: S (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_ihtiyac_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ihtiyac_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ihtiyac_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ihtiyac_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_tahsis_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T/U/S) · görülen: T=4 U=1 S=3
+  UYGUN  A stk2_tahsis_v yon — beklenen: T (4 satır) · görülen: HTTP 200 · 4 satır
+  UYGUN  A stk2_tahsis_v stokgor — beklenen: T (4 satır) · görülen: HTTP 200 · 4 satır
+  UYGUN  A stk2_tahsis_v uretgor — beklenen: U (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_tahsis_v sipgor — beklenen: S (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_tahsis_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_tahsis_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_tahsis_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_tahsis_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_yolda_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T/U/S) · görülen: T=2 U=1 S=1
+  UYGUN  A stk2_yolda_v yon — beklenen: T (2 satır) · görülen: HTTP 200 · 2 satır
+  UYGUN  A stk2_yolda_v stokgor — beklenen: T (2 satır) · görülen: HTTP 200 · 2 satır
+  UYGUN  A stk2_yolda_v uretgor — beklenen: U (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_yolda_v sipgor — beklenen: S (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_yolda_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_yolda_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_yolda_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_yolda_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ihtiyac_fis_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T/U/S) · görülen: T=10 U=6 S=4
+  UYGUN  A stk2_ihtiyac_fis_v yon — beklenen: T (10 satır) · görülen: HTTP 200 · 10 satır
+  UYGUN  A stk2_ihtiyac_fis_v stokgor — beklenen: T (10 satır) · görülen: HTTP 200 · 10 satır
+  UYGUN  A stk2_ihtiyac_fis_v uretgor — beklenen: U (6 satır) · görülen: HTTP 200 · 6 satır
+  UYGUN  A stk2_ihtiyac_fis_v sipgor — beklenen: S (4 satır) · görülen: HTTP 200 · 4 satır
+  UYGUN  A stk2_ihtiyac_fis_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ihtiyac_fis_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ihtiyac_fis_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_ihtiyac_fis_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kalem_esleme_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=3
+  UYGUN  A stk2_kalem_esleme_v yon — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_kalem_esleme_v stokgor — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_kalem_esleme_v uretgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kalem_esleme_v sipgor — beklenen: T (3 satır) · görülen: HTTP 200 · 3 satır
+  UYGUN  A stk2_kalem_esleme_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kalem_esleme_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kalem_esleme_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_kalem_esleme_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_fis_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T/FU/FS) · görülen: T=15 FU=7 FS=1
+  UYGUN  A stk2_fis_v yon — beklenen: T (15 satır) · görülen: HTTP 200 · 15 satır
+  UYGUN  A stk2_fis_v stokgor — beklenen: T (15 satır) · görülen: HTTP 200 · 15 satır
+  UYGUN  A stk2_fis_v uretgor — beklenen: FU (7 satır) · görülen: HTTP 200 · 7 satır
+  UYGUN  A stk2_fis_v sipgor — beklenen: FS (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_fis_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_fis_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_fis_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_fis_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_fis sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T/FU/FS) · görülen: T=15 FU=7 FS=1
+  UYGUN  A stk2_fis yon — beklenen: T (15 satır) · görülen: HTTP 200 · 15 satır
+  UYGUN  A stk2_fis stokgor — beklenen: T (15 satır) · görülen: HTTP 200 · 15 satır
+  UYGUN  A stk2_fis uretgor — beklenen: FU (7 satır) · görülen: HTTP 200 · 7 satır
+  UYGUN  A stk2_fis sipgor — beklenen: FS (1 satır) · görülen: HTTP 200 · 1 satır
+  UYGUN  A stk2_fis fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_fis carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_fis tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_fis stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_islem_fis_v sahip satırları — beklenen: her kategori > 0, alt kategori < hepsi (T) · görülen: T=7
+  UYGUN  A stk2_uretim_islem_fis_v yon — beklenen: T (7 satır) · görülen: HTTP 200 · 7 satır
+  UYGUN  A stk2_uretim_islem_fis_v stokgor — beklenen: T (7 satır) · görülen: HTTP 200 · 7 satır
+  UYGUN  A stk2_uretim_islem_fis_v uretgor — beklenen: T (7 satır) · görülen: HTTP 200 · 7 satır
+  UYGUN  A stk2_uretim_islem_fis_v sipgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_islem_fis_v fisgor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_islem_fis_v carigor — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_islem_fis_v tanimci — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+  UYGUN  A stk2_uretim_islem_fis_v stoksil — beklenen: 0 (0 satır) · görülen: HTTP 200 · 0 satır
+── B kapalı yollar (istemcinin doğrudan okumadığı tablo / görünüm, M20 iç adları, S-4 sütunları): 42501
+  UYGUN  B yon: 35 yol — beklenen: hepsi 42501 · görülen: hepsi 42501
+  UYGUN  B stokgor: 35 yol — beklenen: hepsi 42501 · görülen: hepsi 42501
+  UYGUN  B uretgor: 35 yol — beklenen: hepsi 42501 · görülen: hepsi 42501
+── C yetkisiz kullanıcı: aynı veri sınıfı tablo, görünüm ve RPC yollarının HİÇBİRİNDEN gelmez
+  UYGUN  C tanimci: 18 yol + stk2_iz(fis / kabul) — beklenen: her yol 0 satır ya da 42501; iz görünmez · görülen: boş · iz(fis) 200 {"id":"f2-346c2abf345445dfb8b86f0bec13aa54","tur":"fis","gorunur":false} · iz(kabul) 200 {"id":"kb-m20","tur":"kabul","gorunur":false}
+  UYGUN  C fisgor: 18 yol + stk2_iz(fis / kabul) — beklenen: her yol 0 satır ya da 42501; iz görünmez · görülen: boş · iz(fis) 200 {"id":"f2-346c2abf345445dfb8b86f0bec13aa54","tur":"fis","gorunur":false} · iz(kabul) 200 {"id":"kb-m20","tur":"kabul","gorunur":false}
+  UYGUN  C carigor: 18 yol + stk2_iz(fis / kabul) — beklenen: her yol 0 satır ya da 42501; iz görünmez · görülen: boş · iz(fis) 200 {"id":"f2-346c2abf345445dfb8b86f0bec13aa54","tur":"fis","gorunur":false} · iz(kabul) 200 {"id":"kb-m20","tur":"kabul","gorunur":false}
+  UYGUN  C sipgor: 9 yol + stk2_iz(fis / kabul) — beklenen: her yol 0 satır ya da 42501; iz görünmez · görülen: boş · iz(fis) 200 {"id":"f2-346c2abf345445dfb8b86f0bec13aa54","tur":"fis","gorunur":false} · iz(kabul) 200 {"id":"kb-m20","tur":"kabul","gorunur":false}
+── D S-4 sipariş defter / para birimi / kur (Sipariş / Üretim / Stok / Fişler görüntüleme)
+  UYGUN  D yon siparisler_oku — beklenen: 3 alan görünür · görülen: HTTP 200 · alan [defter_tercihi,kayit_para_birimi,kayit_kurlari] · gizli []
+  UYGUN  D sipgor siparisler_oku — beklenen: 3 alan görünür · görülen: HTTP 200 · alan [defter_tercihi,kayit_para_birimi,kayit_kurlari] · gizli []
+  UYGUN  D uretgor siparisler_oku — beklenen: 3 alan görünür · görülen: HTTP 200 · alan [defter_tercihi,kayit_para_birimi,kayit_kurlari] · gizli []
+  UYGUN  D stokgor siparisler_oku — beklenen: 3 alan görünür · görülen: HTTP 200 · alan [defter_tercihi,kayit_para_birimi,kayit_kurlari] · gizli []
+  UYGUN  D fisgor siparisler_oku — beklenen: 3 alan görünür · görülen: HTTP 200 · alan [defter_tercihi,kayit_para_birimi,kayit_kurlari] · gizli []
+  UYGUN  D carigor siparisler_oku — beklenen: 3 alan yok + gizli_alanlar'da · görülen: HTTP 200 · alan [] · gizli [defter_tercihi,kayit_para_birimi,kayit_kurlari]
+  UYGUN  D tanimci siparisler_oku — beklenen: 3 alan yok + gizli_alanlar'da · görülen: HTTP 200 · alan [] · gizli [defter_tercihi,kayit_para_birimi,kayit_kurlari]
+  UYGUN  D sipkay0 siparisler_oku — beklenen: 3 alan yok + gizli_alanlar'da · görülen: HTTP 200 · alan [] · gizli [defter_tercihi,kayit_para_birimi,kayit_kurlari]
+  UYGUN  D sipkay0 PATCH defter_tercihi (görmediği alan) — beklenen: 42501 M1302, satır aynı · görülen: HTTP 403 42501 · M1302: Siparişin görme yetkiniz olmayan bilgisi (defter / para birimi / kur) değiştirilemez; kayıt yazılmadı.
+  UYGUN  D sipkay0 PATCH kayit_kurlari=null — beklenen: 42501 M1302, satır aynı · görülen: HTTP 403 42501 · M1302: Siparişin görme yetkiniz olmayan bilgisi (defter / para birimi / kur) değiştirilemez; kayıt yazılmadı.
+  UYGUN  D olumlu: sipkay0 PATCH yalnız durum (defter gönderilmez) — beklenen: 200 1 satır; defter / kur aynı · görülen: HTTP 200 · 1 satır · durum Hazırlanıyor · [{"id":"ss-1"}]
+  UYGUN  D olumlu: sipur (Sipariş yazar + Üretim görür) PATCH kayit_para_birimi — beklenen: 200, USD · görülen: HTTP 200 · USD · [{"id":"ss-1"}]
+── E S-6 cari hareketi: Üretim / Sipariş yalnız kendi işine bağlı satır; Stok hiçbir satır; genel erişim yok
+  UYGUN  E yon — beklenen: okuma işlevi ["h20-gn","h20-sp","h20-ur","h20-urx"] · cari_hareketleri / eski görünüm 42501 ya da ["h20-gn","h20-sp","h20-ur","h20-urx"] · tablo (sütun hakkı) 42501 ya da ["h20-gn","h20-sp","h20-ur","h20-urx"] · görülen: ["h20-gn","h20-sp","h20-ur","h20-urx"] · 403/42501 · 403/42501 · tablo ["h20-gn","h20-sp","h20-ur","h20-urx"]
+  UYGUN  E carigor — beklenen: okuma işlevi ["h20-gn","h20-sp","h20-ur","h20-urx"] · cari_hareketleri / eski görünüm 42501 ya da ["h20-gn","h20-sp","h20-ur","h20-urx"] · tablo (sütun hakkı) 42501 ya da ["h20-gn","h20-sp","h20-ur","h20-urx"] · görülen: ["h20-gn","h20-sp","h20-ur","h20-urx"] · 403/42501 · 403/42501 · tablo ["h20-gn","h20-sp","h20-ur","h20-urx"]
+  UYGUN  E fisgor — beklenen: okuma işlevi ["h20-gn","h20-sp","h20-ur","h20-urx"] · cari_hareketleri / eski görünüm 42501 ya da ["h20-gn","h20-sp","h20-ur","h20-urx"] · tablo (sütun hakkı) 42501 ya da ["h20-gn","h20-sp","h20-ur","h20-urx"] · görülen: ["h20-gn","h20-sp","h20-ur","h20-urx"] · 403/42501 · 403/42501 · tablo ["h20-gn","h20-sp","h20-ur","h20-urx"]
+  UYGUN  E uretgor — beklenen: okuma işlevi ["h20-ur"] · cari_hareketleri / eski görünüm 42501 ya da ["h20-ur"] · tablo (sütun hakkı) 42501 ya da ["h20-ur"] · görülen: ["h20-ur"] · 403/42501 · 403/42501 · tablo ["h20-ur"]
+  UYGUN  E sipgor — beklenen: okuma işlevi ["h20-sp"] · cari_hareketleri / eski görünüm 42501 ya da ["h20-sp"] · tablo (sütun hakkı) 42501 ya da ["h20-sp"] · görülen: ["h20-sp"] · 403/42501 · 403/42501 · tablo ["h20-sp"]
+  UYGUN  E stokgor — beklenen: okuma işlevi [] · cari_hareketleri / eski görünüm 42501 ya da [] · tablo (sütun hakkı) 42501 ya da [] · görülen: [] · 403/42501 · 403/42501 · tablo []
+  UYGUN  E tanimci — beklenen: okuma işlevi [] · cari_hareketleri / eski görünüm 42501 ya da [] · tablo (sütun hakkı) 42501 ya da [] · görülen: [] · 403/42501 · 403/42501 · tablo []
+── F S-8 fis_listesi_oku: hareket kopyaları yalnız kullanıcının modülüne bağlı; ilgisiz satır yok
+  UYGUN  F yon — beklenen: {"F20-GN":[["h20-gn"],["k20-gn"]],"F20-SP":[["h20-sp"],[]],"F20-UR":[["h20-ur","h20-urx"],["k20-ur"]]} · görülen: HTTP 200 · {"F20-GN":[["h20-gn"],["k20-gn"]],"F20-SP":[["h20-sp"],[]],"F20-UR":[["h20-ur","h20-urx"],["k20-ur"]]}
+  UYGUN  F fisgor — beklenen: {"F20-GN":[["h20-gn"],["k20-gn"]],"F20-SP":[["h20-sp"],[]],"F20-UR":[["h20-ur","h20-urx"],["k20-ur"]]} · görülen: HTTP 200 · {"F20-GN":[["h20-gn"],["k20-gn"]],"F20-SP":[["h20-sp"],[]],"F20-UR":[["h20-ur","h20-urx"],["k20-ur"]]}
+  UYGUN  F uretgor — beklenen: {"F20-UR":[["h20-ur"],["k20-ur"]]} · görülen: HTTP 200 · {"F20-UR":[["h20-ur"],["k20-ur"]]}
+  UYGUN  F sipgor — beklenen: {"F20-SP":[["h20-sp"],[]]} · görülen: HTTP 200 · {"F20-SP":[["h20-sp"],[]]}
+  UYGUN  F stokgor — beklenen: {} · görülen: HTTP 200 · {}
+  UYGUN  F tanimci — beklenen: {} · görülen: HTTP 200 · {}
+  UYGUN  F doğrudan fis_listesi görünümü (uretgor, F20-UR) — beklenen: 42501 ya da h20-urx / tutar yok · görülen: HTTP 403 42501 · h20-urx yok
+── G geri alma engeli: yetkiliye TAM hesap (sahip ile aynı); yetkisize yalnız M2090; geri alma işlevi yetkilide çalışır
+  UYGUN  G sahip engelleri — beklenen: en az bir işlemde engel var, en az birinde yok · görülen: uis-0819=3 uis-804e=5 uis-fa7c=1 uis-f0ec=0 uis-b79c=0
+  UYGUN  G yon — beklenen: rpc + görünüm = sahip hesabı · görülen: rpc aynı · görünüm 5 satır
+  UYGUN  G geri — beklenen: rpc + görünüm = sahip hesabı · görülen: rpc aynı · görünüm 5 satır
+  UYGUN  G stokgor — beklenen: rpc + görünüm = sahip hesabı · görülen: rpc aynı · görünüm 5 satır
+  UYGUN  G uretgor — beklenen: rpc + görünüm = sahip hesabı · görülen: rpc aynı · görünüm 5 satır
+  UYGUN  G stoksil — beklenen: rpc + görünüm = sahip hesabı · görülen: rpc aynı · görünüm 5 satır
+  UYGUN  G tanimci — beklenen: rpc + görünüm yalnız M2090, geri alınamaz · görülen: rpc aynı · görünüm 5 satır
+  UYGUN  G sipgor — beklenen: rpc + görünüm yalnız M2090, geri alınamaz · görülen: rpc aynı · görünüm 5 satır
+  UYGUN  G stoksil (Stok silme, Üretim teslim yetkisi yok) stk2_uretim_geri_al — beklenen: ret (üretim işlem yetkisi), işlem iptal değil · görülen: HTTP 403 42501 · Bu işlem için yetkiniz yok (gereken: uretim modüllerinden birinde teslim_al) · iptal false
+  UYGUN  G olumlu: geri (tk_su GeriAl) engelsiz teslimi geri alır (uis-f0ec) — beklenen: 200, işlem iptal · görülen: HTTP 200 · {"no": "TUK-261219000014", "istek": "k20-ga-10579", "fis_id": "f2-a7af62e8bb284149ad0e369934493822", "fisler": [{"no": "TUK-261219000014", "fis_id": "f2-a7af62e8bb284149a · iptal true
+── P olumlu: stk2 ekranlarının okumaları (159 Malzeme / İş Ver / Teslim Al / Kabul, 325 sipariş formu) yetkili kullanıcıda 200
+  UYGUN  P stokgor: 20 ekran okuması — beklenen: hepsi 200 (bu tabanda 15+ okuma dolu) · görülen: hepsi 200 · 20 dolu
+  UYGUN  P urt: 20 ekran okuması — beklenen: hepsi 200 (bu tabanda 15+ okuma dolu) · görülen: hepsi 200 · 20 dolu
+  UYGUN  P geri: 20 ekran okuması — beklenen: hepsi 200 (bu tabanda 15+ okuma dolu) · görülen: hepsi 200 · 20 dolu
+  UYGUN  P yon: 20 ekran okuması — beklenen: hepsi 200 (bu tabanda 15+ okuma dolu) · görülen: hepsi 200 · 20 dolu
+── I 088 siparisYeniModelIziVarMi (stk2_kalem_esleme_v?siparis_id): Sipariş görüntüleyen izi görür
+  UYGUN  I sipgor — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  I stokgor — beklenen: 1 satır · görülen: HTTP 200 · 1 satır
+  UYGUN  I tanimci — beklenen: 0 satır (sunucu silmeyi ayrıca reddeder — M2119) · görülen: HTTP 200 · 0 satır
+  UYGUN  I uretgor — beklenen: 0 satır (sunucu silmeyi ayrıca reddeder — M2119) · görülen: HTTP 200 · 0 satır
+M20 STOK OKUMA DARALTMA: 195/195 uygun — TEMİZ
+# ÖLÇÜLMEDİ: gerçek GoTrue jetonu; Supabase pg_graphql; Realtime (uygulama kullanmıyor). Fikstür satırları replica kipinde en küçük satır (iş akışı DEĞİL).
+# KAPSAM DIŞI (bu pakette değişmedi): üretim kayıtları (stk2_uretim_islem / _v fis_no, stk2_a3_uretim_sayim), reçete (stk2_recete_ihtiyac, stk2_teslim_tuketim), tartım, hurda, fatura / sevk görünümlerinin kendi modül kuralları.

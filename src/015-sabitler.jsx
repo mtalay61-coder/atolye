@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.975";
-const SURUM_TARIHI = "2026-12-19";
-const SURUM_NOTU = "YALNIZ YEREL (975): «+ Yeni tedarikçi tanımla…» (Stok ve ürün kartı) yalnız Cari kaydetme yetkisi olana görünür; sunucu da (M19) yetkisiz yeni cari kartını reddeder. Mevcut cariyi seçmek değişmedi.";
+const SURUM = "1.744.976";
+const SURUM_TARIHI = "2026-12-20";
+const SURUM_NOTU = "YALNIZ YEREL (976): Üretim teslimi geri alınırken sunucudaki geçerli fiş, eski stok tablosunun boş yanıtı yüzünden «yok» sayılmaz; doğrulanamazsa değişiklik yapılmaz.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.976", tarih: "20.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim teslimi geri alma (başka cihazda ya da önceki denemede zaten geri alınmış teslim): sunucudaki geçerli fiş denetimi eski stok tablosunun boş yanıtını «bu adımın geçerli fişi yok» sayıyordu — geçerli bir stok fişi varken geri alma yapılmış kabul edilebilirdi. Artık stok fişinin satırı okunamıyorsa sonuç «doğrulanamadı»dır: hiçbir değişiklik yapılmaz, ekran sunucudaki hâle getirilir."] },
   { surum: "1.744.975", tarih: "19.12.2026", eklenen: [], degisen: ["Hızlı tedarikçi ekleme («+ Yeni tedarikçi tanımla…», Stok ve ürün kartı) yalnız Cari kaydetme yetkisiyle görünür; yetkisizde yeni cari kartı açılmaz. Sunucu tarafı (M19, yalnız yerel): yeni cari kartı Cari kaydetme ister; cari kişisel bilgisi Fişler / Stok yetkilisine yalnız erişebildiği belgenin carisinde açılır; resmi unvan Cari görüntüleme ya da belgeye bağlı Fişler yetkisi ister."], duzeltilen: [] },
   { surum: "1.744.974", tarih: "19.12.2026", eklenen: ["Onaylanan muhasebe işlemleri sunucuda (M18, onay_karar_uygula) uygulanır: istek açılırken hedefin görüntüsü sunucuda saklanır; karar anında kayıt değişmişse «istek açıldıktan sonra kayıt değişti» iletisiyle uygulanmaz ve yeni istek gerekir. Aynı onay iki cihazdan ya da yeniden denemeyle gönderilse de işlem bir kez yapılır."], degisen: ["Onay panelinde sunucu sonucu ayrı gösterilir: gönderilmedi, sonuç belirsiz, sunucu reddetti, inceleme. Eski sürümde «Onaylandı» olup uygulanmayan muhasebe onayları incelemeye ayrılır; kapatılırsa uygulanmış SAYILMAZ."], duzeltilen: ["YALNIZ YEREL: onaylanan muhasebe işlemi yalnız Muhasebe ekranı açıkken çalışıyordu; ekran açılmazsa istek «Onaylandı» görünüp işlem hiç yapılmıyordu."] },
   { surum: "1.744.973", tarih: "19.12.2026", eklenen: [], degisen: ["Onay panelinde «Onaylanan işlem — sonuç sunucuda doğrulanmadı» bölümü: sonucu henüz doğrulanmayan onaylı işlemler burada görünür; rozet bunları da sayar."], duzeltilen: ["YALNIZ YEREL: onaylanan ürün silme yarıda kalırsa (çöp kaydı gönderildi, silme gitmeden sayfa kapandı) istek «Onaylandı» görünüp ürün duruyordu ve hiçbir şey işlemi tamamlamıyordu. Artık işlem kaydı sunucu sonucu doğrulanana kadar korunur; ürün/cari silmede sunucu sorulur, eksikse «Tamamla / Yeniden dene» aynı çöp kaydıyla yeniden dener (mükerrer çöp kaydı olmaz). Sipariş/üretim silme ve muhasebe işlemlerinin sonucu otomatik doğrulanamıyor: kayıt kalır, kontrol edip kapatılır."] },

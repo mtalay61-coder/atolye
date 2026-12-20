@@ -27,6 +27,8 @@ const DISA_AKTAR = [
   "bekleyenTabanOku", "bekleyenTabanKaydet", "kayitAlanFarki", "kayitAlanFarkiniUygula", "parkFarkiKur", "parkFarkiUygula", "parkFarkiVarMi", "PARK_FARK_ICERIK",
   "tabloBaslangicTam", "incelemeOku",
   // 1.744.961: M13 okuma yetkisi — gizli sütun / ek yük dışı, cari / sipariş işlev yolu (birim-m13-okuma.js).
+  // 1.744.976: üretim adımı geri alma denetimi (k1-ekran-m20.js — sayfa içinde gerçek PostgREST'e karşı; 975 metni aynı bağımlılıklarla).
+  "uretimAdimiSunucudaGecerliMi", "maskeliTumSatirlar",
   "gizliSutunlariSuz", "gizliEkVarMi", "gizliEkDuzYazma", "supabaseTumSatirlar", "MASKELI_OKUMA_TABLOLARI", "yazimSonucunuSor", "stk2SevkCarisiOku",
   "supabaseGiris", "korunanImzayaGorePaketle", "gizliBakiye", "bakiyeGizliMi", "cariTutarGizliMi", "alanGizliMi", "cariMaliAlanGizliMi", "cariTutarMetni", "tutarDurumu", "durumBirlestir", "gizliToplamEkle", "gizliToplamMetni", "hesaplanamazMetni", "kapsamTutarDurumu", "BOZUK_HUCRE", "RAPOR_GIZLI_SAYI", "raporKolonAra", "tumFisleriTopla", "bakiyeEksi", "bakiyeMetni", "bakiyeAyir", "bakiyeleriTopla", "bakiyeYonu", "cariHareketSirasi", "YAZMA_KORUNAN_ALANLAR",
   "PLAN_YER", "planYerTutucuDoldur", "planKalemFarki", "planKalemleriUygula", "planKaydiHataMetni", "uretimPlaniKur", "alisKaynakFiyati", "satinAlmaPlaniKur", "alisFiyatiGirdisiCoz", "urunResimsizSutunlari", "uretimPlanlaGonder", "uretimPlanGeriAlGonder",
