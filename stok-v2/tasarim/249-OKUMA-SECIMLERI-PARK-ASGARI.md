@@ -2182,3 +2182,48 @@ parola / jeton isteme; yeniden silme yaptırma; önce kanıtı koru, sonra yerel
 - **Sonuç (ölçümle):** çöp kayıtları silinmedi; ikisi de sunucuda hiç yayınlanmadı. KASA USD: sıralı yarış + CP003 + inceleme bırakma.
   Kasa TL: eşzamanlı yarış, sahipsiz niyet. Ortak kök (çıkarım, kodla ve iki yerel üretimle tutarlı): kasa pasife alma yolu çöp niyetini
   beklemiyor ve M14'te kasa yayını yalnız aynı işlemde. Düzeltme ayrı karar (bu kayıtta kod değişikliği yok).
+
+### 16.28 K-6 — kasa silme tek işlem (M21), giriş / oturum düzeltmeleri, iki kasa onarım taslağı, pilot tarayıcı test planı (21 Aralık 2026)
+
+Kullanıcı: "mevcut kasa, giriş ve oturum hatalarını düzelt. Ardından Sonnet ile gerçek tarayıcı kullanım testlerini yürüt. … Önce toplu test
+planını ve kalıcı etkilerini sun … Eski canlıya, main'e ve yayına dokunma. Mevcut iki kasayı onarım onayı olmadan değiştirme."
+
+**Yapılan (YALNIZ YEREL; uygulama dalı `claude/model2-yerel` 94dd5929, istemci 1.744.977; pilota hiçbir şey yazılmadı):**
+- M21 `kasa_hesap_sil` — kilit + çöp niyeti + pasife alma + yayın doğrulaması TEK işlemde; tekrar / iki eşzamanlı çağrı tek çöp kaydı
+  (`zaten`); hata → hesap aktif, niyet / çöp 0. Eski iki parçalı yol için kapı (KH010). Pasif + çöpsüz hesap (pilotun iki kasası) KH005 ile
+  DOKUNULMADAN reddedilir. Sınama: gerçek PostgREST 21/0 (k6-kasa-sil-m21), M18 onay yolu + M21 36/0, ekran yolu (pg-köprü + Chromium) 4/0.
+- İstemci 977: silme yalnız `rpc/kasa_hesap_sil` (M21 yoksa eski yola DÖNMEZ); başarıda Kasa & Banka tabanından da çıkar (ilk ekran
+  koşusunda ikinci `kas_yaz {hesapSil}` gittiği ölçüldü, düzeltildi).
+- Giriş / oturum: "yonetici" ↔ "Yönetici" eşleşmesi (976'da sunucuya hiç sorulmadan yerel "hatalı"); bulut yeniden giriş ekranı açık
+  oturumun sahibinden başkasını kabul etmez; açılışta ve çalışırken jeton e-postası ↔ ekrandaki kullanıcı uyuşmazlığında oturum kapanır.
+  976 ↔ 977 aynı betikle ölçüldü (senaryo-giris-oturum). Pilot olayının bu yoldan geldiği ÇIKARIM. Pilotta ölçülene kadar ÇÖZÜLMÜŞ SAYILMAZ.
+- Girişe dokunan 11 senaryo + kasa / çöp 7 senaryo AYNI; `yap.sh` temiz. Tam regresyon bu turda KOŞULMADI.
+
+**İki kasa onarım taslağı (K-6b) — ÇALIŞTIRILMADI, ayrı onay bekliyor:** `stok-v2/pilot-pebqvacukggzgbdpnpab/k6b-iki-kasa-onarim-DENE.sql`
+(sonu ROLLBACK). Kasalara DOKUNMAZ (pasif kalır). Değişen: `cop` +2 satır (Kasa TL: yetim niyetin kendi içeriği; KASA USD: M21 biçiminde,
+kas_hesap satırından), Kasa TL niyetinde `yayin` dolar, KASA USD için yayınlanmış niyet +1. Kullanıcı / zaman: pasife alma işlem izleri 3032 /
+3016 (seçim: sunucu izi; çöp sayacı gerçek silme anından). Koşul tutmazsa DUR. Yerel sınama (`k6b-onarim-dene.js`, pilot durumu uygulamanın
+kendi yollarıyla yeniden üretildi: USD CP003, TL eşzamanlı yarış) 6/0: DENE değişiklik bırakmaz; COMMIT sürümü iki çöp kaydı, kasalar aynı;
+sonra tarayıcının bekleyen `cop_yaz`'ı `zaten`; M21 `zaten` (KH005 değil); ikinci çalıştırma DUR. **Önce gönderilirse:** Yönetici
+tarayıcısındaki bekleyen `cop-mxwcjrbt-jrk0` onarımdan ÖNCE yeniden gönderilirse CP003 → niyet silinir → onarım DUR (yerelde ölçüldü).
+Ölçülmedi: Supabase `postgres` rolüyle (yerelde süper kullanıcı) çalıştırma.
+
+**Pilot tarayıcı test planı (ONAY BEKLİYOR; hiçbir adım başlamadı):**
+- Önkoşullar: P0-1 M21 pilota (DENE → ayrı UYGULA onayı); P0-2 977 istemcisi kullanıcının yerel pilot sunucusunda (976 yerine; yayın /
+  `surum.json` değişmez); P0-3 iki kasa için karar (onar / olduğu gibi bırak) — Yönetici tarayıcısı 977 ile açılmadan ÖNCE (yukarıdaki uyarı);
+  P0-4 başlangıç envanteri (salt okur, K-5 araçları).
+- Engeller: (1) Pilot Supabase adresi bu bulut ortamının ağ izin listesinde yok. (2) Giriş parolası istenmez → tarayıcı kullanıcının
+  bilgisayarında, görünür pencerede açılmalı, parolayı kullanıcı yazmalı (Claude masaüstü uygulamasında Remote Control ile klasör paylaşımı;
+  21 Aralık'ta paylaşılan klasör YOK). (3) Salt okur SQL doğrulamasını pilot veritabanına kullanıcı çalıştırır (psql -W). (4) Sonnet alt ajanının
+  kullanıcının bilgisayarındaki tarayıcıyı sürebildiği ölçülmedi.
+- Kayıtlar: `K5 Test …` adlı sahte cari / ürün / kasa / sipariş. SQL yalnız okur; ekran yolu atlanmaz.
+- Kapsam: T1 giriş (ilk, çıkış–giriş, yenileme, kullanıcı değiştirme, normal / gizli pencere, ikinci tarayıcı profili); T2 cari / ürün / kasa
+  oluştur → düzenle → yeniden aç → sil → yenile → çöp → geri yükle (kasa geri alınamaz tür: "desteklenmiyor"); T3 tahsilat / ödeme / gider —
+  yetkili kabul, yetkisiz ret, onay isteyen işlem; T4 sipariş → üretim → iş verme → kısmi teslim → sevk → fatura / cari; T5 çift tıklama, hızlı
+  ardışık işlem, kayıt sırasında yenileme, bağlantı kesilip gelmesi (tarayıcı çevrimdışı benzetimi), iki oturumdan aynı kayıt; T6 yeniden
+  girişten sonra son kontrol + geçici yetki / ayarların geri alınması.
+- Her adımda dört tanık: ekran, sunucu (salt okur), bekleyen kayıt (tarayıcı deposu, yalnız anahtar / kimlik), çöp / işlem izi. Başarı iletisi
+  tek başına kanıt değildir. Bulguda senaryo durur, kanıt korunur; düzeltme yerelde, yeni istemci / SQL ayrı onayla, aynı senaryo yeniden.
+- Kalıcı etkiler: M21 nesneleri; K5 Test kayıtları ve hareketleri (mali kayıtlar silinmez, iptal fişiyle kalır; çöp kayıtları 30 gün);
+  stok / sevk / fatura / cari hareketleri; onay istekleri; işlem izi, günlük, Supabase oturum ve jeton kayıtları. Geçici yetki ve onay ayarı
+  değişirse önceki değer kaydedilir ve sonunda geri alınır. Ölçülmeyecek: gerçek ikinci cihaz (yerine ikinci profil), gerçek ağ kesintisi.
