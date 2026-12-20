@@ -1907,3 +1907,16 @@ araştırması başlatma. Pilot kullanımında belirsiz bağlantı nedeniyle kap
 yok) yüzünden Sipariş görüntüleyene kapanan gerçek bir kayıt görülürse o kayıt üzerinden incelenecek.
 **Pilot sırası:** temiz klon + commit doğrulaması → manifest 34/34 → P-9 önkoşulu (salt okur; 18/18 UYGUN, fark=0, rc=0 olmadan ilerleme yok)
 → güncel DENE için AYRI onay → UYGULA bu aşamada hazırlanmaz / çalıştırılmaz.
+
+### 16.21 Pilot P-9 önkoşulu (salt okur) — 746419b5 — 20 Aralık; kullanıcı çalıştırdı
+
+Kullanıcının bilgisayarında (MSYS2), kullanıcının kendi çalıştırmasıyla:
+1. Temiz klon `claude/model2-yerel`, `--detach 746419b55975d9d2bd239da13348926f79cfa163` → HEAD birebir, `git status` 0 satır
+   (`core.autocrlf` hiçbir yerde tanımlı değil → git varsayılanı; manifest bunu doğruladı).
+2. `sha256sum -c stok-v2/pilot/p9-paket-manifest-1.744.976.txt` → **34 OK, rc=0**.
+3. `p9-onkosul-salt-okur.sql` pilot `pebqvacukggzgbdpnpab`'a (PG17, pooler, `PGSSLMODE=require`, parola `-W` ile) → **18/18 UYGUN,
+   `onk|SONUC|fark=0`, rc=0**; bilgi: onaylar=0, cek_gorselleri=0, başka oturum active=0 / idle_in_transaction=0. Pilota yazma yok.
+P-9 önkoşul dosyası §16.17'den beri değişmedi (sha aynı); bu sonuç M20'deki olası sonraki düzeltmelerde de önkoşul kanıtı olarak geçerli
+(DENE öncesi önkoşul DENE betiğinin içinde yeniden koşar).
+DENE: ayrı onay bekliyor. Aynı tur bağımsız incelemesinin bulguları (yetkisiz `m20__car_siparis_bagli` sorgusu — yerelde ölçüldü; DENE
+denetimi eksikleri; tablo sahipliği riski — çıkarım) için düzeltme kararı da kullanıcıda. UYGULA hazırlanmadı / çalıştırılmadı.
