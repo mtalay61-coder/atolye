@@ -2055,3 +2055,27 @@ bir tabanda geri-al açık iletiyle durmaz — pilotta eski M20 hiç kurulmadı 
 **UYGULA'dan önce kalan kapılar:** (1) kullanıcının ayrı UYGULA onayı; (2) klonda manifest 34/34 + plan dosyaları `p9-uygula-manifest.txt` 3/3
 (klonun `stok-v2/pilot` klasörüne kopyalandıktan sonra); (3) pilotta kimse çalışmıyor, eski pilot sunucusu kapalı. §16.4 seçimleri bu turda yeniden
 açılmadı. Bu bölüm canlıya / pilota hazırlık iddiası değildir.
+
+### 16.25 PİLOT P-9 UYGULA — M12–M20 KALICI KURULDU (68d3eb9d) + istemci 976 — 20 Aralık; kullanıcı çalıştırdı
+
+Kullanıcı onayı (20 Aralık): "pebqvacukggzgbdpnpab pilotunda, 68d3eb9d6b794ac423e5c896f194448139bbabe9 paketinin M12–M20 kalıcı kurulumunu
+onaylıyorum … İlk hata veya beklenmeyen farkta dur. Commit sonrası hata olursa betiği yeniden çalıştırma, otomatik geri alma yapma … Eski canlı,
+main, yayın ve surum.json kapsam dışında." Kullanıcının bilgisayarında (MSYS2), kullanıcının kendi çalıştırmasıyla; Claude pilota bağlanmadı.
+1. Plan dalı temiz klon `--detach 377ee6c3…` → HEAD birebir; uygulama klonu HEAD `68d3eb9d…`; paket manifesti **34 OK**; plan dosyaları
+   klonun `stok-v2/pilot` klasörüne kopyalandı, `p9-uygula-manifest.txt` → **3 OK**, rc=0. Pilot sunucusu durdurulup sekmeler kapatıldıktan sonra.
+2. UYGULA: `psql -X -At -W -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -v onay=UYGULA -f p9-son-paket-uygula.sql > p9-uygula-pilot-log.txt 2>&1;
+   echo "rc=$?"`. Günlük özeti (kullanıcının yapıştırdığı):
+   `hedef|proje= pebqvacukggzgbdpnpab |kullanici= postgres.pebqvacukggzgbdpnpab |adres= aws-1-eu-west-1.pooler.supabase.com |veritabani= postgres |uygun= t`;
+   `onk|SONUC|fark=0`; `beklenen|once_satir= 1313 |sonra_satir= 1421`; `once|fark_satir= 0`; `kurulum|…` ve `kurulum_m20|…` DENE (§16.23) ile
+   aynı değerler; `kurulum|fark_satir= 0`; `== P9 UYGULA 7/8: commit (KALICI)`; `dogrulama|salt_okur= on`; `dogrulama|…` ve `dogrulama_m20|…`
+   aynı değerler; **`commit_sonrasi|fark_satir= 0`**; son satır **`uygula|SONUC|kuruldu|commit_sonrasi_nesne=tamam|commit_sonrasi_fark=0`**;
+   günlükte `ERROR` sayısı 0. **Çıkış kodu: ölçülmedi** — `rc=` satırı yapıştırılmadı; ON_ERROR_STOP + hatasız günlük + son satır → rc=0 (çıkarım).
+   Komut yeniden çalıştırılmadı.
+3. İstemci 976: `perl stok-v2/pilot/p5-pilot-sunucu.pl stok-v2/pilot/istemci/atolye-erp-v1.744.976.html
+   5cc9fe87a229332db5caa55572db43dda389258f15b460101c018791dd0f278b` (anahtar `read -s` ile, ekrana / sohbete düşmedi) →
+   `hazır: http://127.0.0.1:8735/ → /atolye-erp-v1.744.976.html (sha256 5cc9fe87a229…) · bağlantı izni: https://pebqvacukggzgbdpnpab.supabase.co, esm.sh`.
+   Sunucu HTML özetini her istekte denetler → sunulan dosya 976'dır. Kullanıcı: "giriş yaptım". Ekrandaki sürüm yazısı ve giriş hesabının türü
+   bu kayıt anında kullanıcıdan gelmedi (ölçülmedi).
+Pilot artık M12–M20 + istemci 976 durumunda. Geri dönüş sırası §16.24 (ayrı karar / onay). Eski canlı, main, yayın ve surum.json DEĞİŞMEDİ.
+Yönetim bağlantısıyla yapılan denetimler gerçek tarayıcı–JWT–PostgREST sınamasının yerine geçmez: dar kullanıcılarla ekran / yetki denetimleri
+ayrı adım. Bu kayıt canlıya hazırlık, genel stok denetimi ya da mali gizlilik tamamlandı iddiası değildir. Genel inceleme / tam regresyon başlatılmadı.
