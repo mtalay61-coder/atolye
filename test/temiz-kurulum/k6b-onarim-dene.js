@@ -66,7 +66,7 @@ const ozet = (db) => psql(db, ["-At", "-c", `select md5(string_agg(t, '|' order 
   union all select 'c'||id||coalesce(veri::text,'')||olusturma from cop union all select 'n'||id||coalesce(yayin::text,'-')||icerik::text from cop_niyet) q`]).stdout.trim();
 const dosya = (iz, son) => fs.readFileSync(DOSYA, "utf8").replace(/\b3016\b/g, String(iz.izUsd)).replace(/\b3032\b/g, String(iz.izTl))
   .replace(/^rollback;\s*$/m, son ? "commit;" : "rollback;");
-const calis = (db, metin) => { const r = psql(db, ["-q"], metin); return { rc: r.status, cikti: (r.stdout + r.stderr).trim() }; };
+const calis = (db, metin) => { const r = psql(db, ["-q", "-v", "yerel=evet"], metin); return { rc: r.status, cikti: (r.stdout + r.stderr).trim() }; };
 
 (async () => {
   if (!DOSYA || !fs.existsSync(DOSYA)) { console.error("K6B_DOSYA yok"); process.exit(2); }
