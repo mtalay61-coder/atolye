@@ -1888,3 +1888,22 @@ değiştirerek aynen geçerli (önkoşul dosyası aynı).
 **Açık / ölçülmedi:** gerçek veride numara çakışması ve `ek.siparisId`'siz eski sipariş satırlarının sayısı (belirsiz satırlar Sipariş
 görüntüleyene kapanır — gerçek sipariş satırıysa Cari / Fişler yetkisiyle görülür); gerçek GoTrue jetonu; Supabase'de süre. Bu düzeltme S-3,
 mali gizlilik ya da sipariş yazma koruması hakkında tamamlanma iddiası taşımaz.
+
+### 16.20 Kanıt ayrımı ve pilot sırası (746419b5) — 20 Aralık
+
+**Kullanıcı:** "Önceki 286 senaryolu regresyonu istemci 976'nın kanıtı olarak koru. Son SQL değişikliğinin kanıtını ise yeni 197/197, 25/25 ve
+yerel DENE sonuçlarıyla ayrı kaydet; tüm son paketin yeniden tam regresyondan geçtiğini söyleme. Sırf sayıları öğrenmek için eski veri
+araştırması başlatma. Pilot kullanımında belirsiz bağlantı nedeniyle kapanan gerçek bir kayıt çıkarsa o kayıt üzerinden inceleyelim."
+
+| Kanıt | Neyi kanıtlar | Neyi KANITLAMAZ |
+|---|---|---|
+| `KOSU_IS=6 ./test/kosu.sh` → 286 senaryo AYNI, birim testleri geçti (§16.17; 3099aeb6 adayında) | istemci 1.744.976 (746419b5'te DEĞİŞMEDİ) | §16.19 SQL değişikliği; 746419b5 paketinin bütünü |
+| `k1-stok-okuma-m20` 195/197 (düzeltme öncesi) → 197/197 (sonrası), ters 77/197 | §16.19 sipariş bağı kuralı: tablo / RPC / fiş listesi, çakışma, iki alan, tutar maskesi | gerçek GoTrue, gerçek veri |
+| `k1-ekran-m20` 25/25 | M20 ile istemci açılışı + geri alma önizlemesi | — |
+| Yerel P-9 provası (önkoşul 18/18 fark=0, DENE rc=0, d1–d4 fark 0, d5/d6 yalnız 1. satır, d7 = d1) | paket kurulum / geri alma zinciri ve beklenen envanter | pilot sonucu |
+
+**746419b5 paketi tam regresyondan YENİDEN geçmedi** (kullanıcı kararı: değişen kurala ilişkin hedefli testler yeterli).
+**Eski veri araştırması yapılmayacak** (kullanıcı kararı). Pilot kullanımında belirsiz bağlantı (numara hem üretimde hem siparişte, `ek.siparisId`
+yok) yüzünden Sipariş görüntüleyene kapanan gerçek bir kayıt görülürse o kayıt üzerinden incelenecek.
+**Pilot sırası:** temiz klon + commit doğrulaması → manifest 34/34 → P-9 önkoşulu (salt okur; 18/18 UYGUN, fark=0, rc=0 olmadan ilerleme yok)
+→ güncel DENE için AYRI onay → UYGULA bu aşamada hazırlanmaz / çalıştırılmaz.
