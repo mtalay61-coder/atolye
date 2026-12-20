@@ -2159,3 +2159,26 @@ parola / jeton isteme; yeniden silme yaptırma; önce kanıtı koru, sonra yerel
   işlemde yayınladı (çöp olusturma = iz zamanı); B pasife alma önce → `cop_yaz` CP003, niyet 0, çöp 0, kasa pasif, iz var →
   `COP_HIC_YAYINLANMADI`; C doğru sıra + `cop_sil` → CS001 (30 gün), çöp duruyor; A tekrar `cop_yaz` → `zaten`. Tarayıcıdaki yarışın
   kendisi (976 ekranından iki kuyruğun sırası) henüz yeniden üretilmedi — pilot kanıtından sonra.
+
+**Pilot kanıtı (20/21 Aralık gecesi, İstanbul saati; kullanıcının çalıştırdığı salt okur araçlar, commit 60e2477d, özetler doğrulandı):**
+- Tarayıcı (Yönetici sekmesi): `inceleme-yedek:cop:cop-mxwci7hf-6vmu` → kod **CP003**, ret 00:15:55.864; yedek 00:15:58.438 (bu anahtarı yalnız
+  "Yerel hâli bırak, sunucudakini al" düğmesi yazar → inceleme silindi, sayfa yenilendi). Bekleyen kayıt defterinde `cop-mxwcjrbt-jrk0`
+  (00:17:02.105) hâlâ duruyor. `bekleyen:inceleme` boş. Konsolda ayrıca CSP engeli ve `rest/v1/surum` 404 görüldü (ayrı konu; incelenmedi).
+- Sunucu (`k5-kasa-olay-salt-okur.sql`, pencere 20.12 23:30'dan): rc ölçülmedi (çıktı dosyası tam geldi).
+  · **KASA USD** `kasa-mxwchwbj-col9` (oluşturma 00:15:35.263): iz 3015 00:15:47.561 (kas_hesap güncellemesi — ne değiştiği ölçülmedi),
+    iz 3016 00:15:50.146 pasife alma; niyet 0, çöp 0, silme arşivi 0 → `COP_HIC_YAYINLANMADI`. İstemci çöp kaydı 00:15:49.731'de açıldı,
+    `cop_yaz` sunucuya pasife almadan SONRA ulaştı → CP003 (sıralı yarış; ~6 sn gecikmenin nedeni ölçülmedi).
+  · **Kasa TL** `kasa-mxwchq1p-yfv4` (oluşturma 00:15:27.133): niyet `cop-mxwcjrbt-jrk0` olusturma **00:17:02.536 = pasife alma işlem izi
+    3032 zamanı = kasa guncelleme** (ms düzeyinde aynı) ; yayin yok, çöp satırı yok, silme arşivi yok → `NIYET_VAR_COP_YOK`.
+  · İki kasa için de `silinen_arsiv`'de çöp silme izi YOK → çöp kayıtları sunucuda silinmedi; hiç yayınlanmadılar.
+  · Günlük (guvenlik): 21:15:49.888Z, 21:15:55.864Z, 21:15:58.438Z (son ikisi ret + bırakma ile aynı an; ilki ölçülmedi).
+  · Auth: audit_log satırı yok (pencerede kayıt tutulmamış ya da yazılmıyor — ölçülmedi). Oturum açılışları: depo 00:06:33, yonetici
+    00:07:58, depo 00:16:24, yonetici 00:16:43, yonetici 00:19:40. Yonetici yenileme jetonlarında iptal YOK (depo'nun 19 Aralık jetonu
+    00:06:30'da olağan döndürmeyle iptal). → Oturumdan atılma sunucu tarafında jeton iptali olarak görünmüyor; her depo girişinden kısa süre
+    sonra yeni Yönetici girişi var (çıkarım adayı: aynı tarayıcı profilinde `atolye:oturum` / `oturum:aktif` paylaşımı — doğrulanmadı).
+- **Yerel yeniden üretim (eşzamanlı yarış, iki veritabanı bağlantısı):** T1 `cop_yaz` (işlem açık) → `bekliyor`; T2 `kas_yaz hesapSil` →
+  pasife alır, tetik T1'in henüz görünmeyen niyetini bulamaz; ikisi commit → `aktif=false niyet=1 yayin yok cop=0` (Kasa TL ile birebir).
+  İstemci aynı kaydı yeniden sorarsa → CP003 ve niyet SİLİNİR (sunucudaki tek iz gider). Kanıt dosyası (`~/k5-kasa-olay.txt`) alındı.
+- **Sonuç (ölçümle):** çöp kayıtları silinmedi; ikisi de sunucuda hiç yayınlanmadı. KASA USD: sıralı yarış + CP003 + inceleme bırakma.
+  Kasa TL: eşzamanlı yarış, sahipsiz niyet. Ortak kök (çıkarım, kodla ve iki yerel üretimle tutarlı): kasa pasife alma yolu çöp niyetini
+  beklemiyor ve M14'te kasa yayını yalnız aynı işlemde. Düzeltme ayrı karar (bu kayıtta kod değişikliği yok).
