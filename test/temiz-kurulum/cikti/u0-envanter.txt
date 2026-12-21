@@ -1,0 +1,20 @@
+# U0 envanter ölçümü — uygulama sürümü 1.744.978; taban: birleşik temiz kurulum (kur.sh)
+# taban: taze kurulum (kur.sh)
+GEÇTİ H-0 açık dönem D1
+GEÇTİ H-1 tohum (mamul GİR 50 + AYR 20 zorunlu) — hammadde varyant:ret KR070 KR070: Gönderilen renk kimliği (hr-siyah) kayıtlı değil — hiçbir şey kaydedilmedi. Sayfayı yenileyip yeniden deneyin.
+GÖZLEM H-1 tohumda kabul edilmeyen adımlar — hammadde varyant:ret KR070 KR070: Gönderilen renk kimliği (hr-siyah) kayıtlı değil — hiçbir şey kaydedilmedi. Sayfayı yenileyip yeniden deneyin.
+# sunucudaki gerçek (yeni model): mamul depo 50, ayrılmış 20; hammadde depo null; eski stk_hareket satırı mamul 0
+GEÇTİ E-0 açılış: yeni model menüsü var, D1 kapısı açık
+GÖZLEM O-1 Depo › Stok (hammadde) — «Hammadde 1 U0 Deri 0 renk/beden 0»
+GÖZLEM O-1b Depo › Stok (mamul) — «U0 Ayakkabı» ekranda YOK
+GÖZLEM O-2 Depo › Ürün Stok — «Stok değeri: 0,00 ₺* Stok Girişi Ürün Ekle Liste Katalog U0 Ayakkabı 1 renk/beden · 250 TRY 0»
+GÖZLEM O-3 Depo › Depo (rezervasyon) — «12 elde olan (stok) 35 satın alınacak (açık) — yoldaki alımlar düşülmüş MALZEME STOK AYRILAN SERBEST TALEP İHTİYAÇ U0 Ayakkabı 1 renk · 1 ölçü — detay için tıklayın — Çift — — — ✓ karşılandı»
+GÖZLEM O-4 Siparişler › Sipariş (Tümünü göster) — «Yeni Sipariş Liste Raporlar Teklif Satış Siparişi · 1 kayıt Tümü (1) Bekliyor (0) Onaylandı (1) Hazırlanıyor (0) Kısmi Teslim (0) Tamamlandı (0) İptal (0) ⏰ Geciken (0) ⏰ 7 gün içinde (0) TOPLAM 1 sipariş 5.000 ₺ · 20 adet U0 Müşteri SS-U0 — 1 kalem · 20 adet Teslim: — Onaylandı 5.000 ₺ Planlanacak»
+GÖZLEM O-4b sipariş satırının çevresi (SS-U0 ±300 karakter) — Sipariş Yönetimi Yeni Sipariş Liste Raporlar Teklif Satış Siparişi · 1 kayıt Tümü (1) Bekliyor (0) Onaylandı (1) Hazırlanıyor (0) Kısmi Teslim (0) Tamamlandı (0) İptal (0) ⏰ Geciken (0) ⏰ 7 gün içinde (0) TOPLAM 1 sipariş 5.000 ₺ · 20 adet U0 Müşteri SS-U0 — 1 kalem · 20 adet Teslim: — Onaylandı 5.000 ₺ Planlanacak
+GÖZLEM O-5 Üretim › Üretim Raporu — «U0 Ayakkabı» ekranda YOK
+GÖZLEM O-6 Stok (yeni model) › Depo bakiyesi — «Depo Hepsi Mamul Depo Serbest = depoda − ayrılmış. Çıkış ve normal transfer yalnız serbestten yapılır; kararı sunucu verir. DEPO ÜRÜN / RENK / ÖLÇÜ DEPODA AYRILMIŞ SERBEST Mamul Depo U0 Ayakkabı / Siyah / 40 50 20 30»
+GÖZLEM Y-A fisKesGonder (stok ailesi — Stok/ürün açılışı, Teslim Al, İşi Ver, sipariş teslimi, ürünlü fiş, numune, açılış) — RET: Yeni stok modeli açık: bu eski stok fişi yolu kapalı. İşlemi «Stok (yeni model)» ekranından yapın (giriş / çıkış fişi, mal kabul, satış sevki, üretim). Hiçbir şey kaydedilmedi. · istek yok · stk_fis 0→0 · stok_rezervasyonlari 0→0 · stk2_fis 2→2 · yerel değişmedi
+GÖZLEM Y-B v2KopruGonder (ürün listesi eşitlemesinden eski stok hareketi) — RET KR009 (kalıcı ret): Fiş defterinde hareketler bu yoldan değiştirilemez — fiş kaydını kullanın. Yerel kayıt inceleme için korundu. · istek yok · stk_fis 0→0 · stok_rezervasyonlari 0→0 · stk2_fis 2→2 · yerel değişmedi
+GÖZLEM Y-C tabloYaz stok_rezervasyonlari (planlama eski dalı, teslim / iş verme rezervasyonu, ad değiştirme, üretim silme) — DÖNDÜ ama ok:false (atmadan ret) {"ok":false,"bulut":true,"kismi":true,"kaliciRet":true,"kod":"M2003","hata":"Eski stok yolu kapalı: açık dönem D1 (yeni model). stok_rezervasyonlari tablosuna e · istek stok_rezervasyonlari,gunluk · stk_fis 0→0 · stok_rezervasyonlari 0→0 · stk2_fis 2→2 · yerel bekleyen:kayitlar:2→65 bekleyen:yazma:2→269 bekleyen:taban:0→51 bekleyen:inceleme:0→382
+GEÇTİ E-9 sayfa hatası yok
+SONUÇ: 4 ✓ / 0 ✗ (GÖZLEM satırları ölçüm kaydıdır, geçti / kaldı değildir)
