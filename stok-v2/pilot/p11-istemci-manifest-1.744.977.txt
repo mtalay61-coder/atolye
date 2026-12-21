@@ -1,0 +1,7 @@
+# P-11 İSTEMCİ 977 MANİFESTİ (21 Aralık 2026; wplan 249 §16.32). Algoritma: SHA256. Doğrulama (uygulama klonunun kökünden):
+#   sha256sum -c stok-v2/pilot/p11-istemci-manifest-1.744.977.txt
+# İstemci HTML'i 1d7f4c11'in kaynağından ./yap.sh ile temiz çalışma klasöründe yeniden derlendi; özeti 94dd5929 sonrası yerel derlemeyle
+# BAYT BAYT aynı (96222e56…). Pilot sunucusu (p5) c4a64fed'den beri değişmedi. k7 aracı salt okurdur.
+96222e56985ce50149a62d98cf6953b9c43e2674c04645970b921a9e23a46363  stok-v2/pilot/istemci/atolye-erp-v1.744.977.html
+f337fd3f06d80a16a3b1db965823cc84a555d72ff04c29e196c1bf4b29c15093  stok-v2/pilot/p5-pilot-sunucu.pl
+9d63867bbf66104d423a1679911e738770ffd2deacb4a0b540da9498f17a55a4  stok-v2/pilot/k7-test-kasa-salt-okur.sql
