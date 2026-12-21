@@ -2310,4 +2310,32 @@ commit sonrası envanter karşılaştırması) → kanıt-5 (yalnız `m21_kurulu
   yayin=<A zamanı>|…|icerik_md5=31def156d981d72351e105a6cb50bfb9|…`; `cop|cop-k6b-kasa-mxwchwbj-col9|tur=kasa|kaynak=kasa-mxwchwbj-col9|olusturma=2026-12-20T21:15:50.146Z`;
   `cop|cop-mxwcjrbt-jrk0|tur=kasa|kaynak=kasa-mxwchq1p-yfv4|olusturma=2026-12-20T21:17:02.536Z`; `arsiv|toplam=0`;
   `genel|kas_hesap_bekleyen_niyet=0|tum_bekleyen_niyet=0|m21_kurulu=f|pasif_cop_suz_kasa=0`; `k6b_kosul` yalnız `tl_niyet_1_bekliyor=f|usd_niyet_0=f|cop_0=f`
-  (diğer yedisi t); `kanit|OZET|satir=11|…`.
+  (diğer yedisi t); `kanit|OZET|satir=11|…` — **YANLIŞ BEKLENTİ (16.31):** yerel sınamanın mutlak sayısı (8 → 11) pilota taşındı;
+  pilotta kanıt-1b 9 satır, onarım +3 satır (USD niyeti + iki çöp) → doğru beklenti `satir=12`. Aynı bölümde "diff yalnız başlık / çalıştırma satırı /
+  onay bloğu / son iki deyim" de EKSİK: bağlantı korumasının DUR iletisi de değişti (`k6b-dene:` → `k6b-uygula:`; yalnız ileti metni).
+  UYGULA dosyasının başlığındaki aynı cümle düzeltilmedi (özeti değişmesin diye).
+
+### 16.31 A + B pilotta uygulandı (21 Aralık 2026) — çalıştıran: kullanıcı (kendi bilgisayarı, psql `-W`)
+
+Komutları kullanıcı çalıştırdı; burada yazılanlar onun yapıştırdığı çıktılardır (bu taraf yalnız dosya hazırlığı, yerel sınama ve karşılaştırma).
+Sabit commit'ler: plan `e2be9af6`, uygulama `1d7f4c11` (yeni çalışma klasörleri; eskilerine dokunulmadı). İşlem boyunca 976/977 pilotu açık değildi
+(kullanıcı koşulu; bu taraf doğrulayamaz).
+- **Dosya doğrulama (SHA256):** plan 4 / 4 OK, uygulama 6 / 6 OK. DENE ↔ UYGULA diff'i incelendi (16.30 düzeltmesi: bağlantı DUR iletisi de farklı).
+- **Kanıt-3:** rc=0; kanıt-1b ile diff boş → A'nın önkoşulu tuttu.
+- **A UYGULA:** rc=0; once: TL 1/1 niyet, USD 0/0; iz 23 / 24 = islem_no 3016 / 3032; "koşullar tamam" → "onarım yazıldı" → sonra: iki kasa aktif=f,
+  bekleyen 0, yayınlı 1, çöp 1 (her biri); çöp `cop-k6b-kasa-mxwchwbj-col9` (KASA USD, 21:15:50.146Z, "hareketsiz") ve `cop-mxwcjrbt-jrk0`
+  (Kasa TL, 21:17:02.536Z, "hareketsiz · bakiye 0 ₺"), kullanıcı Yönetici → "sonraki durum doğrulandı" → `UYGULA SONU — kalıcı (commit)` / COMMIT.
+- **Kanıt-4** (rc=0; 1b'ye göre diff rc=1, beklenen): iki niyet `yayin=2026-12-21T08:12:29.809Z` (aynı işlem), oluşturma zamanları ve TL `icerik_md5=31def156…`
+  aynı, USD niyeti `icerik_md5=c347364cf8c89969022e3bcfee452e69`, ikisinde `ozet_tutarli=t`, sahip izleri true; iki `cop|` satırı beklenen kimlik / kaynak /
+  zamanla; `genel|…=0|…=0|m21_kurulu=f|pasif_cop_suz_kasa=0`; `k6b_kosul` yalnız üç beklenen koşul f; `kasa|`, `iz|`, `arsiv|` satırlarında FARK YOK
+  (kasalar pasif, bakiye / hareket aynı, arşiv 0). `kanit|OZET|satir=12|md5=ff2da4289530aae661fca84a8242d5eb` (16.30'daki 11 beklentisi yanlıştı).
+- **B UYGULA** (`p10-m21-uygula.sql`): rc=0; hedef uygun; önkoşul 5 / 5 (M21_yok dahil); beklenen 1421 / 1424; öncesi envanter fark 0; M21 kuruldu
+  (NOTICE "trigger … does not exist, skipping" = `drop trigger if exists`); işlem içi 7 / 7 (veri_degismedi dahil); işlem içi envanter = 977 fark 0;
+  commit; salt okur oturumda 7 / 7 + envanter fark 0; `uygula|SONUC|kuruldu|commit_sonrasi_denetim=tamam|commit_sonrasi_fark=0`. Günlükte ayrı
+  COMMIT etiketi yok (betik basmıyor) — kalıcılığın bağımsız kanıtı kanıt-5.
+- **Kanıt-5** (yeni bağlantı, rc=0): kanıt-4'e göre yalnız `genel|…|m21_kurulu=t|…` ve `kanit|OZET|satir=12|md5=2fd115e41c9715a5226ebe2d957adcf1`.
+Sonuç: pilotta iki kasa çöplü pasif, bekleyen niyet yok, M21 kurulu, nesne / hak envanteri 977 pilot beklenen ile aynı. Pilottaki
+`kasa_hesap_sil` bu iki kasa için `zaten` döndürmeli — YEREL sınandı, pilotta ÖLÇÜLMEDİ. GERİ-AL çalıştırılmadı (ayrı karar).
+DEĞİŞMEYEN / YAPILMAYAN: 977 istemcisine geçiş, tarayıcı verileri ve bekleyen kayıtlar (976'daki eski bekleyen kayıt yeniden gönderilmedi), tarayıcı
+testleri (T1–T6), Edge Function, eski canlı, main, yayın, surum.json. Giriş / oturum sorunu pilotta ölçülmedi → çözülmüş SAYILMAZ.
+Sıradaki (ayrı adım): 977'ye geçiş + tarayıcı bağlantısı + T1–T6.
