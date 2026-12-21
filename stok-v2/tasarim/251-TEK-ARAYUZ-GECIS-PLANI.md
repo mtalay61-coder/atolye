@@ -199,3 +199,52 @@ Her mekanizma, test paketinin dışa açtığı işlevle sayfa içinden bir kez 
 **U0'nun açık bıraktıkları:** Üretim Raporu, hammadde bakiyesi, fiş iptali ve `saveStok` yolları ölçülmedi. Bunlar U1 / U4 ölçümüne girer.
 
 Bu kayıt arayüz birleştirmesinin ya da U1'in başladığı iddiası değildir.
+
+## 6. U1 okuma birleştirme (21 Aralık; istemci 1.744.979; yalnız yerel)
+
+**Ne yapıldı (kod):**
+- Yeni parça `src/045b-stk2-okuma.jsx`. Model kurulu ve açık dönem D1 iken bir okuma deposu kurar. Kaynaklar:
+  - `stk2_depo_durum_v`: varyant başına depoda, ayrılmış ve serbest; bütün depoların toplamı.
+  - `stk2_ihtiyac_v`: ihtiyaç başına miktar, ayrılan, yolda, eksik ve sevk edilen.
+  - `stk2_yolda_v`: alış kalemine bağlı yoldaki miktar.
+  - Hiçbir şey yazmaz. Sunucu değişmedi.
+- Eski kayıt (ürün, renk adı, beden adı), 045 `kimlikVaryantBul` ile varyant kimliğine çözülür. Bu, kalem eşlemesiyle aynı kuraldır. Aynı adlı birden çok varyant ya da kimlik yoksa eşleşme yok sayılır: ekran 0 gösterir ve şerit sayıyı söyler. Ad benzerliğiyle tahmin yapılmaz.
+- Okuma, D1 sayısı gösteren ekranlara her geçişte yenilenir: Stok, Ürün Stok, Depo, Sipariş, Alış siparişi. Şeritte ayrıca "Yenile" düğmesi var. Sürekli yoklama yok (seçim).
+- **Stok + Ürün Stok** (152) ve **Depo** (230) bileşenlerine ekrana özel bir kopya gider (`stk2UrunGorunumu`). Varyant miktarı = yeni modelin "depoda" toplamı.
+- **`stokDurumu` / `rezervasyonKarsilama`** (020) D1'de görünümden döner:
+  - stok = depoda, rezerve = ayrılmış, serbest = serbest;
+  - talep = açık ihtiyaçlar;
+  - yolda = yalnız ihtiyaca bağlı alım.
+  - Bu hesabı dört yer kullanıyor: stok listesi satırı (155), ürün kartı stok tablosu (160), Depo › rezervasyon (230), Depo › okut (236).
+  - Eski rezervasyon defterinin ilk-giren-ilk-karşılanır dağıtımı D1'de çalışmaz.
+- **Sipariş listesi ve kartı** (330 / 340): D1'de yeni rozet.
+  - Satış siparişinde "ayrılan · sevk · eksik", alış siparişinde "yolda (bağlı)".
+  - Eski "Tam karşılandı / Eksik var" rozeti silinmedi; yanında duruyor.
+- **Kayıt kapısı**, yeni model sayısının eski kayda sızmasını engeller. `varyantlar.miktar` eski bir sütun ve D1 tetiği o tabloyu korumuyor. İki koruma var:
+  - (a) 100 `saveStok` başında `stk2GorunumuSoy`: değişmeden dönen ürün asıl nesneye döner; düzenlenmiş kopyada asıl miktar geri konur ve görünümün eklediği varyant atılır.
+  - (b) 035 `varyantlar` satırında `stk2VaryantAsilMiktar`.
+- D0'da ya da model yokken depo "kapalı" kalır: hiçbir okuma yapılmaz, bütün işlevler bugünkü sonucu verir.
+
+**Ölçüm (taze `kur.sh`, D1, Chromium, Yönetici):** `test/temiz-kurulum/u1-okuma.js` → `cikti/u1-okuma.txt`, 14 ✓ / 0 ✗.
+
+| Ölçüt | Sonuç |
+|---|---|
+| U1-1 Ürün Stok: 50, "20 rezerve", stok değeri 12.500 ₺, şerit açık | GEÇTİ (979'dan önce 0 ve 0,00 ₺ idi; §5.1) |
+| U1-2 Depo › rezervasyon: stok 50 · ayrılan 20 · serbest 30 · talep 20 | GEÇTİ (önce "—") |
+| U1-3 Sipariş listesi: "ayrılan 20 · sevk 0 · eksik 0" | GEÇTİ |
+| U1-4 Sunucuda GİR +5 → "Yenile" → 55; Depo'ya geçiş → 55 · 20 · 35 | GEÇTİ |
+| U1-5 Ekran gezilerinde ürün / varyant yazma isteği yok; `varyantlar.miktar` değişmedi | GEÇTİ |
+| U1-6 Stok modülünün kendi kayıt işlevi, görünüm kopyasıyla (ürün kartı güncellemesinin yaptığı `{...ürün, ...alan}`) → ad yazıldı, `varyantlar.miktar` 0 kaldı (55 yazılmadı) | GEÇTİ. Not: düğmeyle değil, bileşenin prop'una React ağacından erişilerek ölçüldü |
+
+- Birim testi: `test/birim-stk2-okuma.js`, 28 ✓. Kapsadığı durumlar: kapalı / açık / hata, görünüm, kayıt kapısı, D1 stok durumu, sipariş özetleri.
+- Tam regresyon (yerel, 1.744.979, `KOSU_IS=6 ./test/kosu.sh`): rc=0; birim testleri TEMİZ/TAMAM (`birim-stk2-okuma` dahil); tarayıcı senaryoları 287 AYNI, 0 FARKLI. Pilotta ölçülmedi.
+
+**U1'in kapsamadıkları (açık; sessizce bırakılmadı):**
+- **İhtiyaca bağlı olmayan bekleyen alış** D1 hesabında yolda sayılmıyor. Yeni modelde böyle bir alışın görünümü yok. Depo şeridi bunu yazıyor.
+- **Alış siparişi "yolda" rozeti ölçülmedi.** Tohumda bağlı alış yoktu. Yalnız birim testiyle sınandı.
+- **Hâlâ eski stoğu okuyan ekranlar:** fiş pencereleri, Sevkiyat, Alış / Satış, Planlama ve hammadde ihtiyacı (`mrpHesapla`, 235), Paketleme, Üretim ekranları, Depo › mamul sekmesi (233). Son ikisinde stok sütunu artık yeni model; talep, kolide ve üretimde sütunları eski hesap. Ölçülmedi. Bunlar U2–U4'te yazma yollarıyla birlikte bağlanır.
+- **Eşleşmeyen renk / beden** 0 gösteriliyor, eski sayı gösterilmiyor (seçim). Bunun gerçek veride kaç satır olduğu ölçülmedi (pilot).
+- **"Stok (yeni model)" menüsü duruyor.** Kaldırılması U6'da.
+- **Sipariş kartındaki eski "Tam karşılandı / Eksik var" rozeti** D1'de eski sütuna bakıyor; kaldırılması U3'te ölçümle yapılacak.
+
+Bu kayıt U1'in pilotta ölçüldüğü ya da U2'nin başladığı iddiası değildir.
