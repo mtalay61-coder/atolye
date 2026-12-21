@@ -2339,3 +2339,53 @@ Sonuç: pilotta iki kasa çöplü pasif, bekleyen niyet yok, M21 kurulu, nesne /
 DEĞİŞMEYEN / YAPILMAYAN: 977 istemcisine geçiş, tarayıcı verileri ve bekleyen kayıtlar (976'daki eski bekleyen kayıt yeniden gönderilmedi), tarayıcı
 testleri (T1–T6), Edge Function, eski canlı, main, yayın, surum.json. Giriş / oturum sorunu pilotta ölçülmedi → çözülmüş SAYILMAZ.
 Sıradaki (ayrı adım): 977'ye geçiş + tarayıcı bağlantısı + T1–T6.
+
+### 16.32 K-7 — pilotta 977 istemcisi + "K5 Test Kasa 977" gerçek ekran zinciri (21 Aralık 2026)
+
+Kullanıcı isteği: "977'ye geçiş komutlarını ver. Sabit istemci dosyasını ve tam SHA256'sını doğrula … 977 açılınca önce doğru kullanıcı–oturum
+eşleşmesini ve bekleyen kayıtların durumunu kontrol et. Onarılmış iki kasada tekrar silme yapma. Sonra yeni bir "K5 Test Kasa 977" ile …
+giriş → kasa aç → düzenle → sil → yenile → çıkış/giriş → çöp kontrolü. Her aşamada ekran ile sunucu sonucu eşleşsin; tek çöp kaydı oluşsun."
+**Kim ne yaptı:** Bu (bulut) oturum pilota ve tarayıcıya BAĞLANMADI (klasör / tarayıcı bağlantısı yok). Tarayıcı adımlarını kullanıcının
+bilgisayarında açtığı AYRI YEREL Claude oturumu (masaüstü uygulaması, yerleşik tarayıcı) yaptı; parola girişlerini, pilot sunucusunu
+başlatmayı ve bütün psql sorgularını KULLANICI yaptı. Bu oturum: 977 paketini hazırladı, salt okur K-7 aracını yazıp yerelde sınadı,
+adımları verdi, ekran ↔ sunucu karşılaştırmasını yaptı.
+- **Paket (uygulama dalı `aaec1b5c`):** `stok-v2/pilot/istemci/atolye-erp-v1.744.977.html` — 1d7f4c11 kaynağından temiz klasörde `./yap.sh`
+  ile yeniden derlendi, önceki yerel derlemeyle bayt bayt aynı; `p11-istemci-manifest-1.744.977.txt` (SHA256): HTML
+  `96222e56985ce50149a62d98cf6953b9c43e2674c04645970b921a9e23a46363`, `p5-pilot-sunucu.pl` `f337fd3f…5093` (değişmedi),
+  `k7-test-kasa-salt-okur.sql` `9d63867b…55a4`. Kullanıcı tarafında yerel oturum Get-FileHash ile 3 / 3 OK, HEAD aaec1b5c.
+  Not: commit öncesi gizlilik taramasında 7 eşleşme çıktı (uygulamanın kendi metinleri: e-posta sunucusu örnekleri, firma listesi adresi; 976 HTML'inde
+  de aynı 7) — zincirim durmadı, commit gönderildi; kişisel veri yok ama denetim yanlış kurulmuştu.
+- **Pilot sunucusu:** aynı proje / adres / port (`127.0.0.1:8735`); `hazır: … /atolye-erp-v1.744.977.html (sha256 96222e56985c…)`.
+  İlk denemede yanlış değer girildi ("yalnız AÇIK anahtar" reddi); benim tanı komutum girilen değerin ilk 15 karakterini bastı ve kullanıcı
+  sohbete yapıştırdı — değerin ne olduğu bilinmiyor; parolaysa değiştirilmesi önerildi (kullanıcı kararı). Tanı komutu karakter basmayacak
+  biçimde düzeltildi.
+- **Ön durum:** `k7-0` (açılıştan önce) = `k7-1` (girişten sonra): test kasası yok, iki onarılmış kasa `aktif=f|niyet=1|yayinli=1|cop=1`,
+  bekleyen niyet 0, `m21_kurulu=t`, onarım sonrası iz 0 (`md5=3201ac7b…`). Yerleşik tarayıcıda bekleyen kayıt 0; 976'nın eski bekleyen
+  kayıtları kullanıcının olağan tarayıcısındadır (ayrı depo — çıkarım), dokunulmadı / gönderilmedi.
+- **Kullanıcı–oturum:** ekranda ad "?" (kullanıcı kaydında `ad` alanı YOK, `kullaniciAdi` dolu — görüntü eksikliği); jeton e-postası =
+  ERP kaydının e-postası (evet; tek eşleşme; değer basılmadı); sunucu: kasanın `olusturan`ı → `iz_ad` = Yönetici; düzenle / sil izleri
+  `kullanici=Yönetici` = ekrandaki `kullaniciAdi`.
+- **403 / 404 (beklenen):** 11 doğrudan GET (tanimlar, cariler, cari_hareketleri, urunler, siparisler, siparis_kalemleri, cop, muhasebe,
+  faturalar, teklifler, fis_listesi) 403 → her biri `rpc/*_oku` ile 200. 404: `surum`, `site_talepleri`, `rpc/site_kayit_listesi` (pilotta
+  kurulu değil; tekrar tekrar yoklanıyor).
+
+| Aşama | Ekran / tarayıcı (yerel oturum) | Sunucu (kullanıcının k7 sorgusu) | Eşleşme |
+|---|---|---|---|
+| Kasa aç (Tahsilat / Ödeme gir › Nakit › "+" › Kasayı aç; ayrı "Yeni kasa" düğmesi YOK, v1.744.35'te kaldırılmış) | "eklendi"; tek `rpc/kas_yaz` 200; `kasa-mxx1iskd-zeih`, TRY, 0 ₺; bekleyen 0 | tek kasa, aynı kimlik, `aktif=t`, `para=TRY`, `hareket=0`; `olusturan` → Yönetici; ekleme iz'e düşmez (M7b4: kas_hesap yalnız güncelleme izli) | ✓ |
+| Düzenle (kalem) | "güncellendi"; tek `kas_yaz` 200; ad "K5 Test Kasa 977 D", kimlik aynı | ad değişti; iz `islem_no=3127`, `kullanici=Yönetici`, `kas_hesap:guncelleme` | ✓ |
+| Sil (çöp simgesi › "Sil") | "silindi — Çöp Kutusu'nda kaydı duruyor"; tek `rpc/kasa_hesap_sil` 200, `kas_yaz` 0, `cop_yaz` 0; liste boş | `aktif=f`; tek niyet `cop-mxx1pd8c-ksq3` yayınlı (aynı an 09:01:14.588Z), tek çöp; iz `islem_no=3132` Yönetici; `k7-4 md5=240f73b7…` | ✓ |
+| Yenile | giriş ekranı geldi (B-1); giriş sonrası kasa yok, çöp 3, yazma yalnız `gunluk` 201, bekleyen 0 | `k7-5` = `k7-4` | ✓ |
+| Çıkış / giriş | çıkış: oturum silindi, okumalar 401, bekleyen 0; çıkış anındaki yazma ÖLÇÜLMEDİ (sayfa kendini yeniledi); giriş: Yönetici, v1.744.977, yalnız `gunluk` 201 | `k7-6` = `k7-4` | ✓ (çıkış yazması ölçülmedi) |
+| Çöp kontrolü | Çöp Kutusu 3: K5 Test Kasa 977 D **1** (Kasa, 21.12.2026 12:01:14, Yönetici, "hareketsiz", "geri yüklenemez"); KASA USD 1 (00:15:50); Kasa TL 1 (00:17:02) | tek `test_cop`; onarılan iki kasa `cop=1` değişmedi | ✓ |
+
+Saatler ekranda yerel (UTC+3), sunucuda UTC — 12:01:14 = 09:01:14Z. Onarılmış iki kasaya hiçbir adımda yazma gitmedi (bütün k7'lerde aynı).
+**Bulgular / açık:**
+- **B-1 (giriş / oturum, AÇIK):** ilk açılıştaki bulut giriş ekranından girişte `oturum:aktif` yazılmıyor (yerel oturumun kaynak okuması:
+  `src/100-app.jsx:1029`; ikinci giriş ekranı `:5327` yazıyor) → sayfa yenilenince yeniden giriş isteniyor. İki kez gözlendi (giriş →
+  yenile; çıkış → giriş). Kaynak satırları bu oturumda doğrulanmadı. Düzeltilmedi (yeni geliştirme yok). Giriş / oturum sorunu ÇÖZÜLMÜŞ SAYILMAZ.
+- Kullanıcı kaydında `ad` yok → menüde "?" (veri; düzeltilmedi).
+- Gizli Tanımlar ekranının çöp sayacı ekran açılana kadar eski (2 → açılınca 3).
+- Çıkıştaki "Çıkış yaptı" günlük yazması ölçülmedi. Çöp satırındaki "geri yüklenemez" ibaresinin nedeni incelenmedi.
+- Yerleşik tarayıcıda F5 tuşu sayfayı yenilemedi; yenileme `location.reload()` ile (araç sınırı, uygulama değil — çıkarım).
+Ölçülmedi: dar (Yönetici olmayan) kullanıcılar, ikinci cihaz, kullanıcının olağan tarayıcısındaki eski 976 bekleyen kaydının 977 ile davranışı.
+Bu kayıt T1–T6'nın tamamlandığı, canlıya hazırlık ya da genel stok denetimi iddiası değildir. Eski canlı, main, yayın, surum.json değişmedi.
