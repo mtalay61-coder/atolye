@@ -496,6 +496,7 @@ function SiparisOzetSatiri({ siparis, cariler, onAc, onTamEkran, tumSiparisler, 
         </span>
       )}
       <span className="mono" style={{ fontSize: 12, color: "var(--erp-text-2)" }}>Teslim: {siparis.teslimTarihi ? tarihYaz(siparis.teslimTarihi) : "—"}</span>
+      <Stk2SiparisRozeti siparis={siparis} />
       {(() => {
         // TERMİN ROZETİ (v1.672.0): gecikmiş kırmızı, 7 gün içinde turuncu. Sipariş listesinde göze çarpsın.
         const t = siparisTermin(siparis);

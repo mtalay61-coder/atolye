@@ -14,6 +14,7 @@ node birim-toplu-silme-kilidi.js || HATA=1
 node birim-yazma-dayaniklilik.js || HATA=1
 node birim-tekil-birlestir.js || HATA=1
 node birim-rez-sunucu.js || HATA=1
+node birim-stk2-okuma.js || HATA=1
 node birim-fis-dogrulama.js || HATA=1
 node birim-is-verme-iptal.js || HATA=1
 node birim-fis-parmak.js || HATA=1

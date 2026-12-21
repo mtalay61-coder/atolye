@@ -172,7 +172,8 @@ const TABLO_SEMA = {
           // renk_id ASIL BAĞ; renk yalnızca okunabilir önbellek. Kimlik yazılmazsa geri
           // okunduğunda kaybolur ve yeniden adlandırma tekrar metne muhtaç kalır.
           urun_id: u.id, renk: v.renk, renk_id: v.renkId || null, beden: v.beden,
-          miktar: v.miktar || 0, min_stok: v.minStok || 0,
+          // U1 (045b): görünüm işaretli varyant kayda ASIL miktarıyla gider — yeni model sayısı eski `varyantlar.miktar`a sızmaz.
+          miktar: stk2VaryantAsilMiktar(v), min_stok: v.minStok || 0,
         })),
       },
       {

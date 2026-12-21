@@ -1,0 +1,23 @@
+# U1 okuma sınaması — uygulama sürümü 1.744.979; taban: birleşik temiz kurulum (kur.sh)
+# taban: taze kurulum (kur.sh)
+GEÇTİ H-0 açık dönem D1
+GEÇTİ H-1 tohum (mamul GİR 50 + AYR 20) — hepsi ok
+# sunucu: depoda 50, ayrılmış 20; eski varyantlar.miktar: Siyah/40=0
+GEÇTİ E-0 açılış: model kurulu, D1
+GÖZLEM U1-1 Ürün Stok satırı — Stok miktarları yeni stok modelinden (bütün depoların toplamı, 11:45). Yenile Stok değeri: 12.500,00 ₺* Stok Girişi Ürün Ekle Liste Katalog U0 Ayakkabı 1 renk/beden 20 rezerve · 250 TRY 50
+GEÇTİ U1-1 Ürün Stok: miktar 50, 20 rezerve, şerit açık — şerit acik
+GÖZLEM U1-2 Depo › rezervasyon satırı — 12 elde olan (stok) 35 satın alınacak (açık) — yoldaki alımlar düşülmüş MALZEME STOK AYRILAN SERBEST TALEP İHTİYAÇ U0 Ayakkabı 1 renk · 1 ölçü — detay için tıklayın 50 Çift 20 30 20 ✓ karşılandı
+GEÇTİ U1-2 Depo: stok 50 · ayrılan 20 · serbest 30 · talep 20
+GÖZLEM U1-3 Sipariş listesi rozeti — satis:ayrılan 20 · sevk 0 · eksik 0
+GEÇTİ U1-3 Sipariş rozeti: ayrılan 20 · sevk 0 · eksik 0
+GEÇTİ U1-5a gezilerde urunler / varyantlar yazma isteği yok — POST istekleri: rpc/urunler_oku,rpc/fis_listesi_oku
+GEÇTİ U1-5b gezilerde eski varyantlar.miktar değişmedi — Siyah/40=0 → Siyah/40=0
+GEÇTİ U1-4a sunucu GİR +5
+GÖZLEM U1-4 Yenile sonrası Ürün Stok — Stok miktarları yeni stok modelinden (bütün depoların toplamı, 11:45). Yenile Stok değeri: 13.750,00 ₺* Stok Girişi Ürün Ekle Liste Katalog U0 Ayakkabı 1 renk/beden 20 rezerve · 250 TRY 55
+GEÇTİ U1-4b Yenile → 55
+GEÇTİ U1-4c Depo'ya geçiş → 55 · 20 · 35 — 12 elde olan (stok) 35 satın alınacak (açık) — yoldaki alımlar düşülmüş MALZEME STOK AYRILAN SERBEST TALEP İHTİYAÇ U0 Ayakkabı 1 renk · 1 ölçü — detay için tıklayın 55 Çift 20 35 20 ✓ karşılandı
+GÖZLEM U1-6 Stok modülü kaydı (görünüm kopyasıyla) — görünüm miktarları 55 (işaretli 1) · kayıt {"ok":true}
+GEÇTİ U1-6a ad sunucuya yazıldı (kayıt gerçekten gitti) — ad=U0 Ayakkabı K
+GEÇTİ U1-6b varyantlar.miktar eski değerinde (görünüm sayısı yazılmadı) — Siyah/40=0 → Siyah/40=0
+GEÇTİ E-9 sayfa hatası yok
+SONUÇ: 14 ✓ / 0 ✗

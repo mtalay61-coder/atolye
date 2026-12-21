@@ -1,4 +1,4 @@
-function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onReceteSablonuKaydet, kurlar, kurGecmisi, onFiseGitNo, hedefUrunId, hedefSekme, onHedefTuketildi, donusHedefi, onDonusYap, stokRezervasyonlari, tumSiparisler, items, onSave: onSaveHam, showToast, tanimlar, onGoToTanimlar, cariler, onCariHareket, onGoToCari, onRemoveHareketGlobal, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, onCopaAt, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, onHizliCariEkle, onYeniMalzemeTipiKaydet, onYeniOlcuKaydet, onYeniMamulTipiKaydet, onYeniOzelKodAlani, onKombinasyonOlustur, onMamulRenkEtiketleri, onAsortiOlustur, kullaniciYetkisiVar, onayIste, onPencereAc, aktifPencereId, onPencereKapat, onPencereKucult, acikUrunIdleri, onCevirilerKaydet, onSiteGruplariKaydet }) {
+function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj, onReceteSablonuKaydet, kurlar, kurGecmisi, onFiseGitNo, hedefUrunId, hedefSekme, onHedefTuketildi, donusHedefi, onDonusYap, stokRezervasyonlari, tumSiparisler, items, onSave: onSaveHam, showToast, tanimlar, onGoToTanimlar, cariler, onCariHareket, onGoToCari, onRemoveHareketGlobal, siparisler, uretim, onGoToSiparis, onSiparisPenceresiAc, onGoToUretim, onCopaAt, onYeniRenkKaydet, onBarkodTamamla, onRenkleriTipeBagla, onHizliCariEkle, onYeniMalzemeTipiKaydet, onYeniOlcuKaydet, onYeniMamulTipiKaydet, onYeniOzelKodAlani, onKombinasyonOlustur, onMamulRenkEtiketleri, onAsortiOlustur, kullaniciYetkisiVar, onayIste, onPencereAc, aktifPencereId, onPencereKapat, onPencereKucult, acikUrunIdleri, onCevirilerKaydet, onSiteGruplariKaydet, onStk2OkumaYenile }) {
   // A3-R (v1.744.903): KAYIT SINIRINDA reçete proses kimliği — yalnız bu kayıtta DEĞİŞEN ürünler (önceki `items` nesnesinden farklı olanlar)
   // 055 `receteKimlikDamgasi`ndan geçer; dokunulmayan ürün aynı nesne kalır (gereksiz yazma yok). Ayrıntı ve kurallar 055'te.
   const onSave = (next, ...dig) => onSaveHam(Array.isArray(next) ? next.map((p) => {
@@ -1445,6 +1445,8 @@ function StokModule({ koliler, onStokFisiKes, kapsam = "genel", onFiyatGrubuMarj
 
   return (
     <div>
+      {/* U1 (045b): D1'de miktarlar yeni stok modelinden — şerit bunu ve eşlenemeyen renk / bedenleri söyler. D0'da çizilmez. */}
+      <Stk2OkumaSeridi eslesmeyen={stk2GorunumEslesmeyenSayisi(items)} onYenile={onStk2OkumaYenile} kapsam="Stok miktarları" />
       {/* TAM EKRAN GÖRSEL — kullanıcı, 10 Eylül: "stok resmine tıklayınca büyük resmini açsın".
           Zemin ve resim TIKLANINCA KAPANIYOR: ayrı bir kapatma düğmesi aramak zorunda kalmasın.
           `zIndex` 900: pencerelerin (600) üstünde ama şeridin altında değil — görsel her şeyin

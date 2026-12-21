@@ -374,6 +374,8 @@ function SiparisCard({ mobilBolumAyari, showToast, siparis, cariler, stok, stokR
             <span className="mono" style={{ fontSize: 11, fontWeight: 600, color: "var(--erp-primary)" }}>Tam karşılandı</span>
           )
         )}
+        {/* U1 (045b): D1'de ayrılan / sevk / eksik (alışta: bağlı yolda) yeni modelden. Üstteki eski rozet silinmedi; D0'da bu rozet yok. */}
+        <Stk2SiparisRozeti siparis={siparis} />
         <span className="mono" style={{ marginLeft: "auto", fontWeight: 700, fontSize: 14 }}>
           {fiyatHesaplanamaz ? hesaplanamazMetni(fiyatDurum) : `${toplam.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} ${toplamSembol}`}
         </span>

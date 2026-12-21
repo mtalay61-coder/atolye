@@ -17,6 +17,8 @@ const cikti = process.argv[3] || path.join(__dirname, "erp.cjs");
 
 // Dışa aktarılacak üst düzey adlar. Test neye bakacaksa buraya eklenir.
 const DISA_AKTAR = [
+  // U1 (v1.744.979, 045b): D1 okuma deposu, ekran görünüm kopyası ve kayıt kapısı (birim-stk2-okuma.js).
+  "STK2_OKUMA", "stk2UrunGorunumu", "stk2GorunumuSoy", "stk2VaryantAsilMiktar", "stk2StokDurumu", "stk2SatisKalemOzeti", "stk2AlisKalemYolda",
   // k10 T-YENI (v1.744.932): yeni cihazda gerçek giriş işlevi — dikilen `atolye:oturum` firma kapısında temizlendiği için sınama
   // oturumu uygulamanın kendi giriş yolundan kurar (yalnız test paketi; uygulama davranışı değişmez).
   // 1.744.960: yetki reddi kalıcı + yanlış başarı (birim-yetki-reddi-kalici.js).

@@ -523,9 +523,9 @@ const VIRMAN_SEBEPLERI = [
   "Hesaplar arası aktarım",
   "Kasa devri",
 ];
-const SURUM = "1.744.978";
+const SURUM = "1.744.979";
 const SURUM_TARIHI = "2026-12-21";
-const SURUM_NOTU = "YALNIZ YEREL (978): İlk bulut girişinden sonra sayfa yenilenince giriş yeniden sorulmuyor (oturum, jetonun sahibiyle eşleşen kullanıcıya kaydedilir); adı tanımlanmamış kullanıcı menüde kullanıcı adıyla görünür.";
+const SURUM_NOTU = "YALNIZ YEREL (979): Yeni stok modeli açıkken (D1) Stok, Ürün Stok ve Depo ekranları miktar, ayrılan ve serbest stoğu yeni modelden gösteriyor; sipariş listesi ve kartında yeni modelin ayrılan / sevk / eksik sayısı görünüyor.";
 
 // ================= SÜRÜM GEÇMİŞİ (23 Eylül, v1.421.0) =================
 // Kullanıcı: "Bundan sonra sürümlerde yaptığımız değişiklikleri sürüm geçmişine not edelim;
@@ -556,6 +556,7 @@ function donemKilidiEngel(tarihler, showToast, islem = "Kayıt") {
 const SAYFA_SEKMESI_ALANI = { muhasebe: "odemetahsilat", cekler: "odemetahsilat", odemerapor: "odemetahsilat", bankaexcel: "odemetahsilat", teklif: "siparis" };   // teklif: v1.723.0, Sipariş'in alt sekmesi
 
 const SURUM_GECMISI = [
+  { surum: "1.744.979", tarih: "21.12.2026", eklenen: ["YALNIZ YEREL — tek arayüze geçiş U1 (okuma): yeni stok modeli açıkken Stok ve Ürün Stok listesinde miktarlar yeni modelin bütün depolardaki toplamı; Depo sekmelerinde stok, ayrılan, serbest ve ihtiyaç yeni modelden. Ekranın üstündeki şerit bunu ve yeni modelde tek varyanta eşlenemeyen renk / bedenleri söyler; Yenile düğmesi yeniden okur.", "Sipariş listesi ve kartında yeni modelin sayıları: satışta ayrılan / sevk / eksik, alışta ihtiyaca bağlı yoldaki miktar."], degisen: ["Yeni model açıkken eski rezervasyon defterinin stok dağıtımı (ilk giren ilk karşılanır) hesaplanmıyor; ayırmayı sunucunun kaydı belirliyor. İhtiyaca bağlı olmayan bekleyen alış bu hesapta yolda sayılmıyor (şeritte yazılı)."], duzeltilen: ["Yeni model açıkken Ürün Stok ve Depo, depodaki malı 0 / boş gösteriyordu (eski kayıt okunuyordu)."] },
   { surum: "1.744.978", tarih: "21.12.2026", eklenen: [], degisen: ["Kullanıcı menüsü: kaydında ad alanı olmayan kullanıcı «?» yerine kullanıcı adıyla görünür (yalnız ekranda; kayıt değişmez)."], duzeltilen: ["Veri okunamadığında açılan bulut giriş ekranından girilince oturum kaydedilmiyordu: sayfa yenilenince giriş yeniden soruluyordu. Artık kaydediliyor — yalnız doğrulanan bulut hesabı eşlenen kullanıcı kaydıyla aynı kişiyse; değilse giriş yapılmaz. Oturum süresi (12 saat) ve açılıştaki kimlik denetimi değişmedi."] },
   { surum: "1.744.977", tarih: "21.12.2026", eklenen: [], degisen: ["Kasa / banka hesabı silme (bulut açıkken) tek sunucu işlemi (M21 kasa_hesap_sil): hesap kapanır ve çöp kaydı aynı işlemde yazılır; hata olursa hesap açık kalır. Tekrar ya da iki cihazdan aynı anda silme tek çöp kaydı bırakır. Sunucuda işlev yoksa hesap silinmez."], duzeltilen: ["Pilot olayı: hesap kapanıp çöp kaydı hiç oluşmayabiliyordu (iki ayrı yazma).", "Giriş ekranı «yonetici» yazımını «Yönetici» kaydıyla eşleştirmiyor, sunucuya sormadan «hatalı» diyordu; bulunamayan ad artık sunucuya sorulur.", "Oturum düşünce «Yeniden giriş» ekranında başka kullanıcı adıyla girilince ekran eski kişide, istekler yeni kişinin kimliğiyle gidiyordu; artık yalnız aynı kişi yeniden girer.", "Açılışta kayıtlı ekran kullanıcısı ile bulut jetonu farklı kişilere aitse oturum geri yüklenmez; çalışırken ayrışırsa yazma durur ve çıkış yapılır."] },
   { surum: "1.744.976", tarih: "20.12.2026", eklenen: [], degisen: [], duzeltilen: ["Üretim teslimi geri alma (başka cihazda ya da önceki denemede zaten geri alınmış teslim): sunucudaki geçerli fiş denetimi eski stok tablosunun boş yanıtını «bu adımın geçerli fişi yok» sayıyordu — geçerli bir stok fişi varken geri alma yapılmış kabul edilebilirdi. Artık stok fişinin satırı okunamıyorsa sonuç «doğrulanamadı»dır: hiçbir değişiklik yapılmaz, ekran sunucudaki hâle getirilir."] },

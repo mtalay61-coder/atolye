@@ -325,7 +325,7 @@ function FireRaporu({ uretimler, cariler }) {
   );
 }
 
-function RezervasyonDeposu({ siparisler, stok, stokRezervasyonlari, uretim, cariler, onGoToSiparis, onGoToUrun, onSatinAlPlanla, onAlisFisi, koliler, tanimlar, onFisAc, showToast }) {
+function RezervasyonDeposu({ siparisler, stok, stokRezervasyonlari, uretim, cariler, onGoToSiparis, onGoToUrun, onSatinAlPlanla, onAlisFisi, koliler, tanimlar, onFisAc, showToast, onStk2OkumaYenile }) {
   const [altSekme, setAltSekme] = useState("rezervasyon");
   const [arama, setArama] = useState("");
   // VARSAYILAN "tumu": Depo ekranı açıldığında ilk soru "depomda ne var" — açığı olmayan bir
@@ -390,6 +390,9 @@ function RezervasyonDeposu({ siparisler, stok, stokRezervasyonlari, uretim, cari
 
   return (
     <div>
+      {/* U1 (045b): D1'de stok / ayrılan / serbest / ihtiyaç yeni modelden; bağsız bekleyen alış bu hesapta yok (şeritte yazılı). */}
+      <Stk2OkumaSeridi eslesmeyen={stk2GorunumEslesmeyenSayisi(stok)} onYenile={onStk2OkumaYenile}
+        kapsam="Stok, ayrılan, serbest ve ihtiyaç (talep) — ihtiyaca bağlı olmayan bekleyen alış yolda sayılmaz;" />
       {/* MODÜL BAŞLIĞI KALDIRILDI (kullanıcı, 12 Eylül: "Depo'nun yarısına yakını arama, sekme vs."):
           App zaten üst şeritte "Depo" basıyor (TAB_TITLES); burada ikinci kez 20px başlık +
           açıklama iki satır yer kaplıyordu. Açıklama sekmenin ipucunda.

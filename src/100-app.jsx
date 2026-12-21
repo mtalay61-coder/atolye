@@ -487,6 +487,11 @@ function AtolyeUygulamasi() {
   // EKRANLARA GEÇERLİ LİSTE (v1.713.0, 020 `gecerliRezervasyonlar`): silinmiş üretimin rezervasyonu talebe girmez. Ham liste
   // yazma kancalarında ve Tanımlar (veri denetimi) ekranında kalır.
   const stokRezervasyonlariGecerli = useMemo(() => gecerliRezervasyonlar(stokRezervasyonlari, uretim), [stokRezervasyonlari, uretim]);
+  // U1 (v1.744.979, 045b): D1'de Stok / Ürün Stok / Depo yeni modelin sayılarını gösterir. `stk2OkumaSurum` depo her yenilendiğinde artar
+  // (ekranlar yeniden çizilsin). `stokGorunum` YALNIZ ekrana giden kopya: state'e, yerel kopyaya ve buluta gitmez (saveStok başında soyulur,
+  // 035 varyant satırında asıl miktar yazılır). D0'da / model yokken `stok`un kendisidir.
+  const [stk2OkumaSurum, setStk2OkumaSurum] = useState(0);
+  const stokGorunum = useMemo(() => stk2UrunGorunumu(stok), [stok, stk2OkumaSurum]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [gocDurumu, setGocDurumu] = useState(null);
   // Verinin nereden geldiği: buluttan mı, yerel kopyadan mı. Kullanıcı hangi hâle baktığını
   // bilmeli — bulut okunamadığında sessizce eski veriyle çalışmak, farkında olmadan yanlış
@@ -1510,6 +1515,19 @@ function AtolyeUygulamasi() {
     return () => { iptal = true; };
   }, [aktifKullanici && aktifKullanici.id]);   // eslint-disable-line react-hooks/exhaustive-deps
 
+  // U1 OKUMA DEPOSU (045b): model kurulu + açık dönem D1 iken, D1 sayısını gösteren ekranlardan birine her geçişte yeniden okunur
+  // (yeni model ekranında yapılan iş geri dönünce görünsün). Seçim: sürekli yoklama yok; ekrandaki "Yenile" elle okur.
+  const stk2OkumaYenile = useCallback(async () => {
+    const d1 = !!stk2Kurulu && eskiYolD1Kapali();
+    if (d1 && STK2_OKUMA.durum !== "acik") { STK2_OKUMA.durum = "yukleniyor"; setStk2OkumaSurum((n) => n + 1); }
+    await stk2OkumaYukle(d1);
+    setStk2OkumaSurum((n) => n + 1);
+  }, [stk2Kurulu]);
+  useEffect(() => {
+    if (!stk2Kurulu) { if (STK2_OKUMA.durum !== "kapali") { stk2OkumaYukle(false); setStk2OkumaSurum((n) => n + 1); } return; }
+    if (["stok", "mamulstok", "depo", "siparis", "satinalma"].includes(tab)) stk2OkumaYenile();
+  }, [stk2Kurulu, tab]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   // SEKME YETKİ KAPISI (v1.569.0, denetim): modüller hep kurulu, yalnız gizleniyor; görüntüleme yetkisi yalnız MENÜYÜ
   // süzüyordu. Ürün/sipariş kartındaki "cariye git" gibi bağlantılar yetkisiz kullanıcıya Cari'yi, Üretim'i açıyordu.
   // Menüde yetkiye bağlı her sekme burada da bağlı; yetkisiz sekmeye geçilirse Anasayfa'ya dönülür.
@@ -1843,7 +1861,9 @@ function AtolyeUygulamasi() {
     return true;
   }, [stok, showToast, tanimlar]);
 
-  const saveStok = useCallback(async (nextHamGelen) => {
+  const saveStok = useCallback(async (nextHamGelenGorunum) => {
+    // U1 (045b): Stok ekranı görünüm kopyasıyla çalışır; kayda görünüm izi (yeni model miktarı) girmez — asıl ürün / asıl miktar geri konur.
+    const nextHamGelen = stk2GorunumuSoy(nextHamGelenGorunum);
     // YENİ ÜRÜNÜN ADI (v1.744.81, 013 `yeniKayitAdlari`): kaydet'e doğrudan basılsa da düzenlenir; var olan ürünlerin adı değişmez.
     const nextHam = yeniKayitAdlari(guncelDurumRef.current.stok, nextHamGelen, ["ad"], (guncelDurumRef.current.tanimlar || {}).adKisaltmalari, { yalnizKullanici: true });
     // FİYAT ALANI YETKİSİ (v1.744.42, B3a-2): yetkisiz fiyat değişikliği eski değerine döner; ürünün öteki alanları kaydedilir.
@@ -6598,8 +6618,10 @@ function AtolyeUygulamasi() {
               onHedefTuketildi={() => { setStokHedefUrunId(null); setStokHedefSekme(null); }}
               donusHedefi={donusHedefi}
               onDonusYap={donusYap}
-              items={stok}
+              items={stokGorunum}
               onSave={saveStok}
+              stk2OkumaSurum={stk2OkumaSurum}
+              onStk2OkumaYenile={stk2OkumaYenile}
               showToast={showToast}
               tanimlar={tanimlar}
               onGoToTanimlar={() => setTab("tanimlar")}
@@ -6828,7 +6850,9 @@ function AtolyeUygulamasi() {
               onFisAc={stokFisiAc}
               showToast={showToast}
               siparisler={siparisler}
-              stok={stok}
+              stok={stokGorunum}
+              stk2OkumaSurum={stk2OkumaSurum}
+              onStk2OkumaYenile={stk2OkumaYenile}
               stokRezervasyonlari={stokRezervasyonlariGecerli}
               uretim={uretim}
               cariler={cariler}

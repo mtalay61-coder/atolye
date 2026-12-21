@@ -66,6 +66,9 @@ function ayniVaryantMi(renk1, beden1, renk2, beden2) {
 // bırakılabilir) olarak ayrıca döner, stoktan pay almaz. Verilmezse eski davranış (talep = defter kalanı). Her iki durumda EKSİ STOK
 // dağıtılmaz: önceden `kalanStok` eksi başlıyor, talebe eksi "karşılanan" yazılıyor, açık büyüyordu (220 / 230'daki eksi stok kuralı).
 function rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac) {
+  // U1 (v1.744.979, 045b): D1'de stok / ayrılan / serbest / ihtiyaç yeni modelin görünümlerinden — eski defter FIFO'su çalışmaz.
+  // Eşleşme yoksa ya da okunamadıysa SIFIR + işaret (eski donmuş sayı "güncel" diye gösterilmez). D0'da bu dal hiç girmez.
+  if (stk2OkumaD1Mi()) return stk2StokDurumu(urunId, renk, beden, tumSiparisler) || stk2EslesmeyenStokDurumu();
   const urun = (stokListesi || []).find((p) => p.id === urunId);
   // `stokAnahtarNrm` (v1.493.0): reçete renksiz hammaddeyi "Standart" yazar, hammaddenin kaydı ""
   // olabilir — birebir karşılaştırmada stok 0 görünüyordu (MRP 230, planlama 335, reçete 055 aynı).
@@ -470,6 +473,7 @@ function rezervasyonFarkiniUygula(guncel, eskiListe, yeniListe) {
 // ait olduğu için serbest miktara eklenmez. Bu ayrımı yapmamak, "yolda mal var" diye yeni bir işe
 // girişmeye ve o malı iki kez söz vermeye yol açardı.
 function stokDurumu(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac) {
+  if (stk2OkumaD1Mi()) return stk2StokDurumu(urunId, renk, beden, tumSiparisler) || stk2EslesmeyenStokDurumu();   // U1: bkz. rezervasyonKarsilama
   const kars = rezervasyonKarsilama(urunId, renk, beden, tumSiparisler, stokRez, stokListesi, ihtiyac);
 
   // Rezervasyonsuz (genel) alımlar: kaleminde hiç rezervasyon taşımayan, henüz teslim alınmamış
