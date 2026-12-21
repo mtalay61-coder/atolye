@@ -26,6 +26,23 @@
     jetonVar: !!(jeton && jeton.erisim), jetonKalanDk: jeton && jeton.sonaErme ? Math.round((jeton.sonaErme - Date.now()) / 60000) : null,
     sunucuId: null, sunucuNot: null,
   };
+  // BEKLEYEN KAYIT SAHİPLİĞİ (kullanıcı: "Bekleyen kayıt sahipliği korunsun"): içerik BASILMAZ — yalnız `bekleyen:` anahtarlarının adı
+  // (firma eki atılır), uzunluğu ve sahip etiketindeki opak kullanıcı no'su. Aşamalar arasında değişmemesi beklenir (giriş / çıkış
+  // bekleyen deftere dokunmamalı; boş demette sahip etiketi açılışta şimdiki kullanıcıya yazılır — 049).
+  s.bekleyen = Object.keys(localStorage).filter((a) => a.startsWith("bekleyen:")).sort().map((a) => {
+    const v = localStorage.getItem(a) || "";
+    let sahip;
+    // Etiket `kullanici` = "sub:<jeton sub>~<görme özeti>" (049 / 158) ya da yedekte e-posta — DEĞERİ BASILMAZ; yalnız şimdiki jetonun
+    // sahibine mi ait olduğu sınıflanır.
+    if (a.startsWith("bekleyen:sahip")) {
+      try {
+        const o = JSON.parse(v); const k = String((o && o.kullanici) || "").split("~")[0];
+        let sub = ""; try { sub = JSON.parse(atob(String((jeton && jeton.erisim) || "").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || ""; } catch (e) { /* */ }
+        sahip = !k ? "etiketsiz" : k === "oturumsuz" ? "oturumsuz" : ((sub && k === "sub:" + sub) || (!sub && jeton && k === String(jeton.email || "").trim().toLowerCase())) ? "şimdiki-jeton" : "başka";
+      } catch (e) { sahip = "json-değil"; }
+    }
+    return a.replace(/@.*$/, "@…") + ":" + v.length + (sahip ? ":sahip=" + sahip : "");
+  });
   const turet = (k) => {
     const h = { "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u" };
     return String((k && k.kullaniciAdi) || "").toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, (x) => h[x] || x).replace(/[^a-z0-9._-]/g, "") + "@atolye.local";
