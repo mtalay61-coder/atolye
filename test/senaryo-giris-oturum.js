@@ -71,48 +71,10 @@ async function girisDene(ad, liste) {
   return { yazilan: ad, sunucuyaGiden: kayit.filter((k) => k.tur === "giris").map((k) => k.eposta), girisEkrani: d.girisEkrani, hata: d.hata, depoAktifKullanici: d.depoAktifKullanici };
 }
 
-// İkinci sekme: ortak.js'nin sayfa başı kurulumunun (tohum deposu + test bayrakları) aynısı. Yerel depo (localStorage) bağlamda ORTAK.
-async function ikinciSekme(sayfaA, tohum, kayit) {
-  const b = await sayfaA.context().newPage();
-  await b.addInitScript(() => { window.__cevrimdisiSerbest = true; window.__tanimTazelemeSerbest = true; window.__supabaseYenidenDenemeMs = [20, 20, 20]; window.__kurulumSihirbaziKapali = true; window.__receteOnaySerbest = true; window.__eskiYolTeslimSerbest = true; });
-  await b.addInitScript((veri) => {
-    const kutu = { ...veri }; window.__depo = kutu;
-    window.storage = { async get(a) { if (!(a in kutu)) throw new Error("bulunamadı: " + a); return { key: a, value: kutu[a], shared: true }; },
-      async set(a, d) { kutu[a] = String(d); return { key: a, value: String(d), shared: true }; }, async delete(a) { delete kutu[a]; return { key: a, deleted: true, shared: true }; },
-      async list(on = "") { return { keys: Object.keys(kutu).filter((k) => k.startsWith(on)), prefix: on, shared: true }; } };
-  }, tohum);
-  await authRotasi(b, kayit);
-  await b.goto(sayfaA.url()); await b.waitForTimeout(2500);
-  return b;
-}
-// A sekmesinde jetonlu bir REST yazması tetikle (gün içi iz yazması gibi kendiliğinden giden istek beklenmez): çıkışsız güvenli yol —
-// uygulamanın kendi `supabaseIstek`i (aynı kapsam; sınama kancası yok, doğrudan genel işlev).
-const aIstegi = (sayfa) => sayfa.evaluate(async () => { try { await supabaseIstek("rpc/sinama_kimlik", { method: "POST", body: "{}" }); return "gitti"; } catch (e) { return "hata: " + String(e && e.message).slice(0, 80); } });
-
-async function sekmeler() {
-  const tohum = tohumKur();
-  const { tarayici, sayfa: a } = await uygulamaAc(tohum, { hataYaz: false });
-  const kayitA = [], kayitB = []; await authRotasi(a, kayitA); await a.waitForTimeout(1500);
-  await girisYap(a, "Yönetici");
-  const aGiris = await durum(a);
-  const b = await ikinciSekme(a, tohum, kayitB);
-  const bAcilis = await durum(b);
-  // B'de çıkış → depo girişi (kullanıcı değişimi). Çıkış düğmesi yerine uygulamanın kendi çıkış yolu: menü sürümden sürüme değişiyor.
-  await b.evaluate(() => { try { supabaseCikis(); localStorage.removeItem("oturum:aktif"); } catch (e) { /* */ } });
-  await b.reload(); await b.waitForTimeout(2500);
-  const bCikisSonrasi = await durum(b);
-  const bGirisSonuc = await girisYap(b, "depo");
-  const bDepo = { ...(await durum(b)), girisSonuc: bGirisSonuc || "yapildi" };
-  await a.waitForTimeout(800);
-  const aSonra = await durum(a);
-  const once = kayitA.length; const aIstek = await aIstegi(a); await a.waitForTimeout(300);
-  const aJeton = kayitA.slice(once).filter((k) => k.tur === "rest").map((k) => k.jeton);
-  // A yenilenirse kim olur?
-  await a.reload(); await a.waitForTimeout(2500);
-  const aYenile = await durum(a);
-  await tarayici.close();
-  return { aGiris, bAcilis, bCikisSonrasi, bDepo, aSonra, aIstek, aSonrakiIstekJetonu: aJeton, aYenile };
-}
+// SEKME ETKİSİ (S1) BU DOSYADAN KALDIRILDI (1.744.978, 249 §16.33): `sekmeler()` hiç çağrılmıyordu (ölü), file:// kökeninde yenileme /
+// gezinme yapıyordu (köken denetimini 977'den beri düşürüyordu) ve yenilemeden sonra kökü BAĞLAMADIĞI için boş sayfada ölçecekti (sınama
+// paketi kendini bağlamaz; ortak.js `goto`'dan sonra elle çizer). Yenile / sekmeyi kapat-aç / çıkış / başka kullanıcı ölçümü artık
+// `senaryo-bulut-on-giris-oturum.js`'te (https kökü, her yüklemeden sonra kök bağlanır, ekran = depo = jeton her aşamada).
 
 async function karisikAcilis() {
   // `oturum:aktif` = depo, `atolye:oturum` = Yönetici jetonu (ör. açık kalan Yönetici sekmesi jetonunu yeniledi, depo sekmesi sonra açıldı).

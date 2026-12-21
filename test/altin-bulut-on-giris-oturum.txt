@@ -1,0 +1,207 @@
+{
+ "A0_acilis": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": true,
+  "depoOturumBulut": null,
+  "depoOturumKullanici": null,
+  "ekrandakiKullanici": null,
+  "girisEkrani": false,
+  "jetonEposta": null,
+  "menuBaslik": null,
+  "menuHarf": null,
+  "sunucuJetonu": [],
+  "yazmaJetonlari": []
+ },
+ "A1_ilkBulutGirisi": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": true,
+  "depoOturumKullanici": "k1",
+  "ekrandakiKullanici": "k1",
+  "girisEkrani": false,
+  "jetonEposta": "mahmut@atolye.local",
+  "menuBaslik": "Mahmut Yönetici",
+  "menuHarf": "MY",
+  "sunucuJetonu": [
+   "mahmut@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "mahmut@atolye.local"
+  ]
+ },
+ "A2_yenile": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": true,
+  "depoOturumKullanici": "k1",
+  "ekrandakiKullanici": "k1",
+  "girisEkrani": false,
+  "jetonEposta": "mahmut@atolye.local",
+  "menuBaslik": "Mahmut Yönetici",
+  "menuHarf": "MY",
+  "sunucuJetonu": [
+   "mahmut@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "mahmut@atolye.local"
+  ]
+ },
+ "A3_sekmeKapatAc": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": true,
+  "depoOturumKullanici": "k1",
+  "ekrandakiKullanici": "k1",
+  "girisEkrani": false,
+  "jetonEposta": "mahmut@atolye.local",
+  "menuBaslik": "Mahmut Yönetici",
+  "menuHarf": "MY",
+  "sunucuJetonu": [
+   "mahmut@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "mahmut@atolye.local"
+  ]
+ },
+ "A4_cikis": {
+  "adim": "tamam",
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": null,
+  "depoOturumKullanici": null,
+  "ekrandakiKullanici": null,
+  "girisEkrani": true,
+  "jetonEposta": null,
+  "menuBaslik": null,
+  "menuHarf": null,
+  "sunucuJetonu": [
+   "mahmut@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "mahmut@atolye.local"
+  ]
+ },
+ "A5_adim": "tamam",
+ "A5_baskaKullaniciNormalGiris": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": true,
+  "depoOturumKullanici": "k2",
+  "ekrandakiKullanici": "k2",
+  "girisEkrani": false,
+  "jetonEposta": "ayse@atolye.local",
+  "menuBaslik": "ayse",
+  "menuHarf": "A",
+  "sunucuJetonu": [
+   "ayse@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "ayse@atolye.local"
+  ]
+ },
+ "A6_yenile": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": true,
+  "depoOturumKullanici": "k2",
+  "ekrandakiKullanici": "k2",
+  "girisEkrani": false,
+  "jetonEposta": "ayse@atolye.local",
+  "menuBaslik": "ayse",
+  "menuHarf": "A",
+  "sunucuJetonu": [
+   "ayse@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "ayse@atolye.local"
+  ]
+ },
+ "A7_sekmeKapatAc": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": true,
+  "depoOturumKullanici": "k2",
+  "ekrandakiKullanici": "k2",
+  "girisEkrani": false,
+  "jetonEposta": "ayse@atolye.local",
+  "menuBaslik": "ayse",
+  "menuHarf": "A",
+  "sunucuJetonu": [
+   "ayse@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "ayse@atolye.local"
+  ]
+ },
+ "R1_adim": "bulut ekranı: tamam",
+ "R1_farkliKisiyeEslesme": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": null,
+  "depoOturumKullanici": null,
+  "ekrandakiKullanici": null,
+  "girisEkrani": true,
+  "jetonEposta": null,
+  "menuBaslik": null,
+  "menuHarf": null,
+  "sunucuJetonu": [
+   "veli@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "veli@atolye.local"
+  ]
+ },
+ "R2_adim": "normal ekran: tamam",
+ "R2_once": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": true,
+  "depoOturumKullanici": "k2",
+  "ekrandakiKullanici": "k2",
+  "girisEkrani": false,
+  "jetonEposta": "ayse@atolye.local",
+  "menuBaslik": "ayse",
+  "menuHarf": "A",
+  "sunucuJetonu": [],
+  "yazmaJetonlari": []
+ },
+ "R2_suresiDolmus": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": null,
+  "depoOturumKullanici": null,
+  "ekrandakiKullanici": null,
+  "girisEkrani": true,
+  "jetonEposta": "ayse@atolye.local",
+  "menuBaslik": null,
+  "menuHarf": null,
+  "sunucuJetonu": [
+   "ayse@atolye.local"
+  ],
+  "yazmaJetonlari": []
+ },
+ "R3_baskaKisininOturumu": {
+  "bosSayfa": false,
+  "bulutGirisEkrani": false,
+  "depoOturumBulut": null,
+  "depoOturumKullanici": null,
+  "ekrandakiKullanici": null,
+  "girisEkrani": true,
+  "jetonEposta": null,
+  "menuBaslik": null,
+  "menuHarf": null,
+  "sunucuJetonu": [
+   "ayse@atolye.local"
+  ],
+  "yazmaJetonlari": [
+   "ayse@atolye.local"
+  ]
+ },
+ "hatalar": [],
+ "sunucuyaGidenGirisler": [
+  "mahmut@atolye.local",
+  "ayse@atolye.local",
+  "ayse@atolye.local",
+  "veli@atolye.local"
+ ]
+}

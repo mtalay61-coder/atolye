@@ -1026,8 +1026,20 @@ function AtolyeUygulamasi() {
       || liste.find((x) => String(x.kullaniciAdi || "").toLocaleLowerCase("tr-TR") === ad);
     setBulutOnGiris(null);
     if (!k) { showToast("Bulut hesabı var ama Tanımlar'da bu kullanıcı yok — yöneticiye başvurun"); return; }
+    // B-1 (1.744.978, 249 §16.33 — pilotta iki kez ölçüldü: ilk bulut girişinden sonra sayfa yenilenince giriş yeniden soruluyordu).
+    // Bu yol `oturum:aktif`i HİÇ yazmıyordu (normal giriş ekranı yazar): yenilemede geri yüklenecek kayıt yoktu. Kayıt artık yazılıyor,
+    // ama ÖNCE jetonun sahibi ile eşlenen kayıt aynı kişi olmalı — ad eşleşmesi (aşağıdaki ikinci arama) e-postası farklı bir kayda
+    // düşebilir; o durumda ekran bir kişi, istekler başka kişi olurdu. Jeton yoksa ya da kişi farklıysa içeri ALINMAZ, jeton düşürülür.
+    // Süre (12 sa) ve geri yüklemedeki kimlik denetimi aynen geçerli; bekleyen kayıt defterine dokunulmaz (sahip etiketi 025'te).
+    if (!bulutOturumEpostasi() || !kimlikTutarliMi(k)) {
+      gunlukYaz("Ön giriş reddedildi: bulut jetonu ile eşlenen kullanıcı kaydı farklı kişiler", "guvenlik", { kullaniciId: k.id });
+      supabaseCikis(); oturumTemizle();
+      showToast("Doğrulanan bulut hesabı bu kullanıcı kaydıyla eşleşmiyor — giriş yapılmadı, yöneticiye başvurun");
+      return;
+    }
     setAktifKullanici(k);
     setBulutKimligi(true);
+    oturumSakla(k, true);
     gunlukKullaniciAyarla(k);
     gunlukYaz("Giriş yaptı", "oturum", { rol: k.rol, kimlik: "bulut", onGiris: true });
   }, [bulutOnGiris, loading, aktifKullanici, tanimlar]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -5920,11 +5932,11 @@ function AtolyeUygulamasi() {
               )}
               {/* KULLANICI MENÜSÜ: ad, rol, sürüm (hata bildirirken hangi paket), çıkış. */}
               <div style={{ position: "relative", marginLeft: 4 }}>
-                <button type="button" aria-label="Kullanıcı menüsü" title={aktifKullanici ? aktifKullanici.ad : "Kullanıcı"}
+                <button type="button" aria-label="Kullanıcı menüsü" title={kullaniciGorunenAdi(aktifKullanici) || "Kullanıcı"}
                   onClick={() => grupAc("kullanici")}
                   style={{ width: 34, height: 34, border: "none", borderRadius: "var(--erp-r-pill)", cursor: "pointer",
                     background: "var(--erp-text)", color: "#fff", fontSize: 12, fontWeight: 700 }}>
-                  {((aktifKullanici && aktifKullanici.ad) || "?").split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR")}
+                  {(kullaniciGorunenAdi(aktifKullanici) || "?").split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toLocaleUpperCase("tr-TR")}
                 </button>
                 <div style={{
                   display: acikUstMenu === "kullanici" ? "flex" : "none", flexDirection: "column", gap: 8, position: "absolute", top: 42, right: 0, zIndex: 20,
@@ -5933,7 +5945,7 @@ function AtolyeUygulamasi() {
                 }}>
                   {aktifKullanici && (
                     <div>
-                      <div style={{ fontSize: 14, fontWeight: 700 }}>{aktifKullanici.ad}</div>
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>{kullaniciGorunenAdi(aktifKullanici)}</div>
                       <div style={{ fontSize: 12, color: "var(--erp-text-2)" }}>{aktifKullanici.rol}</div>
                     </div>
                   )}

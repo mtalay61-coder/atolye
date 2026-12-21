@@ -42,9 +42,14 @@ async function calistir() {
     kayit: await sayfa.evaluate(() => { const k = JSON.parse(localStorage.getItem("oturum:aktif") || "null"); return k && { kullaniciId: k.kullaniciId, bulut: k.bulut, sifreVarMi: "sifre" in k }; }),
   };
 
+  // YENİLEMEDEN SONRA KÖK BAĞLANIR (1.744.978, 249 §16.33): sınama paketi kendini bağlamaz (ortak.js `goto`'dan sonra elle çizer).
+  // Önceden yenileme sonrası sayfa BOŞTU ve "giriş istemiyor" boş sayfada ölçülüyordu — oturumun geri yüklendiğini kanıtlamıyordu.
+  // Artık kök bağlanır; içeride olunduğu (üst menüdeki kullanıcı kimliği) ayrıca ölçülür.
   await sayfa.reload();
+  await sayfa.evaluate(() => { const kok = window.__ReactDOMClient.createRoot(document.getElementById("kok")); kok.render(window.__React.createElement(window.__App)); });
   await sayfa.waitForTimeout(2600);
-  const yenilemeSonrasi = { girisIstiyor: await girisIstiyorMu(sayfa) };
+  const yenilemeSonrasi = { girisIstiyor: await girisIstiyorMu(sayfa),
+    ekrandakiKullanici: await sayfa.evaluate(() => { const k = document.querySelector("[data-aktif-kullanici]"); return k ? k.getAttribute("data-aktif-kullanici") : null; }) };
 
   await tarayici.close();
 

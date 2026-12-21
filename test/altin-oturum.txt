@@ -17,6 +17,7 @@
   "girisIstiyor": true
  },
  "yenilemeSonrasi": {
+  "ekrandakiKullanici": "k1",
   "girisIstiyor": false
  }
 }

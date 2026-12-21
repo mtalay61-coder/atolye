@@ -119,6 +119,14 @@ function oturumBaslat() { _oturum = oturumOku(); _oturumOkundu = true; return _o
 // Kullanıcı adından e-posta türetir. Supabase Auth e-posta istiyor ama atölyede kimsenin
 // kurumsal adresi yok; `@atolye.local` gerçek posta kutusu değil, yalnızca tekil bir kimlik.
 // Türkçe harfler ASCII'ye indiriliyor: e-posta alanı onları kabul etmiyor.
+// GÖRÜNEN AD (1.744.978, 249 §16.33 — pilotta kullanıcı menüsü "?" gösteriyordu): kaydında `ad` alanı olmayan kullanıcı (pilot yöneticisi
+// yalnız `kullaniciAdi` + `eposta` ile kurulmuş) için YALNIZ EKRANDA kullanıcı adı gösterilir. Kaynak, sunucudan okunan Tanımlar kaydı
+// (jeton ya da yazılan giriş metni DEĞİL). Kayda yazılmaz; damga/iz adları bundan etkilenmez. E-posta gizli bilgi — gösterilmez.
+function kullaniciGorunenAdi(k) {
+  if (!k) return "";
+  return String(k.ad || "").trim() || String(k.kullaniciAdi || "").trim();
+}
+
 function kullaniciEposta(k) {
   if (k && k.eposta) return k.eposta;
   const harita = { "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u" };
