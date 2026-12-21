@@ -2263,3 +2263,16 @@ kanıt `iz|` satırı `islem_no`'yu da basar. Sınama yerleştirmesi artık `isl
 eski (1e2dac77) dosyalar aynı sınamada B0 BULGU (`iz3016_usd=f …`, pilotla aynı) — sınama hatayı artık yakalar. Kanıt-1 dosyası
 (`kanit|OZET|satir=9|md5=dcaceb26…`) korunur; düzeltilmiş araçla yeni bir kanıt (kanıt-1b) alınır ve sonraki karşılaştırmalar ona göre yapılır.
 Pilotta hiçbir şey değişmedi (kanıt salt okur, DENE çalıştırılmadı).
+
+**16.29b — Pilot kanıt ve iki prova sonuçları (21 Aralık 2026; kullanıcının kendi bilgisayarında çalıştırdığı komutlar, çıktılar sohbette).**
+Plan `231daad3`, uygulama `727d07d3` ayrı çalışma klasörlerinde; MD5 + SHA256 denetimleri 4 / 4 `OK`.
+- Kanıt-1b (düzeltilmiş araç): rc=0; `k6b_kosul` 10 / 10 `t`; iz `id` 22 / 23 / 24 = `islem_no` 3015 / 3016 / 3032; niyet sahibi iz 3032 ve 3016
+  kullanıcısı (`true`); kasa / niyet satırları kanıt-1 ile aynı. `kanit|OZET|satir=9|md5=bf4d4fa75abc9492a409d6504175361b`.
+- K-6b DENE: rc=0; "koşullar tamam" → "onarım yazıldı" → sonraki durum: iki kasa aktif=f / guncelleme ve hareket (0) aynı, bekleyen niyet 0,
+  yayınlanmış niyet 1 + çöp 1 (her kasa); çöp `cop-mxwcjrbt-jrk0` 21:17:02.536Z ve `cop-k6b-kasa-mxwchwbj-col9` 21:15:50.146Z, kullanıcı
+  Yönetici → "sonraki durum doğrulandı" → ROLLBACK.
+- Kanıt-2: kanıt-1b ile `diff` boş (rc=0) — DENE kalıcı değişiklik bırakmadı.
+- P-10 M21 DENE: rc=0; önkoşul 5 / 5, işlem içi denetim 7 / 7 (veri_degismedi dahil), geri alma `M21_izi_yok` UYGUN, ROLLBACK; dört
+  envanter diff'i boş (öncesi = 976 pilot beklenen; kurulum sonrası = 977 pilot beklenen; geri alma sonrası = 976; rollback sonrası = öncesi).
+  Günlükteki "trigger … does not exist, skipping" kurulumun `drop trigger if exists` bildirimi.
+Kalıcı onarım ve M21 kurulumu YAPILMADI; ikisi ayrı kapsam + ayrı onay (16.30).
