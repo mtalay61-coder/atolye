@@ -2251,3 +2251,15 @@ gönderilmez; (5) sonra T1–T6; tarayıcı denetimi önce GERÇEKTEN doğrulan�
 - (5) Tarayıcı denetimi (21 Aralık, ölçüldü): bu oturumda kullanıcının bilgisayarına bağlantı YOK — paylaşılan klasör listesi boş,
   tarayıcı / ekran denetim aracı yok. Pilot adresi bu bulut ortamının ağ izninde yok. → T1–T6 başlatılamaz; bağlantı kurulana kadar
   "ölçülmedi". Kullanıcının elle yaptığı adımlar Claude'un yaptığı gibi raporlanmaz.
+
+**16.29a — Kanıt-1 sonrası durma ve araç düzeltmesi (21 Aralık 2026).** Kullanıcı (kendi bilgisayarında) sabit commit'leri ayrı çalışma
+klasörlerine çıkardı; MD5 (`md5sum -c`, 7 + 4 dosya) ve SHA256 (`sha256sum -c`, aynı 11 dosya) denetimleri `OK`, rc=0. Kanıt-1 rc=0 ama
+**beklenmeyen**: `k6b_kosul` içinde `iz3016_usd=f`, `iz3032_tl=f`, `tl_niyet_iz3032_ayni_an=f`; niyet satırında `sahip_iz…=olculemedi`.
+İlk beklenmeyen sonuçta durdu; DENE çalıştırılmadı. Neden (düzenek / araç hatası, uygulama hatası değil): 3016 / 3032 k5 aracının bastığı
+`islem_izi.islem_no` (txid) değerleri; k6 kanıt ve k6b DENE dosyaları bunları `id` diye aradı. Pilotta aynı izlerin `id`'si 22 / 23 / 24
+(zamanlar k5 kanıtıyla ms düzeyinde aynı: 21:15:47.561Z, 21:15:50.146Z, 21:17:02.536Z). Yerel sınama da iz kimliğini `max(id)` ile
+yerleştirdiği için karışıklığı göremedi. Düzeltme: iki dosyada iz araması `islem_no = 3016 / 3032`, "sonrası" denetimi `id > (3016'nın id'si)`;
+kanıt `iz|` satırı `islem_no`'yu da basar. Sınama yerleştirmesi artık `islem_no` (yerelde id'den farklı). Yerel: yeni dosyalar 7 UYGUN · 0 BULGU;
+eski (1e2dac77) dosyalar aynı sınamada B0 BULGU (`iz3016_usd=f …`, pilotla aynı) — sınama hatayı artık yakalar. Kanıt-1 dosyası
+(`kanit|OZET|satir=9|md5=dcaceb26…`) korunur; düzeltilmiş araçla yeni bir kanıt (kanıt-1b) alınır ve sonraki karşılaştırmalar ona göre yapılır.
+Pilotta hiçbir şey değişmedi (kanıt salt okur, DENE çalıştırılmadı).

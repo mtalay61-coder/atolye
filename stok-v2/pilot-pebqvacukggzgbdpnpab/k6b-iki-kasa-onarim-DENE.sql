@@ -25,6 +25,8 @@
 -- gönderilirse sunucu CP003 verir ve niyeti SİLER → bu dosya DUR der (Kasa TL ancak USD gibi onarılır). Onarımdan SONRA gönderilirse
 -- `zaten` döner, defter boşalır, ikinci çöp kaydı açılmaz (cop_yaz: aynı kimlik + aynı özet + yayınlanmış).
 --
+-- DÜZELTME (21 Aralık, kanıt-1 sonrası): 3016 / 3032 işlem izinin `islem_no` değeridir (k5 aracı `islem_no` bastı), `id` DEĞİL.
+-- İlk sürüm `id = 3016 / 3032` arıyordu → pilotta iz bulunamadı (iz3016_usd=f, iz3032_tl=f, sahip=olculemedi). Pilotta id'ler 23 / 24.
 -- Çalıştırma (kullanıcı; parola komutta / dosyada yok, -W sorar):
 --   PGSSLMODE=require psql -X -W -h aws-1-eu-west-1.pooler.supabase.com -p 5432 -U postgres.pebqvacukggzgbdpnpab -d postgres \
 --     -v ON_ERROR_STOP=1 -v proje=pebqvacukggzgbdpnpab -f k6b-iki-kasa-onarim-DENE.sql > ~/k6b-dene.txt 2>&1 ; echo rc=$?
@@ -59,8 +61,8 @@ select 'once' as asama, h.id, h.tur, h.aktif, h.veri ->> 'ad' as ad, h.guncellem
        (select count(*) from public.cop c where (c.veri -> 'veri') ->> 'id' = h.id) as cop,
        (select count(*) from public.kas_hareket x where x.hesap_id = h.id) as hareket
   from public.kas_hesap h where h.id in ('kasa-mxwchq1p-yfv4', 'kasa-mxwchwbj-col9') order by h.id;
-select 'iz' as asama, i.id, i.zaman, i.kullanici_ad, i.tablolar -> 'kas_hesap' as kas_hesap
-  from public.islem_izi i where i.id in (3016, 3032) order by i.id;
+select 'iz' as asama, i.id, i.islem_no, i.zaman, i.kullanici_ad, i.tablolar -> 'kas_hesap' as kas_hesap
+  from public.islem_izi i where i.islem_no in (3016, 3032) order by i.id;
 
 -- 1. KOŞULLAR — biri tutmazsa DUR (hiçbir şey değişmez).
 do $$
@@ -91,15 +93,15 @@ begin
   select count(*) into adet from public.cop_niyet where id = 'cop-k6b-kasa-mxwchwbj-col9';
   if adet <> 0 then raise exception 'DUR: USD çöp kimliği niyette kullanılmış'; end if;
   -- İşlem izleri: 3016 USD'yi, 3032 TL'yi güncellemiş; kullanıcı kimliği dolu.
-  select * into i16 from public.islem_izi where id = 3016;
-  select * into i32 from public.islem_izi where id = 3032;
+  select * into i16 from public.islem_izi where islem_no = 3016;
+  select * into i32 from public.islem_izi where islem_no = 3032;
   if i16.id is null or not coalesce((i16.tablolar -> 'kas_hesap' -> 'guncelleme') ? usd.id, false) or i16.kullanici_id is null then
     raise exception 'DUR: işlem izi 3016 KASA USD güncellemesi değil ya da kullanıcısız'; end if;
   if i32.id is null or not coalesce((i32.tablolar -> 'kas_hesap' -> 'guncelleme') ? tl.id, false) or i32.kullanici_id is null then
     raise exception 'DUR: işlem izi 3032 Kasa TL güncellemesi değil ya da kullanıcısız'; end if;
   -- Kanıtla eşleşme: TL niyeti pasife alma iziyle aynı anda (ms düzeyi, 249 §16.27); USD'den sonra başka kas_hesap güncellemesi yok.
   if abs(extract(epoch from (n.olusturma - i32.zaman))) > 1 then raise exception 'DUR: TL niyet zamanı iz 3032 ile uyuşmuyor'; end if;
-  if exists (select 1 from public.islem_izi i where i.id > 3016 and coalesce((i.tablolar -> 'kas_hesap' -> 'guncelleme') ? usd.id, false)) then
+  if exists (select 1 from public.islem_izi i where i.id > i16.id and coalesce((i.tablolar -> 'kas_hesap' -> 'guncelleme') ? usd.id, false)) then
     raise exception 'DUR: KASA USD 3016''dan sonra yeniden güncellenmiş — pasife alma anı belirsiz'; end if;
   raise notice 'koşullar tamam';
 end $$;
@@ -113,8 +115,8 @@ begin
   select * into tl from public.kas_hesap where id = 'kasa-mxwchq1p-yfv4';
   select * into usd from public.kas_hesap where id = 'kasa-mxwchwbj-col9';
   select * into n from public.cop_niyet where id = 'cop-mxwcjrbt-jrk0' for update;
-  select * into i16 from public.islem_izi where id = 3016;
-  select * into i32 from public.islem_izi where id = 3032;
+  select * into i16 from public.islem_izi where islem_no = 3016;
+  select * into i32 from public.islem_izi where islem_no = 3032;
   -- Kasa TL: M14 yayınıyla aynı biçim (m14__yayinla), kullanıcı ve zaman sunucu izinden.
   zaman := to_char(n.olusturma at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"');
   v := n.icerik || jsonb_build_object('kullaniciAd', coalesce(i32.kullanici_ad, '—'), 'kullaniciId', i32.kullanici_id, 'silinmeTarihi', zaman);
