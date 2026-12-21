@@ -1,0 +1,6 @@
+# K-6b UYGULA + GERİ-AL (iki kasa kalıcı onarımı, YALNIZ pebqvacukggzgbdpnpab pilotu) — 21 Aralık 2026, 249 §16.30. Algoritma: SHA256.
+# Doğrulama (plan klonunun kökünden):  grep -v '^#' stok-v2/pilot-pebqvacukggzgbdpnpab/k6b-uygula-manifest.txt | sha256sum -c
+6f98a60a95bd1de633888a23ea83d66b89aed26174cd5a650fb0907ec9298373  stok-v2/pilot-pebqvacukggzgbdpnpab/k6-kasa-kanit-salt-okur.sql
+d1c428f858e5b5decf807dd7995ee9b3b562bd2b679d134f35c151e7fbb337a6  stok-v2/pilot-pebqvacukggzgbdpnpab/k6b-iki-kasa-onarim-UYGULA.sql
+71a9b6e6dbf5a9bd434a603c387fdc991e80a85eefee866718e029551840e3e3  stok-v2/pilot-pebqvacukggzgbdpnpab/k6b-iki-kasa-onarim-GERI-AL.sql
+c53304af3fb0705a8b84dd675f98d8128cdde12c0026a04292d308ff789a8222  stok-v2/pilot-pebqvacukggzgbdpnpab/k6b-iki-kasa-onarim-DENE.sql

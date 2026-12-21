@@ -2276,3 +2276,38 @@ Plan `231daad3`, uygulama `727d07d3` ayrı çalışma klasörlerinde; MD5 + SHA2
   envanter diff'i boş (öncesi = 976 pilot beklenen; kurulum sonrası = 977 pilot beklenen; geri alma sonrası = 976; rollback sonrası = öncesi).
   Günlükteki "trigger … does not exist, skipping" kurulumun `drop trigger if exists` bildirimi.
 Kalıcı onarım ve M21 kurulumu YAPILMADI; ikisi ayrı kapsam + ayrı onay (16.30).
+
+### 16.30 A (iki kasa kalıcı onarımı) + B (M21 kalıcı kurulumu) — onaylı; UYGULA dosyaları ve yerel sınama (21 Aralık 2026)
+
+Kullanıcı onayı (21 Aralık): "A'yı a–d seçimleriyle, B'yi de belirtilen kapsamla onaylıyorum. Onay yalnız pebqvacukggzgbdpnpab pilotu içindir.
+… Aynı kapsam için yeniden onay isteme; kapsam veya beklenen durum değişirse dur. … işlem sırasında hiçbir bilgisayarda 976/977 pilotu açık
+olmasın. Tarayıcı verilerini ve bekleyen kayıtları temizletme. 977'ye geçiş ve tarayıcı testleri sonraki adım; eski canlı, main ve yayın kapsam dışında."
+Sıra (seçim; yerelde sınanan sıra): kanıt-3 = kanıt-1b → A UYGULA → kanıt-4 (beklenen satırlar aşağıda) → B UYGULA (kendi içinde önce / işlem içi /
+commit sonrası envanter karşılaştırması) → kanıt-5 (yalnız `m21_kurulu=t` farkı).
+- **A dosyaları (plan, `pilot-pebqvacukggzgbdpnpab/`):** `k6b-iki-kasa-onarim-UYGULA.sql` = DENE + `-v onay=UYGULA` koruması + son deyim `commit`
+  (diff yalnız başlık / çalıştırma satırı / onay bloğu / son iki deyim). `k6b-iki-kasa-onarim-GERI-AL.sql` (ayrı karar; `-v onay=DENE` prova,
+  `-v onay=GERIAL` kalıcı): iki çöp satırını + USD niyetini siler, TL niyetini yeniden "bekliyor" yapar; çöp satırı eksik / geri yüklenmiş /
+  zamanı farklıysa DUR. Yan etki (ölçüldü, kasıtlı açık): `cop` silme tetiği `silinen_arsiv`'e 2 satır yazar → geri almadan sonra kanıt,
+  kanıt-1b ile `arsiv|` satırları dışında aynı. Manifest `k6b-uygula-manifest.txt` (SHA256).
+- **A yerel sınaması** (`test/temiz-kurulum/k6b-uygula-sina.js`, uygulama dalı): **14 UYGUN · 0 BULGU** — onaysız / yanlış onay DUR; UYGULA rc=0 +
+  COMMIT, iki çöp + iki yayınlanmış niyet, bekleyen 0; kas_hesap satırları + hareket sayısı + kanıtın `kasa|` satırları aynı; P-2 envanteri aynı;
+  ikinci UYGULA DUR; tarayıcının bekleyen `cop_yaz`'ı `zaten`; GERİ-AL onaysız DUR, DENE ROLLBACK, çöp satırı eksikken DUR, GERIAL → veritabanı
+  özeti ve envanter UYGULA öncesiyle aynı (arsiv + 2); geri almadan sonra UYGULA yeniden rc=0; A sonra M21: `kasa_hesap_sil` iki kasada `zaten`.
+- **B dosyası (uygulama dalı `stok-v2/pilot/`):** `p10-m21-uygula.sql` — P-9 UYGULA yöntemi (`\o` → `\copy` geçici tablo → satır satır; `\!` yok).
+  0 korumalar (onay=UYGULA, proje, yerel kip Supabase'te ret) → 1 önkoşul (M21 YOK) → 2 öncesi envanter = 976 pilot beklenen (1421 satır; işlem
+  dışı) → 3 begin → 4 M21 → 5 DENE'nin 7 denetimi → 6 işlem içi envanter = 977 pilot beklenen (1424) → 7 commit → 8 salt okur: 7 denetim +
+  envanter = 977 → `uygula|SONUC|kuruldu|…`. İki pilota özel beklenen dosya bu klasöre kopyalandı (plan 231daad3 ile bayt bayt aynı).
+  Manifest `p10-uygula-manifest-1.744.977.txt` (SHA256; M21 / geri-al / envanter SQL 727d07d3 ile aynı).
+- **B yerel sınaması** (`test/temiz-kurulum/p10u-sina.sh`): **10 / 10** — onaysız / onay=DENE / proje yok DUR (M21 yok); öncesi envanter farkı →
+  işlem açılmadan DUR; işlem içi envanter farkı ve beklenen eksik satır → DUR, commit yok (M21 yok); başarılı yol rc=0, commit sonrası
+  fark 0; ikinci çalıştırma önkoşulda DUR; M21-geri-al sonrası envanter = 976. Sınamada bulunan iki hata düzeltildi: commit sonrası salt okur
+  işlemde geçici tabloya `truncate` (reddedilir) kaldırıldı; sınamanın "eksik satır" senaryosu yanlış kurulmuştu (yerel dosya 1423 satır).
+- **Manifest algoritması düzeltmesi:** önceki mesajda "mevcut manifestler MD5" dendi — YANLIŞ. P-7 / P-8 / P-9 paket manifestleri ve P-9 UYGULA
+  manifesti SHA256; MD5 olanlar yalnız bu oturumda yazılan P-10 (`p10-paket-manifest-1.744.977.txt`) ve K-6 (`k6-p10-manifest.txt`).
+  Dördü 21 Aralık'ta yeniden doğrulandı: 26/26, 29/29, 34/34, 3/3 OK. Yeni UYGULA manifestleri SHA256.
+- **Kanıt-4 beklenen (A sonrası; pilot):** `kasa|` ve `iz|` satırları kanıt-1b ile aynı; `niyet|cop-k6b-kasa-mxwchwbj-col9|…|olusturma=2026-12-20T21:15:50.146Z|
+  yayin=<A zamanı>|cop_silindi=-|ozet_tutarli=t|…|sahip_iz3032=true|sahip_iz3016=true`; `niyet|cop-mxwcjrbt-jrk0|…|olusturma=2026-12-20T21:17:02.536Z|
+  yayin=<A zamanı>|…|icerik_md5=31def156d981d72351e105a6cb50bfb9|…`; `cop|cop-k6b-kasa-mxwchwbj-col9|tur=kasa|kaynak=kasa-mxwchwbj-col9|olusturma=2026-12-20T21:15:50.146Z`;
+  `cop|cop-mxwcjrbt-jrk0|tur=kasa|kaynak=kasa-mxwchq1p-yfv4|olusturma=2026-12-20T21:17:02.536Z`; `arsiv|toplam=0`;
+  `genel|kas_hesap_bekleyen_niyet=0|tum_bekleyen_niyet=0|m21_kurulu=f|pasif_cop_suz_kasa=0`; `k6b_kosul` yalnız `tl_niyet_1_bekliyor=f|usd_niyet_0=f|cop_0=f`
+  (diğer yedisi t); `kanit|OZET|satir=11|…`.
