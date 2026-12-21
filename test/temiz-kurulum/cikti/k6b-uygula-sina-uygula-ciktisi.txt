@@ -1,0 +1,40 @@
+Pager usage is off.
+BEGIN
+SET
+SET
+ asama |         id         | tur  | aktif |    ad    |          guncelleme           | niyet | bekleyen_niyet | cop | hareket 
+-------+--------------------+------+-------+----------+-------------------------------+-------+----------------+-----+---------
+ once  | kasa-mxwchq1p-yfv4 | kasa | f     | Kasa TL  | 2026-12-21 07:57:29.94065+00  |     1 |              1 |   0 |       0
+ once  | kasa-mxwchwbj-col9 | kasa | f     | KASA USD | 2026-12-21 07:57:29.916914+00 |     0 |              0 |   0 |       0
+(2 rows)
+
+ asama | id | islem_no |             zaman             | kullanici_ad |               kas_hesap                
+-------+----+----------+-------------------------------+--------------+----------------------------------------
+ iz    | 24 |   632497 | 2026-12-21 07:57:29.916914+00 | Yönetici     | {"guncelleme": ["kasa-mxwchwbj-col9"]}
+ iz    | 25 |   632504 | 2026-12-21 07:57:29.94065+00  | Yönetici     | {"guncelleme": ["kasa-mxwchq1p-yfv4"]}
+(2 rows)
+
+DO
+DO
+ asama |         id         | aktif |    ad    |          guncelleme           | bekleyen_niyet | yayinli_niyet | cop | hareket 
+-------+--------------------+-------+----------+-------------------------------+----------------+---------------+-----+---------
+ sonra | kasa-mxwchq1p-yfv4 | f     | Kasa TL  | 2026-12-21 07:57:29.94065+00  |              0 |             1 |   1 |       0
+ sonra | kasa-mxwchwbj-col9 | f     | KASA USD | 2026-12-21 07:57:29.916914+00 |              0 |             1 |   1 |       0
+(2 rows)
+
+ asama |             id             | tur  |  baslik  |           olusturma           | kullanici |         silinme          |    ozet    |       kaynak       
+-------+----------------------------+------+----------+-------------------------------+-----------+--------------------------+------------+--------------------
+ cop   | cop-k6b-kasa-mxwchwbj-col9 | kasa | KASA USD | 2026-12-21 07:57:29.916914+00 | Yönetici  | 2026-12-21T07:57:29.916Z | hareketsiz | kasa-mxwchwbj-col9
+ cop   | cop-mxwcjrbt-jrk0          | kasa | Kasa TL  | 2026-12-21 07:57:29.937144+00 | Yönetici  | 2026-12-21T07:57:29.937Z | hareketsiz | kasa-mxwchq1p-yfv4
+(2 rows)
+
+DO
+             sonuc             
+-------------------------------
+ UYGULA SONU — kalıcı (commit)
+(1 row)
+
+COMMIT
+NOTICE:  koşullar tamam
+NOTICE:  onarım yazıldı (işlem açık)
+NOTICE:  sonraki durum doğrulandı

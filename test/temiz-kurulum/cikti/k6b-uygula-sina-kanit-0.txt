@@ -1,0 +1,9 @@
+kasa|kasa-mxwchq1p-yfv4|tur=kasa|aktif=f|ad=Kasa TL|guncelleme=2026-12-21T07:57:29.940Z|veri_md5=40d2a4e68565faf7f82e0b0ef5510600|hareket=0
+kasa|kasa-mxwchwbj-col9|tur=kasa|aktif=f|ad=KASA USD|guncelleme=2026-12-21T07:57:29.916Z|veri_md5=362221f78e3506b4d81630d6ab5cdd34|hareket=0
+niyet|cop-mxwcjrbt-jrk0|kaynak=kasa-mxwchq1p-yfv4|olusturma=2026-12-21T07:57:29.937Z|yayin=-|cop_silindi=-|ozet_tutarli=t|icerik_md5=152cbc212a84d704b6ac4aa5ff75ae3f|kaynak_id_icerikte=kasa-mxwchq1p-yfv4|sahip_iz3032=true|sahip_iz3016=true
+iz|24|islem_no=632497|zaman=2026-12-21T07:57:29.916Z|kullanici=Yönetici|kas_hesap={"guncelleme": ["kasa-mxwchwbj-col9"]}
+iz|25|islem_no=632504|zaman=2026-12-21T07:57:29.940Z|kullanici=Yönetici|kas_hesap={"guncelleme": ["kasa-mxwchq1p-yfv4"]}
+arsiv|toplam=0
+genel|kas_hesap_bekleyen_niyet=1|tum_bekleyen_niyet=1|m21_kurulu=f|pasif_cop_suz_kasa=2
+k6b_kosul|tl_pasif=t|usd_pasif=t|hareket_0=t|tl_niyet_1_bekliyor=t|usd_niyet_0=t|cop_0=t|iz3016_usd=t|iz3032_tl=t|tl_niyet_iz3032_ayni_an=t|usd_3016_sonrasi_guncelleme_yok=t
+kanit|OZET|satir=8|md5=bc6b1c5234d7cabb558e5210ca07b7d4

@@ -1,0 +1,10 @@
+# P-10 UYGULA PAKETİ (M21 kalıcı kurulum, YALNIZ pebqvacukggzgbdpnpab pilotu) — 21 Aralık 2026, wplan 249 §16.30. Algoritma: SHA256.
+# Doğrulama (depo kökünden):  grep -v '^#' stok-v2/pilot/p10-uygula-manifest-1.744.977.txt | sha256sum -c
+# M21 + geri-al + envanter SQL, 727d07d3 / p10-paket-manifest-1.744.977.txt'teki dosyalarla bayt bayt aynı (orada MD5). İki pilota özel
+# beklenen dosya plan dalındaki (231daad3) aynı adlı dosyaların kopyası; \copy göreli yolla okuduğu için bu klasörde durur.
+2f3c7eedded6f638e49d6d5e8593e5082bb585fb21a28c2929f230c78cf711ac  stok-v2/pilot/p10-m21-uygula.sql
+03fbd94ce1a85308030b11e140a04d5ddcb2cccb725a9aef7a112fafa49e5f18  stok-v2/model2/M21-kasa-sil-tek-islem.sql
+7ffa86873924875da94fbe9b21ea32f54e299aae15712aa802cd1e1bb3ac420c  stok-v2/model2/M21-kasa-sil-tek-islem-geri-al.sql
+2819a8bb87a2fb63ea639c4e6871654d8b3d338744faa4d8918a3b5786554392  stok-v2/pilot/p2-hak-envanteri-salt-okur.sql
+68fc8610d43ae35e9632dc906bf949422b51397c692b2e9f8291d6c1c27c8895  stok-v2/pilot/p2-hak-beklenen-1.744.976-m12-m20-pg17-pebqvacukggzgbdpnpab.txt
+c7396ce3a4e9beab467550671df2cba73abe5b42a5b352957bc3ab49dbd5d447  stok-v2/pilot/p2-hak-beklenen-1.744.977-m12-m21-pg17-pebqvacukggzgbdpnpab.txt

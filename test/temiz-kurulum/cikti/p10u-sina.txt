@@ -1,0 +1,51 @@
+U-B1 onay yok | rc=3 | m21_islev=0 | DUR: bu dosya yalnız -v onay=UYGULA ile çalışır — hiçbir şey yapılmadı.
+U-B2 onay=DENE | rc=3 | m21_islev=0 | DUR: bu dosya yalnız -v onay=UYGULA ile çalışır — hiçbir şey yapılmadı.
+U-B3 proje yok (yerel kip yok) | rc=3 | m21_islev=0 | DUR: bağlantı pilot proje (pebqvacukggzgbdpnpab) değil ya da -v proje=pebqvacukggzgbdpnpab verilmedi — hiçbir şey yapılmadı.
+U-B4 öncesi envanter farklı | rc=3 | m21_islev=0 | DUR: kurulum öncesi hak envanteri pilota özel 976 beklenenden farklı — hiçbir şey açılmadı.
+once|fark_satir= 1
+U-B5 kurulum sonrası envanter farklı (commit olmamalı) | rc=3 | m21_islev=0 | DUR: kurulum sonrası hak envanteri 977 beklenenden farklı — işlem geri alınıyor, COMMIT YOK.
+kurulum|fark_satir= 1
+U-B6 beklenen son satırı eksik (commit olmamalı) | rc=3 | m21_islev=0 | DUR: kurulum sonrası hak envanteri 977 beklenenden farklı — işlem geri alınıyor, COMMIT YOK.
+kurulum|fark_satir= 1
+U-B7 başarılı yol | rc=0 | m21_islev=3 | uygula|SONUC|kuruldu|commit_sonrasi_denetim=tamam|commit_sonrasi_fark=0
+---- U-B7 günlük:
+hedef|proje=  |uygun= t
+== P10 UYGULA 1/9: önkoşul (salt okur; M21 VARSA durur)
+onk|M14_cop_yaz_kas_yaz|UYGUN
+onk|M20_kurulu|UYGUN
+onk|M21_yok|UYGUN
+onk|rol|beklenen=postgres|gercek=postgres|UYGUN
+onk|sunucu_pg17|UYGUN
+beklenen|once_satir= 1420 |sonra_satir= 1423
+== P10 UYGULA 2/9: P-2 (öncesi) → p10-uygula-1-oncesi.txt ve satır satır karşılaştırma (işlem DIŞI)
+once|fark_satir= 0
+== P10 UYGULA 3/9: begin (tek işlem)
+== P10 UYGULA 4/9: kurulum M21
+== P10 UYGULA 5/9: işlem içi nesne / hak / veri denetimi (DENE 4/8 ile aynı metin)
+kurulum|hak_ic_islevler|UYGUN
+kurulum|hak_kasa_hesap_sil|UYGUN
+kurulum|kasa_hesap_sil|UYGUN
+kurulum|m21__hata|UYGUN
+kurulum|m21_kasa_kapat_kapisi_islev|UYGUN
+kurulum|tetik|UYGUN
+kurulum|veri_degismedi|UYGUN
+== P10 UYGULA 6/9: P-2 (kurulum sonrası, işlem İÇİNDE) → p10-uygula-2-kurulum-sonrasi.txt ve satır satır karşılaştırma
+kurulum|fark_satir= 0
+== P10 UYGULA 7/9: commit (KALICI)
+== P10 UYGULA 8/9: commit sonrası SALT OKUNUR doğrulama (aynı denetim + P-2 → p10-uygula-3-commit-sonrasi.txt)
+dogrulama|salt_okur= on
+kurulum|hak_ic_islevler|UYGUN
+kurulum|hak_kasa_hesap_sil|UYGUN
+kurulum|kasa_hesap_sil|UYGUN
+kurulum|m21__hata|UYGUN
+kurulum|m21_kasa_kapat_kapisi_islev|UYGUN
+kurulum|tetik|UYGUN
+kurulum|veri_degismedi|UYGUN
+commit_sonrasi|fark_satir= 0
+== P10 UYGULA 9/9: sonuç
+uygula|SONUC|kuruldu|commit_sonrasi_denetim=tamam|commit_sonrasi_fark=0
+----
+U-B8 commit sonrası envanter = 977 beklenen: AYNI
+U-B9 ikinci çalıştırma | rc=3 | m21_islev=3 | DUR: önkoşul tutmadı (yukarıdaki FARK satırı) — hiçbir şey açılmadı.
+onk|M21_yok|FARK
+U-B10 M21-geri-al rc=0 · envanter = 976 beklenen: AYNI · m21_islev=0

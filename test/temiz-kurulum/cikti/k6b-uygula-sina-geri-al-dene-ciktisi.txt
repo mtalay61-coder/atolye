@@ -1,0 +1,29 @@
+Pager usage is off.
+BEGIN
+SET
+SET
+ asama |             id             |           olusturma           | kullanici |       kaynak       
+-------+----------------------------+-------------------------------+-----------+--------------------
+ once  | cop-k6b-kasa-mxwchwbj-col9 | 2026-12-21 07:57:29.916914+00 | Yönetici  | kasa-mxwchwbj-col9
+ once  | cop-mxwcjrbt-jrk0          | 2026-12-21 07:57:29.937144+00 | Yönetici  | kasa-mxwchq1p-yfv4
+(2 rows)
+
+ asama |             id             |     kaynak_id      |           olusturma           | yayinli | cop_silindi 
+-------+----------------------------+--------------------+-------------------------------+---------+-------------
+ niyet | cop-k6b-kasa-mxwchwbj-col9 | kasa-mxwchwbj-col9 | 2026-12-21 07:57:29.916914+00 | t       | f
+ niyet | cop-mxwcjrbt-jrk0          | kasa-mxwchq1p-yfv4 | 2026-12-21 07:57:29.937144+00 | t       | f
+(2 rows)
+
+DO
+DELETE 2
+DELETE 1
+UPDATE 1
+DO
+                       sonuc                       
+---------------------------------------------------
+ GERİ ALMA DENE SONU — değişiklikler geri alınıyor
+(1 row)
+
+ROLLBACK
+NOTICE:  koşullar tamam
+NOTICE:  onarım öncesi duruma dönüldü
