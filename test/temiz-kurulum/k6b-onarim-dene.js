@@ -3,7 +3,9 @@
 // Pilot durumu uygulamanın kendi sunucu yollarıyla yeniden üretilir (p9k5 kopyası: temiz kurulum + M12–M20; M21 YOK — pilotta da yok):
 //   KASA USD: kas_yaz {hesapSil} (pasif, iz) → sonra cop_yaz → CP003 (sıralı yarış; niyet 0, çöp 0).
 //   Kasa TL : C1 cop_yaz (işlem açık, niyet bekliyor) ‖ C2 kas_yaz {hesapSil} commit → C1 commit (eşzamanlı yarış; niyet yetim, çöp 0).
-// Dosyadaki pilot işlem izi kimlikleri (3016 / 3032) yerelde oluşan iz kimlikleriyle değiştirilir; başka değişiklik yok.
+// Dosyadaki pilot işlem izi NUMARALARI (islem_no 3016 / 3032) yerelde oluşan izlerin islem_no değeriyle değiştirilir; başka değişiklik yok.
+// (21 Aralık düzeltmesi: ilk sürüm burada id kullanıyordu; dosya da id arıyordu → yerelde id ile islem_no karıştırılması görünmedi,
+// pilotta iz bulunamadı. islem_no = txid_current(), yerelde id'den çok farklı olduğundan karışıklık artık B0'da yakalanır.)
 // Ölçülenler:
 //   B1 DENE rc=0; sonraki durum doğrulandı; ROLLBACK sonrası veritabanı özeti ÖNCEKİYLE AYNI.
 //   B2 UYGULA eşdeğeri (son satır COMMIT): iki kasa pasif + değişmedi, çöp 1 + 1, bekleyen niyet 0; kas_hesap / kas_hareket özeti aynı.
@@ -44,7 +46,7 @@ async function kur(db) {
   await a.query("commit");
   // USD: önce pasif (iz), sonra çöp kaydı → CP003.
   await oturumAc(a); await a.query("select kas_yaz($1::jsonb)", [JSON.stringify({ hesapSil: [USD] })]); await a.query("commit");
-  const izUsd = (await a.query("select max(id)::int m from islem_izi")).rows[0].m;
+  const izUsd = (await a.query("select islem_no::bigint::text m from islem_izi order by id desc limit 1")).rows[0].m;
   await oturumAc(a);
   const rUsd = (await a.query("select cop_yaz($1::jsonb) r", [JSON.stringify({ kayitlar: [copNesnesi(NUSD, USD, "KASA USD")] })])).rows[0].r;
   await a.query("commit");
@@ -53,7 +55,7 @@ async function kur(db) {
   const rTl = (await a.query("select cop_yaz($1::jsonb) r", [JSON.stringify({ kayitlar: [copNesnesi(NTL, TL, "Kasa TL")] })])).rows[0].r;
   await oturumAc(b); await b.query("select kas_yaz($1::jsonb)", [JSON.stringify({ hesapSil: [TL] })]); await b.query("commit");
   await a.query("commit");
-  const izTl = (await a.query("select max(id)::int m from islem_izi")).rows[0].m;
+  const izTl = (await a.query("select islem_no::bigint::text m from islem_izi order by id desc limit 1")).rows[0].m;
   await a.end(); await b.end();
   return { izUsd, izTl, rUsd: JSON.stringify(rUsd), rTl: JSON.stringify(rTl) };
 }

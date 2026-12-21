@@ -1,25 +1,25 @@
 asama |         id         | tur  | aktif |    ad    |          guncelleme           | niyet | bekleyen_niyet | cop | hareket 
 -------+--------------------+------+-------+----------+-------------------------------+-------+----------------+-----+---------
- once  | kasa-mxwchq1p-yfv4 | kasa | f     | Kasa TL  | 2026-12-20 22:36:10.887068+00 |     1 |              1 |   0 |       0
- once  | kasa-mxwchwbj-col9 | kasa | f     | KASA USD | 2026-12-20 22:36:10.875818+00 |     0 |              0 |   0 |       0
+ once  | kasa-mxwchq1p-yfv4 | kasa | f     | Kasa TL  | 2026-12-21 07:37:07.011403+00 |     1 |              1 |   0 |       0
+ once  | kasa-mxwchwbj-col9 | kasa | f     | KASA USD | 2026-12-21 07:37:06.990237+00 |     0 |              0 |   0 |       0
 (2 rows)
 
- asama | id |             zaman             | kullanici_ad |               kas_hesap                
--------+----+-------------------------------+--------------+----------------------------------------
- iz    | 24 | 2026-12-20 22:36:10.875818+00 | Yönetici     | {"guncelleme": ["kasa-mxwchwbj-col9"]}
- iz    | 25 | 2026-12-20 22:36:10.887068+00 | Yönetici     | {"guncelleme": ["kasa-mxwchq1p-yfv4"]}
+ asama | id | islem_no |             zaman             | kullanici_ad |               kas_hesap                
+-------+----+----------+-------------------------------+--------------+----------------------------------------
+ iz    | 24 |   632202 | 2026-12-21 07:37:06.990237+00 | Yönetici     | {"guncelleme": ["kasa-mxwchwbj-col9"]}
+ iz    | 25 |   632209 | 2026-12-21 07:37:07.011403+00 | Yönetici     | {"guncelleme": ["kasa-mxwchq1p-yfv4"]}
 (2 rows)
 
  asama |         id         | aktif |    ad    |          guncelleme           | bekleyen_niyet | yayinli_niyet | cop | hareket 
 -------+--------------------+-------+----------+-------------------------------+----------------+---------------+-----+---------
- sonra | kasa-mxwchq1p-yfv4 | f     | Kasa TL  | 2026-12-20 22:36:10.887068+00 |              0 |             1 |   1 |       0
- sonra | kasa-mxwchwbj-col9 | f     | KASA USD | 2026-12-20 22:36:10.875818+00 |              0 |             1 |   1 |       0
+ sonra | kasa-mxwchq1p-yfv4 | f     | Kasa TL  | 2026-12-21 07:37:07.011403+00 |              0 |             1 |   1 |       0
+ sonra | kasa-mxwchwbj-col9 | f     | KASA USD | 2026-12-21 07:37:06.990237+00 |              0 |             1 |   1 |       0
 (2 rows)
 
  asama |             id             | tur  |  baslik  |           olusturma           | kullanici |         silinme          |    ozet    |       kaynak       
 -------+----------------------------+------+----------+-------------------------------+-----------+--------------------------+------------+--------------------
- cop   | cop-k6b-kasa-mxwchwbj-col9 | kasa | KASA USD | 2026-12-20 22:36:10.875818+00 | Yönetici  | 2026-12-20T22:36:10.875Z | hareketsiz | kasa-mxwchwbj-col9
- cop   | cop-mxwcjrbt-jrk0          | kasa | Kasa TL  | 2026-12-20 22:36:10.885502+00 | Yönetici  | 2026-12-20T22:36:10.885Z | hareketsiz | kasa-mxwchq1p-yfv4
+ cop   | cop-k6b-kasa-mxwchwbj-col9 | kasa | KASA USD | 2026-12-21 07:37:06.990237+00 | Yönetici  | 2026-12-21T07:37:06.990Z | hareketsiz | kasa-mxwchwbj-col9
+ cop   | cop-mxwcjrbt-jrk0          | kasa | Kasa TL  | 2026-12-21 07:37:07.009083+00 | Yönetici  | 2026-12-21T07:37:07.009Z | hareketsiz | kasa-mxwchq1p-yfv4
 (2 rows)
 
                   sonuc                  
