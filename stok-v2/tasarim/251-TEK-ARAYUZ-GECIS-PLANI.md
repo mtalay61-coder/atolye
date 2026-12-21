@@ -121,3 +121,81 @@ Etiketler: **koddan** = kaynak okunarak bulundu, çalıştırılmadı; **ölçü
 | K-U6 | D0 dalı | (a) U6'dan sonra da kalır (eski kurulum / geri dönüş); (b) yayından sonra kaldırılır |
 
 Bu kayıt arayüz birleştirmesinin yapıldığı ya da bir fazının başladığı iddiası değildir.
+
+## 5. U0 ölçüm sonucu (21 Aralık; yalnız yerel; kod değişmedi)
+
+**Ne ölçüldü, nasıl:**
+- Betik: `test/temiz-kurulum/u0-envanter.js` (model2 dalı). Çıktı: `test/temiz-kurulum/cikti/u0-envanter.txt`.
+- Taban: taze `kur.sh` kurulumu, açık dönem D1. İstemci 1.744.978 test paketi, Chromium, kullanıcı Yönetici, gerçek PostgreSQL köprüsü.
+- Tohum, yeni model sunucu işlevleriyle oturumlu yazıldı:
+  - mamul "U0 Ayakkabı" Siyah / 40, Mamul Depo'ya GİR 50;
+  - satış siparişi SS-U0 (20 çift, kalem `ek.stk2` ile eşli);
+  - ihtiyaç açıldı, AYR 20.
+- Sunucudaki gerçek: depoda 50, ayrılmış 20, serbest 30. Eski `stk_hareket` satırı 0.
+- Tohumda bir adım reddedildi: hammadde "U0 Deri" varyantı (KR070, renk kimliği kayıtlı değil — betikteki tanım eksikliği). Hammadde kartı var, stoğu yok. Hammadde bakiyesi ölçülmedi.
+- Koşu sonucu: rc=0, 4 ✓ / 0 ✗. ✓'lar yalnız düzeneği doğrular (D1, tohum, menü, sayfa hatası yok). Aşağıdaki satırlar gözlemdir, geçti / kaldı değildir.
+
+### 5.1 Okuma: D1'de aynı ürün için ekranlar ne gösteriyor
+
+| Ekran | Ekranda görülen | Sunucudaki gerçek | Sonuç |
+|---|---|---|---|
+| Depo › Stok | Yalnız hammadde listesi ("U0 Deri 0"); mamul bu ekranda yok | Hammadde stoğu yok | Bu tohumla fark ölçülmedi (hammadde girişi kurulamadı) |
+| Depo › Ürün Stok | "U0 Ayakkabı … 0"; stok değeri 0,00 ₺ | 50 | **Yanlış: 0 gösteriyor** (eski türetilmiş hesap; yeni hareketler buraya düşmüyor) |
+| Depo › Depo (rezervasyon) | U0 Ayakkabı: stok "—", ayrılan "—", serbest "—", "✓ karşılandı" | depoda 50, ayrılmış 20 | **Yanlış: ayırma ve stok görünmüyor**; "karşılandı" ibaresi neye dayandığı ölçülmedi |
+| Siparişler › Sipariş | Liste açılışta süzgeçli ("Bu filtre/aramayla eşleşen satış siparişi yok", tohumun tarihi boş). "Tümünü göster" ile: "SS-U0 — 1 kalem · 20 adet · Teslim: — · Onaylandı · Planlanacak" | 20'nin 20'si ayrılmış | **Ayırma görünmüyor**; kalem "Planlanacak" görünüyor |
+| Üretim › Üretim Raporu | U0 Ayakkabı yok | Tohumda üretim yok | **Ölçülmedi** (üretimli tohum gerekir) |
+| Stok (yeni model) › Depo bakiyesi | "Mamul Depo · U0 Ayakkabı / Siyah / 40 · 50 · 20 · 30" | 50 / 20 / 30 | Doğru |
+
+Özet: D1'de yeni modelin bakiyesini ve ayırmasını bugün yalnız "Stok (yeni model)" ekranı doğru gösteriyor. Mevcut Ürün Stok, Depo ve Sipariş ekranları aynı ürün için 0 ya da boş gösteriyor. Bu, U1'in (okuma birleştirme) neden ilk iş olduğunu ölçüyle gösterir.
+
+### 5.2 Yazma: D1'de eski yazma mekanizmaları ne yapıyor
+
+Her mekanizma, test paketinin dışa açtığı işlevle sayfa içinden bir kez çağrıldı. Ekran düğmesiyle değil; aşağıdaki "giriş noktaları" bu işlevleri çağırır (koddan).
+
+| Mekanizma | Sonuç | Sunucuya istek | Sunucu sayıları (önce → sonra) | Tarayıcı belleği |
+|---|---|---|---|---|
+| Y-A `fisKesGonder`, stok ailesi | Ret, istemci kapısı (943): "Yeni stok modeli açık: bu eski stok fişi yolu kapalı. İşlemi «Stok (yeni model)» ekranından yapın … Hiçbir şey kaydedilmedi." | Yok | `stk_fis` 0→0, `stok_rezervasyonlari` 0→0, `stk2_fis` 2→2 | Değişmedi |
+| Y-B `v2KopruGonder` (hareket satırlı) | Kalıcı ret KR009: "Fiş defterinde hareketler bu yoldan değiştirilemez — fiş kaydını kullanın." D1'den bağımsız | Yok | Değişmedi | Doğrudan çağrıda değişmedi. İletideki "yerel kayıt inceleme için korundu" çağıran yolun işi; bu ölçümde o yol yürütülmedi |
+| Y-C `tabloYaz` `stok_rezervasyonlari` | İşlev atmadan döndü: `ok:false`, `kaliciRet:true`, kod M2003 ("Eski stok yolu kapalı: açık dönem D1") — **sunucu tetiği reddetti, istemci kapısı yok** | Var: `stok_rezervasyonlari`, `gunluk` | Değişmedi | Bekleyen / inceleme anahtarları büyüdü (`bekleyen:inceleme` 0→382 bayt): reddedilen yazma inceleme kaydına düştü |
+
+Ölçülmeyenler:
+- `fis_iptal` / `sunucuFisiniIptalEt` (fiş geri alma; 076 üretim silme ve 080 iş verme geri alması da çağırıyor). İstemci kapısı yok (koddan); D1 sonucu ölçülmedi.
+- `saveStok` ile ürün kartı yazımları (kod / barkod tamamlama, özel kod birleştirme, mobil düzen). Hareket satırı taşıyıp taşımadıkları ölçülmedi.
+- Para fişleri (`paraFisiKes`): stok değil; 943 kapısı para ailesini geçiriyor (koddan).
+
+### 5.3 Giriş noktaları (koddan yeniden kuruldu) ve karşılıkları
+
+241 §10.8.2'deki "31 giriş noktası" belgede yalnız özet olarak var; tam liste yok. Aşağıdaki liste 978 kaynağındaki çağrı yerlerinden kuruldu ve o 31 ile birebir eşleştirilmedi.
+
+| # | Giriş noktası (ekran / kaynak) | Mekanizma | D1'de bugün | Yeni model karşılığı |
+|---|---|---|---|---|
+| 1 | Stok / Ürün Stok: yeni ürün açılış stoğu satırı (152) | `stokFisiKes` → Y-A | Ret (istemci) | Var: ACL (Açılış stoğu) |
+| 2 | Stok: defter düzeltmesi (152) | Y-A | Ret (istemci) | Var: GİR / ÇIK. Sayım (SAY) yok → K-U3 |
+| 3 | Stok: stok düzeltme (152) | Y-A | Ret (istemci) | Var: GİR / ÇIK. SAY yok → K-U3 |
+| 4 | Tanımlar › Bakım: açılış fişi (`acilisFisiKes`) | Y-A | Ret (istemci) | Var: ACL |
+| 5 | Modelhane: numune üret (`numuneUret`) | Y-A | Ret (istemci) | **Yok** (158 / 159'da numune yok) → yeni karar K-U7 |
+| 6 | Üretim: İşi Ver (080 `useProsesVer`) | Y-A + Y-C | Ret | Var: UST İşi Ver |
+| 7 | Üretim: Teslim Al (079 `useUretimTeslim`) | Y-A + Y-C | Ret | Var: Teslim Al (TÜK / İAD) |
+| 8 | Sipariş / Alış siparişi: gerçekleştir (081 `useSiparisTeslim`) | Y-A | Ret (istemci) | Var: satış sevki / mal kabul |
+| 9 | Sevkiyat (`SevkiyatMerkezi`, 089 `stokFisiKaydet`) | Y-A | Ret (istemci) | Var: satış sevki. Müşteri iadesi, tartım yok → K-U2 |
+| 10 | Alış / Satış ürünlü fiş (`AlisSatisEkrani`) | Y-A | Ret (istemci) | Var: mal kabul / sevk + fatura |
+| 11 | Fiş pencereleri (100-app, `stokFisiKaydet`) | Y-A | Ret (istemci; çıkarım: ürünlü satırda) | Var: türe göre GİR / ÇIK / sevk / kabul |
+| 12 | Planlama eski dalı (078-planlama) | Y-C | Sunucu reddi M2003, inceleme kaydı | Var: `stk2_uretim_planla` (D1 dalı zaten bağlı) |
+| 13 | Fiş kesme rezervasyonu (078-fis-kes) | Y-C | Sunucu reddi M2003, inceleme kaydı | Var: AYR / ÇÖZ |
+| 14 | Teslim / iş verme rezervasyonu (079 iki yer, 080) | Y-C | Sunucu reddi M2003, inceleme kaydı | Var: AYR / ÇÖZ / DEV |
+| 15 | Ürün / renk ad değiştirme (082, üç yer) | Y-C | Sunucu reddi M2003, inceleme kaydı (çıkarım: aynı yol) | Gerek yok (çıkarım: yeni model kimlikle bağlı, adla değil). Ölçülmedi |
+| 16 | Üretim silme (076) | Y-C + fiş iptali | Y-C reddi; iptal ölçülmedi | Var: plan / üretim geri alma (bağlı) |
+| 17 | Ürün listesi eşitlemesi (köprü) | Y-B | Kalıcı ret KR009 | Var: fiş yolları |
+| 18 | Fiş geri alma (`fisIptalGonder`) | fiş iptali | Ölçülmedi | Var: yeni model geri alma işlevleri |
+
+**Not (çıkarım, ölçülmedi):** 12–16'da kullanıcı bir işlem yaptığında ekran ret görmeyebilir. İşlev atmadan `ok:false` dönüyor ve kayıt incelemeye düşüyor; bunu çağıran ekranın bunu nasıl gösterdiği ekran düğmesiyle ölçülmedi.
+
+### 5.4 U0'dan çıkan karar listesi
+
+- K-U1…K-U6 §4'teki gibi açık.
+- **K-U7 (yeni):** Modelhane numune üretimi. Seçenekler: (a) D1'de açık iletiyle kapalı kalır; (b) numune yeni modelde bir fiş türüyle yapılır (sunucu işi, ayrı onay).
+- **K-U8 (yeni):** 12–16'daki eski rezervasyon yazmaları. Seçenekler: (a) U1–U4'te ilgili ekran yeni yola bağlanınca eski çağrı D1'de hiç yapılmaz; (b) bundan önce bir istemci kapısı eklenir, ret açık iletiyle görünür. Bu, Jut / bekleyen defter davranışını gevşetmez; kaydın incelemeye düşmesini önler.
+
+**U0'nun açık bıraktıkları:** Üretim Raporu, hammadde bakiyesi, fiş iptali ve `saveStok` yolları ölçülmedi. Bunlar U1 / U4 ölçümüne girer.
+
+Bu kayıt arayüz birleştirmesinin ya da U1'in başladığı iddiası değildir.
