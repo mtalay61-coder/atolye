@@ -2389,3 +2389,70 @@ Saatler ekranda yerel (UTC+3), sunucuda UTC — 12:01:14 = 09:01:14Z. Onarılmı
 - Yerleşik tarayıcıda F5 tuşu sayfayı yenilemedi; yenileme `location.reload()` ile (araç sınırı, uygulama değil — çıkarım).
 Ölçülmedi: dar (Yönetici olmayan) kullanıcılar, ikinci cihaz, kullanıcının olağan tarayıcısındaki eski 976 bekleyen kaydının 977 ile davranışı.
 Bu kayıt T1–T6'nın tamamlandığı, canlıya hazırlık ya da genel stok denetimi iddiası değildir. Eski canlı, main, yayın, surum.json değişmedi.
+
+
+### 16.33 B-1 düzeltmesi + "?" adı + "geri yüklenemez" açıklaması — istemci 1.744.978 (21 Aralık 2026; YALNIZ YEREL + pilot paketi hazır, pilotta SINANMADI)
+
+Kullanıcı: "B-1'i düzelt: ilk bulut girişinden sonra kullanıcı–oturum eşleşmesi doğru biçimde kurulsun; yenilemede gereksiz giriş
+istenmesin. Süresi dolmuş veya farklı kullanıcıya ait oturumu kabul ederek çözme. Bekleyen kayıt sahipliği korunsun." / "'?' adını
+güvenilir kullanıcı kaydından düzelt; yalnız görüntü için mevcut yönetici kaydını değiştirme. 'Geri yüklenemez' ibaresinin kasa için
+tasarlanmış sınır mı, hata mı olduğunu açıkla."
+
+**B-1 nedeni (kaynakla doğrulandı, `src/100-app.jsx`):** iki giriş yolu var. (1) Veri anahtarla okunamadığında açılan BULUT GİRİŞ
+EKRANI (065 `BulutGirisEkrani`) → girişten sonra veri jetonla yeniden okunur → "ön giriş eşleşmesi" efekti kullanıcıyı Tanımlar kaydıyla
+eşleyip içeri alır. Bu efekt `oturum:aktif`'i HİÇ yazmıyordu. (2) NORMAL GİRİŞ EKRANI (065 `GirisEkrani`, çıkıştan sonra / veri
+okunabildiğinde) `oturumSakla` çağırıyordu. Yenilemede geri yükleme `oturum:aktif`'ten yapıldığından (1). yoldan girenden giriş yeniden
+isteniyordu. Pilotta K-7'de iki kez gözlenen buydu.
+
+**Düzeltme (seçim — en dar):** ön giriş eşleşmesi artık `oturumSakla(k, true)` çağırır; ÖNCE jetonun sahibi (`bulutOturumEpostasi`) ile
+eşlenen kaydın aynı kişi olduğu `kimlikTutarliMi` ile denetlenir. Eşleşme e-postayla, yoksa kullanıcı adıyla yapılıyordu: ad eşleşmesi
+e-postası farklı bir kayda düşebilir. Jeton yoksa ya da kişi farklıysa içeri ALINMAZ, jeton düşürülür (`supabaseCikis`), güvenlik günlüğü
+yazılır, ileti gösterilir. DEĞİŞMEYENLER: 12 saatlik `oturum:aktif` süresi, açılıştaki geri yükleme kimlik denetimi (977), çalışırken
+kimlik bekçisi (977), bekleyen kayıt defteri ve sahip etiketi (025/049 — bu değişiklik onlara dokunmaz; ölçüm: tam takım, aşağıda).
+
+**"?" adı:** pilot yöneticisinin kaydında `ad` yok (`kullaniciAdi` + `eposta` var); menü `ad`'ın baş harfini alıyordu → "?". Yeni
+`kullaniciGorunenAdi(k)` (030) = `ad`, yoksa `kullaniciAdi`; YALNIZ kullanıcı menüsünde (düğme harfleri, başlık, açılan paneldeki ad).
+Kaynak: sunucudan okunan Tanımlar kaydı (`aktifKullanici` → `tanimlar_oku`), jeton ya da yazılan giriş metni değil. Kayda yazılmaz;
+yönetici kaydı değiştirilmedi. Kayıt damgalarındaki `kullanici` alanları (fiş, iz vb. `aktifKullanici.ad`) DEĞİŞTİRİLMEDİ — `ad`'sız
+kullanıcıda boş kalır (sunucu izi `iz_kisi` ile jetondan türetilir, etkilenmez). Bu ayrı bir konu; kapsam dışı (seçim).
+
+**"Geri yüklenemez" — tasarlanmış sınır, hata DEĞİL (kaynakla):** kasa / banka hesabının çöp kaydı her iki yolda bilerek
+`geriAlinabilirMi: false` yazılır — istemci eski yolu (`src/205-muhasebe.jsx`, M21 yokken) ve sunucu M21 `kasa_hesap_sil`
+(`stok-v2/model2/M21-kasa-sil-tek-islem.sql`, `cop_yaz` çağrısı). Çöp ekranı (130 Tanımlar) bu bayrakta "Geri yükle" düğmesi yerine
+"geri yüklenemez" yazar; araç ipucu: "Bu tür kayıtlar otomatik geri yüklenemez; içeriği görüp elle girebilirsiniz". Gerekçe: M14 tür
+tablosu kasa / banka için `kas_hesap` "pasif" yolunu tanır (silme = `aktif=false`, satır silinmez), ama hesap için GERİ AÇMA (pasiften
+aktife) yolu yazılmadı; hareketli hesap zaten silinemez (M21 KH006). K-7'deki "K5 Test Kasa 977" bu yüzden "geri yüklenemez" gösterdi —
+beklenen davranış. Hareketsiz hesabın geri açılması ileride eklenebilecek bir özellik (öneri; yapılmadı, onay yok).
+
+**Ölçüm — yerel, sahte Supabase (yeni `test/senaryo-bulut-on-giris-oturum.js`, altın 3 koşuda aynı):** her aşamada ekran kullanıcısı
+(`data-aktif-kullanici`) = `oturum:aktif` = REST isteklerinin jeton sahibi = yazmaların jeton sahibi.
+
+| aşama | yol | ekran | depo | jeton (istekler) | sonuç |
+|---|---|---|---|---|---|
+| A1 ilk giriş (Mahmut) | bulut giriş ekranı | k1 | k1 | mahmut | ✓ (977: depo BOŞ) |
+| A2 yenile | — | k1 | k1 | mahmut | ✓ (977: giriş ekranı) |
+| A3 sekme kapat / yeni sekme | — | k1 | k1 | mahmut | ✓ (977: giriş ekranı) |
+| A4 çıkış | — | yok | yok | — | normal giriş ekranı |
+| A5 başka kullanıcı (`ad`'sız) | normal giriş ekranı | k2, menü "A" | k2 | ayse | ✓ (977: menü "?") |
+| A6 yenile / A7 sekme kapat-aç | — | k2 | k2 | ayse | ✓ |
+| R3 depo kaydı başka kişinin (k1, jeton ayse) | — | yok | silindi | jeton düştü | reddedildi ✓ |
+| R2 süresi dolmuş kayıt (13 sa) | — | yok | silindi | (giriş istendi) | reddedildi ✓ |
+| R1 ad eşleşmesi e-postası farklı kayda | bulut giriş ekranı | yok | yok | jeton düştü | reddedildi ✓ (yalnız güvenlik günlüğü yazması, doğrulanmış jeton sahibi adına) |
+
+Karşılaştırma: aynı senaryo düzeltmesiz `100-app.jsx` ile koşuldu → A1'de depo boş, A2/A3 giriş ekranı, A5/A6 menü "?" (B-1 ve "?"
+yerelde yeniden üretildi). Yan bulgu (düzeltildi): `test/senaryo-oturum.js` yenilemeden sonra kökü bağlamadığı için "yenilemede giriş
+istemiyor" ölçümünü BOŞ sayfada yapıyordu (sınama paketi kendini bağlamaz; `ortak.js` `goto`'dan sonra elle çizer). Artık bağlanıyor ve
+içeride olunduğu (`ekrandakiKullanici: k1`) ölçülüyor; altın güncellendi. `senaryo-giris-oturum.js`'teki `ikinciSekme` aynı eksikliği
+taşıyordu ve hiç çağrılmıyordu (ölü); file:// adresiyle `goto` içerdiği için `kok-denetim.js` 977'den (94dd5929) beri kırmızıydı —
+ölü kod kaldırıldı, senaryo çıktısı önce / sonra aynı, kok-denetim temiz. R1'de ret iletisi (toast) senaryoda yakalanamadı; ret DURUMLA
+kanıtlandı (kullanıcı yok, depo boş, jeton düştü).
+
+Tam takım (978, `0b00ddba`): ilk koşu rc=1 — tek kırmızı `kok-denetim` (yukarıdaki ölü kod; 287 senaryo AYNI); düzeltmeden sonra ikinci koşu **rc=0, 287 senaryonun 287'si AYNI**, birim testleri temiz.
+
+**Pilot paketi:** `stok-v2/pilot/istemci/atolye-erp-v1.744.978.html` + `stok-v2/pilot/p12-istemci-manifest-1.744.978.txt` (SHA256) +
+salt okur kimlik ölçümü `stok-v2/pilot/k8-kimlik-olcum.js` (GET `/auth/v1/user` + `rpc/tanimlar_oku`; jeton / anahtar / e-posta / ad
+basmaz; yalnız opak kayıt no'ları ve doğru / yanlış; `bekleyen:*` anahtarlarını `@firma` eki atılmış adla ve değer uzunluğuyla, sahip etiketini yalnız sınıfla — şimdiki-jeton / başka / oturumsuz / etiketsiz — gösterir, değeri basmaz). Kod `0b00ddba`, paket commit'i `b8f5075e`. Sahte sunucuda sınandı (A1: ekran = depo = sunucu = k1; A5: k2, sunucu kaydında ad
+yok, menü "?" değil; bekleyen sahip = şimdiki-jeton). PİLOTTA SINANMADI. Kasa zinciri: değişiklik kasa / çöp yoluna dokunmuyor (100-app ön giriş efekti + 030 görünen ad
++ 100-app menü) → kasa zincirinin tekrarı gerekmiyor (çıkarım: değişen dosya / satırlar kasa yolunda değil).
+
+Bu kayıt giriş / oturum sorununun pilotta çözüldüğü iddiası değildir; pilot ölçümü yapılana dek B-1 AÇIK sayılır.
